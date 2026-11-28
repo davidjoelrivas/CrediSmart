@@ -222,6 +222,21 @@ export const decidePaymentReportRequest = z.object({
 });
 export type DecidePaymentReportRequest = z.infer<typeof decidePaymentReportRequest>;
 
+export const CONTACT_CHANNELS = ["CALL", "WHATSAPP", "VISIT", "OTHER"] as const;
+export const CONTACT_OUTCOMES = ["NO_ANSWER", "SPOKE", "PROMISED", "REFUSED"] as const;
+
+export const logContactRequest = z.object({
+  channel: z.enum(CONTACT_CHANNELS),
+  outcome: z.enum(CONTACT_OUTCOMES),
+  note: text(500).optional(),
+  promisedOn: isoDate.optional(),
+  promisedAmountCents: positiveCents.optional(),
+});
+export type LogContactRequest = z.infer<typeof logContactRequest>;
+
+export const EXPORT_KINDS = ["clientes", "prestamos", "pagos"] as const;
+export type ExportKindName = (typeof EXPORT_KINDS)[number];
+
 export const settleLoanRequest = z.object({
   method: z.enum(PAYMENT_METHODS),
   reference: text(120).optional(),

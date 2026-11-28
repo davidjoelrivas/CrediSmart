@@ -232,6 +232,25 @@ export interface PaymentReportView {
   createdOn: string;
 }
 
+// ---------- Contactos de cobranza y promesas de pago ----------
+
+export type PromiseStatus = "PENDING" | "KEPT" | "BROKEN";
+
+export interface ContactView {
+  id: string;
+  loanId: string;
+  loanCode: string;
+  borrowerName: string;
+  channel: "CALL" | "WHATSAPP" | "VISIT" | "OTHER";
+  outcome: "NO_ANSWER" | "SPOKE" | "PROMISED" | "REFUSED";
+  note: string | null;
+  promisedOn: string | null;
+  promisedAmountCents: number | null;
+  /** Solo en promesas: pendiente, cumplida (pagó lo prometido a tiempo) o incumplida. */
+  promiseStatus: PromiseStatus | null;
+  createdOn: string;
+}
+
 // ---------- Liquidación anticipada ----------
 
 export interface SettlementQuoteView {
