@@ -174,6 +174,14 @@ export class PostgresSessionRepository implements SessionRepository {
     );
   }
 
+  async revokeOthers(userId: string, keepSessionId: string, now: Date): Promise<void> {
+    await runStatement(
+      this.db,
+      "UPDATE sessions SET revoked_at = $3 WHERE user_id = $1 AND id <> $2 AND revoked_at IS NULL",
+      [userId, keepSessionId, now.toISOString()],
+    );
+  }
+
   async revokeAllOfUser(userId: string, now: Date): Promise<void> {
     await runStatement(
       this.db,

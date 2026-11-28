@@ -110,7 +110,7 @@ export class PostgresLoanRepository implements LoanRepository {
            (loan_id, number, organization_id, due_date, principal_due, interest_due, late_fee_due,
             principal_paid, interest_paid, late_fee_paid)
          VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
-         ON CONFLICT (loan_id, number) DO UPDATE SET late_fee_due = EXCLUDED.late_fee_due,
+         ON CONFLICT (loan_id, number) DO UPDATE SET due_date = EXCLUDED.due_date, interest_due = EXCLUDED.interest_due, late_fee_due = EXCLUDED.late_fee_due,
            principal_paid = EXCLUDED.principal_paid, interest_paid = EXCLUDED.interest_paid,
            late_fee_paid = EXCLUDED.late_fee_paid`,
         [

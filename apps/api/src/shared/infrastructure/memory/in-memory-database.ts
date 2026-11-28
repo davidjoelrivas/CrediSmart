@@ -7,11 +7,13 @@ import type { PrescreeningForm } from "@app/domain";
 import type { LedgerRepository } from "../../../modules/accounting/application/ports";
 import type { AuditLog, AuditRecord } from "../../../modules/audit/application/ports";
 import type {
+  PaymentReportRepository,
   PaymentRepository,
   ReceiptRepository,
   ReceiptSequence,
   VerificationCodeGenerator,
 } from "../../../modules/collections/application/ports";
+import type { PaymentReport } from "../../../modules/collections/domain/payment-report";
 import type { Payment } from "../../../modules/collections/domain/payment";
 import type { Receipt } from "../../../modules/collections/domain/receipt";
 import type {
@@ -24,6 +26,7 @@ import type { Clock, IdGenerator, UnitOfWork } from "../../application/ports";
 import type { Repositories } from "../../application/repositories";
 
 interface State {
+  paymentReports: PaymentReport[];
   prescreeningForms: Map<string, PrescreeningForm>;
   submissions: Submission[];
   borrowers: Map<string, Borrower>;
@@ -38,6 +41,7 @@ interface State {
 
 function emptyState(): State {
   return {
+    paymentReports: [],
     prescreeningForms: new Map(),
     submissions: [],
     borrowers: new Map(),
@@ -53,6 +57,7 @@ function emptyState(): State {
 
 function copyOf(state: State): State {
   return {
+    paymentReports: [...state.paymentReports],
     prescreeningForms: new Map(state.prescreeningForms),
     submissions: [...state.submissions],
     borrowers: new Map(state.borrowers),
@@ -83,6 +88,7 @@ export class InMemoryDatabase {
       loans: new InMemoryLoanRepository(this),
       loanCodes: new InMemoryLoanCodeSequence(this),
       payments: new InMemoryPaymentRepository(this),
+      paymentReports: new InMemoryPaymentReportRepository(this),
       receipts: new InMemoryReceiptRepository(this),
       receiptSequence: new InMemoryReceiptSequence(this),
       ledger: new InMemoryLedgerRepository(this),
@@ -302,6 +308,67 @@ class InMemoryPaymentRepository implements PaymentRepository {
     return this.database.state.payments.filter(
       (payment) => payment.organizationId === organizationId && payment.loanId === loanId,
     );
+  }
+}
+
+class InMemoryPaymentReportRepository implements PaymentReportRepository {
+  constructor(private readonly database: InMemoryDatabase) {}
+
+  async save(report: PaymentReport): Promise<void> {
+    this.database.state.paymentReports.push(report);
+  }
+
+  async findById(organizationId: string, id: string): Promise<PaymentReport | null> {
+    return this.database.state.paymentReports.find((item) => item.organizationId === organizationId && item.id === id) ?? null;
+  }
+
+  async list(
+    organizationId: string,
+    filter: { status?: PaymentReport["status"]; reportedBy?: string; loanId?: string },
+  ): Promise<PaymentReport[]> {
+    return this.database.state.paymentReports
+      .filter(
+        (item) =>
+          item.organizationId === organizationId &&
+          (!filter.status || item.status === filter.status) &&
+          (!filter.reportedBy || item.reportedBy === filter.reportedBy) &&
+          (!filter.loanId || item.loanId === filter.loanId),
+      )
+      .slice()
+      .reverse();
+  }
+
+  private update(organizationId: string, id: string, change: Partial<PaymentReport>): void {
+    this.database.state.paymentReports = this.database.state.paymentReports.map((item) =>
+      item.organizationId === organizationId && item.id === id && item.status === "PENDING" ? { ...item, ...change } : item,
+    );
+  }
+
+  async markApproved(
+    organizationId: string,
+    id: string,
+    decision: { decidedBy: string; decidedOn: string; note: string | null; paymentId: string },
+  ): Promise<void> {
+    this.update(organizationId, id, {
+      status: "APPROVED",
+      decidedBy: decision.decidedBy,
+      decidedOn: decision.decidedOn,
+      decisionNote: decision.note,
+      paymentId: decision.paymentId,
+    });
+  }
+
+  async markRejected(
+    organizationId: string,
+    id: string,
+    decision: { decidedBy: string; decidedOn: string; note: string },
+  ): Promise<void> {
+    this.update(organizationId, id, {
+      status: "REJECTED",
+      decidedBy: decision.decidedBy,
+      decidedOn: decision.decidedOn,
+      decisionNote: decision.note,
+    });
   }
 }
 

@@ -4,6 +4,7 @@ import type { OrganizationRepository } from "../../modules/organizations/applica
 import type { PrescreeningRepository } from "../../modules/prescreening/application/ports";
 import type { AuditLog } from "../../modules/audit/application/ports";
 import type {
+  PaymentReportRepository,
   PaymentRepository,
   ReceiptRepository,
   ReceiptSequence,
@@ -18,6 +19,7 @@ export interface Repositories {
   loans: LoanRepository;
   loanCodes: LoanCodeSequence;
   payments: PaymentRepository;
+  paymentReports: PaymentReportRepository;
   receipts: ReceiptRepository;
   receiptSequence: ReceiptSequence;
   ledger: LedgerRepository;

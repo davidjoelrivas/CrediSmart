@@ -87,6 +87,14 @@ export class InMemorySessionRepository implements SessionRepository {
     }
   }
 
+  async revokeOthers(userId: string, keepSessionId: string, now: Date): Promise<void> {
+    for (const session of this.sessions.values()) {
+      if (session.userId === userId && session.id !== keepSessionId && !session.revokedAt) {
+        this.sessions.set(session.id, { ...session, revokedAt: now });
+      }
+    }
+  }
+
   async revokeAllOfUser(userId: string, now: Date): Promise<void> {
     for (const session of this.sessions.values()) {
       if (session.userId === userId && !session.revokedAt) {
