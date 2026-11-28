@@ -23,6 +23,7 @@ const NAV: NavItem[] = [
   { to: "/cobranza", label: "Cobranza", icon: "alert", permission: "loans:read" },
   { to: "/contabilidad", label: "Contabilidad", icon: "wallet", permission: "accounting:read" },
   { to: "/importar", label: "Importar cartera", icon: "upload", permission: "portfolio:import" },
+  { to: "/exportar", label: "Exportar datos", icon: "download", permission: "data:export" },
   { to: "/simulador", label: "Simulador", icon: "calc", permission: "loans:simulate" },
   { to: "/bitacora", label: "Bitácora", icon: "shield", permission: "audit:read" },
   { to: "/usuarios", label: "Equipo", icon: "team", permission: "users:manage" },

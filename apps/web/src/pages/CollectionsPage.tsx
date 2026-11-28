@@ -1,15 +1,32 @@
-import type { BorrowerView } from "@app/contracts";
+import type { BorrowerView, ContactView, LoanSummaryView } from "@app/contracts";
 import { useQuery } from "@tanstack/react-query";
+import { useState } from "react";
 import { Link } from "react-router-dom";
+import { CHANNEL_LABELS, ContactModal, OUTCOME_LABELS, PromiseNote } from "../components/contact-log";
 import { LoanStatusBadge } from "../components/loan-parts";
-import { Card, EmptyState, ErrorNotice, Loading, PageHead, Stat } from "../components/ui";
+import { Button, Card, EmptyState, ErrorNotice, Loading, PageHead, Stat } from "../components/ui";
 import { api } from "../lib/api";
+import { useAuth } from "../lib/auth";
 import { formatCents, formatDate, whatsappLink } from "../lib/format";
 import { useLoans } from "../lib/queries";
 
 /** Lista de trabajo del cobrador: a quién llamar hoy, ordenado por gravedad, con el mensaje de WhatsApp ya escrito. */
 export function CollectionsPage() {
+  const { can } = useAuth();
+  const [contacting, setContacting] = useState<LoanSummaryView | null>(null);
   const overdue = useLoans({ overdue: true });
+  // Los contactos vienen del más reciente al más antiguo: el primero de cada préstamo es el último que se hizo.
+  const contacts = useQuery({
+    queryKey: ["contacts", "recientes"],
+    queryFn: () => api<{ contacts: ContactView[] }>("/contacts"),
+    select: (data) => {
+      const latest = new Map<string, ContactView>();
+      for (const contact of data.contacts) {
+        if (!latest.has(contact.loanId)) latest.set(contact.loanId, contact);
+      }
+      return latest;
+    },
+  });
   const borrowers = useQuery({
     queryKey: ["borrowers", "", "cobranza"],
     queryFn: () => api<{ borrowers: BorrowerView[] }>("/borrowers?limit=200"),
@@ -46,6 +63,7 @@ export function CollectionsPage() {
                   <th>Cliente</th>
                   <th>Estado</th>
                   <th>Cuota vencida</th>
+                  <th>Último contacto</th>
                   <th className="num">Debe en total</th>
                   <th>Contactar</th>
                 </tr>
@@ -73,8 +91,26 @@ export function CollectionsPage() {
                         {formatDate(loan.nextDueDate)}
                         <div className="muted small">{formatCents(loan.nextDueCents)}</div>
                       </td>
+                      <td>
+                        {contacts.data?.get(loan.id) ? (
+                          <>
+                            {formatDate(contacts.data.get(loan.id)!.createdOn)} · {CHANNEL_LABELS[contacts.data.get(loan.id)!.channel]}
+                            <div className="muted small">{OUTCOME_LABELS[contacts.data.get(loan.id)!.outcome]}</div>
+                            <div className="small">
+                              <PromiseNote contact={contacts.data.get(loan.id)!} />
+                            </div>
+                          </>
+                        ) : (
+                          <span className="muted small">Sin contactar</span>
+                        )}
+                      </td>
                       <td className="num">{formatCents(loan.outstandingCents)}</td>
                       <td>
+                        {can("collections:contact") ? (
+                          <Button variant="secondary" small onClick={() => setContacting(loan)}>
+                            Registrar contacto
+                          </Button>
+                        ) : null}{" "}
                         {link ? (
                           <a className="btn secondary small" href={link} target="_blank" rel="noreferrer">
                             Recordar por WhatsApp
@@ -91,6 +127,7 @@ export function CollectionsPage() {
           </div>
         )}
       </Card>
+      {contacting ? <ContactModal loanId={contacting.id} loanCode={contacting.code} suggestedCents={contacting.nextDueCents} onClose={() => setContacting(null)} /> : null}
     </div>
   );
 }

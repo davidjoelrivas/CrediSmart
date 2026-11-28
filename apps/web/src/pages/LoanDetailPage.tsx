@@ -2,6 +2,7 @@ import { PAYMENT_METHODS, type LoanDetailView, type PaymentResult, type PaymentV
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState, type FormEvent } from "react";
 import { Link, useParams } from "react-router-dom";
+import { ContactHistoryCard } from "../components/contact-log";
 import { LoanStatusBadge } from "../components/loan-parts";
 import { Badge, Button, Card, ErrorNotice, Field, Loading, Modal, MoneyInput, PageHead, Stat, useToast } from "../components/ui";
 import { ApiError, api, newIdempotencyKey } from "../lib/api";
@@ -623,6 +624,10 @@ export function LoanDetailPage() {
           </div>
         )}
       </Card>
+
+      {data.status === "ACTIVE" && (data.daysOverdue > 0 || can("collections:contact")) ? (
+        <ContactHistoryCard loanId={data.id} loanCode={data.code} suggestedCents={data.nextDueCents} canLog={can("collections:contact")} />
+      ) : null}
 
       {modal === "disburse" ? <DisburseModal loan={data} onClose={close} /> : null}
       {modal === "pay" ? <PaymentModal loan={data} onClose={close} /> : null}

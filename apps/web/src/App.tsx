@@ -12,7 +12,9 @@ import { LoanNewPage } from "./pages/LoanNewPage";
 import { LoansPage } from "./pages/LoansPage";
 import { LoginPage } from "./pages/LoginPage";
 import { AccountingPage } from "./pages/AccountingPage";
+import { ExportPage } from "./pages/ExportPage";
 import { ImportPage } from "./pages/ImportPage";
+import { PrivacyPage } from "./pages/PrivacyPage";
 import { PaymentReportsPage } from "./pages/PaymentReportsPage";
 import { ApplyPage } from "./pages/ApplyPage";
 import { PrescreeningPage } from "./pages/PrescreeningPage";
@@ -41,6 +43,7 @@ export function App() {
       {/* Pública: cualquiera que escanee el QR de un recibo puede comprobarlo. */}
       <Route path="/verificar/:code" element={<VerifyPage />} />
       <Route path="/aplicar/:slug" element={<ApplyPage />} />
+      <Route path="/privacidad" element={<PrivacyPage />} />
       <Route path="/login" element={user === undefined ? <Loading label="Abriendo CrediSmart…" /> : user ? <Navigate to="/" replace /> : <LoginPage />} />
 
       {user === undefined ? (
@@ -66,6 +69,7 @@ export function App() {
           <Route path="/pagos-reportados" element={<PaymentReportsPage />} />
           <Route path="/contabilidad" element={<AccountingPage />} />
           <Route path="/importar" element={<ImportPage />} />
+          <Route path="/exportar" element={<ExportPage />} />
           <Route path="/simulador" element={<SimulatorPage />} />
           <Route path="/bitacora" element={<AuditPage />} />
           <Route path="/usuarios" element={<UsersPage />} />
