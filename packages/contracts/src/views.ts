@@ -213,6 +213,109 @@ export interface AccrualResult {
   installmentsUpdated: number;
 }
 
+// ---------- Pagos reportados por el cliente ----------
+
+export interface PaymentReportView {
+  id: string;
+  loanId: string;
+  loanCode: string;
+  borrowerName: string;
+  amountCents: number;
+  method: string;
+  reference: string | null;
+  paidOn: string;
+  note: string | null;
+  status: "PENDING" | "APPROVED" | "REJECTED";
+  /** Motivo escrito por quien revisó (obligatorio si se rechazó). */
+  decisionNote: string | null;
+  decidedOn: string | null;
+  createdOn: string;
+}
+
+// ---------- Liquidación anticipada ----------
+
+export interface SettlementQuoteView {
+  loanId: string;
+  loanCode: string;
+  asOf: string;
+  principalCents: number;
+  overdueInterestCents: number;
+  accruedInterestCents: number;
+  lateFeeCents: number;
+  /** Lo que hay que pagar hoy para cancelar el préstamo. */
+  totalCents: number;
+  /** Interés de cuotas futuras que se deja de cobrar. */
+  waivedInterestCents: number;
+}
+
+// ---------- Contabilidad ----------
+
+export interface AccountingReportView {
+  from: string | null;
+  to: string;
+  /** Débitos = créditos en todo el libro hasta la fecha final. Debe ser siempre verdadero. */
+  balanced: boolean;
+  trialBalance: Array<{
+    accountCode: string;
+    accountName: string;
+    type: "ASSET" | "LIABILITY" | "EQUITY" | "INCOME" | "EXPENSE";
+    debitCents: number;
+    creditCents: number;
+  }>;
+  incomeStatement: {
+    interestCents: number;
+    lateFeeCents: number;
+    badDebtCents: number;
+    operatingCents: number;
+    netIncomeCents: number;
+  };
+  balanceSheet: {
+    cashCents: number;
+    bankCents: number;
+    portfolioCents: number;
+    totalAssetsCents: number;
+    capitalCents: number;
+    withdrawalsCents: number;
+    retainedEarningsCents: number;
+    totalEquityCents: number;
+  };
+  journal: Array<{
+    date: string;
+    description: string;
+    lines: Array<{ accountCode: string; accountName: string; debitCents: number; creditCents: number }>;
+  }>;
+}
+
+// ---------- Carga de cartera existente ----------
+
+export interface ImportRowPreview {
+  line: number;
+  fullName: string;
+  ok: boolean;
+  errors: string[];
+  borrowerExists: boolean;
+  principalCents: number;
+  paidCents: number;
+  outstandingCents: number;
+  outstandingPrincipalCents: number;
+  status: "ACTIVE" | "PAID_OFF" | null;
+  daysOverdue: number;
+  nextDueDate: string | null;
+}
+
+export interface ImportPortfolioView {
+  dryRun: boolean;
+  imported: boolean;
+  rows: ImportRowPreview[];
+  totals: {
+    loans: number;
+    newBorrowers: number;
+    outstandingPrincipalCents: number;
+    outstandingCents: number;
+    paidCents: number;
+  };
+}
+
 // ---------- Precalificación ----------
 
 export type PrescreeningOutcomeName = "APPLIES" | "REVIEW" | "NOT_APPLIES";
