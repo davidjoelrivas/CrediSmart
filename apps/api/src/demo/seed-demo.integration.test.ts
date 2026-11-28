@@ -90,7 +90,7 @@ describe("seedDemo", () => {
     expect(row!.total).toBeGreaterThan(0);
   });
 
-  it("crea los tres usuarios de la demo una sola vez", async () => {
+  it("crea los cuatro usuarios de la demo una sola vez", async () => {
     const createUser = new CreateUser({
       users: new PostgresUserRepository(pool),
       hasher: new ScryptPasswordHasher({ cost: 1024, blockSize: 8, parallelization: 1 }),
@@ -100,9 +100,9 @@ describe("seedDemo", () => {
     const first = await ensureDemoUsers(pool, createUser, "clave-de-demo-123");
     const second = await ensureDemoUsers(pool, createUser, "otra-clave-distinta");
 
-    expect(first.created).toHaveLength(3);
+    expect(first.created).toHaveLength(4);
     expect(second.created).toEqual([]);
-    expect(second.existing).toHaveLength(3);
+    expect(second.existing).toHaveLength(4);
   });
 
   it("actualiza una demo antigua (sin política de mora) sin tocar nada más", async () => {

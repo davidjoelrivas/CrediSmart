@@ -119,9 +119,10 @@ export async function seedDemo(pool: Pool, cipher: FieldCipher, clock: Clock): P
     const borrowerId = newUuidV7();
     await runStatement(
       pool,
-      `INSERT INTO borrowers (id, organization_id, full_name, national_id_enc, national_id_hash, privacy_consent_at)
-       VALUES ($1, $2, $3, $4, $5, now())`,
-      [borrowerId, DEMO_ORGANIZATION_ID, demo.borrower, cipher.encrypt(demo.nationalId), cipher.searchHash(demo.nationalId)],
+      `INSERT INTO borrowers (id, organization_id, full_name, national_id_enc, national_id_hash, phone, privacy_consent_at)
+       VALUES ($1, $2, $3, $4, $5, $6, now())`,
+      // Teléfonos ficticios (rango 9900-xxxx) para poder mostrar el recordatorio por WhatsApp.
+      [borrowerId, DEMO_ORGANIZATION_ID, demo.borrower, cipher.encrypt(demo.nationalId), cipher.searchHash(demo.nationalId), `9900${String(100 + loans).padStart(4, "0")}`],
     );
 
     const startDate = addDays(today, -demo.startedDaysAgo);
@@ -166,15 +167,25 @@ export async function seedDemo(pool: Pool, cipher: FieldCipher, clock: Clock): P
 }
 
 /** Los tres usuarios de la demostración: uno por cada rol del personal. */
-const DEMO_USERS = [
-  { role: "OWNER", fullName: "Mauricio (demo)", email: "dueno@demo.credismart.app" },
-  { role: "COLLECTOR", fullName: "Cobrador (demo)", email: "cobrador@demo.credismart.app" },
-  { role: "ACCOUNTANT", fullName: "Contador (demo)", email: "contador@demo.credismart.app" },
+export const DEMO_USERS = [
+  { role: "OWNER", fullName: "Administrador (demo)", email: "admin@credismart.app" },
+  { role: "OWNER", fullName: "Mauricio (demo)", email: "dueno@credismart.app" },
+  { role: "COLLECTOR", fullName: "Cobrador (demo)", email: "cobrador@credismart.app" },
+  { role: "ACCOUNTANT", fullName: "Contador (demo)", email: "contador@credismart.app" },
 ] as const;
 
 export interface DemoUsersResult {
   created: string[];
   existing: string[];
+}
+
+/** Crea solo la organización de demostración (sin clientes, préstamos ni capital). Si ya existe, no hace nada. */
+export async function ensureDemoOrganization(pool: Pool): Promise<void> {
+  await runStatement(
+    pool,
+    "INSERT INTO organizations (id, name, slug) VALUES ($1, $2, $3) ON CONFLICT (id) DO NOTHING",
+    [DEMO_ORGANIZATION_ID, "Crédito Inteligente (demo)", DEMO_SLUG],
+  );
 }
 
 /** Crea los usuarios de la demo que falten. No cambia la contraseña de los que ya existen. */

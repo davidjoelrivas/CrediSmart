@@ -6,7 +6,7 @@ import { createPool, databaseConfigFromEnv } from "../shared/infrastructure/post
 import { exportDataModel, exportOrganizationData } from "../shared/infrastructure/postgres/schema-export";
 import { runCli } from "./run-cli";
 
-const USAGE = `Uso: pnpm --filter @app/api db:export-model [-- --out ruta.json] [--datos] [--org ID]
+const USAGE = `Uso: pnpm --filter @app/api db:export-model [--out ruta.json] [--datos] [--org ID]
 
 Exporta el modelo de datos REAL (tablas, columnas, llaves, índices, triggers) a un archivo JSON.
 Con --datos agrega también las filas de una organización (por defecto la demo), sin contraseñas, tokens ni datos cifrados.`;
