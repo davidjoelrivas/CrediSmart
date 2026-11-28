@@ -9,7 +9,8 @@
     "0006_identity.sql",
     "0007_loan_late_fee_policy.sql",
     "0008_prescreening.sql",
-    "0009_tenant_integrity.sql"
+    "0009_tenant_integrity.sql",
+    "0010_payment_reports.sql"
   ],
   "tables": [
     {
@@ -781,6 +782,11 @@
           "name": "uq_loans_org_code",
           "kind": "UNIQUE",
           "definition": "UNIQUE (organization_id, code)"
+        },
+        {
+          "name": "uq_loans_org_id",
+          "kind": "UNIQUE",
+          "definition": "UNIQUE (organization_id, id)"
         }
       ],
       "indexes": [
@@ -799,6 +805,10 @@
         {
           "name": "uq_loans_org_code",
           "definition": "CREATE UNIQUE INDEX uq_loans_org_code ON public.loans USING btree (organization_id, code)"
+        },
+        {
+          "name": "uq_loans_org_id",
+          "definition": "CREATE UNIQUE INDEX uq_loans_org_id ON public.loans USING btree (organization_id, id)"
         }
       ],
       "triggers": [
@@ -1443,6 +1453,164 @@
           "definition": "CREATE TRIGGER trg_receipts_immutable BEFORE DELETE OR UPDATE ON public.receipts FOR EACH ROW EXECUTE FUNCTION prevent_modification()"
         }
       ]
+    },
+    {
+      "name": "reported_payments",
+      "rowSecurity": true,
+      "columns": [
+        {
+          "name": "id",
+          "type": "uuid",
+          "nullable": false,
+          "default": null
+        },
+        {
+          "name": "organization_id",
+          "type": "uuid",
+          "nullable": false,
+          "default": null
+        },
+        {
+          "name": "loan_id",
+          "type": "uuid",
+          "nullable": false,
+          "default": null
+        },
+        {
+          "name": "reported_by",
+          "type": "uuid",
+          "nullable": false,
+          "default": null
+        },
+        {
+          "name": "amount",
+          "type": "bigint",
+          "nullable": false,
+          "default": null
+        },
+        {
+          "name": "method",
+          "type": "character varying(20)",
+          "nullable": false,
+          "default": null
+        },
+        {
+          "name": "reference",
+          "type": "character varying(120)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "paid_on",
+          "type": "date",
+          "nullable": false,
+          "default": null
+        },
+        {
+          "name": "note",
+          "type": "character varying(300)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "status",
+          "type": "character varying(20)",
+          "nullable": false,
+          "default": "'PENDING'::character varying"
+        },
+        {
+          "name": "decided_by",
+          "type": "character varying(64)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "decided_on",
+          "type": "date",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "decision_note",
+          "type": "character varying(300)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "payment_id",
+          "type": "uuid",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "nullable": false,
+          "default": "now()"
+        }
+      ],
+      "constraints": [
+        {
+          "name": "ck_reported_payments_amount",
+          "kind": "CHECK",
+          "definition": "CHECK ((amount > 0))"
+        },
+        {
+          "name": "ck_reported_payments_decided",
+          "kind": "CHECK",
+          "definition": "CHECK (((((status)::text = 'PENDING'::text) AND (decided_by IS NULL) AND (payment_id IS NULL)) OR (((status)::text = 'APPROVED'::text) AND (decided_by IS NOT NULL) AND (decided_on IS NOT NULL) AND (payment_id IS NOT NULL)) OR (((status)::text = 'REJECTED'::text) AND (decided_by IS NOT NULL) AND (decided_on IS NOT NULL) AND (decision_note IS NOT NULL))))"
+        },
+        {
+          "name": "ck_reported_payments_method",
+          "kind": "CHECK",
+          "definition": "CHECK (((method)::text = ANY ((ARRAY['CASH'::character varying, 'TRANSFER'::character varying, 'DEPOSIT'::character varying])::text[])))"
+        },
+        {
+          "name": "ck_reported_payments_status",
+          "kind": "CHECK",
+          "definition": "CHECK (((status)::text = ANY ((ARRAY['PENDING'::character varying, 'APPROVED'::character varying, 'REJECTED'::character varying])::text[])))"
+        },
+        {
+          "name": "fk_reported_payments_loan_same_org",
+          "kind": "FOREIGN KEY",
+          "definition": "FOREIGN KEY (organization_id, loan_id) REFERENCES loans(organization_id, id)"
+        },
+        {
+          "name": "reported_payments_organization_id_fkey",
+          "kind": "FOREIGN KEY",
+          "definition": "FOREIGN KEY (organization_id) REFERENCES organizations(id)"
+        },
+        {
+          "name": "reported_payments_payment_id_fkey",
+          "kind": "FOREIGN KEY",
+          "definition": "FOREIGN KEY (payment_id) REFERENCES payments(id)"
+        },
+        {
+          "name": "reported_payments_reported_by_fkey",
+          "kind": "FOREIGN KEY",
+          "definition": "FOREIGN KEY (reported_by) REFERENCES users(id)"
+        },
+        {
+          "name": "reported_payments_pkey",
+          "kind": "PRIMARY KEY",
+          "definition": "PRIMARY KEY (id)"
+        }
+      ],
+      "indexes": [
+        {
+          "name": "ix_reported_payments_loan",
+          "definition": "CREATE INDEX ix_reported_payments_loan ON public.reported_payments USING btree (loan_id)"
+        },
+        {
+          "name": "ix_reported_payments_org_status",
+          "definition": "CREATE INDEX ix_reported_payments_org_status ON public.reported_payments USING btree (organization_id, status, created_at DESC)"
+        },
+        {
+          "name": "reported_payments_pkey",
+          "definition": "CREATE UNIQUE INDEX reported_payments_pkey ON public.reported_payments USING btree (id)"
+        }
+      ],
+      "triggers": []
     },
     {
       "name": "schema_migrations",

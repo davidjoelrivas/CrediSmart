@@ -99,15 +99,21 @@ export type Permission =
   | "loans:simulate"
   | "loans:approve"
   | "loans:disburse"
+  | "loans:settle"
+  | "loans:extend"
   | "payments:register"
   | "payments:reverse"
   | "late-fees:run"
   | "reports:read"
   | "users:manage"
   | "audit:read"
+  | "portfolio:import"
+  | "accounting:read"
+  | "capital:manage"
   | "prescreening:read"
   | "prescreening:decide"
-  | "portal:read";
+  | "portal:read"
+  | "payments:report";
 
 const PERMISSIONS_BY_ROLE: Record<Role, ReadonlySet<Permission>> = {
   // El dueño decide quién recibe dinero, cuánto y cuándo: aprobar, desembolsar y revertir son solo suyos.
@@ -118,12 +124,17 @@ const PERMISSIONS_BY_ROLE: Record<Role, ReadonlySet<Permission>> = {
     "loans:simulate",
     "loans:approve",
     "loans:disburse",
+    "loans:settle",
+    "loans:extend",
     "payments:register",
     "payments:reverse",
     "late-fees:run",
     "reports:read",
     "users:manage",
     "audit:read",
+    "portfolio:import",
+    "accounting:read",
+    "capital:manage",
     "prescreening:read",
     "prescreening:decide",
   ]),
@@ -138,8 +149,8 @@ const PERMISSIONS_BY_ROLE: Record<Role, ReadonlySet<Permission>> = {
     "prescreening:read",
   ]),
   // El contador solo mira: ve cartera, clientes y reportes.
-  ACCOUNTANT: new Set<Permission>(["borrowers:read", "loans:read", "reports:read", "audit:read"]),
-  CLIENT: new Set<Permission>(["portal:read"]),
+  ACCOUNTANT: new Set<Permission>(["borrowers:read", "loans:read", "reports:read", "audit:read", "accounting:read"]),
+  CLIENT: new Set<Permission>(["portal:read", "payments:report"]),
 };
 
 export function permissionsOf(role: Role): Permission[] {

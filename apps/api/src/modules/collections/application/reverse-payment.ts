@@ -7,6 +7,7 @@ import {
 import { ConflictError, NotFoundError } from "../../../shared/application/errors";
 import type { Clock, IdGenerator, RequestContext, UnitOfWork } from "../../../shared/application/ports";
 import type { Repositories } from "../../../shared/application/repositories";
+import { EARLY_SETTLEMENT_REFERENCE } from "./early-settlement";
 import { restoreLoanAfterReversal, type Loan } from "../../lending/domain/loan";
 import { isReversal, type Payment } from "../domain/payment";
 
@@ -42,6 +43,11 @@ export class ReversePayment {
       const original = await repositories.payments.findById(context.organizationId, input.paymentId);
       if (!original) {
         throw new NotFoundError("Pago", input.paymentId);
+      }
+      if (original.reference === EARLY_SETTLEMENT_REFERENCE) {
+        throw new ConflictError(
+          "Una liquidación anticipada no se puede revertir porque perdonó intereses. Consulta con el administrador del sistema.",
+        );
       }
       if (isReversal(original)) {
         throw new ConflictError("Un reverso no se puede revertir; registrá el pago de nuevo");

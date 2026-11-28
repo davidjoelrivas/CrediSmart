@@ -1,5 +1,7 @@
 import { Money, type LoanTerms } from "@app/domain";
 import type { VerificationCodeGenerator } from "../modules/collections/application/ports";
+import { EarlySettlement } from "../modules/collections/application/early-settlement";
+import { DecidePaymentReport, PaymentReportQueries, ReportPayment } from "../modules/collections/application/payment-reports";
 import { RegisterPayment } from "../modules/collections/application/register-payment";
 import { ReversePayment } from "../modules/collections/application/reverse-payment";
 import {
@@ -8,6 +10,9 @@ import {
   UpdateBorrower,
 } from "../modules/borrowers/application/borrower-use-cases";
 import { GetDashboard } from "../modules/reporting/application/get-dashboard";
+import { AccountingQueries, RecordCapitalMovement } from "../modules/accounting/application/accounting-use-cases";
+import { ExtendLoan } from "../modules/lending/application/extend-loan";
+import { ImportPortfolio } from "../modules/lending/application/import-portfolio";
 import { LoanQueries } from "../modules/lending/application/loan-queries";
 import { AccrueLateFees } from "../modules/lending/application/accrue-late-fees";
 import { ApproveLoan } from "../modules/lending/application/approve-loan";
@@ -57,6 +62,8 @@ export function createHarness(
   const legalCap = new StaticLegalCap(options.aprCapBp ?? null);
   const verificationCodes = options.verificationCodes ?? new SequentialVerificationCodes();
 
+  const registerPayment = new RegisterPayment({ unitOfWork, clock, ids, verificationCodes });
+
   return {
     database,
     clock,
@@ -70,9 +77,17 @@ export function createHarness(
     borrowerQueries: new BorrowerQueries({ repositories: database.repositories() }),
     getDashboard: new GetDashboard({ repositories: database.repositories(), clock }),
     loanQueries: new LoanQueries({ repositories: database.repositories(), clock }),
+    importPortfolio: new ImportPortfolio({ unitOfWork, clock, ids }),
+    extendLoan: new ExtendLoan({ unitOfWork, clock }),
+    earlySettlement: new EarlySettlement({ unitOfWork, clock, ids, verificationCodes }),
+    accountingQueries: new AccountingQueries({ repositories: database.repositories(), clock }),
+    recordCapitalMovement: new RecordCapitalMovement({ unitOfWork, clock }),
     accrueLateFees: new AccrueLateFees({ unitOfWork, clock }),
-    registerPayment: new RegisterPayment({ unitOfWork, clock, ids, verificationCodes }),
+    registerPayment,
     reversePayment: new ReversePayment({ unitOfWork, clock, ids }),
+    reportPayment: new ReportPayment({ unitOfWork, clock, ids }),
+    paymentReportQueries: new PaymentReportQueries({ repositories: database.repositories() }),
+    decidePaymentReport: new DecidePaymentReport({ unitOfWork, clock, registerPayment }),
   };
 }
 

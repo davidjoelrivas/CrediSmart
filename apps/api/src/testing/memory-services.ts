@@ -6,7 +6,12 @@ import {
   SaveFormTemplate,
   SubmitPrescreening,
 } from "../modules/prescreening/application/prescreening-use-cases";
+import { ExtendLoan } from "../modules/lending/application/extend-loan";
+import { ImportPortfolio } from "../modules/lending/application/import-portfolio";
+import { AccountingQueries, RecordCapitalMovement } from "../modules/accounting/application/accounting-use-cases";
+import { EarlySettlement } from "../modules/collections/application/early-settlement";
 import { ReceiptQueries } from "../modules/collections/application/receipt-queries";
+import { ChangePassword, CreatePortalAccess } from "../modules/identity/application/account-use-cases";
 import { AuthenticateSession } from "../modules/identity/application/authenticate-session";
 import { CreateUser } from "../modules/identity/application/create-user";
 import { Login } from "../modules/identity/application/login";
@@ -36,6 +41,8 @@ export function createMemoryServices(options: { today?: string; aprCapBp?: numbe
     logout: new Logout({ sessions, clock: instants }),
     authenticate: new AuthenticateSession({ users, sessions, clock: instants }),
     createUser: new CreateUser({ users, hasher, ids }),
+    changePassword: new ChangePassword({ users, sessions, hasher, clock: instants }),
+    createPortalAccess: new CreatePortalAccess({ users, hasher, ids, unitOfWork: harness.unitOfWork, clock: harness.clock }),
     users,
     createBorrower: harness.createBorrower,
     updateBorrower: harness.updateBorrower,
@@ -45,6 +52,14 @@ export function createMemoryServices(options: { today?: string; aprCapBp?: numbe
     disburseLoan: harness.disburseLoan,
     loanQueries: harness.loanQueries,
     contractQueries: new ContractQueries({ unitOfWork: harness.unitOfWork, clock: harness.clock }),
+    importPortfolio: harness.importPortfolio,
+    extendLoan: harness.extendLoan,
+    earlySettlement: harness.earlySettlement,
+    reportPayment: harness.reportPayment,
+    paymentReportQueries: harness.paymentReportQueries,
+    decidePaymentReport: harness.decidePaymentReport,
+    accountingQueries: new AccountingQueries({ repositories: harness.repositories, clock: harness.clock }),
+    recordCapitalMovement: new RecordCapitalMovement({ unitOfWork: harness.unitOfWork, clock: harness.clock }),
     registerPayment: harness.registerPayment,
     reversePayment: harness.reversePayment,
     receiptQueries: new ReceiptQueries({ repositories: harness.repositories }),

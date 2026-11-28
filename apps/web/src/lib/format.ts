@@ -77,10 +77,18 @@ export const AUDIT_ACTION_LABELS: Record<string, string> = {
   LOAN_DISBURSED: "Préstamo desembolsado",
   PAYMENT_REGISTERED: "Pago registrado",
   PAYMENT_REVERSED: "Pago revertido",
+  LOAN_EXTENDED: "Prórroga de cuotas",
+  PAYMENT_REPORTED: "Pago reportado por el cliente",
+  PAYMENT_REPORT_APPROVED: "Pago reportado aprobado",
+  PAYMENT_REPORT_REJECTED: "Pago reportado rechazado",
+  LOAN_SETTLED_EARLY: "Préstamo liquidado antes de tiempo",
   LATE_FEES_ACCRUED: "Mora calculada",
   BORROWER_CREATED: "Cliente registrado",
   BORROWER_UPDATED: "Cliente actualizado",
   CAPITAL_CONTRIBUTED: "Aporte de capital",
+  CAPITAL_WITHDRAWN: "Retiro de capital",
+  LOAN_IMPORTED: "Préstamo importado",
+  PORTFOLIO_IMPORTED: "Cartera importada",
   CONTRACT_GENERATED: "Contrato generado",
   PRESCREENING_RECEIVED: "Solicitud recibida",
   PRESCREENING_DECIDED: "Solicitud decidida",
@@ -94,6 +102,14 @@ export function labelOf(labels: Record<string, string>, key: string): string {
 /** "1 día", "5 días". */
 export function formatDays(days: number): string {
   return `${days} ${days === 1 ? "día" : "días"}`;
+}
+
+/** Mensaje de WhatsApp con el recibo y su enlace de verificación (abre la lista de contactos para elegir a quién). */
+export function receiptWhatsappLink(input: { folio: string; amountCents: number; date: string; code: string; loanCode: string }): string {
+  const message =
+    `Recibo ${input.folio}: recibimos ${formatCents(input.amountCents)} de tu préstamo ${input.loanCode} el ${formatDate(input.date)}. ` +
+    `Verifica que es auténtico aquí: ${window.location.origin}/verificar/${input.code}`;
+  return `https://wa.me/?text=${encodeURIComponent(message)}`;
 }
 
 /** Enlace de WhatsApp con el mensaje ya escrito, para recordar un pago sin copiar y pegar. */

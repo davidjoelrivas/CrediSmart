@@ -1,4 +1,5 @@
 import type { Money } from "@app/domain";
+import type { PaymentReport } from "../domain/payment-report";
 import type { Payment } from "../domain/payment";
 import type { Receipt } from "../domain/receipt";
 
@@ -20,6 +21,25 @@ export interface ReceiptRepository {
   findByPaymentId(organizationId: string, paymentId: string): Promise<Receipt | null>;
   /** Búsqueda pública por el código del QR: no depende de la organización de quien consulta. */
   findByVerificationCode(code: string): Promise<Receipt | null>;
+}
+
+export interface PaymentReportRepository {
+  save(report: PaymentReport): Promise<void>;
+  findById(organizationId: string, id: string): Promise<PaymentReport | null>;
+  list(
+    organizationId: string,
+    filter: { status?: PaymentReport["status"]; reportedBy?: string; loanId?: string },
+  ): Promise<PaymentReport[]>;
+  markApproved(
+    organizationId: string,
+    id: string,
+    decision: { decidedBy: string; decidedOn: string; note: string | null; paymentId: string },
+  ): Promise<void>;
+  markRejected(
+    organizationId: string,
+    id: string,
+    decision: { decidedBy: string; decidedOn: string; note: string },
+  ): Promise<void>;
 }
 
 /** Correlativo de recibos por organización. */

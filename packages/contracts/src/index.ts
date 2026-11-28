@@ -33,6 +33,14 @@ export const loginRequest = z.object({
 });
 export type LoginRequest = z.infer<typeof loginRequest>;
 
+export const changePasswordRequest = z.object({
+  currentPassword: z.string().min(1, "Escribe tu contraseña actual").max(200),
+  newPassword: z.string().min(10, "La contraseña nueva debe tener al menos 10 caracteres").max(200),
+});
+export type ChangePasswordRequest = z.infer<typeof changePasswordRequest>;
+
+export const portalAccessRequest = z.object({ email: text(190).optional() });
+
 // ---------- Clientes ----------
 
 export const createBorrowerRequest = z.object({
@@ -189,6 +197,77 @@ export const prescreeningFormRequest = z.object({
   thresholds: z.object({ appliesMin: z.number().int(), reviewMin: z.number().int() }),
 });
 export type PrescreeningFormRequest = z.infer<typeof prescreeningFormRequest>;
+
+export const extendLoanRequest = z.object({
+  fromInstallment: z.number().int().min(1).max(360),
+  days: z.number().int().min(1).max(90),
+  waiveLateFees: z.boolean().default(false),
+  reason: text(300).min(5, "Explica el motivo de la prórroga (mínimo 5 caracteres)"),
+});
+export type ExtendLoanRequest = z.infer<typeof extendLoanRequest>;
+
+export const reportPaymentRequest = z.object({
+  loanId: z.uuid(),
+  amountCents: positiveCents,
+  method: z.enum(PAYMENT_METHODS),
+  reference: text(120).optional(),
+  paidOn: isoDate,
+  note: text(300).optional(),
+});
+export type ReportPaymentRequest = z.infer<typeof reportPaymentRequest>;
+
+export const decidePaymentReportRequest = z.object({
+  decision: z.enum(["APPROVE", "REJECT"]),
+  note: text(300).optional(),
+});
+export type DecidePaymentReportRequest = z.infer<typeof decidePaymentReportRequest>;
+
+export const settleLoanRequest = z.object({
+  method: z.enum(PAYMENT_METHODS),
+  reference: text(120).optional(),
+  expectedTotalCents: positiveCents,
+  idempotencyKey: text(100).min(8, "Falta la clave de idempotencia"),
+});
+export type SettleLoanRequest = z.infer<typeof settleLoanRequest>;
+
+// ---------- Capital y contabilidad ----------
+
+export const capitalMovementRequest = z.object({
+  type: z.enum(["CONTRIBUTION", "WITHDRAWAL"]),
+  amountCents: positiveCents,
+  method: z.enum(["CASH", "TRANSFER"]),
+  date: isoDate.optional(),
+  note: text(200).optional(),
+});
+export type CapitalMovementRequest = z.infer<typeof capitalMovementRequest>;
+
+export const accountingReportQuery = z.object({ from: isoDate.optional(), to: isoDate.optional() });
+
+// ---------- Carga de cartera existente ----------
+
+export const portfolioRow = z.object({
+  line: z.number().int().min(1),
+  fullName: text(200),
+  nationalId: text(30),
+  phone: text(30).optional(),
+  principalCents: z.number().int().safe(),
+  rateBp: basisPoints,
+  ratePeriod: z.enum(FREQUENCIES),
+  paymentFrequency: z.enum(FREQUENCIES),
+  installments: z.number().int().min(1).max(360),
+  interestMethod: z.enum(INTEREST_METHODS),
+  startDate: isoDate,
+  payments: z.array(z.object({ date: isoDate, amountCents: z.number().int().safe() })).max(400),
+});
+
+export const importPortfolioRequest = z.object({
+  rows: z.array(portfolioRow).min(1).max(500),
+  lateFee: lateFeeConfig.default({ type: "NONE" }),
+  graceDays: z.number().int().min(0).max(60).default(0),
+  dryRun: z.boolean(),
+});
+export type ImportPortfolioRequest = z.infer<typeof importPortfolioRequest>;
+export type PortfolioRowRequest = z.infer<typeof portfolioRow>;
 
 // ---------- Respuestas que la web consume ----------
 

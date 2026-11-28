@@ -36,4 +36,6 @@ export interface SessionRepository {
   findByTokenHash(tokenHash: string): Promise<Session | null>;
   revoke(sessionId: string, now: Date): Promise<void>;
   revokeAllOfUser(userId: string, now: Date): Promise<void>;
+  /** Cierra todas las sesiones de la persona menos la indicada (la que está usando ahora). */
+  revokeOthers(userId: string, keepSessionId: string, now: Date): Promise<void>;
 }

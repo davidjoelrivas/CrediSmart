@@ -55,9 +55,10 @@ describe("runMigrations", () => {
       "0007_loan_late_fee_policy.sql",
       "0008_prescreening.sql",
       "0009_tenant_integrity.sql",
+      "0010_payment_reports.sql",
     ]);
     expect(second.applied).toEqual([]);
-    expect(second.alreadyApplied).toHaveLength(9);
+    expect(second.alreadyApplied).toHaveLength(10);
   });
 
   it("crea todas las tablas del esquema", async () => {
@@ -77,6 +78,7 @@ describe("runMigrations", () => {
         "prescreening_forms",
         "prescreening_submissions",
         "receipt_counters",
+        "reported_payments",
         "receipts",
         "schema_migrations",
         "sessions",

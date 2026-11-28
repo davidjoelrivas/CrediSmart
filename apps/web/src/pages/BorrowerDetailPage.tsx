@@ -9,6 +9,7 @@ import { useAuth } from "../lib/auth";
 import { BORROWER_STATUS_LABELS, formatDate, labelOf, whatsappLink } from "../lib/format";
 import { useBorrower, useLoans } from "../lib/queries";
 import { statusTone } from "./BorrowersPage";
+import { PortalAccessModal } from "../components/account-modals";
 
 function EditModal({ borrower, onClose }: { borrower: BorrowerView; onClose: () => void }) {
   const queryClient = useQueryClient();
@@ -86,6 +87,7 @@ export function BorrowerDetailPage() {
   const borrower = useBorrower(id);
   const loans = useLoans({ borrowerId: id });
   const [editing, setEditing] = useState(false);
+  const [access, setAccess] = useState(false);
 
   if (borrower.isPending) {
     return <Loading />;
@@ -114,6 +116,11 @@ export function BorrowerDetailPage() {
         {can("borrowers:write") ? (
           <Button variant="secondary" onClick={() => setEditing(true)}>
             Editar
+          </Button>
+        ) : null}
+        {can("users:manage") && data.status === "ACTIVE" ? (
+          <Button variant="secondary" onClick={() => setAccess(true)}>
+            Dar acceso al portal
           </Button>
         ) : null}
         {can("loans:approve") && data.status === "ACTIVE" ? (
@@ -147,6 +154,7 @@ export function BorrowerDetailPage() {
       <Card title="Préstamos">
         {loans.isPending ? <Loading /> : loans.isError ? <ErrorNotice error={loans.error} /> : <LoansTable loans={loans.data} showBorrower={false} />}
       </Card>
+      {access ? <PortalAccessModal borrowerId={data.id} borrowerName={data.fullName} hasPhone={Boolean(data.phone)} onClose={() => setAccess(false)} /> : null}
       {editing ? <EditModal borrower={data} onClose={() => setEditing(false)} /> : null}
     </div>
   );

@@ -1,4 +1,4 @@
-import { createUserRequest, loginRequest } from "@app/contracts";
+import { changePasswordRequest, createUserRequest, loginRequest } from "@app/contracts";
 import type { FastifyInstance } from "fastify";
 import { sessionUserOf } from "../presenters";
 import { authorize, contextOf, requireSession, SESSION_COOKIE } from "../security";
@@ -38,6 +38,17 @@ export function registerAuthRoutes(app: FastifyInstance, services: Services, con
     const auth = request.auth!;
     const user = (await services.users.findById(auth.userId))!;
     return { user: sessionUserOf(user) };
+  });
+
+  app.post("/api/v1/auth/change-password", { preHandler: requireSession(services) }, async (request) => {
+    const body = changePasswordRequest.parse(request.body);
+    await services.changePassword.execute({
+      userId: request.auth!.userId,
+      currentSessionId: request.auth!.sessionId,
+      currentPassword: body.currentPassword,
+      newPassword: body.newPassword,
+    });
+    return { ok: true };
   });
 
   app.get("/api/v1/users", { preHandler: authorize(services, "users:manage") }, async (request) => {

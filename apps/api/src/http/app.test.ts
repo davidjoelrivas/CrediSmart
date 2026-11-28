@@ -756,3 +756,259 @@ describe("aislamiento entre organizaciones (acceso indebido)", () => {
     expect((await call(owner, "GET", "/api/v1/auth/me")).json().user.fullName).toBe("Usuario OWNER");
   });
 });
+
+describe("carga de cartera existente", () => {
+  const importRow = (overrides: object = {}) => ({
+    line: 2,
+    fullName: "María Fernanda López",
+    nationalId: "0801-1990-12345",
+    phone: "9988-7766",
+    principalCents: 1_000_000,
+    rateBp: 500,
+    ratePeriod: "MONTHLY",
+    paymentFrequency: "BIWEEKLY",
+    installments: 4,
+    interestMethod: "FLAT",
+    startDate: "2026-11-01",
+    payments: [{ date: "2026-11-15", amountCents: 275_000 }],
+    ...overrides,
+  });
+
+  it("el dueño revisa el archivo y luego lo importa; el préstamo aparece con su saldo", async () => {
+    const owner = await asOwner();
+
+    const preview = await call(owner, "POST", "/api/v1/import/portfolio", { rows: [importRow()], dryRun: true });
+    const done = await call(owner, "POST", "/api/v1/import/portfolio", { rows: [importRow()], dryRun: false });
+    const loans = (await call(owner, "GET", "/api/v1/loans")).json().loans;
+    const dashboard = (await call(owner, "GET", "/api/v1/dashboard")).json();
+
+    expect(preview.json()).toMatchObject({ dryRun: true, imported: false });
+    expect(done.json()).toMatchObject({ imported: true, totals: { loans: 1, outstandingPrincipalCents: 750_000 } });
+    expect(loans).toHaveLength(1);
+    expect(loans[0]).toMatchObject({ code: "PR-0001", status: "ACTIVE", outstandingCents: 825_000 });
+    expect(dashboard.capital.portfolioCents).toBe(750_000);
+  });
+
+  it("si hay errores responde 422 con el detalle de cada fila y no guarda nada", async () => {
+    const owner = await asOwner();
+
+    const response = await call(owner, "POST", "/api/v1/import/portfolio", {
+      rows: [importRow(), importRow({ line: 3, nationalId: "0501-1985-00077", startDate: "2030-01-01" })],
+      dryRun: false,
+    });
+
+    expect(response.statusCode).toBe(422);
+    expect(response.json().error.code).toBe("IMPORT_ERRORS");
+    expect(response.json().error.details.rows.map((row: { ok: boolean }) => row.ok)).toEqual([true, false]);
+    expect((await call(owner, "GET", "/api/v1/loans")).json().loans).toEqual([]);
+  });
+
+  it("solo el dueño puede importar", async () => {
+    const collector = await loginAs("cobrador@ejemplo.com");
+
+    const response = await call(collector, "POST", "/api/v1/import/portfolio", { rows: [importRow()], dryRun: true });
+
+    expect(response.statusCode).toBe(403);
+  });
+});
+
+describe("contabilidad y capital", () => {
+  it("el dueño registra capital y el contador consulta los reportes; el cobrador no ve nada", async () => {
+    const owner = await asOwner();
+    const accountant = await loginAs("contador@ejemplo.com");
+    const collector = await loginAs("cobrador@ejemplo.com");
+
+    const contribution = await call(owner, "POST", "/api/v1/capital", { type: "CONTRIBUTION", amountCents: 5_000_000, method: "CASH", note: "Capital inicial" });
+    const overdraw = await call(owner, "POST", "/api/v1/capital", { type: "WITHDRAWAL", amountCents: 9_000_000, method: "CASH" });
+    const report = await call(accountant, "GET", "/api/v1/accounting/report");
+
+    expect(contribution.statusCode).toBe(201);
+    expect(contribution.json().balanceCents).toBe(5_000_000);
+    expect(overdraw.statusCode).toBe(409);
+    expect(report.statusCode).toBe(200);
+    expect(report.json()).toMatchObject({ balanced: true, balanceSheet: { cashCents: 5_000_000, totalAssetsCents: 5_000_000, totalEquityCents: 5_000_000 } });
+    expect((await call(collector, "GET", "/api/v1/accounting/report")).statusCode).toBe(403);
+    expect((await call(accountant, "POST", "/api/v1/capital", { type: "CONTRIBUTION", amountCents: 100, method: "CASH" })).statusCode).toBe(403);
+    expect((await call(owner, "GET", "/api/v1/accounting/report?from=ayer")).statusCode).toBe(400);
+  });
+});
+
+describe("liquidación anticipada", () => {
+  it("cotiza para el cobrador, pero liquidar es solo del dueño; el recibo sale en el cobro", async () => {
+    const owner = await asOwner();
+    const collector = await loginAs("cobrador@ejemplo.com");
+    const { loanId } = await activeLoan(owner);
+    system.harness.clock.date = "2026-12-08";
+
+    const quote = await call(collector, "GET", `/api/v1/loans/${loanId}/settlement`);
+    const key = "liquidacion-http-0001";
+    const body = { method: "TRANSFER", reference: "BAC-777", expectedTotalCents: quote.json().totalCents, idempotencyKey: key };
+    const denied = await call(collector, "POST", `/api/v1/loans/${loanId}/settle`, body);
+    const settled = await call(owner, "POST", `/api/v1/loans/${loanId}/settle`, body);
+    const again = await call(owner, "POST", `/api/v1/loans/${loanId}/settle`, body);
+
+    expect(quote.statusCode).toBe(200);
+    expect(quote.json()).toMatchObject({ principalCents: 1_000_000, accruedInterestCents: 12_500, totalCents: 1_012_500, waivedInterestCents: 87_500 });
+    expect(denied.statusCode).toBe(403);
+    expect(settled.statusCode).toBe(201);
+    expect(settled.json()).toMatchObject({ loanStatus: "PAID_OFF", replayed: false });
+    expect(again.statusCode).toBe(200);
+    expect(again.json().paymentId).toBe(settled.json().paymentId);
+    const detail = (await call(owner, "GET", `/api/v1/loans/${loanId}`)).json().loan;
+    expect(detail.status).toBe("PAID_OFF");
+    expect(detail.payments[0]).toMatchObject({ reference: "Liquidación anticipada", receiptFolio: "REC-000001" });
+  });
+
+  it("si el monto mostrado ya no es el real responde 409 y no cobra", async () => {
+    const owner = await asOwner();
+    const { loanId } = await activeLoan(owner);
+    system.harness.clock.date = "2026-12-08";
+
+    const response = await call(owner, "POST", `/api/v1/loans/${loanId}/settle`, { method: "CASH", expectedTotalCents: 999_999, idempotencyKey: "liquidacion-http-0002" });
+
+    expect(response.statusCode).toBe(409);
+    expect(response.json().error.message).toMatch(/La liquidación cambió/);
+    expect((await call(owner, "GET", `/api/v1/loans/${loanId}`)).json().loan.status).toBe("ACTIVE");
+  });
+});
+
+describe("pagos reportados por el cliente", () => {
+  async function clientWithLoan() {
+    const owner = await asOwner();
+    const { borrower, loanId } = await activeLoan(owner);
+    await system.services.createUser.execute({
+      organizationId: ORGANIZATION,
+      role: "CLIENT",
+      fullName: "María Fernanda López",
+      phone: "9988-7766",
+      password: PASSWORD,
+      borrowerId: borrower.id,
+    });
+    return { owner, loanId, client: await loginAs("99887766") };
+  }
+
+  it("el cliente reporta, el personal aprueba y se crea el pago real con su recibo", async () => {
+    const { owner, loanId, client } = await clientWithLoan();
+    system.harness.clock.date = "2026-12-16";
+
+    const reported = await call(client, "POST", "/api/v1/portal/payment-reports", { loanId, amountCents: 275_000, method: "TRANSFER", reference: "BAC-1", paidOn: "2026-12-15" });
+    const pendingBefore = (await call(owner, "GET", "/api/v1/payment-reports?status=PENDING")).json().reports;
+    const approved = await call(owner, "POST", `/api/v1/payment-reports/${reported.json().report.id}/decision`, { decision: "APPROVE" });
+    const mine = (await call(client, "GET", "/api/v1/portal/payment-reports")).json().reports;
+    const loan = (await call(owner, "GET", `/api/v1/loans/${loanId}`)).json().loan;
+
+    expect(reported.statusCode).toBe(201);
+    expect(pendingBefore).toHaveLength(1);
+    expect(approved.json().report.status).toBe("APPROVED");
+    expect(mine[0]).toMatchObject({ status: "APPROVED", amountCents: 275_000 });
+    expect(loan.payments[0]).toMatchObject({ amountCents: 275_000, receiptFolio: "REC-000001" });
+  });
+
+  it("el cliente no puede reportar sobre préstamos ajenos ni usar las rutas del personal", async () => {
+    const { owner, loanId, client } = await clientWithLoan();
+    const other = await createBorrower(owner, "0501-1985-00077");
+    const otherLoan = (await call(owner, "POST", "/api/v1/loans", { borrowerId: other.id, terms })).json().loan.id as string;
+    system.harness.clock.date = "2026-12-16";
+
+    const foreign = await call(client, "POST", "/api/v1/portal/payment-reports", { loanId: otherLoan, amountCents: 1000, method: "CASH", paidOn: "2026-12-15" });
+    const staffList = await call(client, "GET", "/api/v1/payment-reports");
+    const selfApprove = await call(client, "POST", `/api/v1/payment-reports/${loanId}/decision`, { decision: "APPROVE" });
+
+    expect(foreign.statusCode).toBe(404);
+    expect(staffList.statusCode).toBe(403);
+    expect(selfApprove.statusCode).toBe(403);
+  });
+
+  it("rechazar sin motivo da 422 y con motivo el cliente lo ve", async () => {
+    const { owner, loanId, client } = await clientWithLoan();
+    system.harness.clock.date = "2026-12-16";
+    const reported = (await call(client, "POST", "/api/v1/portal/payment-reports", { loanId, amountCents: 275_000, method: "CASH", paidOn: "2026-12-15" })).json().report;
+
+    const noReason = await call(owner, "POST", `/api/v1/payment-reports/${reported.id}/decision`, { decision: "REJECT" });
+    await call(owner, "POST", `/api/v1/payment-reports/${reported.id}/decision`, { decision: "REJECT", note: "No recibí ese dinero" });
+
+    expect(noReason.statusCode).toBe(422);
+    expect((await call(client, "GET", "/api/v1/portal/payment-reports")).json().reports[0]).toMatchObject({ status: "REJECTED", decisionNote: "No recibí ese dinero" });
+  });
+});
+
+describe("cuentas: cambio de contraseña y acceso al portal", () => {
+  it("cambiar la contraseña exige la actual, rechaza claves débiles y cierra las otras sesiones", async () => {
+    const first = await asOwner();
+    const second = await asOwner();
+    const change = (currentPassword: string, newPassword: string) =>
+      call(first, "POST", "/api/v1/auth/change-password", { currentPassword, newPassword });
+
+    expect((await change("incorrecta", "una-clave-nueva-456")).statusCode).toBe(422);
+    expect((await change(PASSWORD, PASSWORD)).statusCode).toBe(422);
+    expect((await change(PASSWORD, "aaaaaaaaaaaa")).statusCode).toBe(422);
+    expect((await call(first, "POST", "/api/v1/auth/change-password", { currentPassword: PASSWORD, newPassword: "corta" })).statusCode).toBe(400);
+    const ok = await change(PASSWORD, "una-clave-nueva-456");
+
+    expect(ok.statusCode).toBe(200);
+    expect((await call(first, "GET", "/api/v1/auth/me")).statusCode).toBe(200);
+    expect((await call(second, "GET", "/api/v1/auth/me")).statusCode).toBe(401);
+    const oldLogin = await app.inject({ method: "POST", url: "/api/v1/auth/login", payload: { login: "dueno@ejemplo.com", password: PASSWORD } });
+    const newLogin = await app.inject({ method: "POST", url: "/api/v1/auth/login", payload: { login: "dueno@ejemplo.com", password: "una-clave-nueva-456" } });
+    expect(oldLogin.statusCode).toBe(401);
+    expect(newLogin.statusCode).toBe(200);
+  });
+
+  it("el dueño da acceso al portal; el cliente entra con su teléfono y la clave provisional, y solo una vez", async () => {
+    const owner = await asOwner();
+    const { borrower, loanId } = await activeLoan(owner);
+
+    const access = await call(owner, "POST", `/api/v1/borrowers/${borrower.id}/portal-access`, {});
+    const again = await call(owner, "POST", `/api/v1/borrowers/${borrower.id}/portal-access`, {});
+    const login = await app.inject({ method: "POST", url: "/api/v1/auth/login", payload: { login: access.json().login, password: access.json().temporaryPassword } });
+    const client = cookieOf(login);
+    const loans = (await call(client, "GET", "/api/v1/portal/loans")).json().loans;
+
+    expect(access.statusCode).toBe(201);
+    expect(access.json().login).toBe("99887766");
+    expect(access.json().temporaryPassword.length).toBeGreaterThanOrEqual(10);
+    expect(again.statusCode).toBe(409);
+    expect(login.json().user.role).toBe("CLIENT");
+    expect(loans.map((loan: { id: string }) => loan.id)).toEqual([loanId]);
+    // La clave provisional se puede cambiar, como cualquier otra.
+    const changed = await call(client, "POST", "/api/v1/auth/change-password", { currentPassword: access.json().temporaryPassword, newPassword: "mi-clave-propia-789" });
+    expect(changed.statusCode).toBe(200);
+  });
+
+  it("sin teléfono hace falta un correo; el cobrador no puede dar accesos; otra organización no ve al cliente", async () => {
+    const owner = await asOwner();
+    const noPhone = (await call(owner, "POST", "/api/v1/borrowers", { fullName: "Sin Teléfono Alguno", nationalId: "0501-1985-00077", privacyConsent: true })).json().borrower;
+    const collector = await loginAs("cobrador@ejemplo.com");
+
+    const refused = await call(owner, "POST", `/api/v1/borrowers/${noPhone.id}/portal-access`, {});
+    const withEmail = await call(owner, "POST", `/api/v1/borrowers/${noPhone.id}/portal-access`, { email: "cliente@ejemplo.com" });
+    await system.services.createUser.execute({ organizationId: "01900000-0000-7000-8000-000000000002", role: "OWNER", fullName: "Otro", email: "otro@ejemplo.com", password: PASSWORD });
+    const foreign = await call(await loginAs("otro@ejemplo.com"), "POST", `/api/v1/borrowers/${noPhone.id}/portal-access`, {});
+
+    expect(refused.statusCode).toBe(422);
+    expect(withEmail.statusCode).toBe(201);
+    expect(withEmail.json().login).toBe("cliente@ejemplo.com");
+    expect((await call(collector, "POST", `/api/v1/borrowers/${noPhone.id}/portal-access`, {})).statusCode).toBe(403);
+    expect(foreign.statusCode).toBe(404);
+  });
+});
+
+describe("prórroga de cuotas", () => {
+  it("el dueño da la prórroga con motivo; el cobrador no puede", async () => {
+    const owner = await asOwner();
+    const collector = await loginAs("cobrador@ejemplo.com");
+    const { loanId } = await activeLoan(owner);
+    const body = { fromInstallment: 1, days: 14, waiveLateFees: false, reason: "Emergencia familiar" };
+
+    const denied = await call(collector, "POST", `/api/v1/loans/${loanId}/extend`, body);
+    const noReason = await call(owner, "POST", `/api/v1/loans/${loanId}/extend`, { ...body, reason: "no" });
+    const ok = await call(owner, "POST", `/api/v1/loans/${loanId}/extend`, body);
+
+    expect(denied.statusCode).toBe(403);
+    expect(noReason.statusCode).toBe(400);
+    expect(ok.statusCode).toBe(200);
+    expect(ok.json().loan.installmentsDetail[0].dueDate).toBe("2026-12-29");
+    const audit = (await call(owner, "GET", "/api/v1/audit")).json().records.map((record: { action: string }) => record.action);
+    expect(audit).toContain("LOAN_EXTENDED");
+  });
+});
