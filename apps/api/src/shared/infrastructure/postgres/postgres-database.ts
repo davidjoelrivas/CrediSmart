@@ -4,6 +4,7 @@ import { PostgresPrescreeningRepository } from "../../../modules/prescreening/in
 import { PostgresOrganizationRepository } from "../../../modules/organizations/infrastructure/postgres/postgres-organization-repository";
 import { PostgresLedgerRepository } from "../../../modules/accounting/infrastructure/postgres/postgres-ledger-repository";
 import { PostgresAuditLog } from "../../../modules/audit/infrastructure/postgres/postgres-audit-log";
+import { PostgresContactRepository } from "../../../modules/collections/infrastructure/postgres/postgres-contact-repository";
 import { PostgresPaymentReportRepository } from "../../../modules/collections/infrastructure/postgres/postgres-payment-report-repository";
 import { PostgresPaymentRepository } from "../../../modules/collections/infrastructure/postgres/postgres-payment-repository";
 import {
@@ -52,6 +53,7 @@ export class PostgresDatabase {
       loanCodes: new PostgresLoanCodeSequence(executor),
       payments: new PostgresPaymentRepository(executor),
       paymentReports: new PostgresPaymentReportRepository(executor),
+      contacts: new PostgresContactRepository(executor),
       receipts: new PostgresReceiptRepository(executor),
       receiptSequence: new PostgresReceiptSequence(executor),
       ledger: new PostgresLedgerRepository(executor),

@@ -1,4 +1,5 @@
 import type { Money } from "@app/domain";
+import type { CollectionContact } from "../domain/contact";
 import type { PaymentReport } from "../domain/payment-report";
 import type { Payment } from "../domain/payment";
 import type { Receipt } from "../domain/receipt";
@@ -40,6 +41,12 @@ export interface PaymentReportRepository {
     id: string,
     decision: { decidedBy: string; decidedOn: string; note: string },
   ): Promise<void>;
+}
+
+export interface ContactRepository {
+  save(contact: CollectionContact): Promise<void>;
+  /** Del más reciente al más antiguo. Sin `loanId`, los últimos de toda la organización. */
+  list(organizationId: string, filter: { loanId?: string; limit?: number }): Promise<CollectionContact[]>;
 }
 
 /** Correlativo de recibos por organización. */
