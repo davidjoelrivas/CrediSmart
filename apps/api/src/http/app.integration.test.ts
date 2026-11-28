@@ -235,4 +235,102 @@ describe("API sobre PostgreSQL", () => {
     const audit = (await call(cookie, "GET", "/api/v1/audit")).json();
     expect(audit.records.map((record: { action: string }) => record.action)).toContain("CONTRACT_GENERATED");
   });
+
+  it("la carga de cartera existente funciona sobre PostgreSQL: préstamo, pagos históricos y asiento de apertura que cuadra", async () => {
+    const cookie = cookieOf(await login());
+    const row = {
+      line: 2,
+      fullName: "Rosa Elena Castellanos",
+      nationalId: "0301-1980-00991",
+      phone: "9900-1100",
+      principalCents: 1_000_000,
+      rateBp: 500,
+      ratePeriod: "MONTHLY",
+      paymentFrequency: "BIWEEKLY",
+      installments: 4,
+      interestMethod: "FLAT",
+      startDate: "2026-01-05",
+      payments: [{ date: "2026-01-19", amountCents: 275_000 }],
+    };
+
+    const result = await call(cookie, "POST", "/api/v1/import/portfolio", { rows: [row], dryRun: false });
+    const again = await call(cookie, "POST", "/api/v1/import/portfolio", { rows: [row], dryRun: false });
+
+    expect(result.statusCode).toBe(200);
+    expect(result.json()).toMatchObject({ imported: true, totals: { loans: 1, newBorrowers: 1 } });
+    expect(again.statusCode).toBe(422);
+    const [loan] = await selectRows(pool, "SELECT id, status FROM loans WHERE organization_id = $1 AND start_date = '2026-01-05' AND principal = 1000000 AND borrower_id IN (SELECT id FROM borrowers WHERE full_name = 'Rosa Elena Castellanos')", [organizationId]);
+    expect(loan!.status).toBe("ACTIVE");
+    const [entries] = await selectRows(pool, "SELECT count(*)::int AS total FROM journal_entries WHERE organization_id = $1 AND description LIKE 'Apertura:%'", [organizationId]);
+    expect(entries!.total).toBe(1);
+    const [payments] = await selectRows(pool, "SELECT count(*)::int AS total FROM payments WHERE loan_id = $1 AND reference = 'Importado del cuaderno'", [loan!.id]);
+    expect(payments!.total).toBe(1);
+    // El tablero sigue cuadrando después de importar.
+    expect((await call(cookie, "GET", "/api/v1/audit")).json().chainValid).toBe(true);
+  });
+
+  it("la liquidación anticipada persiste el interés perdonado en PostgreSQL y cierra el préstamo", async () => {
+    const cookie = cookieOf(await login());
+    const borrower = (
+      await call(cookie, "POST", "/api/v1/borrowers", { fullName: "Héctor Manuel Banegas", nationalId: "0401-1988-00233", privacyConsent: true })
+    ).json().borrower;
+    // Empezó hace poco: la liquidación de hoy perdona casi todo el interés.
+    const start = new Date().toISOString().slice(0, 10);
+    const loan = (await call(cookie, "POST", "/api/v1/loans", { borrowerId: borrower.id, terms: { ...terms, startDate: start } })).json().loan;
+    await call(cookie, "POST", `/api/v1/loans/${loan.id}/disburse`, { method: "CASH" });
+
+    const quote = (await call(cookie, "GET", `/api/v1/loans/${loan.id}/settlement`)).json();
+    const settled = await call(cookie, "POST", `/api/v1/loans/${loan.id}/settle`, {
+      method: "CASH",
+      expectedTotalCents: quote.totalCents,
+      idempotencyKey: `liquidacion-${loan.id}`,
+    });
+
+    expect(settled.statusCode).toBe(201);
+    expect(quote.waivedInterestCents).toBeGreaterThan(0);
+    const [row] = await selectRows(pool, "SELECT status FROM loans WHERE id = $1", [loan.id]);
+    expect(row!.status).toBe("PAID_OFF");
+    const [installments] = await selectRows(pool, "SELECT count(*)::int AS pending FROM installments WHERE loan_id = $1 AND interest_due <> interest_paid", [loan.id]);
+    expect(installments!.pending).toBe(0);
+    expect((await call(cookie, "GET", "/api/v1/audit")).json().chainValid).toBe(true);
+  });
+
+  it("un pago reportado por el cliente se aprueba y queda como pago real en PostgreSQL", async () => {
+    const cookie = cookieOf(await login());
+    const borrower = (
+      await call(cookie, "POST", "/api/v1/borrowers", { fullName: "Digna Marlene Ávila", nationalId: "0501-1975-00871", privacyConsent: true })
+    ).json().borrower;
+    const loan = (await call(cookie, "POST", "/api/v1/loans", { borrowerId: borrower.id, terms })).json().loan;
+    await call(cookie, "POST", `/api/v1/loans/${loan.id}/disburse`, { method: "CASH" });
+    const phone = String(Math.floor(Math.random() * 90_000_000) + 10_000_000);
+    await services.createUser.execute({ organizationId, role: "CLIENT", fullName: "Digna Ávila", phone, password: PASSWORD, borrowerId: borrower.id });
+    const client = cookieOf(await login(phone));
+
+    const reported = await call(client, "POST", "/api/v1/portal/payment-reports", { loanId: loan.id, amountCents: 50_000, method: "TRANSFER", reference: "BAC-9", paidOn: "2026-01-06" });
+    const approved = await call(cookie, "POST", `/api/v1/payment-reports/${reported.json().report.id}/decision`, { decision: "APPROVE" });
+
+    expect(reported.statusCode).toBe(201);
+    expect(approved.statusCode).toBe(200);
+    const [row] = await selectRows(pool, "SELECT status, payment_id FROM reported_payments WHERE id = $1", [reported.json().report.id]);
+    expect(row).toMatchObject({ status: "APPROVED" });
+    const [payment] = await selectRows(pool, "SELECT amount, reference FROM payments WHERE id = $1", [row!.payment_id]);
+    expect(payment).toMatchObject({ amount: 50_000, reference: "BAC-9" });
+  });
+
+  it("la prórroga guarda las nuevas fechas de vencimiento en PostgreSQL", async () => {
+    const cookie = cookieOf(await login());
+    const borrower = (
+      await call(cookie, "POST", "/api/v1/borrowers", { fullName: "Luis Enrique Ordóñez", nationalId: "0601-1982-00345", privacyConsent: true })
+    ).json().borrower;
+    const loan = (await call(cookie, "POST", "/api/v1/loans", { borrowerId: borrower.id, terms })).json().loan;
+    await call(cookie, "POST", `/api/v1/loans/${loan.id}/disburse`, { method: "CASH" });
+
+    const extended = await call(cookie, "POST", `/api/v1/loans/${loan.id}/extend`, { fromInstallment: 2, days: 21, waiveLateFees: true, reason: "Acuerdo con el cliente" });
+
+    expect(extended.statusCode).toBe(200);
+    const rows = await selectRows(pool, "SELECT number, to_char(due_date, 'YYYY-MM-DD') AS due FROM installments WHERE loan_id = $1 ORDER BY number", [loan.id]);
+    expect(rows[0]!.due).toBe(loan.installmentsDetail[0].dueDate);
+    expect(rows[1]!.due).not.toBe(loan.installmentsDetail[1].dueDate);
+    expect(rows.slice(1).map((row) => row.due)).toEqual(extended.json().loan.installmentsDetail.slice(1).map((row: { dueDate: string }) => row.dueDate));
+  });
 });

@@ -18,8 +18,11 @@ const BY_NAME: Record<string, { status: number; code: string }> = {
   InvalidPaymentError: { status: 422, code: "INVALID_PAYMENT" },
   InvalidBalanceError: { status: 422, code: "INVALID_BALANCE" },
   InvalidAprInputError: { status: 422, code: "INVALID_APR" },
+  InvalidSettlementError: { status: 422, code: "INVALID_SETTLEMENT" },
+  InvalidRescheduleError: { status: 422, code: "INVALID_RESCHEDULE" },
   InvalidUserError: { status: 422, code: "INVALID_USER" },
   AprCapExceededError: { status: 422, code: "APR_CAP_EXCEEDED" },
+  PortfolioImportError: { status: 422, code: "IMPORT_ERRORS" },
   NotFoundError: { status: 404, code: "NOT_FOUND" },
   ConflictError: { status: 409, code: "CONFLICT" },
   DuplicateUserError: { status: 409, code: "DUPLICATE" },
@@ -54,7 +57,13 @@ function mapError(error: unknown): Mapped {
   const name = (error as { name?: string }).name ?? "";
   const known = BY_NAME[name];
   if (known) {
-    return { status: known.status, code: known.code, message: (error as Error).message };
+    const result = (error as { result?: unknown }).result;
+    return {
+      status: known.status,
+      code: known.code,
+      message: (error as Error).message,
+      ...(result === undefined ? {} : { details: result }),
+    };
   }
 
   // Errores de PostgreSQL que son culpa de los datos y no del servidor.

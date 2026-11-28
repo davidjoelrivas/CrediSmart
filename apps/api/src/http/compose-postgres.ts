@@ -5,9 +5,13 @@ import {
   UpdateBorrower,
 } from "../modules/borrowers/application/borrower-use-cases";
 import { PostgresAuditLog } from "../modules/audit/infrastructure/postgres/postgres-audit-log";
+import { AccountingQueries, RecordCapitalMovement } from "../modules/accounting/application/accounting-use-cases";
 import { ReceiptQueries } from "../modules/collections/application/receipt-queries";
+import { EarlySettlement } from "../modules/collections/application/early-settlement";
+import { DecidePaymentReport, PaymentReportQueries, ReportPayment } from "../modules/collections/application/payment-reports";
 import { RegisterPayment } from "../modules/collections/application/register-payment";
 import { ReversePayment } from "../modules/collections/application/reverse-payment";
+import { ChangePassword, CreatePortalAccess } from "../modules/identity/application/account-use-cases";
 import { AuthenticateSession } from "../modules/identity/application/authenticate-session";
 import { CreateUser } from "../modules/identity/application/create-user";
 import { Login } from "../modules/identity/application/login";
@@ -22,6 +26,8 @@ import { AccrueLateFees } from "../modules/lending/application/accrue-late-fees"
 import { ApproveLoan } from "../modules/lending/application/approve-loan";
 import { ContractQueries } from "../modules/lending/application/contract-queries";
 import { DisburseLoan } from "../modules/lending/application/disburse-loan";
+import { ExtendLoan } from "../modules/lending/application/extend-loan";
+import { ImportPortfolio } from "../modules/lending/application/import-portfolio";
 import { LoanQueries } from "../modules/lending/application/loan-queries";
 import { SimulateLoan } from "../modules/lending/application/simulate-loan";
 import { PostgresLegalCapProvider } from "../modules/lending/infrastructure/postgres/postgres-loan-support";
@@ -64,6 +70,7 @@ export function composePostgresServices(
   const sessions = new PostgresSessionRepository(pool);
   const hasher = options.hasher ?? new ScryptPasswordHasher();
   const audit = new PostgresAuditLog(pool);
+  const registerPayment = new RegisterPayment({ unitOfWork, clock, ids, verificationCodes: new RandomVerificationCodes() });
 
   return {
     clock: instants,
@@ -71,6 +78,8 @@ export function composePostgresServices(
     logout: new Logout({ sessions, clock: instants }),
     authenticate: new AuthenticateSession({ users, sessions, clock: instants }),
     createUser: new CreateUser({ users, hasher, ids }),
+    changePassword: new ChangePassword({ users, sessions, hasher, clock: instants }),
+    createPortalAccess: new CreatePortalAccess({ users, hasher, ids, unitOfWork, clock }),
     users,
     createBorrower: new CreateBorrower({ unitOfWork, clock, ids }),
     updateBorrower: new UpdateBorrower({ unitOfWork, clock }),
@@ -80,12 +89,15 @@ export function composePostgresServices(
     disburseLoan: new DisburseLoan({ unitOfWork, clock }),
     loanQueries: new LoanQueries({ repositories, clock }),
     contractQueries: new ContractQueries({ unitOfWork, clock }),
-    registerPayment: new RegisterPayment({
-      unitOfWork,
-      clock,
-      ids,
-      verificationCodes: new RandomVerificationCodes(),
-    }),
+    importPortfolio: new ImportPortfolio({ unitOfWork, clock, ids }),
+    extendLoan: new ExtendLoan({ unitOfWork, clock }),
+    earlySettlement: new EarlySettlement({ unitOfWork, clock, ids, verificationCodes: new RandomVerificationCodes() }),
+    accountingQueries: new AccountingQueries({ repositories, clock }),
+    recordCapitalMovement: new RecordCapitalMovement({ unitOfWork, clock }),
+    registerPayment,
+    reportPayment: new ReportPayment({ unitOfWork, clock, ids }),
+    paymentReportQueries: new PaymentReportQueries({ repositories }),
+    decidePaymentReport: new DecidePaymentReport({ unitOfWork, clock, registerPayment }),
     reversePayment: new ReversePayment({ unitOfWork, clock, ids }),
     receiptQueries: new ReceiptQueries({ repositories }),
     accrueLateFees: new AccrueLateFees({ unitOfWork, clock }),

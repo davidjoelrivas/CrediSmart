@@ -5,10 +5,14 @@ import type {
   CreateBorrower,
   UpdateBorrower,
 } from "../modules/borrowers/application/borrower-use-cases";
+import type { AccountingQueries, RecordCapitalMovement } from "../modules/accounting/application/accounting-use-cases";
 import type { ReceiptQueries } from "../modules/collections/application/receipt-queries";
+import type { EarlySettlement } from "../modules/collections/application/early-settlement";
+import type { DecidePaymentReport, PaymentReportQueries, ReportPayment } from "../modules/collections/application/payment-reports";
 import type { RegisterPayment } from "../modules/collections/application/register-payment";
 import type { ReversePayment } from "../modules/collections/application/reverse-payment";
 import type { AuthenticateSession } from "../modules/identity/application/authenticate-session";
+import type { ChangePassword, CreatePortalAccess } from "../modules/identity/application/account-use-cases";
 import type { CreateUser } from "../modules/identity/application/create-user";
 import type { Login } from "../modules/identity/application/login";
 import type { Logout } from "../modules/identity/application/logout";
@@ -17,6 +21,8 @@ import type { AccrueLateFees } from "../modules/lending/application/accrue-late-
 import type { ApproveLoan } from "../modules/lending/application/approve-loan";
 import type { ContractQueries } from "../modules/lending/application/contract-queries";
 import type { DisburseLoan } from "../modules/lending/application/disburse-loan";
+import type { ExtendLoan } from "../modules/lending/application/extend-loan";
+import type { ImportPortfolio } from "../modules/lending/application/import-portfolio";
 import type { LoanQueries } from "../modules/lending/application/loan-queries";
 import type { SimulateLoan } from "../modules/lending/application/simulate-loan";
 import type {
@@ -46,6 +52,8 @@ export interface Services {
   logout: Logout;
   authenticate: AuthenticateSession;
   createUser: CreateUser;
+  changePassword: ChangePassword;
+  createPortalAccess: CreatePortalAccess;
   users: UserRepository;
   createBorrower: CreateBorrower;
   updateBorrower: UpdateBorrower;
@@ -55,6 +63,14 @@ export interface Services {
   disburseLoan: DisburseLoan;
   loanQueries: LoanQueries;
   contractQueries: ContractQueries;
+  importPortfolio: ImportPortfolio;
+  extendLoan: ExtendLoan;
+  earlySettlement: EarlySettlement;
+  reportPayment: ReportPayment;
+  paymentReportQueries: PaymentReportQueries;
+  decidePaymentReport: DecidePaymentReport;
+  accountingQueries: AccountingQueries;
+  recordCapitalMovement: RecordCapitalMovement;
   registerPayment: RegisterPayment;
   reversePayment: ReversePayment;
   receiptQueries: ReceiptQueries;

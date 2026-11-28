@@ -1,15 +1,23 @@
 import {
+  accountingReportQuery,
   approveLoanRequest,
+  capitalMovementRequest,
   borrowerSearchQuery,
   decideSubmissionRequest,
   createBorrowerRequest,
+  decidePaymentReportRequest,
   disburseLoanRequest,
+  extendLoanRequest,
+  importPortfolioRequest,
   loanListQuery,
+  portalAccessRequest,
   prescreeningFormRequest,
   publicApplyRequest,
   type PaymentResult,
   registerPaymentRequest,
+  reportPaymentRequest,
   reversePaymentRequest,
+  settleLoanRequest,
   simulateLoanRequest,
   updateBorrowerRequest,
 } from "@app/contracts";
@@ -54,6 +62,15 @@ export function registerBusinessRoutes(app: FastifyInstance, services: Services,
   app.get("/api/v1/borrowers/:id", { preHandler: authorize(services, "borrowers:read") }, async (request) => {
     const { id } = idParams.parse(request.params);
     return { borrower: await services.borrowerQueries.get(contextOf(request), id) };
+  });
+
+  // El dueño da acceso al portal a un cliente: se devuelve la contraseña provisional UNA sola vez.
+  app.post("/api/v1/borrowers/:id/portal-access", { preHandler: authorize(services, "users:manage") }, async (request, reply) => {
+    const { id } = idParams.parse(request.params);
+    const body = portalAccessRequest.parse(request.body ?? {});
+    const access = await services.createPortalAccess.execute(contextOf(request), id, body);
+    void reply.status(201);
+    return { login: access.login, temporaryPassword: access.temporaryPassword };
   });
 
   app.patch("/api/v1/borrowers/:id", { preHandler: authorize(services, "borrowers:write") }, async (request) => {
@@ -102,12 +119,70 @@ export function registerBusinessRoutes(app: FastifyInstance, services: Services,
       .send(pdf);
   });
 
+  app.get("/api/v1/loans/:id/settlement", { preHandler: authorize(services, "payments:register") }, async (request) => {
+    const { id } = idParams.parse(request.params);
+    return services.earlySettlement.quote(contextOf(request), id);
+  });
+
+  app.post("/api/v1/loans/:id/settle", { preHandler: authorize(services, "loans:settle") }, async (request, reply) => {
+    const { id } = idParams.parse(request.params);
+    const body = settleLoanRequest.parse(request.body);
+    const result = await services.earlySettlement.settle(contextOf(request), {
+      loanId: id,
+      method: body.method,
+      expectedTotal: Money.fromCents(body.expectedTotalCents),
+      reference: body.reference,
+      idempotencyKey: body.idempotencyKey,
+    });
+    void reply.status(result.replayed ? 200 : 201);
+    const response: PaymentResult = {
+      paymentId: result.payment.id,
+      replayed: result.replayed,
+      receipt: { folio: result.receipt.folio, verificationCode: result.receipt.verificationCode },
+      loanStatus: result.loan.status,
+    };
+    return response;
+  });
+
+  app.post("/api/v1/loans/:id/extend", { preHandler: authorize(services, "loans:extend") }, async (request) => {
+    const { id } = idParams.parse(request.params);
+    const body = extendLoanRequest.parse(request.body);
+    const context = contextOf(request);
+    await services.extendLoan.execute(context, { loanId: id, ...body });
+    return { loan: await services.loanQueries.get(context, id) };
+  });
+
   app.post("/api/v1/loans/:id/disburse", { preHandler: authorize(services, "loans:disburse") }, async (request) => {
     const { id } = idParams.parse(request.params);
     const body = disburseLoanRequest.parse(request.body);
     const context = contextOf(request);
     await services.disburseLoan.execute(context, { loanId: id, method: body.method });
     return { loan: await services.loanQueries.get(context, id) };
+  });
+
+  // ---------- Contabilidad y capital ----------
+  app.get("/api/v1/accounting/report", { preHandler: authorize(services, "accounting:read") }, async (request) => {
+    const query = accountingReportQuery.parse(request.query);
+    return services.accountingQueries.report(contextOf(request), query);
+  });
+
+  app.post("/api/v1/capital", { preHandler: authorize(services, "capital:manage") }, async (request, reply) => {
+    const body = capitalMovementRequest.parse(request.body);
+    const result = await services.recordCapitalMovement.execute(contextOf(request), {
+      type: body.type,
+      amount: Money.fromCents(body.amountCents),
+      method: body.method,
+      date: body.date,
+      note: body.note,
+    });
+    void reply.status(201);
+    return result;
+  });
+
+  // ---------- Carga de cartera existente ----------
+  app.post("/api/v1/import/portfolio", { preHandler: authorize(services, "portfolio:import") }, async (request) => {
+    const body = importPortfolioRequest.parse(request.body);
+    return services.importPortfolio.execute(contextOf(request), body);
   });
 
   // ---------- Pagos y recibos ----------
@@ -250,6 +325,44 @@ export function registerBusinessRoutes(app: FastifyInstance, services: Services,
       return services.submitPrescreening.execute({ slug, ...body });
     },
   );
+
+  // ---------- Pagos reportados por el cliente ----------
+  app.post("/api/v1/portal/payment-reports", { preHandler: authorize(services, "payments:report") }, async (request, reply) => {
+    const body = reportPaymentRequest.parse(request.body);
+    const borrowerId = request.auth!.borrowerId;
+    if (!borrowerId) {
+      throw new NotFoundError("Cliente", "(sin vincular)");
+    }
+    void reply.status(201);
+    return {
+      report: await services.reportPayment.execute(contextOf(request), {
+        borrowerId,
+        loanId: body.loanId,
+        amount: Money.fromCents(body.amountCents),
+        method: body.method,
+        reference: body.reference,
+        paidOn: body.paidOn,
+        note: body.note,
+      }),
+    };
+  });
+
+  app.get("/api/v1/portal/payment-reports", { preHandler: authorize(services, "payments:report") }, async (request) => ({
+    reports: await services.paymentReportQueries.mine(contextOf(request)),
+  }));
+
+  app.get("/api/v1/payment-reports", { preHandler: authorize(services, "payments:register") }, async (request) => {
+    const query = z.object({ status: z.enum(["PENDING", "APPROVED", "REJECTED"]).optional() }).parse(request.query);
+    return { reports: await services.paymentReportQueries.forStaff(contextOf(request), query) };
+  });
+
+  app.post("/api/v1/payment-reports/:id/decision", { preHandler: authorize(services, "payments:register") }, async (request) => {
+    const { id } = idParams.parse(request.params);
+    const body = decidePaymentReportRequest.parse(request.body);
+    return {
+      report: await services.decidePaymentReport.execute(contextOf(request), { reportId: id, decision: body.decision, note: body.note }),
+    };
+  });
 
   // ---------- Verificación pública del QR ----------
   app.get(
