@@ -56,9 +56,9 @@ export function renderAt(path: string) {
 }
 
 const OWNER_PERMISSIONS = [
-  "borrowers:read", "borrowers:write", "loans:read", "loans:simulate", "loans:approve", "loans:disburse",
+  "borrowers:read", "borrowers:write", "loans:read", "loans:simulate", "loans:approve", "loans:disburse", "loans:settle", "loans:extend",
   "payments:register", "payments:reverse", "late-fees:run", "reports:read", "users:manage", "audit:read",
-  "prescreening:read", "prescreening:decide",
+  "prescreening:read", "prescreening:decide", "accounting:read", "capital:manage", "portfolio:import",
 ];
 
 export const owner: SessionUser = {

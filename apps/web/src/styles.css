@@ -372,7 +372,7 @@ p {
 table {
   border-collapse: collapse;
   width: 100%;
-  min-width: 520px;
+  min-width: 440px;
 }
 th,
 td {
@@ -401,6 +401,10 @@ tr.is-overdue td {
 }
 th.num {
   text-align: right;
+}
+/* Tablas cortas (dos columnas) no necesitan ancho mínimo: así no se corta lo de la derecha. */
+.table-wrap.compact table {
+  min-width: 0;
 }
 
 /* ---------- Distintivos ---------- */
@@ -744,5 +748,16 @@ input[type="checkbox"] {
   }
   .app {
     display: block;
+  }
+}
+
+/* En pantallas angostas el nombre de la persona se omite del encabezado: los botones tienen prioridad. */
+@media (max-width: 520px) {
+  .mobile-bar .small {
+    display: none;
+  }
+  .mobile-bar .row {
+    flex-wrap: nowrap;
+    gap: 2px;
   }
 }
