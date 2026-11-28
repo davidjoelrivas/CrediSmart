@@ -17,5 +17,10 @@ Capturas del sistema funcionando, tomadas el 27 de noviembre de 2026 con la **or
 | 11 | [Cobro guardado sin conexión](11-cobro-guardado-sin-conexion.png) | Sin internet, el cobro no se pierde: queda en el equipo y la pantalla lo dice |
 | 12 | [Aviso de cobros pendientes](12-aviso-cobros-pendientes.png) | Aviso fijo con "Sin conexión" y los cobros por enviar |
 | 13 | [Aplicación abierta sin internet](13-app-abierta-sin-internet.png) | Tras recargar sin conexión, la aplicación abre desde la memoria del service worker y conserva la cola |
+| 14 | [Importar cartera: revisión correcta](14-importar-cartera-revision.png) | Pasar el cuaderno al sistema: se revisa cada préstamo (al día, atrasado, pagado) antes de guardar |
+| 15 | [Importar cartera: errores](15-importar-cartera-errores.png) | Si una fila falla, **no se importa nada** y se dice la línea y el motivo (aquí, un pago con fecha futura y un DNI inválido) |
+| 16 | [Contabilidad](16-contabilidad-resumen.png) | Estado de resultados y balance general; "lo que tienes" siempre es igual a "lo que es tuyo" |
+| 17 | [Liquidación anticipada](17-liquidacion-anticipada.png) | "¿Cuánto para cancelar hoy?": desglose y el interés futuro que se perdona |
+| 18 | [Pagos reportados por clientes](18-pagos-reportados.png) | Bandeja donde el prestamista revisa los pagos que los clientes avisan desde su portal |
 
 Estas capturas se actualizan en cada hito importante (ver la bitácora en [`docs/bitacora-ia.md`](../bitacora-ia.md)).
