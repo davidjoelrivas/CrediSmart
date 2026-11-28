@@ -1,6 +1,8 @@
 import { Money, type LoanTerms } from "@app/domain";
 import type { VerificationCodeGenerator } from "../modules/collections/application/ports";
 import { EarlySettlement } from "../modules/collections/application/early-settlement";
+import { ContactQueries, LogContact } from "../modules/collections/application/contact-log";
+import { ExportData } from "../modules/reporting/application/export-data";
 import { DecidePaymentReport, PaymentReportQueries, ReportPayment } from "../modules/collections/application/payment-reports";
 import { RegisterPayment } from "../modules/collections/application/register-payment";
 import { ReversePayment } from "../modules/collections/application/reverse-payment";
@@ -85,6 +87,9 @@ export function createHarness(
     accrueLateFees: new AccrueLateFees({ unitOfWork, clock }),
     registerPayment,
     reversePayment: new ReversePayment({ unitOfWork, clock, ids }),
+    logContact: new LogContact({ unitOfWork, clock, ids }),
+    contactQueries: new ContactQueries({ repositories: database.repositories(), clock }),
+    exportData: new ExportData({ repositories: database.repositories(), clock }),
     reportPayment: new ReportPayment({ unitOfWork, clock, ids }),
     paymentReportQueries: new PaymentReportQueries({ repositories: database.repositories() }),
     decidePaymentReport: new DecidePaymentReport({ unitOfWork, clock, registerPayment }),

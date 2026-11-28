@@ -1012,3 +1012,73 @@ describe("prórroga de cuotas", () => {
     expect(audit).toContain("LOAN_EXTENDED");
   });
 });
+
+describe("contactos de cobranza y promesas de pago", () => {
+  it("el cobrador registra un contacto con promesa; el contador lo ve pero no puede registrar", async () => {
+    const owner = await asOwner();
+    const collector = await loginAs("cobrador@ejemplo.com");
+    const accountant = await loginAs("contador@ejemplo.com");
+    const { loanId } = await activeLoan(owner);
+    system.harness.clock.date = "2026-12-20";
+
+    const created = await call(collector, "POST", `/api/v1/loans/${loanId}/contacts`, {
+      channel: "CALL",
+      outcome: "PROMISED",
+      note: "Dice que paga el viernes",
+      promisedOn: "2026-12-24",
+      promisedAmountCents: 275_000,
+    });
+    const denied = await call(accountant, "POST", `/api/v1/loans/${loanId}/contacts`, { channel: "CALL", outcome: "NO_ANSWER" });
+    const history = await call(accountant, "GET", `/api/v1/loans/${loanId}/contacts`);
+    const recent = await call(owner, "GET", "/api/v1/contacts");
+
+    expect(created.statusCode).toBe(201);
+    expect(created.json().contact).toMatchObject({ channel: "CALL", outcome: "PROMISED", promisedOn: "2026-12-24", promiseStatus: "PENDING" });
+    expect(denied.statusCode).toBe(403);
+    expect(history.json().contacts).toHaveLength(1);
+    expect(recent.json().contacts[0]).toMatchObject({ loanCode: "PR-0001" });
+  });
+
+  it("rechaza una promesa sin fecha (422) o con el monto en cero (400)", async () => {
+    const owner = await asOwner();
+    const { loanId } = await activeLoan(owner);
+
+    const noDate = await call(owner, "POST", `/api/v1/loans/${loanId}/contacts`, { channel: "CALL", outcome: "PROMISED", promisedAmountCents: 1000 });
+    const zero = await call(owner, "POST", `/api/v1/loans/${loanId}/contacts`, { channel: "CALL", outcome: "PROMISED", promisedOn: "2026-12-24", promisedAmountCents: 0 });
+    const invalidChannel = await call(owner, "POST", `/api/v1/loans/${loanId}/contacts`, { channel: "PALOMA", outcome: "SPOKE" });
+
+    expect(noDate.statusCode).toBe(422);
+    expect(zero.statusCode).toBe(400);
+    expect(invalidChannel.statusCode).toBe(400);
+  });
+});
+
+describe("exportación de datos", () => {
+  it("el dueño y el contador descargan CSV; el cobrador no", async () => {
+    const owner = await asOwner();
+    const collector = await loginAs("cobrador@ejemplo.com");
+    const accountant = await loginAs("contador@ejemplo.com");
+    await activeLoan(owner);
+
+    const loans = await call(owner, "GET", "/api/v1/export/prestamos");
+    const clients = await call(accountant, "GET", "/api/v1/export/clientes");
+    const denied = await call(collector, "GET", "/api/v1/export/clientes");
+    const unknown = await call(owner, "GET", "/api/v1/export/todo");
+
+    expect(loans.statusCode).toBe(200);
+    expect(loans.headers["content-type"]).toContain("text/csv");
+    expect(loans.headers["content-disposition"]).toContain("CrediSmart-prestamos-2026-12-01.csv");
+    expect(loans.headers["cache-control"]).toBe("no-store");
+    expect(loans.body).toContain("PR-0001");
+    expect(clients.body).toContain("****-****-12345");
+    expect(clients.body).not.toContain("0801199012345");
+    expect(denied.statusCode).toBe(403);
+    expect(unknown.statusCode).toBe(400);
+  });
+
+  it("exige sesión", async () => {
+    const response = await app.inject({ method: "GET", url: "/api/v1/export/clientes" });
+
+    expect(response.statusCode).toBe(401);
+  });
+});

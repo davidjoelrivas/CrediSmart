@@ -6,6 +6,8 @@ import type {
   UpdateBorrower,
 } from "../modules/borrowers/application/borrower-use-cases";
 import type { AccountingQueries, RecordCapitalMovement } from "../modules/accounting/application/accounting-use-cases";
+import type { ContactQueries, LogContact } from "../modules/collections/application/contact-log";
+import type { ExportData } from "../modules/reporting/application/export-data";
 import type { ReceiptQueries } from "../modules/collections/application/receipt-queries";
 import type { EarlySettlement } from "../modules/collections/application/early-settlement";
 import type { DecidePaymentReport, PaymentReportQueries, ReportPayment } from "../modules/collections/application/payment-reports";
@@ -66,6 +68,9 @@ export interface Services {
   importPortfolio: ImportPortfolio;
   extendLoan: ExtendLoan;
   earlySettlement: EarlySettlement;
+  logContact: LogContact;
+  contactQueries: ContactQueries;
+  exportData: ExportData;
   reportPayment: ReportPayment;
   paymentReportQueries: PaymentReportQueries;
   decidePaymentReport: DecidePaymentReport;
