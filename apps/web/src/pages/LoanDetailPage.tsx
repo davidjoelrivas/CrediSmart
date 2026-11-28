@@ -1,5 +1,5 @@
-import { PAYMENT_METHODS, type LoanDetailView, type PaymentResult, type PaymentView } from "@app/contracts";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { PAYMENT_METHODS, type LoanDetailView, type PaymentResult, type PaymentView, type SettlementQuoteView } from "@app/contracts";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState, type FormEvent } from "react";
 import { Link, useParams } from "react-router-dom";
 import { LoanStatusBadge } from "../components/loan-parts";
@@ -16,6 +16,7 @@ import {
   formatCents,
   formatDate,
   labelOf,
+  receiptWhatsappLink,
 } from "../lib/format";
 import { centsToInput, parseLempiras } from "../lib/money-input";
 import { useLoan } from "../lib/queries";
@@ -137,6 +138,14 @@ function PaymentModal({ loan, onClose }: { loan: LoanDetailView; onClose: () => 
             <Button variant="secondary" onClick={onClose}>
               Cerrar
             </Button>
+            <a
+              className="btn secondary"
+              href={receiptWhatsappLink({ folio: `REC-${String(done.receipt.folio).padStart(6, "0")}`, amountCents: cents ?? 0, date: receivedOn, code: done.receipt.verificationCode, loanCode: loan.code })}
+              target="_blank"
+              rel="noreferrer"
+            >
+              Enviar por WhatsApp
+            </a>
             <a className="btn accent" href={receiptPdfUrl(done.paymentId)} target="_blank" rel="noreferrer">
               Ver recibo (PDF)
             </a>
@@ -195,6 +204,195 @@ function PaymentModal({ loan, onClose }: { loan: LoanDetailView; onClose: () => 
   );
 }
 
+function SettlementModal({ loan, onClose }: { loan: LoanDetailView; onClose: () => void }) {
+  const queryClient = useQueryClient();
+  const { can } = useAuth();
+  const [idempotencyKey] = useState(() => `liquidacion-${crypto.randomUUID()}`);
+  const [method, setMethod] = useState<(typeof PAYMENT_METHODS)[number]>("CASH");
+  const [done, setDone] = useState<PaymentResult | null>(null);
+  const quote = useQuery({
+    queryKey: ["settlement", loan.id],
+    queryFn: () => api<SettlementQuoteView>(`/loans/${loan.id}/settlement`),
+    // Siempre fresca: el monto cambia con los días y con cada pago.
+    staleTime: 0,
+    gcTime: 0,
+  });
+
+  const settle = useMutation({
+    mutationFn: () =>
+      api<PaymentResult>(`/loans/${loan.id}/settle`, {
+        method: "POST",
+        body: { method, expectedTotalCents: quote.data?.totalCents, idempotencyKey },
+      }),
+    onSuccess: (result) => {
+      void queryClient.invalidateQueries();
+      setDone(result);
+    },
+    // Si el monto cambió mientras se miraba la pantalla, se vuelve a pedir para mostrar el nuevo.
+    onError: () => void quote.refetch(),
+  });
+
+  if (done) {
+    return (
+      <Modal title="Préstamo liquidado" onClose={onClose}>
+        <div className="stack">
+          <div className="notice ok">
+            Se recibieron {formatCents(quote.data?.totalCents ?? 0)} y el préstamo {loan.code} quedó <strong>pagado</strong>. Recibo REC-{String(done.receipt.folio).padStart(6, "0")} emitido.
+          </div>
+          <div className="modal-actions">
+            <Button variant="secondary" onClick={onClose}>
+              Cerrar
+            </Button>
+            <a className="btn accent" href={receiptPdfUrl(done.paymentId)} target="_blank" rel="noreferrer">
+              Ver recibo (PDF)
+            </a>
+          </div>
+        </div>
+      </Modal>
+    );
+  }
+
+  return (
+    <Modal title={`Liquidar ${loan.code}`} onClose={onClose}>
+      <div className="stack">
+        {quote.isPending ? <Loading label="Calculando…" /> : null}
+        {quote.isError ? <ErrorNotice error={quote.error} /> : null}
+        {settle.isError ? <ErrorNotice error={settle.error} /> : null}
+        {quote.data ? (
+          <>
+            <p>
+              Para cancelar <strong>{loan.code}</strong> hoy ({formatDate(quote.data.asOf)}), {loan.borrowerName} debe pagar:
+            </p>
+            <div className="table-wrap compact">
+              <table>
+                <tbody>
+                  <tr>
+                    <td>Capital pendiente</td>
+                    <td className="num">{formatCents(quote.data.principalCents)}</td>
+                  </tr>
+                  <tr>
+                    <td>Interés de cuotas vencidas</td>
+                    <td className="num">{formatCents(quote.data.overdueInterestCents)}</td>
+                  </tr>
+                  <tr>
+                    <td>Interés de la cuota en curso (días transcurridos)</td>
+                    <td className="num">{formatCents(quote.data.accruedInterestCents)}</td>
+                  </tr>
+                  <tr>
+                    <td>Mora</td>
+                    <td className="num">{formatCents(quote.data.lateFeeCents)}</td>
+                  </tr>
+                  <tr>
+                    <td>
+                      <strong>Total para cancelar</strong>
+                    </td>
+                    <td className="num">
+                      <strong>{formatCents(quote.data.totalCents)}</strong>
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+            {quote.data.waivedInterestCents > 0 ? (
+              <div className="notice warn">
+                Al cancelar antes, <strong>no se cobra {formatCents(quote.data.waivedInterestCents)}</strong> de interés de las cuotas futuras. Esta es una regla provisional que conviene confirmar con el prestamista.
+              </div>
+            ) : null}
+            {can("loans:settle") ? (
+              <Field label="Forma de pago">
+                {(props) => (
+                  <select {...props} value={method} onChange={(event) => setMethod(event.target.value as typeof method)}>
+                    {PAYMENT_METHODS.map((item) => (
+                      <option key={item} value={item}>
+                        {PAYMENT_METHOD_LABELS[item]}
+                      </option>
+                    ))}
+                  </select>
+                )}
+              </Field>
+            ) : (
+              <p className="muted small">Solo el dueño puede ejecutar la liquidación; tú puedes informarle el monto al cliente.</p>
+            )}
+          </>
+        ) : null}
+        <div className="modal-actions">
+          <Button variant="secondary" onClick={onClose}>
+            Cerrar
+          </Button>
+          {can("loans:settle") && quote.data ? (
+            <Button variant="accent" loading={settle.isPending} onClick={() => settle.mutate()}>
+              Cobrar {formatCents(quote.data.totalCents)} y cerrar préstamo
+            </Button>
+          ) : null}
+        </div>
+      </div>
+    </Modal>
+  );
+}
+
+function ExtendModal({ loan, onClose }: { loan: LoanDetailView; onClose: () => void }) {
+  const queryClient = useQueryClient();
+  const toast = useToast();
+  const unpaid = loan.installmentsDetail.filter((row) => row.status !== "PAID");
+  const [from, setFrom] = useState(String(unpaid[0]?.number ?? 1));
+  const [days, setDays] = useState("14");
+  const [waive, setWaive] = useState(false);
+  const [reason, setReason] = useState("");
+  const hasLateFees = unpaid.some((row) => row.lateFeeDueCents > 0);
+  const dayCount = Number(days);
+
+  const extend = useMutation({
+    mutationFn: () => api(`/loans/${loan.id}/extend`, { method: "POST", body: { fromInstallment: Number(from), days: dayCount, waiveLateFees: waive, reason } }),
+    onSuccess: () => {
+      void queryClient.invalidateQueries();
+      toast("Prórroga registrada: las fechas se corrieron.");
+      onClose();
+    },
+  });
+
+  return (
+    <Modal title={`Prórroga · ${loan.code}`} onClose={onClose}>
+      <div className="stack">
+        {extend.isError ? <ErrorNotice error={extend.error} /> : null}
+        <p className="muted">Se corren las fechas de la cuota elegida y de todas las siguientes. <strong>No cambia lo que se debe</strong>, solo cuándo se paga.</p>
+        <div className="form-grid">
+          <Field label="Desde la cuota">
+            {(props) => (
+              <select {...props} value={from} onChange={(event) => setFrom(event.target.value)}>
+                {unpaid.map((row) => (
+                  <option key={row.number} value={row.number}>
+                    Cuota {row.number} · vence {formatDate(row.dueDate)}
+                  </option>
+                ))}
+              </select>
+            )}
+          </Field>
+          <Field label="¿Cuántos días?" hint="De 1 a 90" error={!Number.isInteger(dayCount) || dayCount < 1 || dayCount > 90 ? "Escribe un número de 1 a 90" : null}>
+            {(props) => <input {...props} value={days} inputMode="numeric" onChange={(event) => setDays(event.target.value)} />}
+          </Field>
+        </div>
+        {hasLateFees ? (
+          <label className="check">
+            <input type="checkbox" checked={waive} onChange={(event) => setWaive(event.target.checked)} />
+            <span>Perdonar la mora que todavía no se ha pagado de esas cuotas</span>
+          </label>
+        ) : null}
+        <Field label="Motivo de la prórroga" hint="Mínimo 5 caracteres. Queda en la bitácora.">
+          {(props) => <textarea {...props} rows={2} value={reason} onChange={(event) => setReason(event.target.value)} />}
+        </Field>
+        <div className="modal-actions">
+          <Button variant="secondary" onClick={onClose}>
+            Cancelar
+          </Button>
+          <Button variant="accent" loading={extend.isPending} disabled={reason.trim().length < 5 || !Number.isInteger(dayCount) || dayCount < 1 || dayCount > 90} onClick={() => extend.mutate()}>
+            Dar prórroga
+          </Button>
+        </div>
+      </div>
+    </Modal>
+  );
+}
+
 function ReverseModal({ payment, onClose }: { payment: PaymentView; onClose: () => void }) {
   const queryClient = useQueryClient();
   const toast = useToast();
@@ -235,7 +433,7 @@ export function LoanDetailPage() {
   const { id = "" } = useParams();
   const { can } = useAuth();
   const loan = useLoan(id);
-  const [modal, setModal] = useState<"disburse" | "pay" | { reverse: PaymentView } | null>(null);
+  const [modal, setModal] = useState<"disburse" | "pay" | "settle" | "extend" | { reverse: PaymentView } | null>(null);
 
   if (loan.isPending) {
     return <Loading />;
@@ -265,6 +463,16 @@ export function LoanDetailPage() {
         {data.status === "PENDING_SIGNATURE" && can("loans:disburse") ? (
           <Button variant="accent" onClick={() => setModal("disburse")}>
             Desembolsar
+          </Button>
+        ) : null}
+        {data.status === "ACTIVE" && can("loans:extend") ? (
+          <Button variant="secondary" onClick={() => setModal("extend")}>
+            Prórroga
+          </Button>
+        ) : null}
+        {data.status === "ACTIVE" && can("payments:register") ? (
+          <Button variant="secondary" onClick={() => setModal("settle")}>
+            ¿Cuánto para cancelar?
           </Button>
         ) : null}
         {data.status === "ACTIVE" && can("payments:register") ? (
@@ -385,7 +593,16 @@ export function LoanDetailPage() {
                           <a href={receiptPdfUrl(payment.id)} target="_blank" rel="noreferrer">
                             {payment.receiptFolio}
                           </a>{" "}
-                          {payment.reversed ? <Badge tone="danger">Anulado</Badge> : null}
+                          {payment.reversed ? <Badge tone="danger">Anulado</Badge> : payment.verificationCode ? (
+                            <a
+                              className="small"
+                              href={receiptWhatsappLink({ folio: payment.receiptFolio, amountCents: payment.amountCents, date: payment.receivedOn, code: payment.verificationCode, loanCode: data.code })}
+                              target="_blank"
+                              rel="noreferrer"
+                            >
+                              Enviar por WhatsApp
+                            </a>
+                          ) : null}
                         </>
                       ) : (
                         "—"
@@ -409,6 +626,8 @@ export function LoanDetailPage() {
 
       {modal === "disburse" ? <DisburseModal loan={data} onClose={close} /> : null}
       {modal === "pay" ? <PaymentModal loan={data} onClose={close} /> : null}
+      {modal === "settle" ? <SettlementModal loan={data} onClose={close} /> : null}
+      {modal === "extend" ? <ExtendModal loan={data} onClose={close} /> : null}
       {typeof modal === "object" && modal !== null ? <ReverseModal payment={modal.reverse} onClose={close} /> : null}
     </div>
   );

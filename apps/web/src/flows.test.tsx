@@ -409,3 +409,87 @@ describe("cobros sin conexión", () => {
     vi.restoreAllMocks();
   });
 });
+
+describe("liquidación anticipada", () => {
+  const quote = {
+    loanId: loanDetail.id,
+    loanCode: "PR-0001",
+    asOf: "2026-12-08",
+    principalCents: 1_000_000,
+    overdueInterestCents: 0,
+    accruedInterestCents: 12_500,
+    lateFeeCents: 0,
+    totalCents: 1_012_500,
+    waivedInterestCents: 87_500,
+  };
+
+  it("muestra el desglose y el interés que se perdona, y cobra exactamente el monto mostrado", async () => {
+    const server = mockServer({
+      "GET /auth/me": { body: { user: owner } },
+      [`GET /loans/${loanDetail.id}`]: { body: { loan: loanDetail } },
+      [`GET /loans/${loanDetail.id}/settlement`]: { body: quote },
+      [`POST /loans/${loanDetail.id}/settle`]: { status: 201, body: { paymentId: "44444444-4444-4444-8444-444444444444", replayed: false, receipt: { folio: 3, verificationCode: "XYZ" }, loanStatus: "PAID_OFF" } },
+    });
+    renderAt(`/prestamos/${loanDetail.id}`);
+    const user = userEvent.setup();
+
+    await user.click(await screen.findByRole("button", { name: "¿Cuánto para cancelar?" }));
+    expect(await screen.findByText("Total para cancelar")).toBeInTheDocument();
+    expect(screen.getByText(/no se cobra L 875.00/)).toBeInTheDocument();
+    await user.selectOptions(screen.getByLabelText("Forma de pago"), "TRANSFER");
+    await user.click(screen.getByRole("button", { name: "Cobrar L 10,125.00 y cerrar préstamo" }));
+
+    expect(await screen.findByText(/quedó/)).toBeInTheDocument();
+    const sent = server.last("POST", `/loans/${loanDetail.id}/settle`)!.body as Record<string, unknown>;
+    expect(sent).toMatchObject({ method: "TRANSFER", expectedTotalCents: 1_012_500 });
+    expect(String(sent.idempotencyKey)).toMatch(/^liquidacion-/);
+  });
+
+  it("el cobrador ve cuánto es, pero no puede ejecutar la liquidación", async () => {
+    mockServer({
+      "GET /auth/me": { body: { user: collector } },
+      [`GET /loans/${loanDetail.id}`]: { body: { loan: loanDetail } },
+      [`GET /loans/${loanDetail.id}/settlement`]: { body: quote },
+    });
+    renderAt(`/prestamos/${loanDetail.id}`);
+    const user = userEvent.setup();
+
+    await user.click(await screen.findByRole("button", { name: "¿Cuánto para cancelar?" }));
+
+    expect(await screen.findByText("Total para cancelar")).toBeInTheDocument();
+    expect(screen.getByText(/Solo el dueño puede ejecutar la liquidación/)).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /cerrar préstamo/ })).not.toBeInTheDocument();
+  });
+});
+
+describe("prórroga", () => {
+  it("el dueño corre las fechas con motivo obligatorio", async () => {
+    const server = mockServer({
+      "GET /auth/me": { body: { user: owner } },
+      [`GET /loans/${loanDetail.id}`]: { body: { loan: loanDetail } },
+      [`POST /loans/${loanDetail.id}/extend`]: { body: { loan: loanDetail } },
+    });
+    renderAt(`/prestamos/${loanDetail.id}`);
+    const user = userEvent.setup();
+
+    await user.click(await screen.findByRole("button", { name: "Prórroga" }));
+    const confirm = screen.getByRole("button", { name: "Dar prórroga" });
+    expect(confirm).toBeDisabled();
+    const days = screen.getByLabelText("¿Cuántos días?");
+    await user.clear(days);
+    await user.type(days, "21");
+    await user.type(screen.getByLabelText(/Motivo de la prórroga/), "El cliente tuvo una emergencia");
+    await user.click(confirm);
+
+    await waitFor(() => expect(server.last("POST", `/loans/${loanDetail.id}/extend`)).toBeDefined());
+    expect(server.last("POST", `/loans/${loanDetail.id}/extend`)!.body).toEqual({ fromInstallment: 2, days: 21, waiveLateFees: false, reason: "El cliente tuvo una emergencia" });
+  });
+
+  it("el cobrador no ve el botón de prórroga", async () => {
+    mockServer({ "GET /auth/me": { body: { user: collector } }, [`GET /loans/${loanDetail.id}`]: { body: { loan: loanDetail } } });
+    renderAt(`/prestamos/${loanDetail.id}`);
+
+    expect(await screen.findByRole("button", { name: "Registrar pago" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Prórroga" })).not.toBeInTheDocument();
+  });
+});

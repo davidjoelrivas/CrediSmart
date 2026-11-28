@@ -1,4 +1,6 @@
+import { useState } from "react";
 import { NavLink, Outlet } from "react-router-dom";
+import { ChangePasswordModal } from "./account-modals";
 import { useAuth } from "../lib/auth";
 import { OfflineBanner, SyncManager } from "../lib/offline";
 import { ROLE_LABELS, labelOf } from "../lib/format";
@@ -17,7 +19,10 @@ const NAV: NavItem[] = [
   { to: "/clientes", label: "Clientes", icon: "users", permission: "borrowers:read" },
   { to: "/prestamos", label: "Préstamos", icon: "loans", permission: "loans:read" },
   { to: "/precalificacion", label: "Solicitudes", icon: "inbox", permission: "prescreening:read" },
+  { to: "/pagos-reportados", label: "Pagos reportados", icon: "check", permission: "payments:register" },
   { to: "/cobranza", label: "Cobranza", icon: "alert", permission: "loans:read" },
+  { to: "/contabilidad", label: "Contabilidad", icon: "wallet", permission: "accounting:read" },
+  { to: "/importar", label: "Importar cartera", icon: "upload", permission: "portfolio:import" },
   { to: "/simulador", label: "Simulador", icon: "calc", permission: "loans:simulate" },
   { to: "/bitacora", label: "Bitácora", icon: "shield", permission: "audit:read" },
   { to: "/usuarios", label: "Equipo", icon: "team", permission: "users:manage" },
@@ -35,6 +40,7 @@ function BrandMark() {
 
 export function Layout() {
   const { user, can, logout } = useAuth();
+  const [changing, setChanging] = useState(false);
   const items = NAV.filter((item) => can(item.permission));
 
   return (
@@ -55,11 +61,15 @@ export function Layout() {
         <div className="sidebar-foot">
           <strong>{user?.fullName}</strong>
           <span>{user ? labelOf(ROLE_LABELS, user.role) : ""}</span>
+          <Button variant="ghost" small onClick={() => setChanging(true)}>
+            Cambiar contraseña
+          </Button>{" "}
           <Button variant="ghost" small onClick={() => void logout()}>
             Cerrar sesión
           </Button>
         </div>
       </aside>
+      {changing ? <ChangePasswordModal onClose={() => setChanging(false)} /> : null}
       <div>
         <div className="mobile-bar">
           <strong>CrediSmart</strong>
@@ -80,12 +90,16 @@ export function Layout() {
 /** Pantalla del cliente final: sin menú de gestión, solo lo suyo. */
 export function PortalLayout() {
   const { user, logout } = useAuth();
+  const [changing, setChanging] = useState(false);
   return (
     <div>
       <div className="mobile-bar" style={{ display: "flex" }}>
         <strong>CrediSmart</strong>
         <span className="row">
           <span className="small">{user?.fullName}</span>
+          <Button variant="ghost" small onClick={() => setChanging(true)} style={{ color: "#fff" }}>
+            Contraseña
+          </Button>
           <Button variant="ghost" small onClick={() => void logout()} style={{ color: "#fff" }}>
             Salir
           </Button>
@@ -94,6 +108,7 @@ export function PortalLayout() {
       <main className="main" style={{ margin: "0 auto" }}>
         <Outlet />
       </main>
+      {changing ? <ChangePasswordModal onClose={() => setChanging(false)} /> : null}
     </div>
   );
 }

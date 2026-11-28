@@ -11,6 +11,9 @@ import { LoanDetailPage } from "./pages/LoanDetailPage";
 import { LoanNewPage } from "./pages/LoanNewPage";
 import { LoansPage } from "./pages/LoansPage";
 import { LoginPage } from "./pages/LoginPage";
+import { AccountingPage } from "./pages/AccountingPage";
+import { ImportPage } from "./pages/ImportPage";
+import { PaymentReportsPage } from "./pages/PaymentReportsPage";
 import { ApplyPage } from "./pages/ApplyPage";
 import { PrescreeningPage } from "./pages/PrescreeningPage";
 import { PortalLoanPage, PortalPage } from "./pages/PortalPage";
@@ -60,6 +63,9 @@ export function App() {
           <Route path="/prestamos/:id" element={<LoanDetailPage />} />
           <Route path="/precalificacion" element={<PrescreeningPage />} />
           <Route path="/cobranza" element={<CollectionsPage />} />
+          <Route path="/pagos-reportados" element={<PaymentReportsPage />} />
+          <Route path="/contabilidad" element={<AccountingPage />} />
+          <Route path="/importar" element={<ImportPage />} />
           <Route path="/simulador" element={<SimulatorPage />} />
           <Route path="/bitacora" element={<AuditPage />} />
           <Route path="/usuarios" element={<UsersPage />} />

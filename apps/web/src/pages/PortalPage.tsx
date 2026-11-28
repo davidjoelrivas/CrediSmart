@@ -1,8 +1,11 @@
-import type { LoanDetailView, LoanSummaryView } from "@app/contracts";
-import { useQuery } from "@tanstack/react-query";
+import { PAYMENT_METHODS, type LoanDetailView, type LoanSummaryView, type PaymentReportView } from "@app/contracts";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useState, type FormEvent } from "react";
 import { Link, useParams } from "react-router-dom";
 import { LoanStatusBadge, LoansTable } from "../components/loan-parts";
-import { Badge, Card, ErrorNotice, Loading, PageHead, Stat } from "../components/ui";
+import { Badge, Button, Card, ErrorNotice, Field, Loading, Modal, MoneyInput, PageHead, Stat, useToast } from "../components/ui";
+import { parseLempiras } from "../lib/money-input";
+import { REPORT_STATUS } from "./PaymentReportsPage";
 import { api } from "../lib/api";
 import { INSTALLMENT_STATUS_LABELS, PAYMENT_METHOD_LABELS, formatCents, formatDate, labelOf } from "../lib/format";
 import { keys } from "../lib/queries";
@@ -40,8 +43,87 @@ export function PortalPage() {
   );
 }
 
+function ReportModal({ loan, onClose }: { loan: LoanDetailView; onClose: () => void }) {
+  const queryClient = useQueryClient();
+  const toast = useToast();
+  const [amount, setAmount] = useState((Math.min(loan.nextDueCents, loan.outstandingCents) / 100).toFixed(2));
+  const [method, setMethod] = useState<(typeof PAYMENT_METHODS)[number]>("TRANSFER");
+  const [reference, setReference] = useState("");
+  const [paidOn, setPaidOn] = useState(new Date().toLocaleDateString("en-CA"));
+  const [note, setNote] = useState("");
+  const cents = parseLempiras(amount);
+
+  const report = useMutation({
+    mutationFn: () =>
+      api("/portal/payment-reports", {
+        method: "POST",
+        body: { loanId: loan.id, amountCents: cents, method, reference: reference || undefined, paidOn, note: note || undefined },
+      }),
+    onSuccess: () => {
+      void queryClient.invalidateQueries();
+      toast("Listo: avisamos a tu prestamista. Te confirmará cuando revise tu pago.");
+      onClose();
+    },
+  });
+
+  function submit(event: FormEvent) {
+    event.preventDefault();
+    report.mutate();
+  }
+
+  return (
+    <Modal title={`Reportar un pago · ${loan.code}`} onClose={onClose}>
+      <form className="stack" onSubmit={submit}>
+        {report.isError ? <ErrorNotice error={report.error} /> : null}
+        <div className="notice">Esto es un aviso: tu prestamista confirmará que recibió el dinero y entonces se registra tu pago y se emite tu recibo.</div>
+        <div className="form-grid">
+          <Field label="¿Cuánto pagaste?" error={amount !== "" && cents === null ? "Escribe un monto válido" : null}>
+            {(props) => <MoneyInput {...props} value={amount} onChange={setAmount} />}
+          </Field>
+          <Field label="¿Cómo pagaste?">
+            {(props) => (
+              <select {...props} value={method} onChange={(event) => setMethod(event.target.value as typeof method)}>
+                {PAYMENT_METHODS.map((item) => (
+                  <option key={item} value={item}>
+                    {labelOf(PAYMENT_METHOD_LABELS, item)}
+                  </option>
+                ))}
+              </select>
+            )}
+          </Field>
+          <Field label="Fecha en que pagaste">
+            {(props) => <input {...props} type="date" value={paidOn} max={new Date().toLocaleDateString("en-CA")} onChange={(event) => setPaidOn(event.target.value)} />}
+          </Field>
+          {method !== "CASH" ? (
+            <Field label="Número de referencia" hint="El que sale en tu comprobante">
+              {(props) => <input {...props} value={reference} onChange={(event) => setReference(event.target.value)} />}
+            </Field>
+          ) : null}
+          <Field label="Comentario (opcional)" wide>
+            {(props) => <input {...props} value={note} maxLength={300} onChange={(event) => setNote(event.target.value)} />}
+          </Field>
+        </div>
+        <div className="modal-actions">
+          <Button variant="secondary" type="button" onClick={onClose}>
+            Cancelar
+          </Button>
+          <Button type="submit" variant="accent" loading={report.isPending} disabled={!cents || cents <= 0}>
+            Avisar mi pago
+          </Button>
+        </div>
+      </form>
+    </Modal>
+  );
+}
+
 export function PortalLoanPage() {
   const { id = "" } = useParams();
+  const [reporting, setReporting] = useState(false);
+  const reports = useQuery({
+    queryKey: ["portal-reports"],
+    queryFn: () => api<{ reports: PaymentReportView[] }>("/portal/payment-reports"),
+    select: (data) => data.reports,
+  });
   const loan = useQuery({
     queryKey: ["portal-loan", id],
     queryFn: () => api<{ loan: LoanDetailView }>(`/portal/loans/${id}`),
@@ -55,11 +137,17 @@ export function PortalLoanPage() {
     return <ErrorNotice error={loan.error} />;
   }
   const data = loan.data;
+  const myReports = (reports.data ?? []).filter((item) => item.loanId === data.id);
 
   return (
     <div className="stack">
       <PageHead title={`Préstamo ${data.code}`} subtitle={<Link to="/portal">← Mis préstamos</Link>}>
         <LoanStatusBadge status={data.status} daysOverdue={data.daysOverdue} />
+        {data.status === "ACTIVE" ? (
+          <Button variant="accent" onClick={() => setReporting(true)}>
+            Reportar un pago
+          </Button>
+        ) : null}
       </PageHead>
       <div className="grid cols-3">
         <Stat label="Monto prestado" value={formatCents(data.principalCents)} />
@@ -67,7 +155,7 @@ export function PortalLoanPage() {
         <Stat label="Próxima cuota" value={data.nextDueDate ? formatDate(data.nextDueDate) : "—"} hint={data.nextDueDate ? formatCents(data.nextDueCents) : undefined} tone={data.daysOverdue > 0 ? "danger" : undefined} />
       </div>
       <Card title="Tus cuotas">
-        <div className="table-wrap">
+        <div className="table-wrap compact">
           <table>
             <thead>
               <tr>
@@ -96,11 +184,38 @@ export function PortalLoanPage() {
           </table>
         </div>
       </Card>
+      {myReports.length > 0 ? (
+        <Card title="Pagos que avisaste">
+          <div className="table-wrap compact">
+            <table>
+              <thead>
+                <tr>
+                  <th>Fecha</th>
+                  <th>Estado</th>
+                  <th className="num">Monto</th>
+                </tr>
+              </thead>
+              <tbody>
+                {myReports.map((item) => (
+                  <tr key={item.id}>
+                    <td>{formatDate(item.paidOn)}</td>
+                    <td>
+                      <Badge tone={REPORT_STATUS[item.status].tone}>{REPORT_STATUS[item.status].label}</Badge>
+                      {item.decisionNote ? <div className="muted small">{item.decisionNote}</div> : null}
+                    </td>
+                    <td className="num">{formatCents(item.amountCents)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </Card>
+      ) : null}
       <Card title="Tus pagos">
         {data.payments.length === 0 ? (
           <p className="muted">Aún no has hecho pagos.</p>
         ) : (
-          <div className="table-wrap">
+          <div className="table-wrap compact">
             <table>
               <thead>
                 <tr>
@@ -126,6 +241,7 @@ export function PortalLoanPage() {
           </div>
         )}
       </Card>
+      {reporting ? <ReportModal loan={data} onClose={() => setReporting(false)} /> : null}
     </div>
   );
 }
