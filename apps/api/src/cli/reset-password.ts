@@ -6,7 +6,7 @@ import { ScryptPasswordHasher } from "../modules/identity/infrastructure/scrypt-
 import { createPool, databaseConfigFromEnv } from "../shared/infrastructure/postgres/connection";
 import { runCli } from "./run-cli";
 
-const USAGE = `Uso: pnpm --filter @app/api users:reset-password -- --email correo@ejemplo.com
+const USAGE = `Uso: pnpm --filter @app/api users:reset-password --email correo@ejemplo.com
 
 Cambia la contraseña de una cuenta, cierra todas sus sesiones y la desbloquea.
 La nueva contraseña sale de USER_PASSWORD; si no la defines, se genera una segura.`;

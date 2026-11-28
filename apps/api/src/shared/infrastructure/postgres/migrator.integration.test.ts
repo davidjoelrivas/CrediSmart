@@ -56,9 +56,10 @@ describe("runMigrations", () => {
       "0008_prescreening.sql",
       "0009_tenant_integrity.sql",
       "0010_payment_reports.sql",
+      "0011_collection_contacts.sql",
     ]);
     expect(second.applied).toEqual([]);
-    expect(second.alreadyApplied).toHaveLength(10);
+    expect(second.alreadyApplied).toHaveLength(11);
   });
 
   it("crea todas las tablas del esquema", async () => {
@@ -67,6 +68,7 @@ describe("runMigrations", () => {
         "audit_chain_heads",
         "audit_log",
         "borrowers",
+        "collection_contacts",
         "installments",
         "journal_entries",
         "journal_lines",

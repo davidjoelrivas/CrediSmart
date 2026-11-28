@@ -58,14 +58,14 @@ export function renderAt(path: string) {
 const OWNER_PERMISSIONS = [
   "borrowers:read", "borrowers:write", "loans:read", "loans:simulate", "loans:approve", "loans:disburse", "loans:settle", "loans:extend",
   "payments:register", "payments:reverse", "late-fees:run", "reports:read", "users:manage", "audit:read",
-  "prescreening:read", "prescreening:decide", "accounting:read", "capital:manage", "portfolio:import",
+  "prescreening:read", "prescreening:decide", "accounting:read", "capital:manage", "portfolio:import", "collections:contact", "data:export",
 ];
 
 export const owner: SessionUser = {
   id: "u-owner",
   fullName: "Mauricio (demo)",
   role: "OWNER",
-  email: "dueno@demo.credismart.app",
+  email: "dueno@credismart.app",
   phone: null,
   permissions: OWNER_PERMISSIONS,
 };
@@ -74,9 +74,9 @@ export const collector: SessionUser = {
   id: "u-collector",
   fullName: "Cobrador (demo)",
   role: "COLLECTOR",
-  email: "cobrador@demo.credismart.app",
+  email: "cobrador@credismart.app",
   phone: null,
-  permissions: ["borrowers:read", "borrowers:write", "loans:read", "loans:simulate", "payments:register", "reports:read", "prescreening:read"],
+  permissions: ["borrowers:read", "borrowers:write", "loans:read", "loans:simulate", "payments:register", "reports:read", "prescreening:read", "collections:contact"],
 };
 
 export const client: SessionUser = {

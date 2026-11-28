@@ -44,7 +44,7 @@ cloudflared tunnel --url http://localhost:3000
 
 - [ ] Rotar las llaves y la contraseña de la base de datos (estuvieron en una conversación).
 - [ ] Pasar Supabase a un plan con respaldos automáticos (el gratuito no los tiene y pausa el proyecto tras ~1 semana sin uso) o programar `pnpm --filter @app/api db:backup`.
-- [ ] Crear al dueño real con `pnpm --filter @app/api users:create` (no usar los usuarios `@demo.credismart.app`).
+- [ ] Crear al dueño real con `pnpm --filter @app/api users:create` (no usar los usuarios `@credismart.app`).
 - [ ] Que un abogado apruebe el texto del contrato y pagaré (hoy es un borrador y cada página lo dice).
 - [ ] Confirmar con el abogado el tope legal de tasa y configurarlo en la organización.
 

@@ -93,6 +93,7 @@ export const AUDIT_ACTION_LABELS: Record<string, string> = {
   PRESCREENING_RECEIVED: "Solicitud recibida",
   PRESCREENING_DECIDED: "Solicitud decidida",
   PRESCREENING_FORM_UPDATED: "Preguntas actualizadas",
+  COLLECTION_CONTACT_LOGGED: "Contacto de cobranza registrado",
 };
 
 export function labelOf(labels: Record<string, string>, key: string): string {

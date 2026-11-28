@@ -8,7 +8,9 @@ import {
   decidePaymentReportRequest,
   disburseLoanRequest,
   extendLoanRequest,
+  EXPORT_KINDS,
   importPortfolioRequest,
+  logContactRequest,
   loanListQuery,
   portalAccessRequest,
   prescreeningFormRequest,
@@ -158,6 +160,43 @@ export function registerBusinessRoutes(app: FastifyInstance, services: Services,
     const context = contextOf(request);
     await services.disburseLoan.execute(context, { loanId: id, method: body.method });
     return { loan: await services.loanQueries.get(context, id) };
+  });
+
+  // ---------- Contactos de cobranza y promesas de pago ----------
+  app.get("/api/v1/loans/:id/contacts", { preHandler: authorize(services, "loans:read") }, async (request) => {
+    const { id } = idParams.parse(request.params);
+    return { contacts: await services.contactQueries.forLoan(contextOf(request), id) };
+  });
+
+  app.post("/api/v1/loans/:id/contacts", { preHandler: authorize(services, "collections:contact") }, async (request, reply) => {
+    const { id } = idParams.parse(request.params);
+    const body = logContactRequest.parse(request.body);
+    void reply.status(201);
+    return {
+      contact: await services.logContact.execute(contextOf(request), {
+        loanId: id,
+        channel: body.channel,
+        outcome: body.outcome,
+        note: body.note,
+        promisedOn: body.promisedOn,
+        promisedAmount: body.promisedAmountCents === undefined ? undefined : Money.fromCents(body.promisedAmountCents),
+      }),
+    };
+  });
+
+  app.get("/api/v1/contacts", { preHandler: authorize(services, "loans:read") }, async (request) => ({
+    contacts: await services.contactQueries.recent(contextOf(request)),
+  }));
+
+  // ---------- Exportación de datos (CSV) ----------
+  app.get("/api/v1/export/:kind", { preHandler: authorize(services, "data:export") }, async (request, reply) => {
+    const { kind } = z.object({ kind: z.enum(EXPORT_KINDS) }).parse(request.params);
+    const file = await services.exportData.execute(contextOf(request), kind);
+    return reply
+      .header("content-type", "text/csv; charset=utf-8")
+      .header("content-disposition", `attachment; filename="${file.filename}"`)
+      .header("cache-control", "no-store")
+      .send(file.content);
   });
 
   // ---------- Contabilidad y capital ----------

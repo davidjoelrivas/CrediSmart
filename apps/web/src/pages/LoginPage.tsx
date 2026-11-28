@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from "react";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { Button, Field } from "../components/ui";
 import { messageOf } from "../lib/api";
 import { useAuth } from "../lib/auth";
@@ -74,7 +74,7 @@ export function LoginPage() {
         <Button type="submit" loading={busy} disabled={!identifier || !password}>
           Entrar
         </Button>
-        <p className="muted small">Tu sesión se cierra sola a las 12 horas y tras 5 intentos fallidos la cuenta se bloquea 15 minutos.</p>
+        <p className="muted small">Tu sesión se cierra sola a las 12 horas y tras 5 intentos fallidos la cuenta se bloquea 15 minutos. <Link to="/privacidad">Aviso de privacidad</Link></p>
       </form>
     </div>
   );

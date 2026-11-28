@@ -8,6 +8,8 @@ import { PostgresAuditLog } from "../modules/audit/infrastructure/postgres/postg
 import { AccountingQueries, RecordCapitalMovement } from "../modules/accounting/application/accounting-use-cases";
 import { ReceiptQueries } from "../modules/collections/application/receipt-queries";
 import { EarlySettlement } from "../modules/collections/application/early-settlement";
+import { ContactQueries, LogContact } from "../modules/collections/application/contact-log";
+import { ExportData } from "../modules/reporting/application/export-data";
 import { DecidePaymentReport, PaymentReportQueries, ReportPayment } from "../modules/collections/application/payment-reports";
 import { RegisterPayment } from "../modules/collections/application/register-payment";
 import { ReversePayment } from "../modules/collections/application/reverse-payment";
@@ -95,6 +97,9 @@ export function composePostgresServices(
     accountingQueries: new AccountingQueries({ repositories, clock }),
     recordCapitalMovement: new RecordCapitalMovement({ unitOfWork, clock }),
     registerPayment,
+    logContact: new LogContact({ unitOfWork, clock, ids }),
+    contactQueries: new ContactQueries({ repositories, clock }),
+    exportData: new ExportData({ repositories, clock }),
     reportPayment: new ReportPayment({ unitOfWork, clock, ids }),
     paymentReportQueries: new PaymentReportQueries({ repositories }),
     decidePaymentReport: new DecidePaymentReport({ unitOfWork, clock, registerPayment }),

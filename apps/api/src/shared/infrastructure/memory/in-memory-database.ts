@@ -7,12 +7,14 @@ import type { PrescreeningForm } from "@app/domain";
 import type { LedgerRepository } from "../../../modules/accounting/application/ports";
 import type { AuditLog, AuditRecord } from "../../../modules/audit/application/ports";
 import type {
+  ContactRepository,
   PaymentReportRepository,
   PaymentRepository,
   ReceiptRepository,
   ReceiptSequence,
   VerificationCodeGenerator,
 } from "../../../modules/collections/application/ports";
+import type { CollectionContact } from "../../../modules/collections/domain/contact";
 import type { PaymentReport } from "../../../modules/collections/domain/payment-report";
 import type { Payment } from "../../../modules/collections/domain/payment";
 import type { Receipt } from "../../../modules/collections/domain/receipt";
@@ -27,6 +29,7 @@ import type { Repositories } from "../../application/repositories";
 
 interface State {
   paymentReports: PaymentReport[];
+  contacts: CollectionContact[];
   prescreeningForms: Map<string, PrescreeningForm>;
   submissions: Submission[];
   borrowers: Map<string, Borrower>;
@@ -42,6 +45,7 @@ interface State {
 function emptyState(): State {
   return {
     paymentReports: [],
+    contacts: [],
     prescreeningForms: new Map(),
     submissions: [],
     borrowers: new Map(),
@@ -58,6 +62,7 @@ function emptyState(): State {
 function copyOf(state: State): State {
   return {
     paymentReports: [...state.paymentReports],
+    contacts: [...state.contacts],
     prescreeningForms: new Map(state.prescreeningForms),
     submissions: [...state.submissions],
     borrowers: new Map(state.borrowers),
@@ -89,6 +94,7 @@ export class InMemoryDatabase {
       loanCodes: new InMemoryLoanCodeSequence(this),
       payments: new InMemoryPaymentRepository(this),
       paymentReports: new InMemoryPaymentReportRepository(this),
+      contacts: new InMemoryContactRepository(this),
       receipts: new InMemoryReceiptRepository(this),
       receiptSequence: new InMemoryReceiptSequence(this),
       ledger: new InMemoryLedgerRepository(this),
@@ -308,6 +314,22 @@ class InMemoryPaymentRepository implements PaymentRepository {
     return this.database.state.payments.filter(
       (payment) => payment.organizationId === organizationId && payment.loanId === loanId,
     );
+  }
+}
+
+class InMemoryContactRepository implements ContactRepository {
+  constructor(private readonly database: InMemoryDatabase) {}
+
+  async save(contact: CollectionContact): Promise<void> {
+    this.database.state.contacts.push(contact);
+  }
+
+  async list(organizationId: string, filter: { loanId?: string; limit?: number }): Promise<CollectionContact[]> {
+    return this.database.state.contacts
+      .filter((item) => item.organizationId === organizationId && (!filter.loanId || item.loanId === filter.loanId))
+      .slice()
+      .reverse()
+      .slice(0, filter.limit ?? 200);
   }
 }
 

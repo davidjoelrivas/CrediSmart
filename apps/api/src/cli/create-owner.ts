@@ -8,7 +8,7 @@ import { runStatement, selectRows } from "../shared/infrastructure/postgres/sql"
 import { newUuidV7, UuidV7Generator } from "../shared/infrastructure/postgres/uuid";
 import { runCli } from "./run-cli";
 
-const USAGE = `Uso: pnpm --filter @app/api users:create -- --org "Crédito Inteligente" --name "Mauricio Mejía" --email correo@ejemplo.com [--role OWNER] [--phone 99887766]
+const USAGE = `Uso: pnpm --filter @app/api users:create --org "Crédito Inteligente" --name "Mauricio Mejía" --email correo@ejemplo.com [--role OWNER] [--phone 99887766]
 
 Crea la organización (si no existe) y una cuenta de acceso. La contraseña sale de la variable USER_PASSWORD;
 si no la defines, se genera una segura y se muestra una sola vez.`;

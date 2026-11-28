@@ -21,6 +21,11 @@ Capturas del sistema funcionando, tomadas el 27 de noviembre de 2026 con la **or
 | 15 | [Importar cartera: errores](15-importar-cartera-errores.png) | Si una fila falla, **no se importa nada** y se dice la línea y el motivo (aquí, un pago con fecha futura y un DNI inválido) |
 | 16 | [Contabilidad](16-contabilidad-resumen.png) | Estado de resultados y balance general; "lo que tienes" siempre es igual a "lo que es tuyo" |
 | 17 | [Liquidación anticipada](17-liquidacion-anticipada.png) | "¿Cuánto para cancelar hoy?": desglose y el interés futuro que se perdona |
-| 18 | [Pagos reportados por clientes](18-pagos-reportados.png) | Bandeja donde el prestamista revisa los pagos que los clientes avisan desde su portal |
+| 18 | [Pagos reportados por clientes](18-pagos-reportados.png) | Bandeja donde el prestamista revisa los pagos que los clientes avisan desde su portal |
+| 19 | [Registrar contacto de cobranza](19-contacto-cobranza.png) | Cada llamada, mensaje o visita queda anotada, con la promesa de pago (fecha y monto) si la hay |
+| 20 | [Cobranza con promesas](20-cobranza-promesas.png) | La lista de atrasados muestra el último contacto y si la promesa está pendiente, cumplida o incumplida |
+| 21 | [Exportar datos](21-exportar-datos.png) | El prestamista descarga clientes, préstamos y pagos en CSV; el documento sale enmascarado |
+| 22 | [Aviso de privacidad](22-aviso-privacidad.png) | Página pública en lenguaje sencillo (borrador pendiente de revisión legal) |
+| 23 | [Historial de contactos](23-historial-contactos.png) | En cada préstamo, el historial de contactos que no se puede editar ni borrar |
 
 Estas capturas se actualizan en cada hito importante (ver la bitácora en [`docs/bitacora-ia.md`](../bitacora-ia.md)).

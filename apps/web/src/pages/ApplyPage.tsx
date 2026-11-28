@@ -68,7 +68,7 @@ export function ApplyPage() {
           pending={submit.isPending}
           error={submit.error}
           onSubmit={(body) => submit.mutate(body)}
-          footer={<p className="muted small">Responder no garantiza un préstamo. Tus datos no se comparten con nadie.</p>}
+          footer={<p className="muted small">Responder no garantiza un préstamo. Tus datos no se comparten con nadie. <a href="/privacidad" target="_blank" rel="noreferrer">Lee el aviso de privacidad</a>.</p>}
         />
       </div>
     </div>

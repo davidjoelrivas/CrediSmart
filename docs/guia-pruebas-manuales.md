@@ -1,0 +1,175 @@
+# Guía de pruebas manuales de CrediSmart
+
+Para probar el sistema de principio a fin con datos nuevos, paso a paso. Sirve para quien prueba por primera vez y para ensayar la demostración.
+
+> Usa siempre la **organización de demostración** (datos ficticios). Nunca metas aquí datos de clientes reales.
+
+## 0. Antes de empezar
+
+- **Dirección:** la del sistema en Render (si estaba dormido, tarda hasta 1 minuto en abrir la primera vez).
+- **Usuarios** (todos con la misma clave de demostración):
+
+| Usuario | Rol | Qué puede hacer |
+|---|---|---|
+| `admin@credismart.app` | Dueño | Todo |
+| `dueno@credismart.app` | Dueño | Todo |
+| `cobrador@credismart.app` | Cobrador | Cobrar, registrar clientes y contactos de cobranza. No aprueba, no desembolsa, no revierte, no ve contabilidad |
+| `contador@credismart.app` | Contador | Solo consulta: cartera, contabilidad, bitácora y exportación. No escribe nada |
+
+- Empieza con el usuario **admin**. Los otros roles se prueban al final (paso 15).
+- Si algo sale mal, el sistema muestra un aviso rojo que explica el motivo en español.
+
+---
+
+## 1. Poner el capital con el que se presta
+
+> **Por qué:** un préstamo solo se puede entregar si hay dinero en caja o banco.
+
+1. Menú **Contabilidad**.
+2. Botón **Aporte o retiro de capital**.
+3. Elige **Aporte**, monto `100000`, **En caja**, y pulsa **Registrar**.
+4. **Qué debes ver:** el tablero de Contabilidad muestra *Efectivo en caja L 100,000.00*. En **Tablero** el *Capital total* también es L 100,000.00.
+
+## 2. Registrar un cliente
+
+1. Menú **Clientes** → **Nuevo cliente**.
+2. Nombre, DNI (13 dígitos, ejemplo `0801-1990-12345`), teléfono (8 dígitos, ejemplo `99887766`) y dirección.
+3. Marca la casilla del **aviso de privacidad** (es obligatoria: sin ella no se guarda).
+4. **Guardar.**
+5. **Qué debes ver:** el cliente aparece en la lista con el DNI enmascarado (`****-****-12345`). Es normal: por seguridad el DNI completo nunca se muestra.
+6. **Prueba extra:** vuelve a registrar el mismo DNI. El sistema debe **rechazarlo** (no se permiten duplicados).
+
+## 3. Crear un préstamo
+
+1. Menú **Préstamos** → **Nuevo préstamo**.
+2. **1. ¿A quién se le presta?** Elige el cliente.
+3. **2. Condiciones y mora:**
+   - **Monto del préstamo:** por ejemplo `10000`.
+   - **Tasa de interés:** por ejemplo `5` (% por el periodo que elijas, normalmente mensual).
+   - **Frecuencia de pago:** semanal, quincenal o mensual.
+   - **Número de cuotas:** por ejemplo `4`.
+   - **Forma de calcular el interés:** *Interés fijo* (siempre sobre el capital original), *Sobre saldo* (el interés baja a medida que se paga, cuota nivelada) o *Solo interés* (se paga solo el interés y el capital al final).
+   - **Fecha de inicio:** hoy. (Para probar mora, pon una fecha de hace 40 días.)
+   - **Mora por atraso:** cómo se castiga el atraso (porcentaje de lo vencido, por día, o monto fijo) y los **días de gracia**.
+4. Abajo aparece la **simulación**: el plan de cuotas con fechas, el total a pagar y la **tasa efectiva anual (TEA)**, que es lo que realmente cuesta el préstamo.
+5. **Aprobar préstamo.**
+6. **Qué debes ver:** estado **Pendiente de firma**. Aprobar *no entrega el dinero*.
+
+> Si la TEA supera el tope legal configurado, el sistema te obliga a escribir un motivo. Queda en la bitácora.
+
+## 4. Contrato y entrega del dinero
+
+1. En el préstamo, botón **Contrato y pagaré**: abre un PDF **ya lleno** con los datos del cliente y el plan. *(El texto legal es un borrador: debe revisarlo un abogado.)*
+2. Botón **Desembolsar** → elige efectivo o transferencia → **Desembolsar**.
+3. **Qué debes ver:** estado **Activo**. El capital en caja baja y el *prestado* sube (Tablero).
+
+## 5. Cobrar una cuota y dar el recibo
+
+1. En el préstamo activo: **Registrar pago**.
+2. El monto ya viene con la cuota que toca. Elige la forma (efectivo, transferencia, depósito) y la fecha. En transferencia puedes anotar la referencia.
+3. **Registrar.**
+4. **Qué debes ver:** *Pago registrado* y un **recibo en PDF** con número (REC-000001…) y un **código QR**.
+5. **Escanea el QR con el teléfono:** abre una página pública que dice **«Recibo auténtico»** con el monto y la fecha. Así cualquiera comprueba que el recibo no es falso.
+6. **Enviar por WhatsApp** deja el mensaje escrito con los datos del recibo.
+7. **Cómo se reparte un pago:** primero paga la **mora**, luego el **interés** y al final el **capital**, en las cuotas más antiguas primero. Se ve en el detalle de las cuotas.
+8. **Prueba extra:** intenta cobrar *más de lo que se debe*. El sistema debe rechazarlo con un mensaje claro.
+
+## 6. Un cliente atrasado: mora y cobranza
+
+1. Para tener un préstamo atrasado, crea uno con **fecha de inicio de hace 40 días** y desembólsalo (pasos 3 y 4).
+2. Menú **Cobranza**: aparecen los préstamos atrasados, del más urgente al menos urgente.
+3. **Recordar por WhatsApp:** abre WhatsApp con el mensaje de cobro ya escrito.
+4. **Registrar contacto** (aquí se anota cada intento de cobro):
+   - **¿Cómo lo contactaste?** Llamada, WhatsApp, visita u otro medio.
+   - **¿Qué pasó?** *No contestó*, *Hablamos*, *Prometió pagar* o *Se negó a pagar*.
+   - Si **prometió pagar**, indica **cuándo** y **cuánto**. Escribe una nota con sus palabras. **Guardar contacto.**
+5. **Qué debes ver:** en Cobranza, la columna **Último contacto** muestra la fecha, el medio y la promesa con su estado:
+   - **Promesa pendiente:** todavía no llega la fecha.
+   - **Promesa cumplida:** pagó lo prometido a tiempo (el sistema lo comprueba con los pagos reales: cuenta cualquier pago desde el día del contacto hasta la fecha prometida).
+   - **Promesa incumplida:** pasó la fecha y no pagó.
+6. En el detalle del préstamo, la tarjeta **Contactos de cobranza** guarda todo el historial. **No se puede editar ni borrar**: si hubo un error se agrega otro contacto.
+7. El botón **Recalcular mora** (Tablero) pone al día la mora de todos los préstamos. También se calcula sola cada hora.
+
+## 7. Liquidación anticipada («¿cuánto debo para cancelar hoy?»)
+
+1. En un préstamo activo: botón **¿Cuánto para cancelar?**.
+2. El sistema muestra el desglose: capital pendiente + interés vencido + interés de la cuota en curso (proporcional a los días) + mora. **El interés de las cuotas futuras se perdona.**
+3. El botón **Cobrar L … y cerrar préstamo** cobra ese monto y cierra el préstamo (**Pagado**). Si el monto cambió mientras mirabas, el sistema avisa y no cobra.
+4. *(La regla de cuánto interés perdonar es provisional: Mauricio debe confirmarla.)*
+
+## 8. Prórroga de cuotas
+
+1. En un préstamo activo: **Prórroga**.
+2. Elige desde qué cuota, cuántos días correr (1 a 90) y si se **perdona la mora** pendiente. Escribe el **motivo** (obligatorio).
+3. **Qué debes ver:** las fechas de esa cuota y las siguientes se corren. **No cambia lo que se debe**, solo cuándo se paga. Queda en la bitácora.
+
+## 9. Revertir un pago equivocado
+
+1. En el préstamo, tabla **Pagos y recibos** → **Revertir** (solo el dueño).
+2. Escribe el motivo.
+3. **Qué debes ver:** el pago original **no se borra**: se crea un **reverso** con monto negativo y el recibo queda **Anulado**. Es a propósito: el historial de dinero no se puede alterar, solo corregir con otro registro.
+
+## 10. Solicitud de préstamo (precalificación)
+
+1. Abre en el teléfono `…/aplicar/credito-inteligente-demo` (sin iniciar sesión).
+2. Llena el nombre, el teléfono, acepta el aviso (hay un enlace al **aviso de privacidad**) y responde las 5 preguntas.
+3. En el sistema, menú **Solicitudes**: aparece la nueva con el resultado **aplica / revisar / no aplica** y **por qué**.
+4. Decide tú. **Si decides en contra del resultado del sistema, te obliga a escribir una nota.** La decisión sobre una persona siempre es humana.
+
+## 11. Portal del cliente y pago reportado
+
+1. Menú **Clientes** → abre un cliente → **Dar acceso al portal**. Aparece su usuario y una **contraseña provisional que se muestra una sola vez**: cópiala.
+2. En otra ventana (o en el teléfono) entra con esos datos. El cliente ve **solo lo suyo**: préstamos, cuotas, pagos.
+3. En un préstamo suyo: **Reportar un pago**. Monto, forma, fecha y referencia. **Avisar mi pago.**
+4. Como dueño, menú **Pagos reportados**: aparece pendiente. Un reporte **no mueve dinero** hasta que alguien lo aprueba.
+   - **Aprobar:** se registra el pago real con su recibo.
+   - **Rechazar:** exige una nota que el cliente puede leer.
+
+## 12. Importar la cartera del cuaderno
+
+1. Menú **Importar cartera**.
+2. Descarga la **plantilla CSV**, llénala con los préstamos vivos (cliente, monto, condiciones y pagos ya recibidos) y súbela.
+3. **Revisar:** muestra cada fila (capital que sigue prestado, atraso, si el cliente ya existe) **sin guardar nada**. Si hay errores, dice la fila y el motivo.
+4. **Importar** guarda **todo o nada**.
+
+## 13. Contabilidad
+
+1. Menú **Contabilidad**: libro diario, balance de comprobación, estado de resultados y balance general.
+2. Pestañas para cambiar de reporte; filtro **Desde / Hasta** para elegir el periodo.
+3. **La regla de oro:** lo que tienes (caja + bancos + prestado) = lo que es tuyo (capital + utilidad). Si cuadra, se ve como *balanceado*.
+4. Aportes y retiros de capital se registran aquí (paso 1).
+
+## 14. Exportar tus datos y bitácora
+
+1. Menú **Exportar datos**: tres descargas en **CSV** (abre en Excel o Google Sheets): **clientes**, **préstamos** y **pagos**. El DNI sale enmascarado.
+2. Menú **Bitácora**: el historial de todo lo importante (quién, qué y cuándo). Arriba dice **«integridad verificada»**: cada registro está encadenado al anterior, y si alguien altera uno, se detecta.
+
+## 15. Probar los otros roles
+
+Cierra sesión y entra con cada usuario:
+
+- **Cobrador:** ve Clientes, Préstamos, Cobranza, Solicitudes y Simulador. Puede cobrar y registrar contactos. **No** debe ver Contabilidad, Importar, Exportar, Bitácora ni Equipo, y no puede aprobar, desembolsar ni revertir.
+- **Contador:** ve Contabilidad, Bitácora, Exportar y los listados (incluida Cobranza), pero **no puede cambiar nada**: no ve el botón de registrar contactos ni de cobrar.
+- Menú **Equipo** (dueño): crear usuarios nuevos. La contraseña inicial debe tener al menos 10 caracteres.
+- **Cambiar contraseña** (abajo a la izquierda) está disponible para cualquiera.
+
+## 16. Sin internet (modo sin conexión)
+
+1. Abre un préstamo activo con el sistema en línea.
+2. Apaga el internet del equipo (o activa *Sin conexión* en las herramientas del navegador).
+3. **Registrar pago** → **Registrar**: dice **«Cobro guardado sin conexión»**.
+4. Vuelve a prender el internet: el cobro se envía solo y **no se duplica** (cada cobro lleva una clave única).
+
+---
+
+## Qué mirar para saber que todo está bien
+
+- El **Tablero** siempre cuadra: *Capital total = caja y bancos + prestado*.
+- Cada pago tiene su **recibo** y el QR lo confirma.
+- Nada de dinero se borra: se corrige con un registro nuevo.
+- La **Bitácora** muestra «integridad verificada».
+- Los usuarios sin permiso **no ven** las opciones prohibidas, y si insisten, el sistema responde que no tienen acceso.
+
+## Si algo falla
+
+Anota: qué pantalla, qué hiciste, qué esperabas y qué pasó (con captura si puedes). Con eso se corrige rápido.

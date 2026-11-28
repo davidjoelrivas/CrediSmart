@@ -334,3 +334,62 @@ describe("API sobre PostgreSQL", () => {
     expect(rows.slice(1).map((row) => row.due)).toEqual(extended.json().loan.installmentsDetail.slice(1).map((row: { dueDate: string }) => row.dueDate));
   });
 });
+
+describe("contactos de cobranza y exportación sobre PostgreSQL", () => {
+  async function loanWithBorrower(cookie: string, name: string, nationalId: string) {
+    const borrower = (await call(cookie, "POST", "/api/v1/borrowers", { fullName: name, nationalId, privacyConsent: true })).json().borrower;
+    const loan = (await call(cookie, "POST", "/api/v1/loans", { borrowerId: borrower.id, terms })).json().loan;
+    await call(cookie, "POST", `/api/v1/loans/${loan.id}/disburse`, { method: "CASH" });
+    return loan as { id: string };
+  }
+
+  it("guarda el contacto con su promesa, no deja editarlo ni borrarlo y rechaza datos incoherentes", async () => {
+    const cookie = cookieOf(await login());
+    const loan = await loanWithBorrower(cookie, "Contacto Uno", "0801-1990-55501");
+
+    const created = await call(cookie, "POST", `/api/v1/loans/${loan.id}/contacts`, {
+      channel: "WHATSAPP",
+      outcome: "PROMISED",
+      note: "Paga el próximo mes",
+      promisedOn: "2099-12-31",
+      promisedAmountCents: 300_000,
+    });
+    const history = await call(cookie, "GET", `/api/v1/loans/${loan.id}/contacts`);
+
+    expect(created.statusCode).toBe(201);
+    expect(history.json().contacts).toHaveLength(1);
+    expect(history.json().contacts[0]).toMatchObject({ promisedAmountCents: 300_000, promiseStatus: "PENDING" });
+    await expect(runStatement(pool, "UPDATE collection_contacts SET note = 'cambiado' WHERE loan_id = $1", [loan.id])).rejects.toThrow();
+    await expect(runStatement(pool, "DELETE FROM collection_contacts WHERE loan_id = $1", [loan.id])).rejects.toThrow();
+    // La propia base impide una promesa sin monto, aunque alguien se salte la API.
+    await expect(
+      runStatement(
+        pool,
+        `INSERT INTO collection_contacts (id, organization_id, loan_id, contacted_by, channel, outcome, promised_on)
+         SELECT $1, organization_id, id, (SELECT id FROM users WHERE organization_id = $2 LIMIT 1), 'CALL', 'PROMISED', '2099-01-01'
+         FROM loans WHERE id = $3`,
+        [newUuidV7(), organizationId, loan.id],
+      ),
+    ).rejects.toThrow();
+    const audited = await selectRows(pool, "SELECT count(*)::int AS total FROM audit_log WHERE organization_id = $1 AND action = 'COLLECTION_CONTACT_LOGGED'", [organizationId]);
+    expect(audited[0]!.total).toBeGreaterThanOrEqual(1);
+  });
+
+  it("exporta clientes, préstamos y pagos en CSV con datos reales", async () => {
+    const cookie = cookieOf(await login());
+    const loan = await loanWithBorrower(cookie, "Exporta Dos", "0801-1990-55502");
+    await call(cookie, "POST", "/api/v1/payments", { loanId: loan.id, amountCents: 100_000, method: "CASH", idempotencyKey: `export-${loan.id}`, receivedOn: "2026-01-06" });
+
+    const clients = await call(cookie, "GET", "/api/v1/export/clientes");
+    const loans = await call(cookie, "GET", "/api/v1/export/prestamos");
+    const payments = await call(cookie, "GET", "/api/v1/export/pagos");
+
+    expect(clients.statusCode).toBe(200);
+    expect(clients.body).toContain("Exporta Dos");
+    expect(clients.body).toContain("****-****-55502");
+    expect(clients.body).not.toContain("080119905550");
+    expect(loans.body).toContain("ACTIVE");
+    expect(payments.body).toContain("1000.00");
+    expect(payments.body).toContain("2026-01-06");
+  });
+});

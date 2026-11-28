@@ -38,7 +38,7 @@ const owner = {
   id: "u1",
   fullName: "Mauricio (demo)",
   role: "OWNER",
-  email: "dueno@demo.credismart.app",
+  email: "dueno@credismart.app",
   phone: null,
   permissions: ["reports:read", "borrowers:read", "loans:read", "loans:simulate"],
 };
@@ -64,12 +64,12 @@ describe("acceso", () => {
     renderApp("/login");
     const user = userEvent.setup();
 
-    await user.type(await screen.findByLabelText("Correo o teléfono"), "dueno@demo.credismart.app");
+    await user.type(await screen.findByLabelText("Correo o teléfono"), "dueno@credismart.app");
     await user.type(screen.getByLabelText("Contraseña"), "mala-clave");
     await user.click(screen.getByRole("button", { name: "Entrar" }));
 
     expect(await screen.findByText("Credenciales incorrectas")).toBeInTheDocument();
-    expect(screen.getByLabelText("Correo o teléfono")).toHaveValue("dueno@demo.credismart.app");
+    expect(screen.getByLabelText("Correo o teléfono")).toHaveValue("dueno@credismart.app");
     expect(screen.getByLabelText("Contraseña")).toHaveValue("");
   });
 
