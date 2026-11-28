@@ -96,3 +96,7 @@ export type {
 export { addDays, addMonths, daysBetween, isValidIsoDate } from "./dates";
 
 export { integerInSpanish, lempirasInWords } from "./money-words";
+export { InvalidSettlementError, quoteEarlySettlement } from "./early-settlement";
+export type { SettlementQuote } from "./early-settlement";
+export { InvalidRescheduleError, MAX_EXTENSION_DAYS, rescheduleInstallments } from "./reschedule";
+export type { RescheduleInput, RescheduleResult } from "./reschedule";
