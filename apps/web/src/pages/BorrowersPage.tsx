@@ -7,6 +7,7 @@ import { api } from "../lib/api";
 import { useAuth } from "../lib/auth";
 import { BORROWER_STATUS_LABELS, formatDate, labelOf } from "../lib/format";
 import { useBorrowers } from "../lib/queries";
+import { dniText, phoneText } from "../lib/input-filters";
 
 export function statusTone(status: BorrowerView["status"]) {
   return status === "ACTIVE" ? "ok" : status === "BLOCKED" ? "danger" : "neutral";
@@ -51,10 +52,10 @@ function NewBorrowerModal({ onClose, initial }: { onClose: () => void; initial?:
             {(props) => <input {...props} value={form.fullName} onChange={set("fullName")} autoComplete="off" required />}
           </Field>
           <Field label="DNI" hint="13 dígitos, con o sin guiones">
-            {(props) => <input {...props} value={form.nationalId} onChange={set("nationalId")} inputMode="numeric" placeholder="0801-1990-12345" required />}
+            {(props) => <input {...props} value={form.nationalId} onChange={(event) => set("nationalId")({ target: { value: dniText(event.target.value) } })} inputMode="numeric" maxLength={15} placeholder="0801-1990-12345" required />}
           </Field>
           <Field label="Teléfono" hint="8 dígitos">
-            {(props) => <input {...props} value={form.phone} onChange={set("phone")} inputMode="tel" placeholder="9988-7766" />}
+            {(props) => <input {...props} value={form.phone} onChange={(event) => set("phone")({ target: { value: phoneText(event.target.value) } })} inputMode="tel" maxLength={9} placeholder="9988-7766" />}
           </Field>
           <Field label="Dirección" wide>
             {(props) => <input {...props} value={form.address} onChange={set("address")} autoComplete="off" />}

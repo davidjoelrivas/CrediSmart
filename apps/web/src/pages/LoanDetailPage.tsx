@@ -24,6 +24,7 @@ import {
 } from "../lib/format";
 import { centsToInput, parseLempiras } from "../lib/money-input";
 import { useLoan } from "../lib/queries";
+import { integerText } from "../lib/input-filters";
 
 const receiptPdfUrl = (paymentId: string) => `/api/v1/payments/${paymentId}/receipt.pdf`;
 
@@ -434,7 +435,7 @@ function ExtendModal({ loan, onClose }: { loan: LoanDetailView; onClose: () => v
             )}
           </Field>
           <Field label="¿Cuántos días?" hint="De 1 a 90" error={!Number.isInteger(dayCount) || dayCount < 1 || dayCount > 90 ? "Escribe un número de 1 a 90" : null}>
-            {(props) => <input {...props} value={days} inputMode="numeric" onChange={(event) => setDays(event.target.value)} />}
+            {(props) => <input {...props} value={days} inputMode="numeric" onChange={(event) => setDays(integerText(event.target.value, 2))} />}
           </Field>
         </div>
         {hasLateFees ? (

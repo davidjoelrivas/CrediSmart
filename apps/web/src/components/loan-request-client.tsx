@@ -6,6 +6,7 @@ import { api } from "../lib/api";
 import { FREQUENCY_LABELS, formatCents, formatDate } from "../lib/format";
 import { parseLempiras } from "../lib/money-input";
 import { Badge, Button, Card, ErrorNotice, Field, Modal, MoneyInput, useToast } from "./ui";
+import { integerText } from "../lib/input-filters";
 
 const KEY = ["portal-loan-requests"] as const;
 
@@ -58,7 +59,7 @@ export function RequestLoanModal({ onClose }: { onClose: () => void }) {
             )}
           </Field>
           <Field label="¿En cuántas cuotas?" hint="Entre 1 y 52" error={installments !== "" && !(Number.isInteger(count) && count >= 1 && count <= 52) ? "Escribe un número entre 1 y 52" : null}>
-            {(props) => <input {...props} inputMode="numeric" value={installments} onChange={(event) => setInstallments(event.target.value)} />}
+            {(props) => <input {...props} inputMode="numeric" value={installments} onChange={(event) => setInstallments(integerText(event.target.value, 2))} />}
           </Field>
           <Field label="¿Para qué lo necesitas? (opcional)" wide>
             {(props) => <input {...props} value={purpose} maxLength={300} onChange={(event) => setPurpose(event.target.value)} />}

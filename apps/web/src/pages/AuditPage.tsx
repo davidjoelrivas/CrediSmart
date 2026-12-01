@@ -1,13 +1,7 @@
 import { Badge, Card, EmptyState, ErrorNotice, Loading, PageHead } from "../components/ui";
+import { describeAudit } from "../lib/audit-text";
 import { AUDIT_ACTION_LABELS, formatDate, labelOf } from "../lib/format";
 import { useAudit } from "../lib/queries";
-
-function detailsText(details: Record<string, string | number | boolean | null>): string {
-  return Object.entries(details)
-    .filter(([, value]) => value !== null)
-    .map(([key, value]) => `${key}: ${typeof value === "number" && key.endsWith("Cents") ? (value / 100).toFixed(2) : value}`)
-    .join(" · ");
-}
 
 /** Historial de todo lo importante que pasó, con la comprobación de que nadie lo alteró. */
 export function AuditPage() {
@@ -47,11 +41,11 @@ export function AuditPage() {
                   <tbody>
                     {audit.data.records.map((record, index) => (
                       <tr key={`${record.entityId}-${record.action}-${index}`}>
-                        <td>{formatDate(record.on)}</td>
+                        <td style={{ whiteSpace: "nowrap" }}>{formatDate(record.on)}</td>
                         <td>
                           <Badge tone="info">{labelOf(AUDIT_ACTION_LABELS, record.action)}</Badge>
                         </td>
-                        <td className="muted small">{detailsText(record.details)}</td>
+                        <td className="small">{describeAudit(record.action, record.details)}</td>
                       </tr>
                     ))}
                   </tbody>

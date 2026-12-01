@@ -43,6 +43,7 @@ Este documento resume cómo está protegido el sistema, ordenado según el está
 - La **guía de riesgo** usa solo cómo ha pagado la persona en el negocio (nunca edad, sexo, lugar ni nada personal), enseña sus motivos y sus reglas, y no decide nada. El cliente no ve la suya.
 
 ### V5 Validación y codificación
+- Los campos numéricos solo admiten números y no pasan de su longitud (DNI de 13 dígitos, teléfono de 8, RTN de 14, montos con dos decimales), **en la pantalla y también en el servidor**: quien salte la pantalla igual recibe un rechazo.
 - **Zod** valida cada entrada de la API; los montos viajan en centavos enteros y nunca se confía en cálculos del navegador.
 - **SQL escrito a mano pero solo con parámetros** (`$1`, `$2`…). Una prueba de arquitectura falla si alguien arma una consulta concatenando valores.
 - Los archivos CSV exportados neutralizan las fórmulas (inyección de CSV).

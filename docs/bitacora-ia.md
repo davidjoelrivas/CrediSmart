@@ -120,3 +120,18 @@ Registro honesto de cómo se usó un asistente de IA (Claude Code, de Anthropic)
 - **Decisiones que se dejaron a la persona:** aplicar la migración 0018 en producción antes de fusionar y publicar.
 - **Pruebas nuevas:** 23 desde el último cierre. Total: 900 (293 dominio, 378 API, 69 integración, 141 web, 14 contratos, 5 herramientas), más el E2E (ahora con 23 pasos) y la prueba de carga.
 - **Lo que NO se construyó y se dijo así:** avisos automáticos por WhatsApp, lectura automática de comprobantes, segundo factor (2FA) y recuperación por correo (necesitan cuentas o costos externos, o se dejaron para después).
+
+## 2026-12-01 (noche): cambios de uso pedidos por la persona
+
+- **Objetivo:** siete cambios pequeños de uso que la persona había notado probando, sin tocar los cálculos ni la estructura.
+- **La IA hizo:**
+  1. **Control de capital** (la persona había visto aprobar un millón con L 200,000 de capital): crear un préstamo, pedirlo desde el portal y dar el visto bueno a un pedido exigen que el monto quepa en el capital disponible (caja y bancos menos lo ya prometido en préstamos pendientes de entrega). Con el capital agotado no entra ni uno de un lempira. Al cliente no se le muestran las cifras del prestamista. La pantalla de nuevo préstamo muestra cuánto se puede prestar y apaga el botón si no cabe.
+  2. **Negar de todos lados:** mismo control en los tres puntos de entrada de dinero nuevo; la importación de cartera existente no se bloquea porque son préstamos que ya estaban.
+  3. **Bitácora en frases:** cada evento se explica en español con montos, fechas y nombres legibles, y lo que no tiene frase propia se muestra con nombres claros, nunca como código.
+  4. **Campos numéricos:** solo números y con su longitud exacta (DNI de 13 dígitos, teléfono de 8, RTN de 14, montos con dos decimales, cuotas y porcentajes). El servidor ya lo exigía y ahora hay pruebas que lo confirman.
+  5. **Tablero ligero:** lo esencial en el tablero y el detalle explicado (dónde está el dinero y salud de la cartera) en una sección nueva de Contabilidad.
+  6. **Menú adaptable:** en el teléfono es un cajón con todo adentro (incluida la cuenta y cerrar sesión); en la computadora el menú se desplaza y el pie nunca se sale de la pantalla.
+  7. **Modo claro y oscuro** con botón, recordado en el navegador; sin elección sigue al dispositivo.
+- **Errores de la IA durante esta sesión:** (1) un primer filtro de números convertía la coma de «8,000» en punto decimal en una pregunta de monto (habría leído 8); lo detectó una prueba existente y se corrigió; (2) varias pruebas viejas creaban préstamos sin capital y se ajustaron para cargarlo primero, como pasa en la vida real; (3) la falla esporádica del recorrido E2E en «Nuevo préstamo», que no se había podido explicar, tenía una causa en la propia prueba: leía la lista de clientes antes de que terminara de cargar y no encontraba al cliente. Se hizo esperar a que exista. Tras el arreglo, tres corridas seguidas limpias (la explicación es la más probable, no está demostrada al cien por ciento).
+- **Pruebas nuevas:** 38 desde el último cierre. Total: 938 (293 dominio, 388 API, 70 integración, 168 web, 14 contratos, 5 herramientas), más el E2E (ahora con 26 pasos) y la prueba de carga.
+- **Sin migraciones** en este cambio.

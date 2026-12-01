@@ -12,12 +12,14 @@ import type { Clock, RequestContext } from "../../../shared/application/ports";
 import type { Repositories } from "../../../shared/application/repositories";
 import type {
   InstallmentView,
+  LendingCapacityView,
   LoanDetailView,
   LoanSummaryView,
   PaymentView,
 } from "@app/contracts";
 import { formatReceiptFolio } from "../../collections/domain/receipt";
 import type { Loan, LoanStatus } from "../domain/loan";
+import { lendingCapacity } from "./lending-capacity";
 
 export type { InstallmentView, LoanDetailView, LoanSummaryView, PaymentView };
 
@@ -45,6 +47,12 @@ function summaryOf(loan: Loan, borrowerName: string, asOf: string): LoanSummaryV
 /** Lecturas de préstamos para las pantallas: listado con filtros y detalle con cuotas y pagos. */
 export class LoanQueries {
   constructor(private readonly deps: { repositories: Repositories; clock: Clock }) {}
+
+  /** Cuánto se puede prestar hoy: caja y bancos menos lo ya comprometido en préstamos pendientes de entrega. */
+  async capacity(context: RequestContext): Promise<LendingCapacityView> {
+    const { cash, committed, available } = await lendingCapacity(this.deps.repositories, context.organizationId);
+    return { cashCents: cash.toCents(), committedCents: committed.toCents(), availableCents: available.toCents() };
+  }
 
   async list(
     context: RequestContext,

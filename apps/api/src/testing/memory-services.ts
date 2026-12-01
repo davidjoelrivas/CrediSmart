@@ -27,7 +27,7 @@ import { UuidV7Generator } from "../shared/infrastructure/postgres/uuid";
 import { createHarness } from "./harness";
 
 /** El sistema completo en memoria: sirve para probar la API HTTP en milisegundos y sin base de datos. */
-export function createMemoryServices(options: { today?: string; aprCapBp?: number | null } = {}) {
+export function createMemoryServices(options: { today?: string; aprCapBp?: number | null; requireFunds?: boolean } = {}) {
   const ids = new UuidV7Generator();
   const harness = createHarness({ ...options, ids });
   const users = new InMemoryUserRepository();

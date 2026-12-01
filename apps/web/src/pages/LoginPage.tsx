@@ -4,6 +4,8 @@ import { Button, Field } from "../components/ui";
 import { messageOf } from "../lib/api";
 import { useAuth } from "../lib/auth";
 
+import { ThemeToggle } from "../components/theme-toggle";
+
 export function LoginPage() {
   const { login } = useAuth();
   const navigate = useNavigate();
@@ -29,6 +31,9 @@ export function LoginPage() {
 
   return (
     <div className="login">
+      <div className="login-theme">
+        <ThemeToggle />
+      </div>
       <form className="login-card" onSubmit={submit} noValidate>
         <div className="brand">
           <svg className="brand-mark" viewBox="0 0 64 64" aria-hidden="true">

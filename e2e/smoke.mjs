@@ -163,6 +163,8 @@ await step("se aprueba un préstamo, se agrega el fiador y sale el contrato en P
   await owner.click('a:has-text("Nuevo préstamo"), button:has-text("Nuevo préstamo")');
   await owner.waitForSelector("text=Nuevo préstamo");
   const select = owner.locator("select").first();
+  // La lista de clientes carga aparte: se espera a que el cliente exista antes de buscarlo (si no, a veces no aparecía todavía).
+  await select.locator("option", { hasText: CLIENT_NAME }).waitFor({ state: "attached" });
   const options = await select.locator("option").allInnerTexts();
   await select.selectOption({ index: options.findIndex((option) => option.includes(CLIENT_NAME)) });
   await owner.fill('input[inputmode="decimal"] >> nth=0', "4000");
@@ -362,6 +364,59 @@ await step("los límites configurados hacen que el tablero avise, y quitarlos qu
   await owner.waitForSelector("text=Capital total");
   // El tablero muestra primero lo que tenía guardado y enseguida se actualiza: se espera a que el aviso desaparezca.
   await owner.locator("text=Mucho dinero en una sola persona").waitFor({ state: "detached" });
+});
+
+await step("no se crea un préstamo mayor al capital disponible, ni uno de un lempira cuando se agota", async () => {
+  const capacity = (await api(owner, "GET", "/api/v1/loans/capacity")).json?.capacity;
+  if (!capacity || typeof capacity.availableCents !== "number") throw new Error("no se pudo leer el capital disponible");
+  const borrowers = (await api(owner, "GET", "/api/v1/borrowers?limit=1")).json?.borrowers ?? [];
+  if (borrowers.length === 0) throw new Error("no hay clientes para la prueba");
+  const terms = { principalCents: Math.max(capacity.availableCents, 0) + 100, rateBp: 500, ratePeriod: "MONTHLY", paymentFrequency: "BIWEEKLY", installments: 4, startDate: new Date().toISOString().slice(0, 10) };
+  const refused = await api(owner, "POST", "/api/v1/loans", { borrowerId: borrowers[0].id, terms });
+  if (refused.status !== 409 || !/capital disponible/.test(refused.json?.error?.message ?? "")) throw new Error("debía negarse por capital: " + refused.status + " " + JSON.stringify(refused.json));
+  await go("Préstamos");
+  await owner.click('a:has-text("Nuevo préstamo"), button:has-text("Nuevo préstamo")');
+  await owner.waitForSelector("text=Disponible para prestar");
+  await shot(owner, "10-capital-disponible");
+});
+
+await step("los campos de DNI, teléfono y monto no admiten letras ni más cifras de las que son", async () => {
+  await go("Clientes");
+  await owner.click('button:has-text("Nuevo cliente")');
+  await owner.waitForSelector(".modal");
+  const dni = owner.locator(".modal").getByLabel("DNI", { exact: true });
+  const phone = owner.locator(".modal").getByLabel("Teléfono", { exact: true });
+  await dni.pressSequentially("abc 08011990123459999 xyz");
+  await phone.pressSequentially("llamar 9988776655443322");
+  if ((await dni.inputValue()) !== "0801-1990-12345") throw new Error("DNI: " + (await dni.inputValue()));
+  if ((await phone.inputValue()) !== "9988-7766") throw new Error("teléfono: " + (await phone.inputValue()));
+  await owner.click('.modal button:has-text("Cancelar")');
+  await go("Simulador");
+  const amount = owner.getByLabel("Monto del préstamo");
+  await amount.pressSequentially("ocho mil 8,000.567");
+  if ((await amount.inputValue()) !== "8,000.56") throw new Error("monto: " + (await amount.inputValue()));
+});
+
+await step("en el teléfono el menú es un cajón con todo adentro, y el modo oscuro se recuerda", async () => {
+  await owner.setViewportSize({ width: 390, height: 780 });
+  await go("Tablero").catch(() => undefined);
+  await owner.goto(`${BASE}/`);
+  await owner.waitForSelector("text=Capital total");
+  await owner.click('button[aria-label="Abrir menú"]');
+  await owner.waitForSelector('.sidebar.open');
+  await owner.locator('.sidebar a:has-text("Configuración")').scrollIntoViewIfNeeded();
+  const foot = await owner.locator(".sidebar-foot").boundingBox();
+  if (!foot || foot.y + foot.height > 780) throw new Error("el pie con Cerrar sesión se sale de la pantalla");
+  await owner.click('.sidebar button:has-text("Modo oscuro")');
+  if ((await owner.evaluate(() => document.documentElement.getAttribute("data-theme"))) !== "dark") throw new Error("no se aplicó el modo oscuro");
+  await shot(owner, "11-telefono-oscuro");
+  await owner.click('.sidebar button:has-text("Modo claro")');
+  await owner.click('.sidebar a:has-text("Configuración")');
+  await owner.waitForSelector("text=Datos de tu negocio");
+  if (await owner.locator(".sidebar.open").count()) throw new Error("el menú debía cerrarse al elegir una pantalla");
+  const overflow = await owner.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth);
+  if (overflow) throw new Error("la pantalla se desborda a los lados en el teléfono");
+  await owner.setViewportSize({ width: 1280, height: 900 });
 });
 
 await step("la copia completa en JSON se descarga y no trae documentos completos", async () => {

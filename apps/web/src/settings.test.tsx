@@ -79,7 +79,10 @@ describe("configuración del negocio", () => {
 
     const cap = await screen.findByLabelText(/Tope de la TEA/);
     await user.clear(cap);
+    // Las letras ya ni aparecen en el campo; lo que sí se avisa es un porcentaje que no tiene sentido (menos de 1 %).
     await user.type(cap, "abc");
+    expect(cap).toHaveValue("");
+    await user.type(cap, "0.5");
     await user.click(screen.getByRole("button", { name: "Guardar cambios" }));
 
     expect(await screen.findByText(/El tope legal debe ser un porcentaje válido/)).toBeInTheDocument();

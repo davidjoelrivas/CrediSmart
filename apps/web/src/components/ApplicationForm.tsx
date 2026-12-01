@@ -1,6 +1,7 @@
 import type { QuestionView } from "@app/contracts";
 import { useState, type FormEvent, type ReactNode } from "react";
 import { Button, ErrorNotice, Field } from "./ui";
+import { moneyText, phoneText } from "../lib/input-filters";
 
 type AnswerState = Record<string, string>;
 export type Answers = Record<string, string | number | boolean>;
@@ -76,7 +77,7 @@ export function ApplicationForm({
         {(props) => <input {...props} value={name} autoComplete="name" onChange={(event) => setName(event.target.value)} />}
       </Field>
       <Field label="Teléfono (WhatsApp)" hint="8 dígitos">
-        {(props) => <input {...props} value={phone} inputMode="tel" autoComplete="tel" onChange={(event) => setPhone(event.target.value)} />}
+        {(props) => <input {...props} value={phone} inputMode="tel" autoComplete="tel" maxLength={9} onChange={(event) => setPhone(phoneText(event.target.value))} />}
       </Field>
       {questions.map((question) => (
         <Field key={question.key} label={question.text}>
@@ -97,7 +98,7 @@ export function ApplicationForm({
                 ))}
               </select>
             ) : question.type === "NUMBER" ? (
-              <input {...props} inputMode="decimal" value={answers[question.key] ?? ""} onChange={set(question.key)} />
+              <input {...props} inputMode="decimal" maxLength={15} value={answers[question.key] ?? ""} onChange={(event) => set(question.key)({ target: { value: moneyText(event.target.value) } })} />
             ) : (
               <textarea {...props} rows={2} value={answers[question.key] ?? ""} onChange={set(question.key)} />
             )

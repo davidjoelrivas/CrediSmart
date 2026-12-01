@@ -1,3 +1,4 @@
+import { Money } from "@app/domain";
 import type { FastifyInstance, LightMyRequestResponse } from "fastify";
 import type { Pool } from "pg";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
@@ -41,13 +42,15 @@ beforeAll(async () => {
     organizationId,
     "Crédito de integración",
   ]);
-  await services.createUser.execute({
+  const owner = await services.createUser.execute({
     organizationId,
     role: "OWNER",
     fullName: "Dueño de Prueba",
     email: ownerEmail,
     password: PASSWORD,
   });
+  // Crear un préstamo exige capital disponible (caja y bancos): el dueño ya aportó uno grande para que las pruebas puedan prestar.
+  await services.recordCapitalMovement.execute({ organizationId, actorId: owner.id }, { type: "CONTRIBUTION", amount: Money.fromLempiras("500000000"), method: "TRANSFER", note: "Capital inicial de la prueba" });
 });
 
 afterAll(async () => {
@@ -610,10 +613,42 @@ ${day}/${month}/${year},DEPOSITO RARO,,99.00
     expect(saved.statusCode).toBe(200);
     expect(org!.risk_limits).toEqual({ maxConcentrationBp: 100, minLiquidityDays: 365 });
     expect(Array.isArray(dashboard.alerts)).toBe(true);
-    expect(dashboard.alerts.map((alert: { code: string }) => alert.code)).toContain("CONCENTRATION");
+    // Con el capital grande de esta prueba ningún préstamo llega al 1 %: no hay alertas, y eso es correcto (la lógica se prueba con datos controlados en las pruebas de la API).
+    expect(dashboard.alerts).toEqual([]);
     expect(route.statusCode).toBe(200);
     expect(Array.isArray(route.json().stops)).toBe(true);
     expect(kept.json().settings.riskLimits).toEqual({ maxConcentrationBp: 100, minLiquidityDays: 365 });
     expect(cleared!.risk_limits).toBeNull();
+  });
+
+  it("con L 200,000 de capital no se crea un préstamo de un millón, y al agotarse el capital no entra ni uno de un lempira (datos reales)", async () => {
+    const orgId = newUuidV7();
+    const email = `capital-${orgId.slice(-8)}@ejemplo.com`;
+    await runStatement(pool, "INSERT INTO organizations (id, name) VALUES ($1, $2)", [orgId, "Crédito con poco capital"]);
+    const user = await services.createUser.execute({ organizationId: orgId, role: "OWNER", fullName: "Dueño Capital", email, password: PASSWORD });
+    const cookie = cookieOf(await login(email));
+    await services.recordCapitalMovement.execute({ organizationId: orgId, actorId: user.id }, { type: "CONTRIBUTION", amount: Money.fromLempiras("200000"), method: "CASH" });
+    const borrower = (await call(cookie, "POST", "/api/v1/borrowers", { fullName: "Cliente Poco Capital", nationalId: "0401-1988-00934", privacyConsent: true })).json().borrower;
+    const create = (principalCents: number) => call(cookie, "POST", "/api/v1/loans", { borrowerId: borrower.id, terms: { ...terms, principalCents } });
+
+    const million = await create(100_000_000);
+    const exact = await create(20_000_000);
+    const another = await create(100);
+    const disbursed = await call(cookie, "POST", `/api/v1/loans/${exact.json().loan.id}/disburse`, { method: "CASH" });
+    const exhausted = await create(100);
+    const capacity = (await call(cookie, "GET", "/api/v1/loans/capacity")).json().capacity;
+    const [counted] = await selectRows(pool, "SELECT count(*)::int AS total FROM loans WHERE organization_id = $1", [orgId]);
+    const total = Number(counted!.total);
+
+    expect(million.statusCode).toBe(409);
+    expect(million.json().error.message).toContain("supera el capital disponible para prestar");
+    expect(exact.statusCode).toBe(201);
+    expect(another.statusCode).toBe(409);
+    expect(disbursed.statusCode).toBe(200);
+    expect(exhausted.statusCode).toBe(409);
+    expect(exhausted.json().error.message).toContain("No hay capital disponible para prestar");
+    expect(capacity).toEqual({ cashCents: 0, committedCents: 0, availableCents: 0 });
+    // Lo rechazado no deja préstamos a medias en la base.
+    expect(total).toBe(1);
   });
 });

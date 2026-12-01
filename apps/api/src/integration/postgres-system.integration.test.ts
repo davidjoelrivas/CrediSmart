@@ -43,7 +43,7 @@ function createSystem(options: { verificationCodes?: VerificationCodeGenerator }
     repositories: database.repositories(),
     audit: new PostgresAuditLog(pool),
     simulateLoan: new SimulateLoan({ legalCap }),
-    approveLoan: new ApproveLoan({ unitOfWork, clock, ids, legalCap }),
+    approveLoan: new ApproveLoan({ unitOfWork, clock, ids, legalCap, requireFunds: false }),
     disburseLoan: new DisburseLoan({ unitOfWork, clock, requireFunds: false }),
     registerPayment: new RegisterPayment({ unitOfWork, clock, ids, verificationCodes }),
     reversePayment: new ReversePayment({ unitOfWork, clock, ids }),

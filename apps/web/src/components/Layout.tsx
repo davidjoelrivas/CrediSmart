@@ -1,10 +1,11 @@
-import { useState } from "react";
-import { NavLink, Outlet } from "react-router-dom";
+import { useEffect, useState } from "react";
+import { NavLink, Outlet, useLocation } from "react-router-dom";
 import { ChangePasswordModal } from "./account-modals";
 import { useAuth } from "../lib/auth";
 import { OfflineBanner, SyncManager } from "../lib/offline";
 import { ROLE_LABELS, labelOf } from "../lib/format";
 import { Button, Icon } from "./ui";
+import { ThemeToggle } from "./theme-toggle";
 
 interface NavItem {
   to: string;
@@ -46,15 +47,39 @@ function BrandMark() {
 export function Layout() {
   const { user, can, logout } = useAuth();
   const [changing, setChanging] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const location = useLocation();
   const items = NAV.filter((item) => can(item.permission));
+
+  // En el teléfono el menú es un cajón: se cierra al cambiar de pantalla y con la tecla Escape.
+  useEffect(() => {
+    setMenuOpen(false);
+  }, [location.pathname]);
+  useEffect(() => {
+    if (!menuOpen) {
+      return;
+    }
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        setMenuOpen(false);
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [menuOpen]);
 
   return (
     <div className="app">
-      <aside className="sidebar">
-        <a className="brand" href="/">
-          <BrandMark />
-          CrediSmart
-        </a>
+      <aside id="menu-principal" className={`sidebar${menuOpen ? " open" : ""}`}>
+        <div className="sidebar-top">
+          <a className="brand" href="/">
+            <BrandMark />
+            CrediSmart
+          </a>
+          <button type="button" className="menu-close" aria-label="Cerrar menú" onClick={() => setMenuOpen(false)}>
+            <Icon name="close" />
+          </button>
+        </div>
         <nav className="nav" aria-label="Principal">
           {items.map((item) => (
             <NavLink key={item.to} to={item.to} end={item.end}>
@@ -66,21 +91,26 @@ export function Layout() {
         <div className="sidebar-foot">
           <strong>{user?.fullName}</strong>
           <span>{user ? labelOf(ROLE_LABELS, user.role) : ""}</span>
-          <Button variant="ghost" small onClick={() => setChanging(true)}>
-            Cambiar contraseña
-          </Button>{" "}
-          <Button variant="ghost" small onClick={() => void logout()}>
-            Cerrar sesión
-          </Button>
+          <div className="sidebar-actions">
+            <ThemeToggle />
+            <Button variant="ghost" small onClick={() => setChanging(true)}>
+              Cambiar contraseña
+            </Button>
+            <Button variant="ghost" small onClick={() => void logout()}>
+              Cerrar sesión
+            </Button>
+          </div>
         </div>
       </aside>
+      {menuOpen ? <div className="scrim" onClick={() => setMenuOpen(false)} aria-hidden="true" /> : null}
       {changing ? <ChangePasswordModal onClose={() => setChanging(false)} /> : null}
-      <div>
+      <div className="app-body">
         <div className="mobile-bar">
+          <button type="button" className="menu-open" aria-label="Abrir menú" aria-expanded={menuOpen} aria-controls="menu-principal" onClick={() => setMenuOpen(true)}>
+            <Icon name="menu" />
+          </button>
           <strong>CrediSmart</strong>
-          <Button variant="ghost" small onClick={() => void logout()} style={{ color: "#fff" }}>
-            Salir
-          </Button>
+          <ThemeToggle className="icon-only" />
         </div>
         <main className="main">
           <SyncManager />
@@ -100,8 +130,9 @@ export function PortalLayout() {
     <div>
       <div className="mobile-bar" style={{ display: "flex" }}>
         <strong>CrediSmart</strong>
-        <span className="row">
-          <span className="small">{user?.fullName}</span>
+        <span className="row portal-actions">
+          <span className="small portal-name">{user?.fullName}</span>
+          <ThemeToggle className="icon-only" />
           <Button variant="ghost" small onClick={() => setChanging(true)} style={{ color: "#fff" }}>
             Contraseña
           </Button>
