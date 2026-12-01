@@ -1921,3 +1921,32 @@ describe("conciliación bancaria", () => {
     expect(reconciliation.summary).toMatchObject({ registered: 0, unexplained: 1 });
   });
 });
+
+describe("conciliación bancaria con archivos grandes", () => {
+  it("acepta un archivo de casi el tamaño máximo con muchas comillas y saltos de línea, y rechaza uno que se pasa", async () => {
+    const owner = await asOwner();
+    // Cada fila lleva comillas y salto de línea: al viajar como JSON ocupan el doble, y aun así debe caber.
+    const header = "Fecha,Descripción,Crédito\n";
+    const row = '03/12/2026,"TRANSFERENCIA ""CLIENTE""","1,000.00"\n';
+    const rows = Math.floor((399_000 - header.length) / row.length);
+    const big = header + row.repeat(Math.min(rows, 2900));
+    const tooBig = "a".repeat(400_001);
+
+    const accepted = await call(owner, "POST", "/api/v1/reconciliation", { csv: big });
+    const rejected = await call(owner, "POST", "/api/v1/reconciliation", { csv: tooBig });
+
+    expect(accepted.statusCode).toBe(200);
+    expect(accepted.json().reconciliation.summary.creditLines).toBe(Math.min(rows, 2900));
+    expect(rejected.statusCode).toBe(400);
+  });
+
+  it("un archivo con demasiadas filas se rechaza con un aviso claro, no con un error del servidor", async () => {
+    const owner = await asOwner();
+    const csv = "Fecha,Descripción,Crédito\n" + "03/12/2026,x,1.00\n".repeat(3100);
+
+    const response = await call(owner, "POST", "/api/v1/reconciliation", { csv });
+
+    expect(response.statusCode).toBe(422);
+    expect(response.json().error.message).toContain("demasiadas filas");
+  });
+});

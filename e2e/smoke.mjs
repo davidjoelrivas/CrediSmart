@@ -220,8 +220,8 @@ await step("el dueño da acceso al portal al cliente", async () => {
   await owner.click('.modal button:has-text("Crear acceso")');
   await owner.waitForSelector(".modal dd");
   const text = await owner.locator(".modal").innerText();
-  // La contraseña provisional puede llevar guiones y guiones bajos (base64url).
-  clientPassword = (text.match(/[A-Za-z0-9_-]{10,}/g) ?? []).find((token) => /[A-Za-z]/.test(token) && /\d/.test(token)) ?? "";
+  // Se lee por su etiqueta, no por su forma: es aleatoria y puede salir solo con letras, o con guiones y guiones bajos (base64url).
+  clientPassword = /Contraseña provisional\s+([A-Za-z0-9_-]{10,})/.exec(text)?.[1] ?? "";
   if (!clientPassword) throw new Error("no apareció la contraseña provisional");
   await owner.click('.modal button:has-text("Listo")');
 });

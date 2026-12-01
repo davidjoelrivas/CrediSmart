@@ -45,7 +45,7 @@ Para hablar con tus compañeros: qué es, por qué se hizo, cómo está construi
 | Datos | **PostgreSQL con SQL escrito a mano** (sin ORM, restricción del curso), en **Supabase** | Guardar todo |
 | Contratos | **Zod** | Una sola definición de datos para pantalla y servidor |
 | Documentos | **PDFKit y QRCode** | Contratos, recibos y códigos QR |
-| Pruebas | **Vitest y fast-check** | 863 pruebas automáticas |
+| Pruebas | **Vitest y fast-check** | 877 pruebas automáticas |
 | Despliegue | **Docker en Render**, **GitHub Actions** como CI | Publicar y revisar cada cambio |
 | Repositorio | **Monorepo con pnpm**: `apps/web`, `apps/api`, `packages/domain`, `packages/contracts` | Todo en un solo lugar |
 
@@ -104,7 +104,7 @@ Para hablar con tus compañeros: qué es, por qué se hizo, cómo está construi
 ## 5. Seguridad y calidad (1 min)
 - Contraseñas con **scrypt**, bloqueo tras 5 intentos, sesión por cookie segura que dura 12 horas.
 - **Roles y permisos** en cada operación y **aislamiento entre organizaciones**: hay una prueba que intenta entrar a datos de otra organización. Una vez encontró un fallo real y se corrigió.
-- **863 pruebas automáticas** (281 de reglas, 365 de API, 67 contra PostgreSQL real, 131 de pantallas, 14 de contratos, 5 de herramientas), un recorrido completo en navegador real y una prueba de carga, cobertura de 87 a 98 % y un CI que corre en cada cambio.
+- **877 pruebas automáticas** (293 de reglas, 367 de API, 67 contra PostgreSQL real, 131 de pantallas, 14 de contratos, 5 de herramientas), un recorrido completo en navegador real y una prueba de carga, cobertura de 87 a 98 % y un CI que corre en cada cambio.
 
 ## 6. Qué falta y qué sigue (1 min)
 **Qué decir con honestidad:**

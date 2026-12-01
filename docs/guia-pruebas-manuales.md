@@ -206,6 +206,7 @@ Entra como **dueño**.
 5. Debe aparecer el resumen (entradas, ya registradas, avisos por aprobar, sin explicar) y cada entrada con su resultado: **Ya registrado**, **Aviso por aprobar** (con el botón *Aprobar pago*), **Dudoso** o **Sin explicar**. Las salidas (débitos) no se revisan.
 6. **Repetir no duplica.** Aprueba un aviso desde ahí y sube el mismo archivo otra vez: esa entrada ahora sale **Ya registrado**. Del archivo no se guarda nada.
 7. **Archivos con tildes.** Los de algunos bancos vienen en otra codificación; deben leerse igual (por ejemplo, «Crédito» y «Débito» como títulos).
+8. **Límites.** Hasta 3,000 filas y 400 KB por archivo. Si te pasas, el sistema lo dice en español y no deja nada a medias: baja del banco un periodo más corto.
 
 ## Qué mirar para saber que todo está bien
 

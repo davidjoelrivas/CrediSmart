@@ -6,13 +6,13 @@ Todas las pruebas se corren desde la carpeta del proyecto. En Windows, si `pnpm`
 
 | Tipo | Cantidad | Qué comprueba | Cómo se corre |
 |---|---|---|---|
-| Dominio | 281 | Cuotas, intereses, mora, pagos, contabilidad, TEA y precalificación, incluidas pruebas de propiedades (fast-check) | `pnpm --filter @app/domain test` |
-| API (unitarias) | 365 | Casos de uso y rutas con adaptadores en memoria; acceso indebido entre roles y organizaciones; arquitectura hexagonal | `pnpm --filter @app/api test` |
+| Dominio | 293 | Cuotas, intereses, mora, pagos, contabilidad, TEA y precalificación, incluidas pruebas de propiedades (fast-check) | `pnpm --filter @app/domain test` |
+| API (unitarias) | 367 | Casos de uso y rutas con adaptadores en memoria; acceso indebido entre roles y organizaciones; arquitectura hexagonal | `pnpm --filter @app/api test` |
 | Integración | 67 | La API y la base con **PostgreSQL real**: migraciones, restricciones, concurrencia, inmutabilidad | `pnpm --filter @app/api test:integration` |
 | Web | 131 | Pantallas y flujos con un servidor simulado | `pnpm --filter @app/web test` |
 | Contratos | 14 | Validación de las solicitudes de la API | `pnpm --filter @app/contracts test` |
 | Herramientas | 5 | El buscador de secretos | `pnpm test:tools` |
-| **Total** | **863** | | |
+| **Total** | **877** | | |
 | E2E | 1 recorrido | Todo el sistema en un navegador real | `pnpm e2e` |
 | Carga | 1 prueba | Tiempo de respuesta con muchos usuarios | `pnpm load` |
 
