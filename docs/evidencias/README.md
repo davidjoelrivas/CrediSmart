@@ -36,5 +36,11 @@ Capturas del sistema funcionando, tomadas el 27 de noviembre de 2026 con la **or
 | 30 | [Contrato firmado](30-contrato-firmado.png) | El escaneo del contrato firmado queda en el préstamo |
 | 31 | [Portal: comprobante](31-portal-comprobante.png) | El cliente adjunta la foto de su comprobante al avisar un pago |
 | 32 | [Pagos reportados con comprobante](32-pagos-reportados-comprobante.png) | El personal ve el comprobante antes de aprobar |
+| 33 | [Configuración](33-configuracion.png) | Datos del negocio, tope legal de la tasa y valores iniciales de un préstamo |
+| 34 | [Pedidos de clientes](34-pedidos-de-clientes.png) | Préstamos que piden los clientes desde su portal; el dueño decide |
+| 35 | [Copia completa](35-copia-completa-json.png) | Descarga de todos los datos en un archivo JSON con huella de integridad |
+| 36 | [Tablero: concentración y liquidez](36-tablero-concentracion-liquidez.png) | Mayor deudor frente al capital y días de desembolsos que cubre la caja |
+| 37 | [Equipo: restablecer contraseña](37-equipo-restablecer-contrasena.png) | El dueño crea una contraseña provisional para quien la olvidó |
+| 38 | [Castigar un préstamo](38-castigar-prestamo.png) | Dar por perdido un préstamo, con motivo y confirmación |
 
 Estas capturas se actualizan en cada hito importante (ver la bitácora en [`docs/bitacora-ia.md`](../bitacora-ia.md)).

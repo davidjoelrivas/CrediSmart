@@ -1,5 +1,5 @@
 {
-  "engine": "PostgreSQL 17.12",
+  "engine": "PostgreSQL 18.6",
   "migrations": [
     "0001_foundation.sql",
     "0002_lending.sql",
@@ -10,9 +10,191 @@
     "0007_loan_late_fee_policy.sql",
     "0008_prescreening.sql",
     "0009_tenant_integrity.sql",
-    "0010_payment_reports.sql"
+    "0010_payment_reports.sql",
+    "0011_collection_contacts.sql",
+    "0012_payment_accounts.sql",
+    "0013_references_and_guarantors.sql",
+    "0014_interview_checklists.sql",
+    "0015_attachments.sql",
+    "0016_loan_requests.sql",
+    "0017_organization_settings.sql"
   ],
   "tables": [
+    {
+      "name": "attachments",
+      "rowSecurity": true,
+      "columns": [
+        {
+          "name": "id",
+          "type": "uuid",
+          "nullable": false,
+          "default": null
+        },
+        {
+          "name": "organization_id",
+          "type": "uuid",
+          "nullable": false,
+          "default": null
+        },
+        {
+          "name": "owner_type",
+          "type": "character varying(20)",
+          "nullable": false,
+          "default": null
+        },
+        {
+          "name": "owner_id",
+          "type": "uuid",
+          "nullable": false,
+          "default": null
+        },
+        {
+          "name": "kind",
+          "type": "character varying(30)",
+          "nullable": false,
+          "default": null
+        },
+        {
+          "name": "filename",
+          "type": "character varying(120)",
+          "nullable": false,
+          "default": null
+        },
+        {
+          "name": "content_type",
+          "type": "character varying(40)",
+          "nullable": false,
+          "default": null
+        },
+        {
+          "name": "size_bytes",
+          "type": "integer",
+          "nullable": false,
+          "default": null
+        },
+        {
+          "name": "content",
+          "type": "bytea",
+          "nullable": false,
+          "default": null
+        },
+        {
+          "name": "uploaded_by",
+          "type": "uuid",
+          "nullable": false,
+          "default": null
+        },
+        {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "nullable": false,
+          "default": "now()"
+        }
+      ],
+      "constraints": [
+        {
+          "name": "ck_attachments_content_type",
+          "kind": "CHECK",
+          "definition": "CHECK (((content_type)::text = ANY ((ARRAY['application/pdf'::character varying, 'image/jpeg'::character varying, 'image/png'::character varying])::text[])))"
+        },
+        {
+          "name": "ck_attachments_kind",
+          "kind": "CHECK",
+          "definition": "CHECK (((kind)::text = ANY ((ARRAY['ID_FRONT'::character varying, 'ID_BACK'::character varying, 'PROOF_OF_ADDRESS'::character varying, 'OTHER'::character varying, 'SIGNED_CONTRACT'::character varying, 'VOUCHER'::character varying])::text[])))"
+        },
+        {
+          "name": "ck_attachments_owner_type",
+          "kind": "CHECK",
+          "definition": "CHECK (((owner_type)::text = ANY ((ARRAY['BORROWER'::character varying, 'LOAN'::character varying, 'PAYMENT_REPORT'::character varying])::text[])))"
+        },
+        {
+          "name": "ck_attachments_size",
+          "kind": "CHECK",
+          "definition": "CHECK (((size_bytes > 0) AND (size_bytes <= 2097152) AND (size_bytes = octet_length(content))))"
+        },
+        {
+          "name": "attachments_organization_id_fkey",
+          "kind": "FOREIGN KEY",
+          "definition": "FOREIGN KEY (organization_id) REFERENCES organizations(id)"
+        },
+        {
+          "name": "attachments_uploaded_by_fkey",
+          "kind": "FOREIGN KEY",
+          "definition": "FOREIGN KEY (uploaded_by) REFERENCES users(id)"
+        },
+        {
+          "name": "attachments_content_not_null",
+          "kind": "n",
+          "definition": "NOT NULL content"
+        },
+        {
+          "name": "attachments_content_type_not_null",
+          "kind": "n",
+          "definition": "NOT NULL content_type"
+        },
+        {
+          "name": "attachments_created_at_not_null",
+          "kind": "n",
+          "definition": "NOT NULL created_at"
+        },
+        {
+          "name": "attachments_filename_not_null",
+          "kind": "n",
+          "definition": "NOT NULL filename"
+        },
+        {
+          "name": "attachments_id_not_null",
+          "kind": "n",
+          "definition": "NOT NULL id"
+        },
+        {
+          "name": "attachments_kind_not_null",
+          "kind": "n",
+          "definition": "NOT NULL kind"
+        },
+        {
+          "name": "attachments_organization_id_not_null",
+          "kind": "n",
+          "definition": "NOT NULL organization_id"
+        },
+        {
+          "name": "attachments_owner_id_not_null",
+          "kind": "n",
+          "definition": "NOT NULL owner_id"
+        },
+        {
+          "name": "attachments_owner_type_not_null",
+          "kind": "n",
+          "definition": "NOT NULL owner_type"
+        },
+        {
+          "name": "attachments_size_bytes_not_null",
+          "kind": "n",
+          "definition": "NOT NULL size_bytes"
+        },
+        {
+          "name": "attachments_uploaded_by_not_null",
+          "kind": "n",
+          "definition": "NOT NULL uploaded_by"
+        },
+        {
+          "name": "attachments_pkey",
+          "kind": "PRIMARY KEY",
+          "definition": "PRIMARY KEY (id)"
+        }
+      ],
+      "indexes": [
+        {
+          "name": "attachments_pkey",
+          "definition": "CREATE UNIQUE INDEX attachments_pkey ON public.attachments USING btree (id)"
+        },
+        {
+          "name": "ix_attachments_owner",
+          "definition": "CREATE INDEX ix_attachments_owner ON public.attachments USING btree (organization_id, owner_type, owner_id, created_at)"
+        }
+      ],
+      "triggers": []
+    },
     {
       "name": "audit_chain_heads",
       "rowSecurity": true,
@@ -41,6 +223,21 @@
           "name": "audit_chain_heads_organization_id_fkey",
           "kind": "FOREIGN KEY",
           "definition": "FOREIGN KEY (organization_id) REFERENCES organizations(id)"
+        },
+        {
+          "name": "audit_chain_heads_last_hash_not_null",
+          "kind": "n",
+          "definition": "NOT NULL last_hash"
+        },
+        {
+          "name": "audit_chain_heads_last_seq_not_null",
+          "kind": "n",
+          "definition": "NOT NULL last_seq"
+        },
+        {
+          "name": "audit_chain_heads_organization_id_not_null",
+          "kind": "n",
+          "definition": "NOT NULL organization_id"
         },
         {
           "name": "audit_chain_heads_pkey",
@@ -140,6 +337,66 @@
           "definition": "FOREIGN KEY (organization_id) REFERENCES organizations(id)"
         },
         {
+          "name": "audit_log_action_not_null",
+          "kind": "n",
+          "definition": "NOT NULL action"
+        },
+        {
+          "name": "audit_log_actor_id_not_null",
+          "kind": "n",
+          "definition": "NOT NULL actor_id"
+        },
+        {
+          "name": "audit_log_created_at_not_null",
+          "kind": "n",
+          "definition": "NOT NULL created_at"
+        },
+        {
+          "name": "audit_log_details_not_null",
+          "kind": "n",
+          "definition": "NOT NULL details"
+        },
+        {
+          "name": "audit_log_entity_id_not_null",
+          "kind": "n",
+          "definition": "NOT NULL entity_id"
+        },
+        {
+          "name": "audit_log_entity_not_null",
+          "kind": "n",
+          "definition": "NOT NULL entity"
+        },
+        {
+          "name": "audit_log_event_on_not_null",
+          "kind": "n",
+          "definition": "NOT NULL event_on"
+        },
+        {
+          "name": "audit_log_id_not_null",
+          "kind": "n",
+          "definition": "NOT NULL id"
+        },
+        {
+          "name": "audit_log_organization_id_not_null",
+          "kind": "n",
+          "definition": "NOT NULL organization_id"
+        },
+        {
+          "name": "audit_log_prev_hash_not_null",
+          "kind": "n",
+          "definition": "NOT NULL prev_hash"
+        },
+        {
+          "name": "audit_log_row_hash_not_null",
+          "kind": "n",
+          "definition": "NOT NULL row_hash"
+        },
+        {
+          "name": "audit_log_seq_not_null",
+          "kind": "n",
+          "definition": "NOT NULL seq"
+        },
+        {
           "name": "audit_log_pkey",
           "kind": "PRIMARY KEY",
           "definition": "PRIMARY KEY (id)"
@@ -170,6 +427,122 @@
           "definition": "CREATE TRIGGER trg_audit_immutable BEFORE DELETE OR UPDATE ON public.audit_log FOR EACH ROW EXECUTE FUNCTION prevent_modification()"
         }
       ]
+    },
+    {
+      "name": "borrower_references",
+      "rowSecurity": true,
+      "columns": [
+        {
+          "name": "id",
+          "type": "uuid",
+          "nullable": false,
+          "default": null
+        },
+        {
+          "name": "organization_id",
+          "type": "uuid",
+          "nullable": false,
+          "default": null
+        },
+        {
+          "name": "borrower_id",
+          "type": "uuid",
+          "nullable": false,
+          "default": null
+        },
+        {
+          "name": "full_name",
+          "type": "character varying(200)",
+          "nullable": false,
+          "default": null
+        },
+        {
+          "name": "phone",
+          "type": "character varying(20)",
+          "nullable": false,
+          "default": null
+        },
+        {
+          "name": "relationship",
+          "type": "character varying(60)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "nullable": false,
+          "default": "now()"
+        }
+      ],
+      "constraints": [
+        {
+          "name": "ck_borrower_references_name",
+          "kind": "CHECK",
+          "definition": "CHECK ((length(btrim((full_name)::text)) > 0))"
+        },
+        {
+          "name": "ck_borrower_references_phone",
+          "kind": "CHECK",
+          "definition": "CHECK ((length(btrim((phone)::text)) > 0))"
+        },
+        {
+          "name": "borrower_references_organization_id_fkey",
+          "kind": "FOREIGN KEY",
+          "definition": "FOREIGN KEY (organization_id) REFERENCES organizations(id)"
+        },
+        {
+          "name": "fk_borrower_references_borrower_same_org",
+          "kind": "FOREIGN KEY",
+          "definition": "FOREIGN KEY (organization_id, borrower_id) REFERENCES borrowers(organization_id, id)"
+        },
+        {
+          "name": "borrower_references_borrower_id_not_null",
+          "kind": "n",
+          "definition": "NOT NULL borrower_id"
+        },
+        {
+          "name": "borrower_references_created_at_not_null",
+          "kind": "n",
+          "definition": "NOT NULL created_at"
+        },
+        {
+          "name": "borrower_references_full_name_not_null",
+          "kind": "n",
+          "definition": "NOT NULL full_name"
+        },
+        {
+          "name": "borrower_references_id_not_null",
+          "kind": "n",
+          "definition": "NOT NULL id"
+        },
+        {
+          "name": "borrower_references_organization_id_not_null",
+          "kind": "n",
+          "definition": "NOT NULL organization_id"
+        },
+        {
+          "name": "borrower_references_phone_not_null",
+          "kind": "n",
+          "definition": "NOT NULL phone"
+        },
+        {
+          "name": "borrower_references_pkey",
+          "kind": "PRIMARY KEY",
+          "definition": "PRIMARY KEY (id)"
+        }
+      ],
+      "indexes": [
+        {
+          "name": "borrower_references_pkey",
+          "definition": "CREATE UNIQUE INDEX borrower_references_pkey ON public.borrower_references USING btree (id)"
+        },
+        {
+          "name": "ix_borrower_references_borrower",
+          "definition": "CREATE INDEX ix_borrower_references_borrower ON public.borrower_references USING btree (organization_id, borrower_id, created_at)"
+        }
+      ],
+      "triggers": []
     },
     {
       "name": "borrowers",
@@ -254,6 +627,46 @@
           "definition": "FOREIGN KEY (organization_id) REFERENCES organizations(id)"
         },
         {
+          "name": "borrowers_created_at_not_null",
+          "kind": "n",
+          "definition": "NOT NULL created_at"
+        },
+        {
+          "name": "borrowers_full_name_not_null",
+          "kind": "n",
+          "definition": "NOT NULL full_name"
+        },
+        {
+          "name": "borrowers_id_not_null",
+          "kind": "n",
+          "definition": "NOT NULL id"
+        },
+        {
+          "name": "borrowers_national_id_enc_not_null",
+          "kind": "n",
+          "definition": "NOT NULL national_id_enc"
+        },
+        {
+          "name": "borrowers_national_id_hash_not_null",
+          "kind": "n",
+          "definition": "NOT NULL national_id_hash"
+        },
+        {
+          "name": "borrowers_organization_id_not_null",
+          "kind": "n",
+          "definition": "NOT NULL organization_id"
+        },
+        {
+          "name": "borrowers_status_not_null",
+          "kind": "n",
+          "definition": "NOT NULL status"
+        },
+        {
+          "name": "borrowers_updated_at_not_null",
+          "kind": "n",
+          "definition": "NOT NULL updated_at"
+        },
+        {
           "name": "borrowers_pkey",
           "kind": "PRIMARY KEY",
           "definition": "PRIMARY KEY (id)"
@@ -291,6 +704,164 @@
         {
           "name": "trg_borrowers_touch",
           "definition": "CREATE TRIGGER trg_borrowers_touch BEFORE UPDATE ON public.borrowers FOR EACH ROW EXECUTE FUNCTION touch_updated_at()"
+        }
+      ]
+    },
+    {
+      "name": "collection_contacts",
+      "rowSecurity": true,
+      "columns": [
+        {
+          "name": "id",
+          "type": "uuid",
+          "nullable": false,
+          "default": null
+        },
+        {
+          "name": "organization_id",
+          "type": "uuid",
+          "nullable": false,
+          "default": null
+        },
+        {
+          "name": "loan_id",
+          "type": "uuid",
+          "nullable": false,
+          "default": null
+        },
+        {
+          "name": "contacted_by",
+          "type": "uuid",
+          "nullable": false,
+          "default": null
+        },
+        {
+          "name": "channel",
+          "type": "character varying(20)",
+          "nullable": false,
+          "default": null
+        },
+        {
+          "name": "outcome",
+          "type": "character varying(20)",
+          "nullable": false,
+          "default": null
+        },
+        {
+          "name": "note",
+          "type": "character varying(500)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "promised_on",
+          "type": "date",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "promised_amount",
+          "type": "bigint",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "nullable": false,
+          "default": "now()"
+        }
+      ],
+      "constraints": [
+        {
+          "name": "ck_collection_contacts_channel",
+          "kind": "CHECK",
+          "definition": "CHECK (((channel)::text = ANY ((ARRAY['CALL'::character varying, 'WHATSAPP'::character varying, 'VISIT'::character varying, 'OTHER'::character varying])::text[])))"
+        },
+        {
+          "name": "ck_collection_contacts_outcome",
+          "kind": "CHECK",
+          "definition": "CHECK (((outcome)::text = ANY ((ARRAY['NO_ANSWER'::character varying, 'SPOKE'::character varying, 'PROMISED'::character varying, 'REFUSED'::character varying])::text[])))"
+        },
+        {
+          "name": "ck_collection_contacts_promise",
+          "kind": "CHECK",
+          "definition": "CHECK (((((outcome)::text = 'PROMISED'::text) AND (promised_on IS NOT NULL) AND (promised_amount IS NOT NULL) AND (promised_amount > 0)) OR (((outcome)::text <> 'PROMISED'::text) AND (promised_on IS NULL) AND (promised_amount IS NULL))))"
+        },
+        {
+          "name": "collection_contacts_contacted_by_fkey",
+          "kind": "FOREIGN KEY",
+          "definition": "FOREIGN KEY (contacted_by) REFERENCES users(id)"
+        },
+        {
+          "name": "collection_contacts_organization_id_fkey",
+          "kind": "FOREIGN KEY",
+          "definition": "FOREIGN KEY (organization_id) REFERENCES organizations(id)"
+        },
+        {
+          "name": "fk_collection_contacts_loan_same_org",
+          "kind": "FOREIGN KEY",
+          "definition": "FOREIGN KEY (organization_id, loan_id) REFERENCES loans(organization_id, id)"
+        },
+        {
+          "name": "collection_contacts_channel_not_null",
+          "kind": "n",
+          "definition": "NOT NULL channel"
+        },
+        {
+          "name": "collection_contacts_contacted_by_not_null",
+          "kind": "n",
+          "definition": "NOT NULL contacted_by"
+        },
+        {
+          "name": "collection_contacts_created_at_not_null",
+          "kind": "n",
+          "definition": "NOT NULL created_at"
+        },
+        {
+          "name": "collection_contacts_id_not_null",
+          "kind": "n",
+          "definition": "NOT NULL id"
+        },
+        {
+          "name": "collection_contacts_loan_id_not_null",
+          "kind": "n",
+          "definition": "NOT NULL loan_id"
+        },
+        {
+          "name": "collection_contacts_organization_id_not_null",
+          "kind": "n",
+          "definition": "NOT NULL organization_id"
+        },
+        {
+          "name": "collection_contacts_outcome_not_null",
+          "kind": "n",
+          "definition": "NOT NULL outcome"
+        },
+        {
+          "name": "collection_contacts_pkey",
+          "kind": "PRIMARY KEY",
+          "definition": "PRIMARY KEY (id)"
+        }
+      ],
+      "indexes": [
+        {
+          "name": "collection_contacts_pkey",
+          "definition": "CREATE UNIQUE INDEX collection_contacts_pkey ON public.collection_contacts USING btree (id)"
+        },
+        {
+          "name": "ix_collection_contacts_loan",
+          "definition": "CREATE INDEX ix_collection_contacts_loan ON public.collection_contacts USING btree (organization_id, loan_id, created_at DESC)"
+        },
+        {
+          "name": "ix_collection_contacts_org_recent",
+          "definition": "CREATE INDEX ix_collection_contacts_org_recent ON public.collection_contacts USING btree (organization_id, created_at DESC)"
+        }
+      ],
+      "triggers": [
+        {
+          "name": "trg_collection_contacts_immutable",
+          "definition": "CREATE TRIGGER trg_collection_contacts_immutable BEFORE DELETE OR UPDATE ON public.collection_contacts FOR EACH ROW EXECUTE FUNCTION prevent_modification()"
         }
       ]
     },
@@ -371,6 +942,56 @@
           "definition": "FOREIGN KEY (loan_id) REFERENCES loans(id)"
         },
         {
+          "name": "installments_due_date_not_null",
+          "kind": "n",
+          "definition": "NOT NULL due_date"
+        },
+        {
+          "name": "installments_interest_due_not_null",
+          "kind": "n",
+          "definition": "NOT NULL interest_due"
+        },
+        {
+          "name": "installments_interest_paid_not_null",
+          "kind": "n",
+          "definition": "NOT NULL interest_paid"
+        },
+        {
+          "name": "installments_late_fee_due_not_null",
+          "kind": "n",
+          "definition": "NOT NULL late_fee_due"
+        },
+        {
+          "name": "installments_late_fee_paid_not_null",
+          "kind": "n",
+          "definition": "NOT NULL late_fee_paid"
+        },
+        {
+          "name": "installments_loan_id_not_null",
+          "kind": "n",
+          "definition": "NOT NULL loan_id"
+        },
+        {
+          "name": "installments_number_not_null",
+          "kind": "n",
+          "definition": "NOT NULL number"
+        },
+        {
+          "name": "installments_organization_id_not_null",
+          "kind": "n",
+          "definition": "NOT NULL organization_id"
+        },
+        {
+          "name": "installments_principal_due_not_null",
+          "kind": "n",
+          "definition": "NOT NULL principal_due"
+        },
+        {
+          "name": "installments_principal_paid_not_null",
+          "kind": "n",
+          "definition": "NOT NULL principal_paid"
+        },
+        {
           "name": "installments_pkey",
           "kind": "PRIMARY KEY",
           "definition": "PRIMARY KEY (loan_id, number)"
@@ -384,6 +1005,105 @@
         {
           "name": "ix_installments_org_due",
           "definition": "CREATE INDEX ix_installments_org_due ON public.installments USING btree (organization_id, due_date)"
+        }
+      ],
+      "triggers": []
+    },
+    {
+      "name": "interview_checklists",
+      "rowSecurity": true,
+      "columns": [
+        {
+          "name": "submission_id",
+          "type": "uuid",
+          "nullable": false,
+          "default": null
+        },
+        {
+          "name": "organization_id",
+          "type": "uuid",
+          "nullable": false,
+          "default": null
+        },
+        {
+          "name": "checked",
+          "type": "jsonb",
+          "nullable": false,
+          "default": "'[]'::jsonb"
+        },
+        {
+          "name": "updated_by",
+          "type": "uuid",
+          "nullable": false,
+          "default": null
+        },
+        {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "nullable": false,
+          "default": "now()"
+        }
+      ],
+      "constraints": [
+        {
+          "name": "ck_interview_checklists_checked",
+          "kind": "CHECK",
+          "definition": "CHECK ((jsonb_typeof(checked) = 'array'::text))"
+        },
+        {
+          "name": "interview_checklists_organization_id_fkey",
+          "kind": "FOREIGN KEY",
+          "definition": "FOREIGN KEY (organization_id) REFERENCES organizations(id)"
+        },
+        {
+          "name": "interview_checklists_submission_id_fkey",
+          "kind": "FOREIGN KEY",
+          "definition": "FOREIGN KEY (submission_id) REFERENCES prescreening_submissions(id)"
+        },
+        {
+          "name": "interview_checklists_updated_by_fkey",
+          "kind": "FOREIGN KEY",
+          "definition": "FOREIGN KEY (updated_by) REFERENCES users(id)"
+        },
+        {
+          "name": "interview_checklists_checked_not_null",
+          "kind": "n",
+          "definition": "NOT NULL checked"
+        },
+        {
+          "name": "interview_checklists_organization_id_not_null",
+          "kind": "n",
+          "definition": "NOT NULL organization_id"
+        },
+        {
+          "name": "interview_checklists_submission_id_not_null",
+          "kind": "n",
+          "definition": "NOT NULL submission_id"
+        },
+        {
+          "name": "interview_checklists_updated_at_not_null",
+          "kind": "n",
+          "definition": "NOT NULL updated_at"
+        },
+        {
+          "name": "interview_checklists_updated_by_not_null",
+          "kind": "n",
+          "definition": "NOT NULL updated_by"
+        },
+        {
+          "name": "interview_checklists_pkey",
+          "kind": "PRIMARY KEY",
+          "definition": "PRIMARY KEY (submission_id)"
+        }
+      ],
+      "indexes": [
+        {
+          "name": "interview_checklists_pkey",
+          "definition": "CREATE UNIQUE INDEX interview_checklists_pkey ON public.interview_checklists USING btree (submission_id)"
+        },
+        {
+          "name": "ix_interview_checklists_org",
+          "definition": "CREATE INDEX ix_interview_checklists_org ON public.interview_checklists USING btree (organization_id)"
         }
       ],
       "triggers": []
@@ -428,6 +1148,31 @@
           "name": "journal_entries_organization_id_fkey",
           "kind": "FOREIGN KEY",
           "definition": "FOREIGN KEY (organization_id) REFERENCES organizations(id)"
+        },
+        {
+          "name": "journal_entries_created_at_not_null",
+          "kind": "n",
+          "definition": "NOT NULL created_at"
+        },
+        {
+          "name": "journal_entries_description_not_null",
+          "kind": "n",
+          "definition": "NOT NULL description"
+        },
+        {
+          "name": "journal_entries_entry_date_not_null",
+          "kind": "n",
+          "definition": "NOT NULL entry_date"
+        },
+        {
+          "name": "journal_entries_id_not_null",
+          "kind": "n",
+          "definition": "NOT NULL id"
+        },
+        {
+          "name": "journal_entries_organization_id_not_null",
+          "kind": "n",
+          "definition": "NOT NULL organization_id"
         },
         {
           "name": "journal_entries_pkey",
@@ -509,6 +1254,31 @@
           "definition": "FOREIGN KEY (entry_id) REFERENCES journal_entries(id)"
         },
         {
+          "name": "journal_lines_account_code_not_null",
+          "kind": "n",
+          "definition": "NOT NULL account_code"
+        },
+        {
+          "name": "journal_lines_credit_not_null",
+          "kind": "n",
+          "definition": "NOT NULL credit"
+        },
+        {
+          "name": "journal_lines_debit_not_null",
+          "kind": "n",
+          "definition": "NOT NULL debit"
+        },
+        {
+          "name": "journal_lines_entry_id_not_null",
+          "kind": "n",
+          "definition": "NOT NULL entry_id"
+        },
+        {
+          "name": "journal_lines_line_number_not_null",
+          "kind": "n",
+          "definition": "NOT NULL line_number"
+        },
+        {
           "name": "journal_lines_pkey",
           "kind": "PRIMARY KEY",
           "definition": "PRIMARY KEY (entry_id, line_number)"
@@ -568,6 +1338,16 @@
           "definition": "FOREIGN KEY (organization_id) REFERENCES organizations(id)"
         },
         {
+          "name": "loan_counters_last_number_not_null",
+          "kind": "n",
+          "definition": "NOT NULL last_number"
+        },
+        {
+          "name": "loan_counters_organization_id_not_null",
+          "kind": "n",
+          "definition": "NOT NULL organization_id"
+        },
+        {
           "name": "loan_counters_pkey",
           "kind": "PRIMARY KEY",
           "definition": "PRIMARY KEY (organization_id)"
@@ -577,6 +1357,345 @@
         {
           "name": "loan_counters_pkey",
           "definition": "CREATE UNIQUE INDEX loan_counters_pkey ON public.loan_counters USING btree (organization_id)"
+        }
+      ],
+      "triggers": []
+    },
+    {
+      "name": "loan_guarantors",
+      "rowSecurity": true,
+      "columns": [
+        {
+          "name": "id",
+          "type": "uuid",
+          "nullable": false,
+          "default": null
+        },
+        {
+          "name": "organization_id",
+          "type": "uuid",
+          "nullable": false,
+          "default": null
+        },
+        {
+          "name": "loan_id",
+          "type": "uuid",
+          "nullable": false,
+          "default": null
+        },
+        {
+          "name": "full_name",
+          "type": "character varying(200)",
+          "nullable": false,
+          "default": null
+        },
+        {
+          "name": "national_id_enc",
+          "type": "bytea",
+          "nullable": false,
+          "default": null
+        },
+        {
+          "name": "phone",
+          "type": "character varying(20)",
+          "nullable": false,
+          "default": null
+        },
+        {
+          "name": "address",
+          "type": "character varying(300)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "relationship",
+          "type": "character varying(60)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "nullable": false,
+          "default": "now()"
+        }
+      ],
+      "constraints": [
+        {
+          "name": "ck_loan_guarantors_name",
+          "kind": "CHECK",
+          "definition": "CHECK ((length(btrim((full_name)::text)) > 0))"
+        },
+        {
+          "name": "ck_loan_guarantors_phone",
+          "kind": "CHECK",
+          "definition": "CHECK ((length(btrim((phone)::text)) > 0))"
+        },
+        {
+          "name": "fk_loan_guarantors_loan_same_org",
+          "kind": "FOREIGN KEY",
+          "definition": "FOREIGN KEY (organization_id, loan_id) REFERENCES loans(organization_id, id)"
+        },
+        {
+          "name": "loan_guarantors_organization_id_fkey",
+          "kind": "FOREIGN KEY",
+          "definition": "FOREIGN KEY (organization_id) REFERENCES organizations(id)"
+        },
+        {
+          "name": "loan_guarantors_created_at_not_null",
+          "kind": "n",
+          "definition": "NOT NULL created_at"
+        },
+        {
+          "name": "loan_guarantors_full_name_not_null",
+          "kind": "n",
+          "definition": "NOT NULL full_name"
+        },
+        {
+          "name": "loan_guarantors_id_not_null",
+          "kind": "n",
+          "definition": "NOT NULL id"
+        },
+        {
+          "name": "loan_guarantors_loan_id_not_null",
+          "kind": "n",
+          "definition": "NOT NULL loan_id"
+        },
+        {
+          "name": "loan_guarantors_national_id_enc_not_null",
+          "kind": "n",
+          "definition": "NOT NULL national_id_enc"
+        },
+        {
+          "name": "loan_guarantors_organization_id_not_null",
+          "kind": "n",
+          "definition": "NOT NULL organization_id"
+        },
+        {
+          "name": "loan_guarantors_phone_not_null",
+          "kind": "n",
+          "definition": "NOT NULL phone"
+        },
+        {
+          "name": "loan_guarantors_pkey",
+          "kind": "PRIMARY KEY",
+          "definition": "PRIMARY KEY (id)"
+        },
+        {
+          "name": "uq_loan_guarantors_loan",
+          "kind": "UNIQUE",
+          "definition": "UNIQUE (organization_id, loan_id)"
+        }
+      ],
+      "indexes": [
+        {
+          "name": "loan_guarantors_pkey",
+          "definition": "CREATE UNIQUE INDEX loan_guarantors_pkey ON public.loan_guarantors USING btree (id)"
+        },
+        {
+          "name": "uq_loan_guarantors_loan",
+          "definition": "CREATE UNIQUE INDEX uq_loan_guarantors_loan ON public.loan_guarantors USING btree (organization_id, loan_id)"
+        }
+      ],
+      "triggers": []
+    },
+    {
+      "name": "loan_requests",
+      "rowSecurity": true,
+      "columns": [
+        {
+          "name": "id",
+          "type": "uuid",
+          "nullable": false,
+          "default": null
+        },
+        {
+          "name": "organization_id",
+          "type": "uuid",
+          "nullable": false,
+          "default": null
+        },
+        {
+          "name": "borrower_id",
+          "type": "uuid",
+          "nullable": false,
+          "default": null
+        },
+        {
+          "name": "requested_by",
+          "type": "uuid",
+          "nullable": false,
+          "default": null
+        },
+        {
+          "name": "amount",
+          "type": "bigint",
+          "nullable": false,
+          "default": null
+        },
+        {
+          "name": "installments",
+          "type": "integer",
+          "nullable": false,
+          "default": null
+        },
+        {
+          "name": "payment_frequency",
+          "type": "character varying(10)",
+          "nullable": false,
+          "default": null
+        },
+        {
+          "name": "purpose",
+          "type": "character varying(300)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "status",
+          "type": "character varying(20)",
+          "nullable": false,
+          "default": "'PENDING'::character varying"
+        },
+        {
+          "name": "decided_by",
+          "type": "uuid",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "decided_on",
+          "type": "date",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "decision_note",
+          "type": "character varying(300)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "nullable": false,
+          "default": "now()"
+        }
+      ],
+      "constraints": [
+        {
+          "name": "ck_loan_requests_amount",
+          "kind": "CHECK",
+          "definition": "CHECK ((amount > 0))"
+        },
+        {
+          "name": "ck_loan_requests_decided",
+          "kind": "CHECK",
+          "definition": "CHECK (((((status)::text = ANY ((ARRAY['PENDING'::character varying, 'CANCELLED'::character varying])::text[])) AND (decided_by IS NULL) AND (decided_on IS NULL)) OR (((status)::text = ANY ((ARRAY['APPROVED'::character varying, 'REJECTED'::character varying])::text[])) AND (decided_by IS NOT NULL) AND (decided_on IS NOT NULL))))"
+        },
+        {
+          "name": "ck_loan_requests_frequency",
+          "kind": "CHECK",
+          "definition": "CHECK (((payment_frequency)::text = ANY ((ARRAY['WEEKLY'::character varying, 'BIWEEKLY'::character varying, 'MONTHLY'::character varying])::text[])))"
+        },
+        {
+          "name": "ck_loan_requests_installments",
+          "kind": "CHECK",
+          "definition": "CHECK (((installments >= 1) AND (installments <= 52)))"
+        },
+        {
+          "name": "ck_loan_requests_reject_note",
+          "kind": "CHECK",
+          "definition": "CHECK ((((status)::text <> 'REJECTED'::text) OR (decision_note IS NOT NULL)))"
+        },
+        {
+          "name": "ck_loan_requests_status",
+          "kind": "CHECK",
+          "definition": "CHECK (((status)::text = ANY ((ARRAY['PENDING'::character varying, 'APPROVED'::character varying, 'REJECTED'::character varying, 'CANCELLED'::character varying])::text[])))"
+        },
+        {
+          "name": "fk_loan_requests_borrower_same_org",
+          "kind": "FOREIGN KEY",
+          "definition": "FOREIGN KEY (organization_id, borrower_id) REFERENCES borrowers(organization_id, id)"
+        },
+        {
+          "name": "loan_requests_decided_by_fkey",
+          "kind": "FOREIGN KEY",
+          "definition": "FOREIGN KEY (decided_by) REFERENCES users(id)"
+        },
+        {
+          "name": "loan_requests_organization_id_fkey",
+          "kind": "FOREIGN KEY",
+          "definition": "FOREIGN KEY (organization_id) REFERENCES organizations(id)"
+        },
+        {
+          "name": "loan_requests_requested_by_fkey",
+          "kind": "FOREIGN KEY",
+          "definition": "FOREIGN KEY (requested_by) REFERENCES users(id)"
+        },
+        {
+          "name": "loan_requests_amount_not_null",
+          "kind": "n",
+          "definition": "NOT NULL amount"
+        },
+        {
+          "name": "loan_requests_borrower_id_not_null",
+          "kind": "n",
+          "definition": "NOT NULL borrower_id"
+        },
+        {
+          "name": "loan_requests_created_at_not_null",
+          "kind": "n",
+          "definition": "NOT NULL created_at"
+        },
+        {
+          "name": "loan_requests_id_not_null",
+          "kind": "n",
+          "definition": "NOT NULL id"
+        },
+        {
+          "name": "loan_requests_installments_not_null",
+          "kind": "n",
+          "definition": "NOT NULL installments"
+        },
+        {
+          "name": "loan_requests_organization_id_not_null",
+          "kind": "n",
+          "definition": "NOT NULL organization_id"
+        },
+        {
+          "name": "loan_requests_payment_frequency_not_null",
+          "kind": "n",
+          "definition": "NOT NULL payment_frequency"
+        },
+        {
+          "name": "loan_requests_requested_by_not_null",
+          "kind": "n",
+          "definition": "NOT NULL requested_by"
+        },
+        {
+          "name": "loan_requests_status_not_null",
+          "kind": "n",
+          "definition": "NOT NULL status"
+        },
+        {
+          "name": "loan_requests_pkey",
+          "kind": "PRIMARY KEY",
+          "definition": "PRIMARY KEY (id)"
+        }
+      ],
+      "indexes": [
+        {
+          "name": "ix_loan_requests_org_status",
+          "definition": "CREATE INDEX ix_loan_requests_org_status ON public.loan_requests USING btree (organization_id, status, created_at DESC)"
+        },
+        {
+          "name": "ix_loan_requests_requester",
+          "definition": "CREATE INDEX ix_loan_requests_requester ON public.loan_requests USING btree (organization_id, requested_by, created_at DESC)"
+        },
+        {
+          "name": "loan_requests_pkey",
+          "definition": "CREATE UNIQUE INDEX loan_requests_pkey ON public.loan_requests USING btree (id)"
         }
       ],
       "triggers": []
@@ -774,6 +1893,96 @@
           "definition": "FOREIGN KEY (organization_id) REFERENCES organizations(id)"
         },
         {
+          "name": "loans_approved_on_not_null",
+          "kind": "n",
+          "definition": "NOT NULL approved_on"
+        },
+        {
+          "name": "loans_apr_bp_not_null",
+          "kind": "n",
+          "definition": "NOT NULL apr_bp"
+        },
+        {
+          "name": "loans_borrower_id_not_null",
+          "kind": "n",
+          "definition": "NOT NULL borrower_id"
+        },
+        {
+          "name": "loans_code_not_null",
+          "kind": "n",
+          "definition": "NOT NULL code"
+        },
+        {
+          "name": "loans_created_at_not_null",
+          "kind": "n",
+          "definition": "NOT NULL created_at"
+        },
+        {
+          "name": "loans_grace_days_not_null",
+          "kind": "n",
+          "definition": "NOT NULL grace_days"
+        },
+        {
+          "name": "loans_id_not_null",
+          "kind": "n",
+          "definition": "NOT NULL id"
+        },
+        {
+          "name": "loans_installments_count_not_null",
+          "kind": "n",
+          "definition": "NOT NULL installments_count"
+        },
+        {
+          "name": "loans_interest_method_not_null",
+          "kind": "n",
+          "definition": "NOT NULL interest_method"
+        },
+        {
+          "name": "loans_late_fee_policy_not_null",
+          "kind": "n",
+          "definition": "NOT NULL late_fee_policy"
+        },
+        {
+          "name": "loans_organization_id_not_null",
+          "kind": "n",
+          "definition": "NOT NULL organization_id"
+        },
+        {
+          "name": "loans_payment_frequency_not_null",
+          "kind": "n",
+          "definition": "NOT NULL payment_frequency"
+        },
+        {
+          "name": "loans_principal_not_null",
+          "kind": "n",
+          "definition": "NOT NULL principal"
+        },
+        {
+          "name": "loans_rate_bp_not_null",
+          "kind": "n",
+          "definition": "NOT NULL rate_bp"
+        },
+        {
+          "name": "loans_rate_period_not_null",
+          "kind": "n",
+          "definition": "NOT NULL rate_period"
+        },
+        {
+          "name": "loans_start_date_not_null",
+          "kind": "n",
+          "definition": "NOT NULL start_date"
+        },
+        {
+          "name": "loans_status_not_null",
+          "kind": "n",
+          "definition": "NOT NULL status"
+        },
+        {
+          "name": "loans_updated_at_not_null",
+          "kind": "n",
+          "definition": "NOT NULL updated_at"
+        },
+        {
           "name": "loans_pkey",
           "kind": "PRIMARY KEY",
           "definition": "PRIMARY KEY (id)"
@@ -869,6 +2078,36 @@
           "type": "character varying(60)",
           "nullable": true,
           "default": null
+        },
+        {
+          "name": "rtn",
+          "type": "character varying(20)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "permit_number",
+          "type": "character varying(60)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "address",
+          "type": "character varying(300)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "phone",
+          "type": "character varying(30)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "loan_defaults",
+          "type": "jsonb",
+          "nullable": true,
+          "default": null
         }
       ],
       "constraints": [
@@ -878,9 +2117,44 @@
           "definition": "CHECK (((legal_apr_cap_bp IS NULL) OR (legal_apr_cap_bp >= 0)))"
         },
         {
+          "name": "ck_organizations_loan_defaults",
+          "kind": "CHECK",
+          "definition": "CHECK (((loan_defaults IS NULL) OR (jsonb_typeof(loan_defaults) = 'object'::text)))"
+        },
+        {
           "name": "ck_organizations_slug",
           "kind": "CHECK",
           "definition": "CHECK (((slug)::text ~ '^[a-z0-9]+(-[a-z0-9]+)*$'::text))"
+        },
+        {
+          "name": "organizations_created_at_not_null",
+          "kind": "n",
+          "definition": "NOT NULL created_at"
+        },
+        {
+          "name": "organizations_currency_not_null",
+          "kind": "n",
+          "definition": "NOT NULL currency"
+        },
+        {
+          "name": "organizations_id_not_null",
+          "kind": "n",
+          "definition": "NOT NULL id"
+        },
+        {
+          "name": "organizations_name_not_null",
+          "kind": "n",
+          "definition": "NOT NULL name"
+        },
+        {
+          "name": "organizations_timezone_not_null",
+          "kind": "n",
+          "definition": "NOT NULL timezone"
+        },
+        {
+          "name": "organizations_updated_at_not_null",
+          "kind": "n",
+          "definition": "NOT NULL updated_at"
         },
         {
           "name": "organizations_pkey",
@@ -904,6 +2178,143 @@
           "definition": "CREATE TRIGGER trg_organizations_touch BEFORE UPDATE ON public.organizations FOR EACH ROW EXECUTE FUNCTION touch_updated_at()"
         }
       ]
+    },
+    {
+      "name": "payment_accounts",
+      "rowSecurity": true,
+      "columns": [
+        {
+          "name": "id",
+          "type": "uuid",
+          "nullable": false,
+          "default": null
+        },
+        {
+          "name": "organization_id",
+          "type": "uuid",
+          "nullable": false,
+          "default": null
+        },
+        {
+          "name": "bank_name",
+          "type": "character varying(80)",
+          "nullable": false,
+          "default": null
+        },
+        {
+          "name": "holder_name",
+          "type": "character varying(120)",
+          "nullable": false,
+          "default": null
+        },
+        {
+          "name": "account_number",
+          "type": "character varying(40)",
+          "nullable": false,
+          "default": null
+        },
+        {
+          "name": "account_type",
+          "type": "character varying(20)",
+          "nullable": false,
+          "default": null
+        },
+        {
+          "name": "active",
+          "type": "boolean",
+          "nullable": false,
+          "default": "true"
+        },
+        {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "nullable": false,
+          "default": "now()"
+        }
+      ],
+      "constraints": [
+        {
+          "name": "ck_payment_accounts_bank",
+          "kind": "CHECK",
+          "definition": "CHECK ((length(btrim((bank_name)::text)) > 0))"
+        },
+        {
+          "name": "ck_payment_accounts_holder",
+          "kind": "CHECK",
+          "definition": "CHECK ((length(btrim((holder_name)::text)) > 0))"
+        },
+        {
+          "name": "ck_payment_accounts_number",
+          "kind": "CHECK",
+          "definition": "CHECK ((length(btrim((account_number)::text)) > 0))"
+        },
+        {
+          "name": "ck_payment_accounts_type",
+          "kind": "CHECK",
+          "definition": "CHECK (((account_type)::text = ANY ((ARRAY['SAVINGS'::character varying, 'CHECKING'::character varying, 'WALLET'::character varying])::text[])))"
+        },
+        {
+          "name": "payment_accounts_organization_id_fkey",
+          "kind": "FOREIGN KEY",
+          "definition": "FOREIGN KEY (organization_id) REFERENCES organizations(id)"
+        },
+        {
+          "name": "payment_accounts_account_number_not_null",
+          "kind": "n",
+          "definition": "NOT NULL account_number"
+        },
+        {
+          "name": "payment_accounts_account_type_not_null",
+          "kind": "n",
+          "definition": "NOT NULL account_type"
+        },
+        {
+          "name": "payment_accounts_active_not_null",
+          "kind": "n",
+          "definition": "NOT NULL active"
+        },
+        {
+          "name": "payment_accounts_bank_name_not_null",
+          "kind": "n",
+          "definition": "NOT NULL bank_name"
+        },
+        {
+          "name": "payment_accounts_created_at_not_null",
+          "kind": "n",
+          "definition": "NOT NULL created_at"
+        },
+        {
+          "name": "payment_accounts_holder_name_not_null",
+          "kind": "n",
+          "definition": "NOT NULL holder_name"
+        },
+        {
+          "name": "payment_accounts_id_not_null",
+          "kind": "n",
+          "definition": "NOT NULL id"
+        },
+        {
+          "name": "payment_accounts_organization_id_not_null",
+          "kind": "n",
+          "definition": "NOT NULL organization_id"
+        },
+        {
+          "name": "payment_accounts_pkey",
+          "kind": "PRIMARY KEY",
+          "definition": "PRIMARY KEY (id)"
+        }
+      ],
+      "indexes": [
+        {
+          "name": "ix_payment_accounts_org",
+          "definition": "CREATE INDEX ix_payment_accounts_org ON public.payment_accounts USING btree (organization_id, active, created_at)"
+        },
+        {
+          "name": "payment_accounts_pkey",
+          "definition": "CREATE UNIQUE INDEX payment_accounts_pkey ON public.payment_accounts USING btree (id)"
+        }
+      ],
+      "triggers": []
     },
     {
       "name": "payment_allocations",
@@ -950,6 +2361,31 @@
           "name": "payment_allocations_payment_id_fkey",
           "kind": "FOREIGN KEY",
           "definition": "FOREIGN KEY (payment_id) REFERENCES payments(id)"
+        },
+        {
+          "name": "payment_allocations_installment_number_not_null",
+          "kind": "n",
+          "definition": "NOT NULL installment_number"
+        },
+        {
+          "name": "payment_allocations_interest_not_null",
+          "kind": "n",
+          "definition": "NOT NULL interest"
+        },
+        {
+          "name": "payment_allocations_late_fee_not_null",
+          "kind": "n",
+          "definition": "NOT NULL late_fee"
+        },
+        {
+          "name": "payment_allocations_payment_id_not_null",
+          "kind": "n",
+          "definition": "NOT NULL payment_id"
+        },
+        {
+          "name": "payment_allocations_principal_not_null",
+          "kind": "n",
+          "definition": "NOT NULL principal"
         },
         {
           "name": "payment_allocations_pkey",
@@ -1074,6 +2510,51 @@
           "definition": "FOREIGN KEY (reverses_payment_id) REFERENCES payments(id)"
         },
         {
+          "name": "payments_amount_not_null",
+          "kind": "n",
+          "definition": "NOT NULL amount"
+        },
+        {
+          "name": "payments_created_at_not_null",
+          "kind": "n",
+          "definition": "NOT NULL created_at"
+        },
+        {
+          "name": "payments_id_not_null",
+          "kind": "n",
+          "definition": "NOT NULL id"
+        },
+        {
+          "name": "payments_idempotency_key_not_null",
+          "kind": "n",
+          "definition": "NOT NULL idempotency_key"
+        },
+        {
+          "name": "payments_loan_id_not_null",
+          "kind": "n",
+          "definition": "NOT NULL loan_id"
+        },
+        {
+          "name": "payments_method_not_null",
+          "kind": "n",
+          "definition": "NOT NULL method"
+        },
+        {
+          "name": "payments_organization_id_not_null",
+          "kind": "n",
+          "definition": "NOT NULL organization_id"
+        },
+        {
+          "name": "payments_received_by_not_null",
+          "kind": "n",
+          "definition": "NOT NULL received_by"
+        },
+        {
+          "name": "payments_received_on_not_null",
+          "kind": "n",
+          "definition": "NOT NULL received_on"
+        },
+        {
           "name": "payments_pkey",
           "kind": "PRIMARY KEY",
           "definition": "PRIMARY KEY (id)"
@@ -1153,6 +2634,26 @@
           "name": "prescreening_forms_organization_id_fkey",
           "kind": "FOREIGN KEY",
           "definition": "FOREIGN KEY (organization_id) REFERENCES organizations(id)"
+        },
+        {
+          "name": "prescreening_forms_definition_not_null",
+          "kind": "n",
+          "definition": "NOT NULL definition"
+        },
+        {
+          "name": "prescreening_forms_organization_id_not_null",
+          "kind": "n",
+          "definition": "NOT NULL organization_id"
+        },
+        {
+          "name": "prescreening_forms_updated_at_not_null",
+          "kind": "n",
+          "definition": "NOT NULL updated_at"
+        },
+        {
+          "name": "prescreening_forms_version_not_null",
+          "kind": "n",
+          "definition": "NOT NULL version"
         },
         {
           "name": "prescreening_forms_pkey",
@@ -1296,6 +2797,61 @@
           "definition": "FOREIGN KEY (organization_id) REFERENCES organizations(id)"
         },
         {
+          "name": "prescreening_submissions_answers_not_null",
+          "kind": "n",
+          "definition": "NOT NULL answers"
+        },
+        {
+          "name": "prescreening_submissions_applicant_name_not_null",
+          "kind": "n",
+          "definition": "NOT NULL applicant_name"
+        },
+        {
+          "name": "prescreening_submissions_created_at_not_null",
+          "kind": "n",
+          "definition": "NOT NULL created_at"
+        },
+        {
+          "name": "prescreening_submissions_form_version_not_null",
+          "kind": "n",
+          "definition": "NOT NULL form_version"
+        },
+        {
+          "name": "prescreening_submissions_id_not_null",
+          "kind": "n",
+          "definition": "NOT NULL id"
+        },
+        {
+          "name": "prescreening_submissions_organization_id_not_null",
+          "kind": "n",
+          "definition": "NOT NULL organization_id"
+        },
+        {
+          "name": "prescreening_submissions_outcome_not_null",
+          "kind": "n",
+          "definition": "NOT NULL outcome"
+        },
+        {
+          "name": "prescreening_submissions_phone_not_null",
+          "kind": "n",
+          "definition": "NOT NULL phone"
+        },
+        {
+          "name": "prescreening_submissions_reasons_not_null",
+          "kind": "n",
+          "definition": "NOT NULL reasons"
+        },
+        {
+          "name": "prescreening_submissions_score_not_null",
+          "kind": "n",
+          "definition": "NOT NULL score"
+        },
+        {
+          "name": "prescreening_submissions_status_not_null",
+          "kind": "n",
+          "definition": "NOT NULL status"
+        },
+        {
           "name": "prescreening_submissions_pkey",
           "kind": "PRIMARY KEY",
           "definition": "PRIMARY KEY (id)"
@@ -1335,6 +2891,16 @@
           "name": "receipt_counters_organization_id_fkey",
           "kind": "FOREIGN KEY",
           "definition": "FOREIGN KEY (organization_id) REFERENCES organizations(id)"
+        },
+        {
+          "name": "receipt_counters_last_number_not_null",
+          "kind": "n",
+          "definition": "NOT NULL last_number"
+        },
+        {
+          "name": "receipt_counters_organization_id_not_null",
+          "kind": "n",
+          "definition": "NOT NULL organization_id"
         },
         {
           "name": "receipt_counters_pkey",
@@ -1407,6 +2973,41 @@
           "name": "receipts_payment_id_fkey",
           "kind": "FOREIGN KEY",
           "definition": "FOREIGN KEY (payment_id) REFERENCES payments(id)"
+        },
+        {
+          "name": "receipts_created_at_not_null",
+          "kind": "n",
+          "definition": "NOT NULL created_at"
+        },
+        {
+          "name": "receipts_folio_not_null",
+          "kind": "n",
+          "definition": "NOT NULL folio"
+        },
+        {
+          "name": "receipts_id_not_null",
+          "kind": "n",
+          "definition": "NOT NULL id"
+        },
+        {
+          "name": "receipts_issued_on_not_null",
+          "kind": "n",
+          "definition": "NOT NULL issued_on"
+        },
+        {
+          "name": "receipts_organization_id_not_null",
+          "kind": "n",
+          "definition": "NOT NULL organization_id"
+        },
+        {
+          "name": "receipts_payment_id_not_null",
+          "kind": "n",
+          "definition": "NOT NULL payment_id"
+        },
+        {
+          "name": "receipts_verification_code_not_null",
+          "kind": "n",
+          "definition": "NOT NULL verification_code"
         },
         {
           "name": "receipts_pkey",
@@ -1591,6 +3192,51 @@
           "definition": "FOREIGN KEY (reported_by) REFERENCES users(id)"
         },
         {
+          "name": "reported_payments_amount_not_null",
+          "kind": "n",
+          "definition": "NOT NULL amount"
+        },
+        {
+          "name": "reported_payments_created_at_not_null",
+          "kind": "n",
+          "definition": "NOT NULL created_at"
+        },
+        {
+          "name": "reported_payments_id_not_null",
+          "kind": "n",
+          "definition": "NOT NULL id"
+        },
+        {
+          "name": "reported_payments_loan_id_not_null",
+          "kind": "n",
+          "definition": "NOT NULL loan_id"
+        },
+        {
+          "name": "reported_payments_method_not_null",
+          "kind": "n",
+          "definition": "NOT NULL method"
+        },
+        {
+          "name": "reported_payments_organization_id_not_null",
+          "kind": "n",
+          "definition": "NOT NULL organization_id"
+        },
+        {
+          "name": "reported_payments_paid_on_not_null",
+          "kind": "n",
+          "definition": "NOT NULL paid_on"
+        },
+        {
+          "name": "reported_payments_reported_by_not_null",
+          "kind": "n",
+          "definition": "NOT NULL reported_by"
+        },
+        {
+          "name": "reported_payments_status_not_null",
+          "kind": "n",
+          "definition": "NOT NULL status"
+        },
+        {
           "name": "reported_payments_pkey",
           "kind": "PRIMARY KEY",
           "definition": "PRIMARY KEY (id)"
@@ -1642,6 +3288,26 @@
         }
       ],
       "constraints": [
+        {
+          "name": "schema_migrations_applied_at_not_null",
+          "kind": "n",
+          "definition": "NOT NULL applied_at"
+        },
+        {
+          "name": "schema_migrations_checksum_not_null",
+          "kind": "n",
+          "definition": "NOT NULL checksum"
+        },
+        {
+          "name": "schema_migrations_name_not_null",
+          "kind": "n",
+          "definition": "NOT NULL name"
+        },
+        {
+          "name": "schema_migrations_version_not_null",
+          "kind": "n",
+          "definition": "NOT NULL version"
+        },
         {
           "name": "schema_migrations_pkey",
           "kind": "PRIMARY KEY",
@@ -1714,6 +3380,31 @@
           "name": "sessions_user_id_fkey",
           "kind": "FOREIGN KEY",
           "definition": "FOREIGN KEY (user_id) REFERENCES users(id)"
+        },
+        {
+          "name": "sessions_created_at_not_null",
+          "kind": "n",
+          "definition": "NOT NULL created_at"
+        },
+        {
+          "name": "sessions_expires_at_not_null",
+          "kind": "n",
+          "definition": "NOT NULL expires_at"
+        },
+        {
+          "name": "sessions_id_not_null",
+          "kind": "n",
+          "definition": "NOT NULL id"
+        },
+        {
+          "name": "sessions_token_hash_not_null",
+          "kind": "n",
+          "definition": "NOT NULL token_hash"
+        },
+        {
+          "name": "sessions_user_id_not_null",
+          "kind": "n",
+          "definition": "NOT NULL user_id"
         },
         {
           "name": "sessions_pkey",
@@ -1866,6 +3557,51 @@
           "name": "users_organization_id_fkey",
           "kind": "FOREIGN KEY",
           "definition": "FOREIGN KEY (organization_id) REFERENCES organizations(id)"
+        },
+        {
+          "name": "users_created_at_not_null",
+          "kind": "n",
+          "definition": "NOT NULL created_at"
+        },
+        {
+          "name": "users_failed_logins_not_null",
+          "kind": "n",
+          "definition": "NOT NULL failed_logins"
+        },
+        {
+          "name": "users_full_name_not_null",
+          "kind": "n",
+          "definition": "NOT NULL full_name"
+        },
+        {
+          "name": "users_id_not_null",
+          "kind": "n",
+          "definition": "NOT NULL id"
+        },
+        {
+          "name": "users_organization_id_not_null",
+          "kind": "n",
+          "definition": "NOT NULL organization_id"
+        },
+        {
+          "name": "users_password_hash_not_null",
+          "kind": "n",
+          "definition": "NOT NULL password_hash"
+        },
+        {
+          "name": "users_role_not_null",
+          "kind": "n",
+          "definition": "NOT NULL role"
+        },
+        {
+          "name": "users_status_not_null",
+          "kind": "n",
+          "definition": "NOT NULL status"
+        },
+        {
+          "name": "users_updated_at_not_null",
+          "kind": "n",
+          "definition": "NOT NULL updated_at"
         },
         {
           "name": "users_pkey",
