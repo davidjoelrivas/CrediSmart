@@ -1,4 +1,4 @@
-import type { LoanDefaultsView } from "@app/contracts";
+import type { LoanDefaultsView, RiskLimitsView } from "@app/contracts";
 import { asNullableString, asNumber, asString, runStatement, selectRows, type Executor } from "../../../../shared/infrastructure/postgres/sql";
 import type { OrganizationRepository, OrganizationSummary } from "../../application/ports";
 import type { OrganizationSettings } from "../../domain/settings";
@@ -26,7 +26,7 @@ export class PostgresOrganizationRepository implements OrganizationRepository {
   }
 
   async getSettings(id: string): Promise<OrganizationSettings | null> {
-    const [row] = await selectRows(this.db, "SELECT name, rtn, permit_number, address, phone, legal_apr_cap_bp, loan_defaults FROM organizations WHERE id = $1", [id]);
+    const [row] = await selectRows(this.db, "SELECT name, rtn, permit_number, address, phone, legal_apr_cap_bp, loan_defaults, risk_limits FROM organizations WHERE id = $1", [id]);
     if (!row) {
       return null;
     }
@@ -38,15 +38,26 @@ export class PostgresOrganizationRepository implements OrganizationRepository {
       phone: asNullableString(row.phone),
       aprCapBp: row.legal_apr_cap_bp === null ? null : asNumber(row.legal_apr_cap_bp),
       loanDefaults: (row.loan_defaults as LoanDefaultsView | null) ?? null,
+      riskLimits: (row.risk_limits as RiskLimitsView | null) ?? null,
     };
   }
 
   async saveSettings(id: string, settings: OrganizationSettings): Promise<void> {
     await runStatement(
       this.db,
-      `UPDATE organizations SET name = $2, rtn = $3, permit_number = $4, address = $5, phone = $6, legal_apr_cap_bp = $7, loan_defaults = $8::jsonb
+      `UPDATE organizations SET name = $2, rtn = $3, permit_number = $4, address = $5, phone = $6, legal_apr_cap_bp = $7, loan_defaults = $8::jsonb, risk_limits = $9::jsonb
        WHERE id = $1`,
-      [id, settings.name, settings.rtn, settings.permitNumber, settings.address, settings.phone, settings.aprCapBp, settings.loanDefaults === null ? null : JSON.stringify(settings.loanDefaults)],
+      [
+        id,
+        settings.name,
+        settings.rtn,
+        settings.permitNumber,
+        settings.address,
+        settings.phone,
+        settings.aprCapBp,
+        settings.loanDefaults === null ? null : JSON.stringify(settings.loanDefaults),
+        settings.riskLimits === null ? null : JSON.stringify(settings.riskLimits),
+      ],
     );
   }
 }

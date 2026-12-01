@@ -65,6 +65,7 @@ export class UpdateSettings {
         // Lo que no se envía se conserva: así un formulario parcial no borra el tope legal ni los valores iniciales.
         aprCapBp: input.aprCapBp === undefined ? current.aprCapBp : input.aprCapBp,
         loanDefaults: input.loanDefaults === undefined ? current.loanDefaults : input.loanDefaults,
+        riskLimits: input.riskLimits === undefined ? current.riskLimits : input.riskLimits === null || (input.riskLimits.maxConcentrationBp === null && input.riskLimits.minLiquidityDays === null) ? null : input.riskLimits,
       };
       await repositories.organizations.saveSettings(context.organizationId, next);
       const changed = (Object.keys(next) as Array<keyof OrganizationSettings>).filter((key) => JSON.stringify(next[key]) !== JSON.stringify(current[key]));

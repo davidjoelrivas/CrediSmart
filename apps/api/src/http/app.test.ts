@@ -78,8 +78,8 @@ async function createBorrower(cookie: string, nationalId = "0801-1990-12345") {
   return response.json().borrower as { id: string };
 }
 
-async function activeLoan(cookie: string) {
-  const borrower = await createBorrower(cookie);
+async function activeLoan(cookie: string, nationalId?: string) {
+  const borrower = await createBorrower(cookie, nationalId);
   const approved = await call(cookie, "POST", "/api/v1/loans", {
     borrowerId: borrower.id,
     terms,
@@ -1948,5 +1948,198 @@ describe("conciliación bancaria con archivos grandes", () => {
 
     expect(response.statusCode).toBe(422);
     expect(response.json().error.message).toContain("demasiadas filas");
+  });
+});
+
+
+describe("ruta del día del cobrador", () => {
+  it("ordena: primero quien prometió pagar hoy, luego los atrasados y al final los que vencen hoy", async () => {
+    const owner = await asOwner();
+    const collector = await loginAs("cobrador@ejemplo.com");
+    const first = await activeLoan(owner);
+    const second = await activeLoan(owner, "0801-1990-22222");
+    system.harness.clock.date = "2026-12-20";
+    // El primer préstamo ya está atrasado (5 días); el segundo también, pero su cliente prometió pagar hoy.
+    await call(collector, "POST", `/api/v1/loans/${second.loanId}/contacts`, { channel: "CALL", outcome: "PROMISED", promisedOn: "2026-12-20", promisedAmountCents: 100_000 });
+
+    const route = await call(collector, "GET", "/api/v1/route/today");
+    const stops = route.json().stops as Array<{ loanId: string; reason: string; daysOverdue: number; dueNowCents: number; contactedToday: boolean; phone: string | null }>;
+
+    expect(route.statusCode).toBe(200);
+    expect(stops.map((stop) => stop.reason)).toEqual(["PROMISED_TODAY", "OVERDUE"]);
+    expect(stops[0]).toMatchObject({ loanId: second.loanId, contactedToday: true, promisedOn: "2026-12-20", promisedAmountCents: 100_000 });
+    expect(stops[1]).toMatchObject({ loanId: first.loanId, daysOverdue: 5, contactedToday: false });
+    expect(stops[1]!.dueNowCents).toBeGreaterThan(0);
+  });
+
+  it("una cuota que vence hoy sale como «vence hoy» y lo que aún no vence no aparece", async () => {
+    const owner = await asOwner();
+    const collector = await loginAs("cobrador@ejemplo.com");
+    await activeLoan(owner);
+
+    const early = (await call(collector, "GET", "/api/v1/route/today")).json().stops;
+    system.harness.clock.date = "2026-12-15";
+    const dueToday = (await call(collector, "GET", "/api/v1/route/today")).json().stops;
+
+    expect(early).toEqual([]);
+    expect(dueToday).toHaveLength(1);
+    expect(dueToday[0]).toMatchObject({ reason: "DUE_TODAY", daysOverdue: 0 });
+  });
+
+  it("pagar la cuota saca al cliente de la ruta", async () => {
+    const owner = await asOwner();
+    const { loanId } = await activeLoan(owner);
+    system.harness.clock.date = "2026-12-15";
+    const before = (await call(owner, "GET", "/api/v1/route/today")).json().stops;
+    const due = before[0].dueNowCents as number;
+
+    await call(owner, "POST", "/api/v1/payments", { loanId, amountCents: due, method: "CASH", idempotencyKey: "ruta-0001" });
+
+    expect(before).toHaveLength(1);
+    expect((await call(owner, "GET", "/api/v1/route/today")).json().stops).toEqual([]);
+  });
+
+  it("la ven el dueño y el cobrador; el contador y el cliente no; y cada organización ve solo la suya", async () => {
+    const owner = await asOwner();
+    const collector = await loginAs("cobrador@ejemplo.com");
+    const accountant = await loginAs("contador@ejemplo.com");
+    const { borrower } = await activeLoan(owner);
+    await system.services.createUser.execute({ organizationId: ORGANIZATION, role: "CLIENT", fullName: "Cliente Portal", phone: "9911-2233", password: PASSWORD, borrowerId: borrower.id });
+    const client = await loginAs("99112233");
+    await system.services.createUser.execute({ organizationId: "01900000-0000-7000-8000-000000000002", role: "OWNER", fullName: "Dueño ajeno", email: "ajeno@ejemplo.com", password: PASSWORD });
+    const foreign = await loginAs("ajeno@ejemplo.com");
+    system.harness.clock.date = "2026-12-20";
+
+    expect((await call(owner, "GET", "/api/v1/route/today")).statusCode).toBe(200);
+    expect((await call(collector, "GET", "/api/v1/route/today")).json().stops).toHaveLength(1);
+    expect((await call(accountant, "GET", "/api/v1/route/today")).statusCode).toBe(403);
+    expect((await call(client, "GET", "/api/v1/route/today")).statusCode).toBe(403);
+    expect((await app.inject({ method: "GET", url: "/api/v1/route/today" })).statusCode).toBe(401);
+    expect((await call(foreign, "GET", "/api/v1/route/today")).json().stops).toEqual([]);
+  });
+});
+
+describe("alertas del tablero con límites configurables", () => {
+  const limits = (maxConcentrationBp: number | null, minLiquidityDays: number | null) => ({ name: "Crédito de prueba", riskLimits: { maxConcentrationBp, minLiquidityDays } });
+
+  it("sin límites no hay alertas; con límites el tablero avisa cuando se pasan, y quitar los límites quita las alertas", async () => {
+    const owner = await asOwner();
+    await call(owner, "POST", "/api/v1/capital", { type: "CONTRIBUTION", amountCents: 5_000_000, method: "TRANSFER" });
+    await activeLoan(owner);
+
+    const without = (await call(owner, "GET", "/api/v1/dashboard")).json().dashboard ?? (await call(owner, "GET", "/api/v1/dashboard")).json();
+    const saved = await call(owner, "PUT", "/api/v1/settings", limits(1000, 365));
+    const warned = (await call(owner, "GET", "/api/v1/dashboard")).json();
+    await call(owner, "PUT", "/api/v1/settings", { name: "Crédito de prueba", riskLimits: null });
+    const cleared = (await call(owner, "GET", "/api/v1/dashboard")).json();
+
+    expect(without.alerts).toEqual([]);
+    expect(saved.statusCode).toBe(200);
+    expect(saved.json().settings.riskLimits).toEqual({ maxConcentrationBp: 1000, minLiquidityDays: 365 });
+    expect(warned.alerts.map((alert: { code: string }) => alert.code)).toEqual(expect.arrayContaining(["CONCENTRATION", "LIQUIDITY"]));
+    expect(warned.alerts.find((alert: { code: string }) => alert.code === "CONCENTRATION").detail).toContain("tu límite es 10 %");
+    expect(cleared.alerts).toEqual([]);
+  });
+
+  it("un límite que no se pasa no avisa, y un formulario parcial conserva los límites", async () => {
+    const owner = await asOwner();
+    await call(owner, "POST", "/api/v1/capital", { type: "CONTRIBUTION", amountCents: 5_000_000, method: "TRANSFER" });
+    await activeLoan(owner);
+    await call(owner, "PUT", "/api/v1/settings", limits(10_000, 1));
+
+    const quiet = (await call(owner, "GET", "/api/v1/dashboard")).json();
+    // Un guardado que no menciona los límites no los borra.
+    await call(owner, "PUT", "/api/v1/settings", { name: "Otro nombre" });
+    const kept = (await call(owner, "GET", "/api/v1/settings")).json().settings;
+
+    expect(quiet.alerts).toEqual([]);
+    expect(kept.riskLimits).toEqual({ maxConcentrationBp: 10_000, minLiquidityDays: 1 });
+  });
+
+  it("rechaza límites sin sentido y solo el dueño los cambia", async () => {
+    const owner = await asOwner();
+    const collector = await loginAs("cobrador@ejemplo.com");
+
+    for (const bad of [limits(50, null), limits(10_001, null), limits(null, 0), limits(null, 366), limits(1.5 as never, null)]) {
+      expect((await call(owner, "PUT", "/api/v1/settings", bad)).statusCode).toBe(400);
+    }
+    expect((await call(collector, "PUT", "/api/v1/settings", limits(3000, 7))).statusCode).toBe(403);
+    // Con los dos vacíos se guarda «sin límites».
+    const none = await call(owner, "PUT", "/api/v1/settings", limits(null, null));
+    expect(none.json().settings.riskLimits).toBeNull();
+  });
+});
+
+describe("ubicación al cobrar", () => {
+  const where = { latitude: 14.5123456, longitude: -88.9012349, accuracyM: 18 };
+
+  it("el cobro guarda la ubicación solo si se envía, y solo el dueño la consulta", async () => {
+    const owner = await asOwner();
+    const collector = await loginAs("cobrador@ejemplo.com");
+    const accountant = await loginAs("contador@ejemplo.com");
+    const { loanId } = await activeLoan(owner);
+
+    const withPlace = await call(collector, "POST", "/api/v1/payments", { loanId, amountCents: 100_000, method: "CASH", idempotencyKey: "ubic-0001", location: where });
+    const withoutPlace = await call(collector, "POST", "/api/v1/payments", { loanId, amountCents: 50_000, method: "CASH", idempotencyKey: "ubic-0002" });
+    const seen = await call(owner, "GET", `/api/v1/loans/${loanId}/locations`);
+
+    expect(withPlace.statusCode).toBe(201);
+    expect(withoutPlace.statusCode).toBe(201);
+    expect(seen.json().locations).toEqual([{ paymentId: withPlace.json().paymentId, latitude: 14.512346, longitude: -88.901235, accuracyM: 18, receivedOn: "2026-12-01" }]);
+    expect((await call(collector, "GET", `/api/v1/loans/${loanId}/locations`)).statusCode).toBe(403);
+    expect((await call(accountant, "GET", `/api/v1/loans/${loanId}/locations`)).statusCode).toBe(403);
+    expect((await app.inject({ method: "GET", url: `/api/v1/loans/${loanId}/locations` })).statusCode).toBe(401);
+  });
+
+  it("la ubicación nunca sale en lo que ven el cobrador ni el cliente (detalle del préstamo y portal)", async () => {
+    const owner = await asOwner();
+    const collector = await loginAs("cobrador@ejemplo.com");
+    const { borrower, loanId } = await activeLoan(owner);
+    await call(collector, "POST", "/api/v1/payments", { loanId, amountCents: 100_000, method: "CASH", idempotencyKey: "ubic-0003", location: where });
+    await system.services.createUser.execute({ organizationId: ORGANIZATION, role: "CLIENT", fullName: "Cliente Portal", phone: "9911-2233", password: PASSWORD, borrowerId: borrower.id });
+    const client = await loginAs("99112233");
+
+    const bodies = [
+      (await call(collector, "GET", `/api/v1/loans/${loanId}`)).body,
+      (await call(owner, "GET", `/api/v1/loans/${loanId}`)).body,
+      (await call(client, "GET", "/api/v1/portal/loans")).body,
+      (await call(owner, "GET", "/api/v1/audit")).body,
+    ].join("\n");
+
+    expect(bodies).not.toContain("14.51");
+    expect(bodies).not.toContain("88.90");
+    expect(bodies).not.toContain("latitude");
+  });
+
+  it("rechaza ubicaciones imposibles y repetir el cobro no cambia la ubicación guardada", async () => {
+    const owner = await asOwner();
+    const { loanId } = await activeLoan(owner);
+    const pay = (location: object, key: string) => call(owner, "POST", "/api/v1/payments", { loanId, amountCents: 100_000, method: "CASH", idempotencyKey: key, location });
+
+    for (const bad of [{ latitude: 91, longitude: 0 }, { latitude: 0, longitude: -181 }, { latitude: "14", longitude: 0 }, { longitude: 0 }, { latitude: 0, longitude: 0, accuracyM: -1 }]) {
+      expect((await pay(bad, "ubic-malo-1")).statusCode).toBe(400);
+    }
+    const first = await pay(where, "ubic-0004");
+    const replay = await pay({ latitude: 1, longitude: 1 }, "ubic-0004");
+
+    expect(first.statusCode).toBe(201);
+    expect(replay.statusCode).toBe(200);
+    expect((await call(owner, "GET", `/api/v1/loans/${loanId}/locations`)).json().locations).toHaveLength(1);
+    expect((await call(owner, "GET", `/api/v1/loans/${loanId}/locations`)).json().locations[0].latitude).toBe(14.512346);
+  });
+
+  it("un pago revertido no lista el reverso y un préstamo ajeno «no existe»", async () => {
+    const owner = await asOwner();
+    await system.services.createUser.execute({ organizationId: "01900000-0000-7000-8000-000000000002", role: "OWNER", fullName: "Dueño ajeno", email: "ajeno@ejemplo.com", password: PASSWORD });
+    const foreign = await loginAs("ajeno@ejemplo.com");
+    const { loanId } = await activeLoan(owner);
+    const paid = await call(owner, "POST", "/api/v1/payments", { loanId, amountCents: 100_000, method: "CASH", idempotencyKey: "ubic-0005", location: where });
+    await call(owner, "POST", `/api/v1/payments/${paid.json().paymentId}/reverse`, { reason: "Se registró dos veces" });
+
+    const mine = (await call(owner, "GET", `/api/v1/loans/${loanId}/locations`)).json().locations;
+
+    expect(mine).toHaveLength(1);
+    expect((await call(foreign, "GET", `/api/v1/loans/${loanId}/locations`)).statusCode).toBe(404);
+    expect((await call(owner, "GET", "/api/v1/loans/01900000-0000-7000-8000-0000000000ff/locations")).statusCode).toBe(404);
   });
 });

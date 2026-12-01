@@ -21,6 +21,10 @@ interface Form {
   address: string;
   phone: string;
   aprCap: string;
+  /** Mayor parte del capital permitida en un solo deudor, en %. Vacío = sin límite. */
+  maxConcentration: string;
+  /** Días mínimos de desembolsos que debe cubrir la caja. Vacío = sin límite. */
+  minLiquidityDays: string;
   useDefaults: boolean;
   rate: string;
   ratePeriod: LoanDefaultsView["ratePeriod"];
@@ -42,6 +46,8 @@ function formOf(settings: SettingsView): Form {
     address: settings.address ?? "",
     phone: settings.phone ?? "",
     aprCap: settings.aprCapBp === null ? "" : bpToPercentInput(settings.aprCapBp),
+    maxConcentration: settings.riskLimits?.maxConcentrationBp == null ? "" : bpToPercentInput(settings.riskLimits.maxConcentrationBp),
+    minLiquidityDays: settings.riskLimits?.minLiquidityDays == null ? "" : String(settings.riskLimits.minLiquidityDays),
     useDefaults: defaults !== null,
     rate: defaults ? bpToPercentInput(defaults.rateBp) : "5",
     ratePeriod: defaults?.ratePeriod ?? "MONTHLY",
@@ -75,6 +81,20 @@ export function requestOf(form: Form): UpdateSettingsRequest | string {
       return "El tope legal debe ser un porcentaje válido (por ejemplo 60).";
     }
   }
+  let maxConcentrationBp: number | null = null;
+  if (form.maxConcentration.trim() !== "") {
+    maxConcentrationBp = parsePercentToBp(form.maxConcentration);
+    if (maxConcentrationBp === null || maxConcentrationBp < 100 || maxConcentrationBp > 10_000) {
+      return "El límite por deudor debe ser un porcentaje entre 1 y 100 (por ejemplo 30).";
+    }
+  }
+  let minLiquidityDays: number | null = null;
+  if (form.minLiquidityDays.trim() !== "") {
+    minLiquidityDays = Number(form.minLiquidityDays);
+    if (!Number.isInteger(minLiquidityDays) || minLiquidityDays < 1 || minLiquidityDays > 365) {
+      return "Los días mínimos de caja deben ser un número entero de 1 a 365 (por ejemplo 7).";
+    }
+  }
   let loanDefaults: LoanDefaultsView | null = null;
   if (form.useDefaults) {
     const rateBp = parsePercentToBp(form.rate);
@@ -94,6 +114,7 @@ export function requestOf(form: Form): UpdateSettingsRequest | string {
     phone: form.phone || undefined,
     aprCapBp,
     loanDefaults,
+    riskLimits: maxConcentrationBp === null && minLiquidityDays === null ? null : { maxConcentrationBp, minLiquidityDays },
   };
 }
 
@@ -120,6 +141,8 @@ export function SettingsPage() {
     onSuccess: (data) => {
       queryClient.setQueryData(["settings"], data);
       void queryClient.invalidateQueries({ queryKey: ["loan-defaults"] });
+      // Los límites de alerta cambian lo que muestra el tablero: que no se quede con los avisos de antes.
+      void queryClient.invalidateQueries({ queryKey: ["dashboard"] });
       setForm(formOf(data.settings));
       toast("Configuración guardada.");
     },
@@ -180,6 +203,20 @@ export function SettingsPage() {
         <div className="form-grid">
           <Field label="Tope de la TEA (%)" hint="Por ejemplo 60. Vacío = sin tope">
             {(props) => <input {...props} inputMode="decimal" value={form.aprCap} onChange={(event) => set({ aprCap: event.target.value })} />}
+          </Field>
+        </div>
+      </Card>
+
+      <Card title="Alertas del tablero">
+        <p className="muted small">
+          Define tus límites y el tablero te avisa cuando se pasen. Son solo avisos: no bloquean ningún préstamo ni pago. Déjalos vacíos si no quieres alertas.
+        </p>
+        <div className="form-grid">
+          <Field label="Máximo en una sola persona (%)" hint="Por ejemplo 30: avisa si un deudor tiene más del 30 % de tu capital">
+            {(props) => <input {...props} inputMode="decimal" value={form.maxConcentration} onChange={(event) => set({ maxConcentration: event.target.value })} />}
+          </Field>
+          <Field label="Días mínimos de caja" hint="Por ejemplo 7: avisa si tu caja cubre menos de 7 días de desembolsos">
+            {(props) => <input {...props} inputMode="numeric" value={form.minLiquidityDays} onChange={(event) => set({ minLiquidityDays: event.target.value })} />}
           </Field>
         </div>
       </Card>

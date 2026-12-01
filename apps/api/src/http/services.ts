@@ -23,6 +23,7 @@ import type { ReceiptQueries } from "../modules/collections/application/receipt-
 import type { EarlySettlement } from "../modules/collections/application/early-settlement";
 import type { DecidePaymentReport, PaymentReportQueries, ReportPayment } from "../modules/collections/application/payment-reports";
 import type { BankReconciliation } from "../modules/collections/application/reconciliation";
+import type { PaymentLocationQueries, RouteQueries } from "../modules/collections/application/route-and-locations";
 import type { RegisterPayment } from "../modules/collections/application/register-payment";
 import type { ReversePayment } from "../modules/collections/application/reverse-payment";
 import type { AuthenticateSession } from "../modules/identity/application/authenticate-session";
@@ -104,6 +105,8 @@ export interface Services {
   reportPayment: ReportPayment;
   paymentReportQueries: PaymentReportQueries;
   bankReconciliation: BankReconciliation;
+  routeQueries: RouteQueries;
+  paymentLocationQueries: PaymentLocationQueries;
   decidePaymentReport: DecidePaymentReport;
   accountingQueries: AccountingQueries;
   recordCapitalMovement: RecordCapitalMovement;

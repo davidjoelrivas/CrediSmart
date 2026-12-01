@@ -107,3 +107,16 @@ Registro honesto de cómo se usó un asistente de IA (Claude Code, de Anthropic)
 - **Decisiones que se dejaron a la persona:** publicar y qué hacer con las coincidencias dudosas de la conciliación.
 - **Pruebas nuevas:** 97 desde el cierre anterior. Total: 877 (293 dominio, 367 API, 67 integración, 131 web, 14 contratos, 5 herramientas), más el E2E (ahora con 20 pasos) y la prueba de carga.
 - **Lo que NO se construyó y se dijo así:** avisos automáticos por WhatsApp, lectura automática de comprobantes, segundo factor y recuperación por correo (necesitan cuentas externas o costos).
+
+## 2026-12-01 (tarde): Ruta del día, ubicación al cobrar y alertas (cierre de R2 sin costos externos)
+
+- **Objetivo:** terminar lo de R2 que el plan permite sin cuentas ni costos externos, antes de pasar a los cambios pequeños que la persona había apuntado. La publicación (commits, migración, PR) se dejó para ella.
+- **La IA hizo:**
+  - **Ruta del día** del cobrador: una lectura que junta las cuotas vencidas o que vencen hoy, con la última promesa de pago y si ya se contactó hoy, ordenada (promesa de hoy, atrasados, vencen hoy).
+  - **Alertas y límites:** el dueño define cuánto de su capital puede estar en una sola persona y cuántos días de desembolsos debe cubrir la caja; el tablero avisa al pasarse. Sin límites no hay avisos (el sistema no inventa umbrales) y nunca bloquean nada. Migración 0018 (aditiva).
+  - **Ubicación al cobrar:** opcional, decidida en cada cobro (la casilla nunca viene marcada), guardada junto al pago y visible solo para el dueño. Si el teléfono no da la ubicación, el cobro se registra igual. La base valida los rangos y los pagos siguen sin poder editarse.
+  - Corrección: guardar los límites en Configuración ahora refresca el tablero.
+- **Errores de la IA durante esta sesión:** (1) dejó un comando `cat` suelto que bloqueó una corrida de pruebas varios minutos; (2) al regenerar el modelo de datos ejecutó un comando que lee la base indicada en el `.env`, es decir la **de producción**; fue de solo lectura y de estructura (tablas, columnas y lista de migraciones, sin datos), se descartó ese resultado y se regeneró contra la base local, pero no debió hacerse sin avisar; (3) pruebas con datos mal armados (redondeo de una coordenada, permisos de un usuario de prueba) que fallaron por la prueba y no por el sistema; (4) el E2E volvió a fallar por recompilar la web con el servidor local encendido (no es un fallo del sistema).
+- **Decisiones que se dejaron a la persona:** aplicar la migración 0018 en producción antes de fusionar y publicar.
+- **Pruebas nuevas:** 23 desde el último cierre. Total: 900 (293 dominio, 378 API, 69 integración, 141 web, 14 contratos, 5 herramientas), más el E2E (ahora con 23 pasos) y la prueba de carga.
+- **Lo que NO se construyó y se dijo así:** avisos automáticos por WhatsApp, lectura automática de comprobantes, segundo factor (2FA) y recuperación por correo (necesitan cuentas o costos externos, o se dejaron para después).

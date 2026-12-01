@@ -24,6 +24,8 @@ export interface RegisterPaymentInput {
   idempotencyKey: string;
   /** Fecha en que se recibió el dinero; por defecto, hoy. No puede ser futura. */
   receivedOn?: string;
+  /** Dónde se cobró, solo si quien cobra aceptó compartirla. */
+  location?: { latitude: number; longitude: number; accuracyM?: number };
 }
 
 export interface RegisterPaymentResult {
@@ -56,6 +58,13 @@ export class RegisterPayment {
   async execute(context: RequestContext, input: RegisterPaymentInput): Promise<RegisterPaymentResult> {
     if (input.idempotencyKey.trim() === "") {
       throw new InvalidPaymentError("La clave de idempotencia es obligatoria");
+    }
+    const location = input.location;
+    if (
+      location &&
+      (!Number.isFinite(location.latitude) || !Number.isFinite(location.longitude) || Math.abs(location.latitude) > 90 || Math.abs(location.longitude) > 180)
+    ) {
+      throw new InvalidPaymentError("La ubicación del cobro no es válida");
     }
     const today = this.deps.clock.today();
     const receivedOn = input.receivedOn ?? today;
@@ -101,6 +110,9 @@ export class RegisterPayment {
         allocations: allocation.allocations,
         reversesPaymentId: null,
         reversalReason: null,
+        location: location
+          ? { latitude: Math.round(location.latitude * 1e6) / 1e6, longitude: Math.round(location.longitude * 1e6) / 1e6, accuracyM: location.accuracyM ?? null }
+          : null,
       };
 
       await repositories.loans.save(updatedLoan);

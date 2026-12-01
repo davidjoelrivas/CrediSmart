@@ -62,6 +62,7 @@ Este documento resume cómo está protegido el sistema, ordenado según el está
 - Aviso de privacidad público y consentimiento por cliente.
 - La **copia completa en JSON** y los CSV salen con el documento enmascarado.
 - La **conciliación bancaria** lee el CSV del banco en el momento y **no lo guarda**; solo la ven el dueño y el contador.
+- La **ubicación al cobrar** es opcional: quien cobra decide en cada cobro si la comparte (la casilla nunca viene marcada), se guarda junto al pago, que no se puede editar, y solo la ve el dueño. No sale en el portal del cliente, ni en el detalle que ve el cobrador, ni en la bitácora.
 - 🟡 **Respaldos:** el plan gratuito de Supabase no hace copias automáticas. Antes de usar datos reales hay que pasar a un plan con respaldos (ver `docs/operaciones/supabase.md`).
 
 ### V9 Comunicaciones

@@ -158,7 +158,7 @@ class InMemoryOrganizationRepository implements OrganizationRepository {
   constructor(private readonly database: InMemoryDatabase) {}
 
   private settingsOf(id: string): OrganizationSettings {
-    return this.database.state.settings.get(id) ?? { name: "Crédito de prueba", rtn: null, permitNumber: null, address: null, phone: null, aprCapBp: null, loanDefaults: null };
+    return this.database.state.settings.get(id) ?? { name: "Crédito de prueba", rtn: null, permitNumber: null, address: null, phone: null, aprCapBp: null, loanDefaults: null, riskLimits: null };
   }
 
   async findById(id: string): Promise<OrganizationSummary | null> {

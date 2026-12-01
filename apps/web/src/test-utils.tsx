@@ -59,7 +59,7 @@ const OWNER_PERMISSIONS = [
   "borrowers:read", "borrowers:write", "loans:read", "loans:simulate", "loans:approve", "loans:disburse", "loans:settle", "loans:extend",
   "payments:register", "payments:reverse", "late-fees:run", "reports:read", "users:manage", "audit:read",
   "prescreening:read", "prescreening:decide", "accounting:read", "capital:manage", "portfolio:import", "collections:contact", "data:export",
-  "accounts:manage", "requests:read", "settings:manage", "loans:writeoff", "reconciliation:read",
+  "accounts:manage", "requests:read", "settings:manage", "loans:writeoff", "reconciliation:read", "payments:locate",
 ];
 
 export const owner: SessionUser = {

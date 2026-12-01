@@ -572,4 +572,48 @@ ${day}/${month}/${year},DEPOSITO RARO,,99.00
     expect(response.json().reconciliation.lines[0]).toMatchObject({ kind: "REGISTERED", target: { loanId: loan.id, borrowerName: "Cliente Conciliado" } });
     expect(after).toBe(before);
   });
+
+  it("la ubicación del cobro se guarda en la base, la base la valida y solo la ve el dueño", async () => {
+    const cookie = cookieOf(await login());
+    const borrower = (await call(cookie, "POST", "/api/v1/borrowers", { fullName: "Cliente Con Ubicación", nationalId: "0401-1988-00933", privacyConsent: true })).json().borrower;
+    const loan = (await call(cookie, "POST", "/api/v1/loans", { borrowerId: borrower.id, terms })).json().loan;
+    await disburse(cookie, loan.id, "CASH");
+
+    const placed = await call(cookie, "POST", "/api/v1/payments", { loanId: loan.id, amountCents: 100_000, method: "CASH", idempotencyKey: "ubicacion-pg-0001", location: { latitude: 14.5123456, longitude: -88.9012349, accuracyM: 18 } });
+    const plain = await call(cookie, "POST", "/api/v1/payments", { loanId: loan.id, amountCents: 50_000, method: "CASH", idempotencyKey: "ubicacion-pg-0002" });
+    const rows = await selectRows(pool, "SELECT id, latitude, longitude, location_accuracy_m FROM payments WHERE loan_id = $1 ORDER BY created_at", [loan.id]);
+    const seen = await call(cookie, "GET", `/api/v1/loans/${loan.id}/locations`);
+
+    expect(placed.statusCode).toBe(201);
+    expect(plain.statusCode).toBe(201);
+    expect(Number(rows[0]!.latitude)).toBe(14.512346);
+    expect(Number(rows[0]!.longitude)).toBe(-88.901235);
+    expect(Number(rows[0]!.location_accuracy_m)).toBe(18);
+    expect(rows[1]!.latitude).toBeNull();
+    expect(seen.json().locations).toEqual([{ paymentId: placed.json().paymentId, latitude: 14.512346, longitude: -88.901235, accuracyM: 18, receivedOn: expect.any(String) }]);
+    // La base también protege: una latitud imposible o una ubicación a medias no entran, y los pagos siguen sin poder editarse.
+    await expect(runStatement(pool, "INSERT INTO payments (id, organization_id, loan_id, amount, method, received_on, received_by, idempotency_key, latitude, longitude) SELECT gen_random_uuid(), organization_id, loan_id, 100, 'CASH', received_on, received_by, 'malo-1', 95, 0 FROM payments WHERE id = $1", [rows[0]!.id])).rejects.toThrow();
+    await expect(runStatement(pool, "INSERT INTO payments (id, organization_id, loan_id, amount, method, received_on, received_by, idempotency_key, latitude) SELECT gen_random_uuid(), organization_id, loan_id, 100, 'CASH', received_on, received_by, 'malo-2', 10 FROM payments WHERE id = $1", [rows[0]!.id])).rejects.toThrow();
+    await expect(runStatement(pool, "UPDATE payments SET latitude = 0, longitude = 0 WHERE id = $1", [rows[1]!.id])).rejects.toThrow();
+  });
+
+  it("los límites de alerta se guardan en la base y el tablero avisa con datos reales; la ruta del día lee la cartera real", async () => {
+    const cookie = cookieOf(await login());
+    const saved = await call(cookie, "PUT", "/api/v1/settings", { name: "Crédito de integración", riskLimits: { maxConcentrationBp: 100, minLiquidityDays: 365 } });
+    const [org] = await selectRows(pool, "SELECT risk_limits FROM organizations WHERE id = $1", [organizationId]);
+    const dashboard = (await call(cookie, "GET", "/api/v1/dashboard")).json();
+    const route = await call(cookie, "GET", "/api/v1/route/today");
+    const kept = await call(cookie, "PUT", "/api/v1/settings", { name: "Crédito de integración" });
+    await call(cookie, "PUT", "/api/v1/settings", { name: "Crédito de integración", riskLimits: null });
+    const [cleared] = await selectRows(pool, "SELECT risk_limits FROM organizations WHERE id = $1", [organizationId]);
+
+    expect(saved.statusCode).toBe(200);
+    expect(org!.risk_limits).toEqual({ maxConcentrationBp: 100, minLiquidityDays: 365 });
+    expect(Array.isArray(dashboard.alerts)).toBe(true);
+    expect(dashboard.alerts.map((alert: { code: string }) => alert.code)).toContain("CONCENTRATION");
+    expect(route.statusCode).toBe(200);
+    expect(Array.isArray(route.json().stops)).toBe(true);
+    expect(kept.json().settings.riskLimits).toEqual({ maxConcentrationBp: 100, minLiquidityDays: 365 });
+    expect(cleared!.risk_limits).toBeNull();
+  });
 });

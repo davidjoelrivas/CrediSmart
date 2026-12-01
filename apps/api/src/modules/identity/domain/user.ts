@@ -121,7 +121,8 @@ export type Permission =
   | "requests:read"
   | "settings:manage"
   | "loans:writeoff"
-  | "reconciliation:read";
+  | "reconciliation:read"
+  | "payments:locate";
 
 const PERMISSIONS_BY_ROLE: Record<Role, ReadonlySet<Permission>> = {
   // El dueño decide quién recibe dinero, cuánto y cuándo: aprobar, desembolsar y revertir son solo suyos.
@@ -152,6 +153,7 @@ const PERMISSIONS_BY_ROLE: Record<Role, ReadonlySet<Permission>> = {
     "settings:manage",
     "loans:writeoff",
     "reconciliation:read",
+    "payments:locate",
   ]),
   // El cobrador atiende clientes y cobra, pero no mueve el capital ni corrige pagos.
   COLLECTOR: new Set<Permission>([

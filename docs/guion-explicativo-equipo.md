@@ -45,7 +45,7 @@ Para hablar con tus compañeros: qué es, por qué se hizo, cómo está construi
 | Datos | **PostgreSQL con SQL escrito a mano** (sin ORM, restricción del curso), en **Supabase** | Guardar todo |
 | Contratos | **Zod** | Una sola definición de datos para pantalla y servidor |
 | Documentos | **PDFKit y QRCode** | Contratos, recibos y códigos QR |
-| Pruebas | **Vitest y fast-check** | 877 pruebas automáticas |
+| Pruebas | **Vitest y fast-check** | 900 pruebas automáticas |
 | Despliegue | **Docker en Render**, **GitHub Actions** como CI | Publicar y revisar cada cambio |
 | Repositorio | **Monorepo con pnpm**: `apps/web`, `apps/api`, `packages/domain`, `packages/contracts` | Todo en un solo lugar |
 
@@ -80,6 +80,7 @@ Para hablar con tus compañeros: qué es, por qué se hizo, cómo está construi
 | **Préstamos** | Todos los créditos, de la aprobación al último pago. Aquí se crea el préstamo, se genera el contrato, se desembolsa, se cobra y se corrige. Estados: pendiente de firma, activo, en mora, pagado. |
 | **Solicitudes** | La bandeja de precalificación: lo que llega por el enlace público. El sistema sugiere y explica; **la persona decide**, y si contradice al sistema debe escribir una nota. |
 | **Pedidos de clientes** | Los préstamos que los clientes piden desde su portal. El sistema muestra su situación (préstamos activos y atraso); **el dueño aprueba o rechaza** (con motivo) y desde ahí crea el préstamo ya con lo que pidió. |
+| **Mi ruta de hoy** | Para quien cobra: la lista de a quién ver hoy y en qué orden (primero quien prometió pagar hoy, luego los más atrasados, al final los que vencen hoy), con botones para llamar, escribir por WhatsApp y abrir la dirección en el mapa. Solo informa: cobrar y anotar contactos se hace en cada préstamo. |
 | **Conciliación** | Subes el estado de cuenta de tu banco (CSV) y el sistema te dice qué entradas de dinero ya están registradas, cuáles son avisos de pago por aprobar y cuáles nadie explica. Solo lee: no guarda el archivo ni cambia nada; tú apruebas lo que corresponda. |
 | **Pagos reportados** | Los avisos de «ya pagué» que mandan los clientes. **No mueven dinero** hasta que alguien los aprueba; al aprobar se registra el pago real con su recibo. |
 | **Cobranza** | La lista de trabajo del cobrador: atrasados del más urgente al menos urgente, con recordatorio por WhatsApp y registro de cada contacto y promesa (pendiente, cumplida o incumplida). |
@@ -89,7 +90,7 @@ Para hablar con tus compañeros: qué es, por qué se hizo, cómo está construi
 | **Simulador** | Probar monto, tasa y plazo con un cliente **sin guardar nada**. Muestra cuotas, total y TEA. |
 | **Bitácora** | El historial de todo lo importante, inalterable y encadenado. Dice **«integridad verificada»**. |
 | **Equipo** | Crear usuarios, restablecer contraseñas, registrar las **cuentas donde recibes pagos** y ver qué puede hacer cada rol. |
-| **Configuración** | Los datos de tu negocio (RTN, permiso, dirección: salen en contrato y recibos), el **tope legal de la tasa** y los valores con que se abre un préstamo nuevo. |
+| **Configuración** | Los datos de tu negocio (RTN, permiso, dirección: salen en contrato y recibos), el **tope legal de la tasa** los valores con que se abre un préstamo nuevo y los **límites de alerta** (cuánto de tu capital puede estar en una sola persona y cuántos días de desembolsos debe cubrir tu caja). El tablero avisa cuando se pasan; son avisos, no bloquean nada. |
 
 ### Los roles
 **Qué decir:** «Cada persona ve solo lo que le toca.»
@@ -104,11 +105,11 @@ Para hablar con tus compañeros: qué es, por qué se hizo, cómo está construi
 ## 5. Seguridad y calidad (1 min)
 - Contraseñas con **scrypt**, bloqueo tras 5 intentos, sesión por cookie segura que dura 12 horas.
 - **Roles y permisos** en cada operación y **aislamiento entre organizaciones**: hay una prueba que intenta entrar a datos de otra organización. Una vez encontró un fallo real y se corrigió.
-- **877 pruebas automáticas** (293 de reglas, 367 de API, 67 contra PostgreSQL real, 131 de pantallas, 14 de contratos, 5 de herramientas), un recorrido completo en navegador real y una prueba de carga, cobertura de 87 a 98 % y un CI que corre en cada cambio.
+- **900 pruebas automáticas** (293 de reglas, 378 de API, 69 contra PostgreSQL real, 141 de pantallas, 14 de contratos, 5 de herramientas), un recorrido completo en navegador real y una prueba de carga, cobertura de 87 a 98 % y un CI que corre en cada cambio.
 
 ## 6. Qué falta y qué sigue (1 min)
 **Qué decir con honestidad:**
-- «**Falta:** avisos automáticos por WhatsApp, lectura automática de comprobantes y segundo factor: son de la etapa siguiente. **La primera versión está completa**, y ya tiene guía de riesgo y conciliación bancaria.»
+- «**Falta:** avisos automáticos por WhatsApp, lectura automática de comprobantes y segundo factor: son de la etapa siguiente. **La primera versión está completa**, y ya tiene guía de riesgo, conciliación bancaria, ruta del día, ubicación al cobrar y alertas de liquidez.»
 - «**Antes de usarlo con dinero real:** un plan de base de datos con respaldos (el gratuito no los tiene), la revisión de un abogado para el contrato y el aviso de privacidad, y que Mauricio confirme algunas reglas.»
 - «Hoy corre en planes **gratuitos** de Render y Supabase; se cotiza un plan de pago cuando Mauricio lo use con datos reales.»
 
