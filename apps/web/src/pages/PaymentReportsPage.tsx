@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { Badge, Button, Card, EmptyState, ErrorNotice, Field, Loading, Modal, PageHead, useToast } from "../components/ui";
+import { fileUrl } from "../components/documents";
 import { api } from "../lib/api";
 import { PAYMENT_METHOD_LABELS, formatCents, formatDate, labelOf } from "../lib/format";
 
@@ -43,6 +44,16 @@ function DecisionModal({ report, onClose }: { report: PaymentReportView; onClose
           <dd>{formatDate(report.paidOn)}</dd>
           <dt>Comentario</dt>
           <dd>{report.note ?? "—"}</dd>
+          <dt>Comprobante</dt>
+          <dd>
+            {report.voucherId ? (
+              <a href={fileUrl(report.voucherId)} target="_blank" rel="noreferrer">
+                Ver foto o PDF
+              </a>
+            ) : (
+              "No lo adjuntó"
+            )}
+          </dd>
         </dl>
         <div className="notice">
           Antes de aprobar, <strong>confirma que el dinero de verdad llegó</strong> (revisa tu banco o tu caja). Al aprobar se registra el pago, se reparte entre las cuotas y se emite el recibo.
@@ -115,6 +126,13 @@ export function PaymentReportsPage() {
                         report.borrowerName
                       )}
                       {report.reference ? <div className="muted small">Ref. {report.reference}</div> : null}
+                      {report.voucherId ? (
+                        <div className="small">
+                          <a href={fileUrl(report.voucherId)} target="_blank" rel="noreferrer">
+                            Ver comprobante
+                          </a>
+                        </div>
+                      ) : null}
                     </td>
                     <td>
                       <Link to={`/prestamos/${report.loanId}`}>{report.loanCode}</Link>

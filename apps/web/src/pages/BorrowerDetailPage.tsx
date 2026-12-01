@@ -3,6 +3,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState, type FormEvent } from "react";
 import { Link, useParams } from "react-router-dom";
 import { LoansTable } from "../components/loan-parts";
+import { DocumentsCard } from "../components/documents";
 import { ReferencesCard } from "../components/people-cards";
 import { Badge, Button, Card, ErrorNotice, Field, Loading, Modal, PageHead, useToast } from "../components/ui";
 import { api } from "../lib/api";
@@ -153,6 +154,18 @@ export function BorrowerDetailPage() {
       </div>
 
       <ReferencesCard borrowerId={data.id} canEdit={can("borrowers:write")} />
+
+      <DocumentsCard
+        title="Documentos"
+        queryKey={["documents", data.id]}
+        listPath={`/borrowers/${data.id}/documents`}
+        uploadPath={`/borrowers/${data.id}/documents`}
+        kinds={["ID_FRONT", "ID_BACK", "PROOF_OF_ADDRESS", "OTHER"]}
+        canUpload={can("borrowers:write")}
+        canRemove={can("borrowers:write")}
+        emptyTitle="Sin documentos todavía"
+        emptyHint="Sube una foto del DNI (frente y reverso) o un comprobante de domicilio."
+      />
 
       <Card title="Préstamos">
         {loans.isPending ? <Loading /> : loans.isError ? <ErrorNotice error={loans.error} /> : <LoansTable loans={loans.data} showBorrower={false} />}

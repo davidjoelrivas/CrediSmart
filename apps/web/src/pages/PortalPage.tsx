@@ -5,6 +5,7 @@ import { Link, useParams } from "react-router-dom";
 import { PortalAccountsCard } from "../components/payment-accounts";
 import { LoanStatusBadge, LoansTable } from "../components/loan-parts";
 import { Badge, Button, Card, ErrorNotice, Field, Loading, Modal, MoneyInput, PageHead, Stat, useToast } from "../components/ui";
+import { FileProblem, formatBytes, prepareFile } from "../lib/file-upload";
 import { parseLempiras } from "../lib/money-input";
 import { REPORT_STATUS } from "./PaymentReportsPage";
 import { api } from "../lib/api";
@@ -52,19 +53,39 @@ function ReportModal({ loan, onClose }: { loan: LoanDetailView; onClose: () => v
   const [reference, setReference] = useState("");
   const [paidOn, setPaidOn] = useState(new Date().toLocaleDateString("en-CA"));
   const [note, setNote] = useState("");
+  const [voucher, setVoucher] = useState<File | null>(null);
+  const [voucherProblem, setVoucherProblem] = useState<string | null>(null);
   const cents = parseLempiras(amount);
 
   const report = useMutation({
-    mutationFn: () =>
-      api("/portal/payment-reports", {
+    mutationFn: async () => {
+      // El comprobante se prepara ANTES de avisar: si no sirve, se dice ahora y no se envía nada a medias.
+      const prepared = voucher ? await prepareFile(voucher) : null;
+      const created = await api<{ report: { id: string } }>("/portal/payment-reports", {
         method: "POST",
         body: { loanId: loan.id, amountCents: cents, method, reference: reference || undefined, paidOn, note: note || undefined },
-      }),
-    onSuccess: () => {
+      });
+      let voucherSaved = true;
+      if (prepared) {
+        try {
+          await api(`/portal/payment-reports/${created.report.id}/voucher`, { method: "POST", body: prepared, timeoutMs: 60_000 });
+        } catch {
+          voucherSaved = false;
+        }
+      }
+      return { voucherSaved };
+    },
+    onSuccess: ({ voucherSaved }) => {
       void queryClient.invalidateQueries();
-      toast("Listo: avisamos a tu prestamista. Te confirmará cuando revise tu pago.");
+      toast(
+        voucherSaved
+          ? "Listo: avisamos a tu prestamista. Te confirmará cuando revise tu pago."
+          : "Avisamos a tu prestamista, pero no se pudo subir la foto. Muéstrasela cuando te la pida.",
+        voucherSaved ? undefined : "danger",
+      );
       onClose();
     },
+    onError: (error) => setVoucherProblem(error instanceof FileProblem ? error.message : null),
   });
 
   function submit(event: FormEvent) {
@@ -75,7 +96,8 @@ function ReportModal({ loan, onClose }: { loan: LoanDetailView; onClose: () => v
   return (
     <Modal title={`Reportar un pago · ${loan.code}`} onClose={onClose}>
       <form className="stack" onSubmit={submit}>
-        {report.isError ? <ErrorNotice error={report.error} /> : null}
+        {voucherProblem ? <div className="notice danger">{voucherProblem}</div> : null}
+        {report.isError && !voucherProblem ? <ErrorNotice error={report.error} /> : null}
         <div className="notice">Esto es un aviso: tu prestamista confirmará que recibió el dinero y entonces se registra tu pago y se emite tu recibo.</div>
         <div className="form-grid">
           <Field label="¿Cuánto pagaste?" error={amount !== "" && cents === null ? "Escribe un monto válido" : null}>
@@ -103,6 +125,20 @@ function ReportModal({ loan, onClose }: { loan: LoanDetailView; onClose: () => v
           <Field label="Comentario (opcional)" wide>
             {(props) => <input {...props} value={note} maxLength={300} onChange={(event) => setNote(event.target.value)} />}
           </Field>
+          <Field label="Foto o PDF del comprobante (opcional)" hint="Ayuda a que tu prestamista lo confirme más rápido. Hasta 2 MB." wide>
+            {(props) => (
+              <input
+                {...props}
+                type="file"
+                accept="image/jpeg,image/png,application/pdf"
+                onChange={(event) => {
+                  setVoucherProblem(null);
+                  setVoucher(event.target.files?.[0] ?? null);
+                }}
+              />
+            )}
+          </Field>
+          {voucher ? <p className="muted small">Se enviará: {voucher.name} ({formatBytes(voucher.size)})</p> : null}
         </div>
         <div className="modal-actions">
           <Button variant="secondary" type="button" onClick={onClose}>
@@ -208,7 +244,16 @@ export function PortalLoanPage() {
                       <Badge tone={REPORT_STATUS[item.status].tone}>{REPORT_STATUS[item.status].label}</Badge>
                       {item.decisionNote ? <div className="muted small">{item.decisionNote}</div> : null}
                     </td>
-                    <td className="num">{formatCents(item.amountCents)}</td>
+                    <td className="num">
+                      {formatCents(item.amountCents)}
+                      {item.voucherId ? (
+                        <div className="small">
+                          <a href={`/api/v1/portal/payment-reports/${item.id}/voucher`} target="_blank" rel="noreferrer">
+                            Ver mi comprobante
+                          </a>
+                        </div>
+                      ) : null}
+                    </td>
                   </tr>
                 ))}
               </tbody>
