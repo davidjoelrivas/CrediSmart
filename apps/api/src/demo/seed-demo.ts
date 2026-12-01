@@ -24,7 +24,7 @@ import { newUuidV7, UuidV7Generator } from "../shared/infrastructure/postgres/uu
 
 /** Identificadores fijos: así el seed es idempotente y la organización demo siempre es la misma. */
 export const DEMO_ORGANIZATION_ID = "01900000-0000-7000-8000-00000000d3a0";
-export const DEMO_SLUG = "credito-inteligente-demo";
+export const DEMO_SLUG = "credito-inteligente";
 export const DEMO_OWNER_ID = "01900000-0000-7000-8000-00000000d3a1";
 
 export interface SeedResult {
@@ -52,14 +52,14 @@ interface DemoLoan {
   graceDays: number;
 }
 
-/** Datos ficticios, claramente marcados como demo: nunca se mezclan con clientes reales. */
+/** Datos de ejemplo ficticios (nombres y documentos inventados) para ensayar el sistema. */
 const DEMO_LOANS: DemoLoan[] = [
-  { borrower: "María Fernanda López (demo)", nationalId: "0000-0000-00001", principal: "10000", rateBp: 500, ratePeriod: "MONTHLY", paymentFrequency: "BIWEEKLY", installments: 4, interestMethod: "FLAT", startedDaysAgo: 30, disburse: true, payments: ["2750", "1500"], lateFee: { type: "PERCENT_OF_OVERDUE", rateBp: 500 }, graceDays: 3 },
-  { borrower: "Carlos Alberto Reyes (demo)", nationalId: "0000-0000-00002", principal: "5000", rateBp: 400, ratePeriod: "MONTHLY", paymentFrequency: "WEEKLY", installments: 8, interestMethod: "DECLINING", startedDaysAgo: 21, disburse: true, payments: ["750", "750", "750"], lateFee: { type: "PERCENT_PER_DAY", rateBp: 10 }, graceDays: 2 },
-  { borrower: "Ana Patricia Mejía (demo)", nationalId: "0000-0000-00003", principal: "20000", rateBp: 300, ratePeriod: "MONTHLY", paymentFrequency: "MONTHLY", installments: 6, interestMethod: "INTEREST_ONLY", startedDaysAgo: 35, disburse: true, payments: ["600"], lateFee: { type: "PERCENT_OF_OVERDUE", rateBp: 500 }, graceDays: 3 },
-  { borrower: "Luis Enrique Ordóñez (demo)", nationalId: "0000-0000-00004", principal: "3000", rateBp: 500, ratePeriod: "MONTHLY", paymentFrequency: "MONTHLY", installments: 3, interestMethod: "FLAT", startedDaysAgo: 75, disburse: true, payments: ["1150", "1150", "1150"], lateFee: { type: "NONE" }, graceDays: 0 },
-  { borrower: "Rosa Elena Castellanos (demo)", nationalId: "0000-0000-00005", principal: "8000", rateBp: 400, ratePeriod: "MONTHLY", paymentFrequency: "BIWEEKLY", installments: 6, interestMethod: "DECLINING", startedDaysAgo: 0, disburse: false, payments: [], lateFee: { type: "PERCENT_OF_OVERDUE", rateBp: 500 }, graceDays: 3 },
-  { borrower: "Pedro Antonio Zelaya (demo)", nationalId: "0000-0000-00006", principal: "6000", rateBp: 500, ratePeriod: "MONTHLY", paymentFrequency: "WEEKLY", installments: 6, interestMethod: "FLAT", startedDaysAgo: 45, disburse: true, payments: [], lateFee: { type: "FIXED_PER_DAY", amountCents: 2500 }, graceDays: 2 },
+  { borrower: "María Fernanda López", nationalId: "0000-0000-00001", principal: "10000", rateBp: 500, ratePeriod: "MONTHLY", paymentFrequency: "BIWEEKLY", installments: 4, interestMethod: "FLAT", startedDaysAgo: 30, disburse: true, payments: ["2750", "1500"], lateFee: { type: "PERCENT_OF_OVERDUE", rateBp: 500 }, graceDays: 3 },
+  { borrower: "Carlos Alberto Reyes", nationalId: "0000-0000-00002", principal: "5000", rateBp: 400, ratePeriod: "MONTHLY", paymentFrequency: "WEEKLY", installments: 8, interestMethod: "DECLINING", startedDaysAgo: 21, disburse: true, payments: ["750", "750", "750"], lateFee: { type: "PERCENT_PER_DAY", rateBp: 10 }, graceDays: 2 },
+  { borrower: "Ana Patricia Mejía", nationalId: "0000-0000-00003", principal: "20000", rateBp: 300, ratePeriod: "MONTHLY", paymentFrequency: "MONTHLY", installments: 6, interestMethod: "INTEREST_ONLY", startedDaysAgo: 35, disburse: true, payments: ["600"], lateFee: { type: "PERCENT_OF_OVERDUE", rateBp: 500 }, graceDays: 3 },
+  { borrower: "Luis Enrique Ordóñez", nationalId: "0000-0000-00004", principal: "3000", rateBp: 500, ratePeriod: "MONTHLY", paymentFrequency: "MONTHLY", installments: 3, interestMethod: "FLAT", startedDaysAgo: 75, disburse: true, payments: ["1150", "1150", "1150"], lateFee: { type: "NONE" }, graceDays: 0 },
+  { borrower: "Rosa Elena Castellanos", nationalId: "0000-0000-00005", principal: "8000", rateBp: 400, ratePeriod: "MONTHLY", paymentFrequency: "BIWEEKLY", installments: 6, interestMethod: "DECLINING", startedDaysAgo: 0, disburse: false, payments: [], lateFee: { type: "PERCENT_OF_OVERDUE", rateBp: 500 }, graceDays: 3 },
+  { borrower: "Pedro Antonio Zelaya", nationalId: "0000-0000-00006", principal: "6000", rateBp: 500, ratePeriod: "MONTHLY", paymentFrequency: "WEEKLY", installments: 6, interestMethod: "FLAT", startedDaysAgo: 45, disburse: true, payments: [], lateFee: { type: "FIXED_PER_DAY", amountCents: 2500 }, graceDays: 2 },
 ];
 
 const INITIAL_CAPITAL = "150000";
@@ -77,7 +77,7 @@ export async function seedDemo(pool: Pool, cipher: FieldCipher, clock: Clock): P
 
   await runStatement(pool, "INSERT INTO organizations (id, name, slug) VALUES ($1, $2, $3)", [
     DEMO_ORGANIZATION_ID,
-    "Crédito Inteligente (demo)",
+    "Crédito Inteligente",
     DEMO_SLUG,
   ]);
 
@@ -138,7 +138,7 @@ export async function seedDemo(pool: Pool, cipher: FieldCipher, clock: Clock): P
     const loan = await approveLoan.execute(context, {
       borrowerId,
       terms,
-      aprCapOverride: { confirmed: true, reason: "Datos de demostración" },
+      aprCapOverride: { confirmed: true, reason: "Cartera inicial" },
       lateFee: demo.lateFee,
       graceDays: demo.graceDays,
     });
@@ -153,7 +153,7 @@ export async function seedDemo(pool: Pool, cipher: FieldCipher, clock: Clock): P
         loanId: loan.id,
         amount: Money.fromLempiras(amount),
         method: index % 2 === 0 ? "CASH" : "TRANSFER",
-        reference: index % 2 === 0 ? undefined : `DEMO-${loan.code}-${index + 1}`,
+        reference: index % 2 === 0 ? undefined : `REF-${loan.code}-${index + 1}`,
         idempotencyKey: `demo-${loan.code}-${index + 1}`,
         receivedOn: addDays(startDate, Math.min((index + 1) * 14, demo.startedDaysAgo)),
       });
@@ -168,10 +168,10 @@ export async function seedDemo(pool: Pool, cipher: FieldCipher, clock: Clock): P
 
 /** Los tres usuarios de la demostración: uno por cada rol del personal. */
 export const DEMO_USERS = [
-  { role: "OWNER", fullName: "Administrador (demo)", email: "admin@credismart.app" },
-  { role: "OWNER", fullName: "Mauricio (demo)", email: "dueno@credismart.app" },
-  { role: "COLLECTOR", fullName: "Cobrador (demo)", email: "cobrador@credismart.app" },
-  { role: "ACCOUNTANT", fullName: "Contador (demo)", email: "contador@credismart.app" },
+  { role: "OWNER", fullName: "Administrador", email: "admin@credismart.app" },
+  { role: "OWNER", fullName: "Mauricio", email: "dueno@credismart.app" },
+  { role: "COLLECTOR", fullName: "Cobrador", email: "cobrador@credismart.app" },
+  { role: "ACCOUNTANT", fullName: "Contador", email: "contador@credismart.app" },
 ] as const;
 
 export interface DemoUsersResult {
@@ -184,7 +184,7 @@ export async function ensureDemoOrganization(pool: Pool): Promise<void> {
   await runStatement(
     pool,
     "INSERT INTO organizations (id, name, slug) VALUES ($1, $2, $3) ON CONFLICT (id) DO NOTHING",
-    [DEMO_ORGANIZATION_ID, "Crédito Inteligente (demo)", DEMO_SLUG],
+    [DEMO_ORGANIZATION_ID, "Crédito Inteligente", DEMO_SLUG],
   );
 }
 
@@ -231,17 +231,17 @@ export async function upgradeDemoLateFees(pool: Pool, cipher: FieldCipher, clock
 /** Tres solicitantes de ejemplo (uno por cada resultado posible) para que la bandeja de precalificación no esté vacía. */
 const DEMO_APPLICANTS = [
   {
-    applicantName: "Jorge Luis Martínez (demo)",
+    applicantName: "Jorge Luis Martínez",
     phone: "99000001",
     answers: { tieneIngresoFijo: true, montoSolicitado: 12000, deudaAtrasada: false, mesesEnTrabajo: 30, tieneReferencia: true },
   },
   {
-    applicantName: "Sandra Patricia Flores (demo)",
+    applicantName: "Sandra Patricia Flores",
     phone: "99000002",
     answers: { tieneIngresoFijo: true, montoSolicitado: 6000, deudaAtrasada: false, mesesEnTrabajo: 5, tieneReferencia: false },
   },
   {
-    applicantName: "Oscar David Pineda (demo)",
+    applicantName: "Oscar David Pineda",
     phone: "99000003",
     answers: { tieneIngresoFijo: false, montoSolicitado: 40000, deudaAtrasada: true, mesesEnTrabajo: 2, tieneReferencia: false },
   },

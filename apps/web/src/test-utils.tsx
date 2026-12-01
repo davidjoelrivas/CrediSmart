@@ -64,7 +64,7 @@ const OWNER_PERMISSIONS = [
 
 export const owner: SessionUser = {
   id: "u-owner",
-  fullName: "Mauricio (demo)",
+  fullName: "Mauricio",
   role: "OWNER",
   email: "dueno@credismart.app",
   phone: null,
@@ -73,7 +73,7 @@ export const owner: SessionUser = {
 
 export const collector: SessionUser = {
   id: "u-collector",
-  fullName: "Cobrador (demo)",
+  fullName: "Cobrador",
   role: "COLLECTOR",
   email: "cobrador@credismart.app",
   phone: null,

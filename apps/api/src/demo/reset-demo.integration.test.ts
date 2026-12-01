@@ -70,7 +70,7 @@ describe("resetDemo", () => {
       expect(await count(table), table).toBe(0);
     }
     const organizations = await selectRows(pool, "SELECT id, slug FROM organizations");
-    expect(organizations).toEqual([{ id: DEMO_ORGANIZATION_ID, slug: "credito-inteligente-demo" }]);
+    expect(organizations).toEqual([{ id: DEMO_ORGANIZATION_ID, slug: "credito-inteligente" }]);
     expect(await count("users")).toBe(DEMO_USERS.length);
   });
 

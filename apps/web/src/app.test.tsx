@@ -36,7 +36,7 @@ function renderApp(path: string) {
 
 const owner = {
   id: "u1",
-  fullName: "Mauricio (demo)",
+  fullName: "Mauricio",
   role: "OWNER",
   email: "dueno@credismart.app",
   phone: null,

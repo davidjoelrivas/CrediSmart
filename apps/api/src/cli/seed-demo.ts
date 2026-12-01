@@ -39,7 +39,7 @@ await runCli(async () => {
 
     const applicants = await ensureDemoPrescreening(pool, cipher, clock);
     if (applicants > 0) {
-      console.log(`Bandeja de precalificación: ${applicants} solicitantes de ejemplo. Enlace público: /aplicar/credito-inteligente-demo`);
+      console.log(`Bandeja de precalificación: ${applicants} solicitantes de ejemplo. Enlace público: /aplicar/credito-inteligente`);
     }
 
     const generated = !process.env.DEMO_PASSWORD;
