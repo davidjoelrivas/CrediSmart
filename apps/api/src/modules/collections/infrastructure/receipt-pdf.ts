@@ -51,6 +51,9 @@ export async function renderReceiptPdf(receipt: ReceiptView, publicBaseUrl: stri
 
   document.fillColor("#0f3d3e").font("Helvetica-Bold").fontSize(16).text(receipt.organizationName, left, 36);
   document.fillColor("#555").font("Helvetica").fontSize(9).text("Recibo de pago", left, 56);
+  if (receipt.organizationDetails) {
+    document.fillColor("#777").fontSize(6.5).text(receipt.organizationDetails, left, 67, { width, lineBreak: false, ellipsis: true });
+  }
   document
     .fillColor("#0f3d3e")
     .font("Helvetica-Bold")
@@ -107,7 +110,13 @@ export async function renderReceiptPdf(receipt: ReceiptView, publicBaseUrl: stri
     .text("Escanea para verificar", left + width - 96, y + 58, { width: 96, align: "center" });
 
   document
+    .fillColor("#777")
+    .font("Helvetica-Oblique")
+    .fontSize(7)
+    .text("Comprobante de pago. No es factura fiscal.", left, document.page.height - 64, { width });
+  document
     .fillColor("#999")
+    .font("Helvetica")
     .fontSize(7)
     .text(`Código de verificación: ${receipt.verificationCode}`, left, document.page.height - 52, { width });
 

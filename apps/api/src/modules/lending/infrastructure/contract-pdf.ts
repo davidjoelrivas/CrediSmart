@@ -23,6 +23,16 @@ const percent = (basisPoints: number) => `${(basisPoints / 100).toFixed(2)} %`;
  * Word en blanco). El texto legal es un BORRADOR: debe ser validado por un abogado antes de usarse con clientes
  * reales; por eso cada página lo dice al pie.
  */
+/** ", con RTN …, permiso municipal …, con domicilio en … y teléfono …": solo lo que el prestamista tiene configurado. */
+function lenderText(lender: ContractData["lender"]): string {
+  return (
+    (lender.rtn ? `, con RTN ${lender.rtn}` : "") +
+    (lender.permitNumber ? `, permiso municipal ${lender.permitNumber}` : "") +
+    (lender.address ? `, con domicilio en ${lender.address}` : "") +
+    (lender.phone ? ` y teléfono ${lender.phone}` : "")
+  );
+}
+
 export function renderContractPdf(data: ContractData): Promise<Buffer> {
   const document = new PDFDocument({
     size: "LETTER",
@@ -55,7 +65,7 @@ export function renderContractPdf(data: ContractData): Promise<Buffer> {
   document.moveDown(1);
 
   paragraph(
-    `Entre ${data.organizationName}, en adelante EL ACREEDOR, y ${data.borrower.fullName}, con DNI ${data.borrower.nationalId}` +
+    `Entre ${data.organizationName}${lenderText(data.lender)}, en adelante EL ACREEDOR, y ${data.borrower.fullName}, con DNI ${data.borrower.nationalId}` +
       `${data.borrower.address ? `, con domicilio en ${data.borrower.address}` : ""}` +
       `${data.borrower.phone ? ` y teléfono ${data.borrower.phone}` : ""}, en adelante EL DEUDOR, se celebra el presente contrato de préstamo, que se rige por las siguientes cláusulas:`,
   );

@@ -10,8 +10,13 @@ import type { BorrowerReferences, ReferenceQueries } from "../modules/borrowers/
 import type { GuarantorQueries, GuarantorService } from "../modules/lending/application/guarantor";
 import type { InterviewChecklist } from "../modules/prescreening/application/interview-checklist";
 import type { AttachmentQueries, Attachments } from "../modules/documents/application/attachments";
+import type { LoanRequestQueries, LoanRequests } from "../modules/lending/application/loan-requests";
+import type { SettingsQueries, UpdateSettings } from "../modules/organizations/application/settings";
+import type { CancellationQueries } from "../modules/lending/application/cancellation-queries";
+import type { WriteOffLoan } from "../modules/lending/application/write-off-loan";
 import type { PaymentAccountQueries, PaymentAccounts } from "../modules/organizations/application/payment-accounts";
 import type { ContactQueries, LogContact } from "../modules/collections/application/contact-log";
+import type { BackupData } from "../modules/reporting/application/backup-data";
 import type { ExportData } from "../modules/reporting/application/export-data";
 import type { ReceiptQueries } from "../modules/collections/application/receipt-queries";
 import type { EarlySettlement } from "../modules/collections/application/early-settlement";
@@ -19,7 +24,7 @@ import type { DecidePaymentReport, PaymentReportQueries, ReportPayment } from ".
 import type { RegisterPayment } from "../modules/collections/application/register-payment";
 import type { ReversePayment } from "../modules/collections/application/reverse-payment";
 import type { AuthenticateSession } from "../modules/identity/application/authenticate-session";
-import type { ChangePassword, CreatePortalAccess } from "../modules/identity/application/account-use-cases";
+import type { ChangePassword, CreatePortalAccess, ResetUserPassword } from "../modules/identity/application/account-use-cases";
 import type { CreateUser } from "../modules/identity/application/create-user";
 import type { Login } from "../modules/identity/application/login";
 import type { Logout } from "../modules/identity/application/logout";
@@ -60,6 +65,7 @@ export interface Services {
   authenticate: AuthenticateSession;
   createUser: CreateUser;
   changePassword: ChangePassword;
+  resetUserPassword: ResetUserPassword;
   createPortalAccess: CreatePortalAccess;
   users: UserRepository;
   createBorrower: CreateBorrower;
@@ -68,6 +74,8 @@ export interface Services {
   simulateLoan: SimulateLoan;
   approveLoan: ApproveLoan;
   disburseLoan: DisburseLoan;
+  writeOffLoan: WriteOffLoan;
+  cancellationQueries: CancellationQueries;
   loanQueries: LoanQueries;
   contractQueries: ContractQueries;
   importPortfolio: ImportPortfolio;
@@ -76,7 +84,12 @@ export interface Services {
   logContact: LogContact;
   contactQueries: ContactQueries;
   exportData: ExportData;
+  backupData: BackupData;
   paymentAccounts: PaymentAccounts;
+  updateSettings: UpdateSettings;
+  settingsQueries: SettingsQueries;
+  loanRequests: LoanRequests;
+  loanRequestQueries: LoanRequestQueries;
   attachments: Attachments;
   attachmentQueries: AttachmentQueries;
   interviewChecklist: InterviewChecklist;

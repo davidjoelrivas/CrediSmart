@@ -271,6 +271,47 @@ export const uploadAttachmentRequest = z.object({
 });
 export type UploadAttachmentRequest = z.infer<typeof uploadAttachmentRequest>;
 
+export const createLoanRequestRequest = z.object({
+  amountCents: positiveCents,
+  installments: z.number().int().min(1).max(52),
+  paymentFrequency: z.enum(["WEEKLY", "BIWEEKLY", "MONTHLY"]),
+  purpose: text(300).optional(),
+});
+export type CreateLoanRequestRequest = z.infer<typeof createLoanRequestRequest>;
+
+export const decideLoanRequestRequest = z.object({
+  decision: z.enum(["APPROVE", "REJECT"]),
+  note: text(300).optional(),
+});
+export type DecideLoanRequestRequest = z.infer<typeof decideLoanRequestRequest>;
+
+export const loanDefaultsRequest = z.object({
+  rateBp: basisPoints,
+  ratePeriod: z.enum(FREQUENCIES),
+  paymentFrequency: z.enum(FREQUENCIES),
+  installments: z.number().int().min(1).max(360),
+  interestMethod: z.enum(INTEREST_METHODS),
+  lateFee: lateFeeConfig,
+  graceDays: z.number().int().min(0).max(60),
+});
+
+export const updateSettingsRequest = z.object({
+  name: text(160).min(3, "El nombre del negocio debe tener al menos 3 letras"),
+  rtn: text(20).optional(),
+  permitNumber: text(60).optional(),
+  address: text(300).optional(),
+  phone: text(30).optional(),
+  /** Tope legal de la TEA en puntos base; null o ausente = sin tope. */
+  aprCapBp: z.number().int().min(100).max(1_000_000).nullable().optional(),
+  loanDefaults: loanDefaultsRequest.nullable().optional(),
+});
+export type UpdateSettingsRequest = z.infer<typeof updateSettingsRequest>;
+
+export const writeOffLoanRequest = z.object({
+  reason: text(300).min(5, "Escribe el motivo del castigo"),
+});
+export type WriteOffLoanRequest = z.infer<typeof writeOffLoanRequest>;
+
 export const EXPORT_KINDS = ["clientes", "prestamos", "pagos"] as const;
 export type ExportKindName = (typeof EXPORT_KINDS)[number];
 

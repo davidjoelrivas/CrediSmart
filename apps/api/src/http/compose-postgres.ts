@@ -12,13 +12,18 @@ import { BorrowerReferences, ReferenceQueries } from "../modules/borrowers/appli
 import { GuarantorQueries, GuarantorService } from "../modules/lending/application/guarantor";
 import { InterviewChecklist } from "../modules/prescreening/application/interview-checklist";
 import { AttachmentQueries, Attachments } from "../modules/documents/application/attachments";
+import { LoanRequestQueries, LoanRequests } from "../modules/lending/application/loan-requests";
+import { SettingsQueries, UpdateSettings } from "../modules/organizations/application/settings";
+import { CancellationQueries } from "../modules/lending/application/cancellation-queries";
+import { WriteOffLoan } from "../modules/lending/application/write-off-loan";
 import { PaymentAccountQueries, PaymentAccounts } from "../modules/organizations/application/payment-accounts";
 import { ContactQueries, LogContact } from "../modules/collections/application/contact-log";
+import { BackupData } from "../modules/reporting/application/backup-data";
 import { ExportData } from "../modules/reporting/application/export-data";
 import { DecidePaymentReport, PaymentReportQueries, ReportPayment } from "../modules/collections/application/payment-reports";
 import { RegisterPayment } from "../modules/collections/application/register-payment";
 import { ReversePayment } from "../modules/collections/application/reverse-payment";
-import { ChangePassword, CreatePortalAccess } from "../modules/identity/application/account-use-cases";
+import { ChangePassword, CreatePortalAccess, ResetUserPassword } from "../modules/identity/application/account-use-cases";
 import { AuthenticateSession } from "../modules/identity/application/authenticate-session";
 import { CreateUser } from "../modules/identity/application/create-user";
 import { Login } from "../modules/identity/application/login";
@@ -86,6 +91,7 @@ export function composePostgresServices(
     authenticate: new AuthenticateSession({ users, sessions, clock: instants }),
     createUser: new CreateUser({ users, hasher, ids }),
     changePassword: new ChangePassword({ users, sessions, hasher, clock: instants }),
+    resetUserPassword: new ResetUserPassword({ users, sessions, hasher, unitOfWork, clock, instants }),
     createPortalAccess: new CreatePortalAccess({ users, hasher, ids, unitOfWork, clock }),
     users,
     createBorrower: new CreateBorrower({ unitOfWork, clock, ids }),
@@ -94,6 +100,8 @@ export function composePostgresServices(
     simulateLoan: new SimulateLoan({ legalCap }),
     approveLoan: new ApproveLoan({ unitOfWork, clock, ids, legalCap }),
     disburseLoan: new DisburseLoan({ unitOfWork, clock }),
+    writeOffLoan: new WriteOffLoan({ unitOfWork, clock }),
+    cancellationQueries: new CancellationQueries({ unitOfWork, clock }),
     loanQueries: new LoanQueries({ repositories, clock }),
     contractQueries: new ContractQueries({ unitOfWork, clock }),
     importPortfolio: new ImportPortfolio({ unitOfWork, clock, ids }),
@@ -105,7 +113,12 @@ export function composePostgresServices(
     logContact: new LogContact({ unitOfWork, clock, ids }),
     contactQueries: new ContactQueries({ repositories, clock }),
     exportData: new ExportData({ repositories, clock }),
+    backupData: new BackupData({ repositories, clock }),
     paymentAccounts: new PaymentAccounts({ unitOfWork, clock, ids }),
+    updateSettings: new UpdateSettings({ unitOfWork, clock }),
+    settingsQueries: new SettingsQueries({ repositories }),
+    loanRequests: new LoanRequests({ unitOfWork, clock, ids }),
+    loanRequestQueries: new LoanRequestQueries({ repositories, clock }),
     attachments: new Attachments({ unitOfWork, clock, ids }),
     attachmentQueries: new AttachmentQueries({ repositories }),
     interviewChecklist: new InterviewChecklist({ unitOfWork, clock }),

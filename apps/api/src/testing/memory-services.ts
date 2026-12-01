@@ -11,7 +11,7 @@ import { ImportPortfolio } from "../modules/lending/application/import-portfolio
 import { AccountingQueries, RecordCapitalMovement } from "../modules/accounting/application/accounting-use-cases";
 import { EarlySettlement } from "../modules/collections/application/early-settlement";
 import { ReceiptQueries } from "../modules/collections/application/receipt-queries";
-import { ChangePassword, CreatePortalAccess } from "../modules/identity/application/account-use-cases";
+import { ChangePassword, CreatePortalAccess, ResetUserPassword } from "../modules/identity/application/account-use-cases";
 import { AuthenticateSession } from "../modules/identity/application/authenticate-session";
 import { CreateUser } from "../modules/identity/application/create-user";
 import { Login } from "../modules/identity/application/login";
@@ -42,6 +42,7 @@ export function createMemoryServices(options: { today?: string; aprCapBp?: numbe
     authenticate: new AuthenticateSession({ users, sessions, clock: instants }),
     createUser: new CreateUser({ users, hasher, ids }),
     changePassword: new ChangePassword({ users, sessions, hasher, clock: instants }),
+    resetUserPassword: new ResetUserPassword({ users, sessions, hasher, unitOfWork: harness.unitOfWork, clock: harness.clock, instants }),
     createPortalAccess: new CreatePortalAccess({ users, hasher, ids, unitOfWork: harness.unitOfWork, clock: harness.clock }),
     users,
     createBorrower: harness.createBorrower,
@@ -50,6 +51,8 @@ export function createMemoryServices(options: { today?: string; aprCapBp?: numbe
     simulateLoan: harness.simulateLoan,
     approveLoan: harness.approveLoan,
     disburseLoan: harness.disburseLoan,
+    writeOffLoan: harness.writeOffLoan,
+    cancellationQueries: harness.cancellationQueries,
     loanQueries: harness.loanQueries,
     contractQueries: new ContractQueries({ unitOfWork: harness.unitOfWork, clock: harness.clock }),
     importPortfolio: harness.importPortfolio,
@@ -58,7 +61,12 @@ export function createMemoryServices(options: { today?: string; aprCapBp?: numbe
     logContact: harness.logContact,
     contactQueries: harness.contactQueries,
     exportData: harness.exportData,
+    backupData: harness.backupData,
     paymentAccounts: harness.paymentAccounts,
+    updateSettings: harness.updateSettings,
+    settingsQueries: harness.settingsQueries,
+    loanRequests: harness.loanRequests,
+    loanRequestQueries: harness.loanRequestQueries,
     attachments: harness.attachments,
     attachmentQueries: harness.attachmentQueries,
     interviewChecklist: harness.interviewChecklist,

@@ -1,4 +1,5 @@
 import { changePasswordRequest, createUserRequest, loginRequest } from "@app/contracts";
+import { z } from "zod";
 import type { FastifyInstance } from "fastify";
 import { sessionUserOf } from "../presenters";
 import { authorize, contextOf, requireSession, SESSION_COOKIE } from "../security";
@@ -54,6 +55,13 @@ export function registerAuthRoutes(app: FastifyInstance, services: Services, con
   app.get("/api/v1/users", { preHandler: authorize(services, "users:manage") }, async (request) => {
     const users = await services.users.listByOrganization(contextOf(request).organizationId);
     return { users: users.map(sessionUserOf) };
+  });
+
+  // El dueño restablece la contraseña de alguien que la olvidó: se muestra la provisional UNA sola vez.
+  app.post("/api/v1/users/:id/reset-password", { preHandler: authorize(services, "users:manage"), config: { rateLimit: { max: 20, timeWindow: "1 minute" } } }, async (request) => {
+    const { id } = z.object({ id: z.uuid() }).parse(request.params);
+    const result = await services.resetUserPassword.execute(contextOf(request), id);
+    return { fullName: result.fullName, temporaryPassword: result.temporaryPassword };
   });
 
   app.post("/api/v1/users", { preHandler: authorize(services, "users:manage") }, async (request, reply) => {

@@ -15,6 +15,20 @@ export function borrowerHintOf(fullName: string): string {
   return last ? `${first} ${last.charAt(0).toUpperCase()}.` : first;
 }
 
+/** RTN, permiso municipal, dirección y teléfono del prestamista, en una sola línea para el recibo. */
+export function lenderDetailsLine(organization: { rtn?: string | null; permitNumber?: string | null; address?: string | null; phone?: string | null } | null): string | null {
+  if (!organization) {
+    return null;
+  }
+  const parts = [
+    organization.rtn ? `RTN ${organization.rtn}` : null,
+    organization.permitNumber ? `Permiso municipal ${organization.permitNumber}` : null,
+    organization.address,
+    organization.phone ? `Tel. ${organization.phone}` : null,
+  ].filter((part): part is string => Boolean(part));
+  return parts.length > 0 ? parts.join(" · ") : null;
+}
+
 export class ReceiptQueries {
   constructor(private readonly deps: { repositories: Repositories }) {}
 
@@ -45,6 +59,7 @@ export class ReceiptQueries {
       issuedOn: receipt.issuedOn,
       verificationCode: receipt.verificationCode,
       organizationName: organization?.name ?? "CrediSmart",
+      organizationDetails: lenderDetailsLine(organization),
       borrowerName: names.get(loan.borrowerId) ?? "Cliente",
       loanCode: loan.code,
       amountCents: payment.amount.toCents(),

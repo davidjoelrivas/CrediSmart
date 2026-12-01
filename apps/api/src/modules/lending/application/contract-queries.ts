@@ -10,6 +10,8 @@ export const CONTRACT_TEMPLATE_VERSION = "borrador-1";
 export interface ContractData {
   templateVersion: string;
   organizationName: string;
+  /** Datos legales del prestamista, si los tiene configurados. */
+  lender: { rtn: string | null; permitNumber: string | null; address: string | null; phone: string | null };
   loanCode: string;
   borrower: { fullName: string; nationalId: string; phone: string | null; address: string | null };
   /** Fiador del préstamo, si lo tiene. */
@@ -69,6 +71,12 @@ export class ContractQueries {
       return {
         templateVersion: CONTRACT_TEMPLATE_VERSION,
         organizationName: organization?.name ?? "CrediSmart",
+        lender: {
+          rtn: organization?.rtn ?? null,
+          permitNumber: organization?.permitNumber ?? null,
+          address: organization?.address ?? null,
+          phone: organization?.phone ?? null,
+        },
         loanCode: loan.code,
         borrower: {
           fullName: borrower.fullName,

@@ -5,9 +5,11 @@ import type { ReferenceRepository } from "../../../modules/borrowers/application
 import type { AttachmentRepository } from "../../../modules/documents/application/ports";
 import type { Attachment, OwnerType, StoredAttachment } from "../../../modules/documents/domain/attachment";
 import type { InterviewChecklistRepository } from "../../../modules/prescreening/application/ports";
-import type { GuarantorRepository } from "../../../modules/lending/application/ports";
+import type { GuarantorRepository, LoanRequestRepository } from "../../../modules/lending/application/ports";
+import type { LoanRequest, LoanRequestStatus } from "../../../modules/lending/domain/loan-request";
 import type { OrganizationRepository, OrganizationSummary, PaymentAccountRepository } from "../../../modules/organizations/application/ports";
 import type { PaymentAccount } from "../../../modules/organizations/domain/payment-account";
+import type { OrganizationSettings } from "../../../modules/organizations/domain/settings";
 import type { PrescreeningRepository, PublicOrganization, Submission } from "../../../modules/prescreening/application/ports";
 import type { PrescreeningForm } from "@app/domain";
 import type { LedgerRepository } from "../../../modules/accounting/application/ports";
@@ -36,6 +38,8 @@ import type { Clock, IdGenerator, UnitOfWork } from "../../application/ports";
 import type { Repositories } from "../../application/repositories";
 
 interface State {
+  settings: Map<string, OrganizationSettings>;
+  loanRequests: LoanRequest[];
   attachments: StoredAttachment[];
   checklists: Map<string, { checked: string[]; updatedOn: string }>;
   references: BorrowerReference[];
@@ -57,6 +61,8 @@ interface State {
 
 function emptyState(): State {
   return {
+    settings: new Map(),
+    loanRequests: [],
     attachments: [],
     checklists: new Map(),
     references: [],
@@ -79,6 +85,8 @@ function emptyState(): State {
 
 function copyOf(state: State): State {
   return {
+    settings: new Map(state.settings),
+    loanRequests: state.loanRequests.map((item) => ({ ...item })),
     attachments: [...state.attachments],
     checklists: new Map(state.checklists),
     references: [...state.references],
@@ -110,7 +118,7 @@ export class InMemoryDatabase {
 
   repositories(): Repositories {
     return {
-      organizations: new InMemoryOrganizationRepository(),
+      organizations: new InMemoryOrganizationRepository(this),
       attachments: new InMemoryAttachmentRepository(this),
       paymentAccounts: new InMemoryPaymentAccountRepository(this),
       prescreening: new InMemoryPrescreeningRepository(this),
@@ -119,6 +127,7 @@ export class InMemoryDatabase {
       loans: new InMemoryLoanRepository(this),
       references: new InMemoryReferenceRepository(this),
       guarantors: new InMemoryGuarantorRepository(this),
+      loanRequests: new InMemoryLoanRequestRepository(this),
       loanCodes: new InMemoryLoanCodeSequence(this),
       payments: new InMemoryPaymentRepository(this),
       paymentReports: new InMemoryPaymentReportRepository(this),
@@ -146,12 +155,27 @@ export class InMemoryUnitOfWork implements UnitOfWork<Repositories> {
 }
 
 class InMemoryOrganizationRepository implements OrganizationRepository {
+  constructor(private readonly database: InMemoryDatabase) {}
+
+  private settingsOf(id: string): OrganizationSettings {
+    return this.database.state.settings.get(id) ?? { name: "Crédito de prueba", rtn: null, permitNumber: null, address: null, phone: null, aprCapBp: null, loanDefaults: null };
+  }
+
   async findById(id: string): Promise<OrganizationSummary | null> {
-    return { id, name: "Crédito de prueba" };
+    const settings = this.settingsOf(id);
+    return { id, name: settings.name, rtn: settings.rtn, permitNumber: settings.permitNumber, address: settings.address, phone: settings.phone };
   }
 
   async listIds(): Promise<string[]> {
     return [];
+  }
+
+  async getSettings(id: string): Promise<OrganizationSettings | null> {
+    return { ...this.settingsOf(id) };
+  }
+
+  async saveSettings(id: string, settings: OrganizationSettings): Promise<void> {
+    this.database.state.settings.set(id, { ...settings });
   }
 }
 
@@ -218,6 +242,42 @@ class InMemoryReferenceRepository implements ReferenceRepository {
 
   async remove(organizationId: string, id: string): Promise<void> {
     this.database.state.references = this.database.state.references.filter((item) => !(item.organizationId === organizationId && item.id === id));
+  }
+}
+
+class InMemoryLoanRequestRepository implements LoanRequestRepository {
+  constructor(private readonly database: InMemoryDatabase) {}
+
+  async save(request: LoanRequest): Promise<void> {
+    this.database.state.loanRequests.push({ ...request });
+  }
+
+  async findById(organizationId: string, id: string): Promise<LoanRequest | null> {
+    const found = this.database.state.loanRequests.find((item) => item.organizationId === organizationId && item.id === id);
+    return found ? { ...found } : null;
+  }
+
+  async list(organizationId: string, filter: { status?: LoanRequestStatus; requestedBy?: string }): Promise<LoanRequest[]> {
+    return this.database.state.loanRequests
+      .filter((item) => item.organizationId === organizationId && (!filter.status || item.status === filter.status) && (!filter.requestedBy || item.requestedBy === filter.requestedBy))
+      .map((item) => ({ ...item }))
+      .reverse();
+  }
+
+  async closeIfPending(
+    organizationId: string,
+    id: string,
+    result: { status: Exclude<LoanRequestStatus, "PENDING">; decidedBy: string | null; decidedOn: string | null; note: string | null },
+  ): Promise<boolean> {
+    const found = this.database.state.loanRequests.find((item) => item.organizationId === organizationId && item.id === id);
+    if (!found || found.status !== "PENDING") {
+      return false;
+    }
+    found.status = result.status;
+    found.decidedBy = result.decidedBy;
+    found.decidedOn = result.decidedOn;
+    found.decisionNote = result.note;
+    return true;
   }
 }
 
@@ -605,10 +665,15 @@ export class SequentialIds implements IdGenerator {
 }
 
 export class StaticLegalCap implements LegalCapProvider {
-  constructor(private readonly capBp: number | null = null) {}
+  constructor(
+    private readonly capBp: number | null = null,
+    private readonly database?: InMemoryDatabase,
+  ) {}
 
-  async aprCapBp(): Promise<number | null> {
-    return this.capBp;
+  /** Si el dueño configuró un tope en su negocio, manda ese; si no, el de la prueba. */
+  async aprCapBp(organizationId?: string): Promise<number | null> {
+    const configured = organizationId ? this.database?.state.settings.get(organizationId)?.aprCapBp : undefined;
+    return configured === undefined || configured === null ? this.capBp : configured;
   }
 }
 

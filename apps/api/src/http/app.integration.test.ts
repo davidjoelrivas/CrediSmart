@@ -454,4 +454,81 @@ describe("contactos de cobranza y exportación sobre PostgreSQL", () => {
     await expect(insert(original.length + 1, "image/png")).rejects.toThrow();
     await expect(insert(original.length, "image/svg+xml")).rejects.toThrow();
   });
+
+  it("la configuración del negocio se guarda en PostgreSQL y el tope legal que fija el dueño lo usa el simulador", async () => {
+    const cookie = cookieOf(await login());
+    const body = { name: "Crédito Inteligente", rtn: "0801-1990-123456", permitNumber: "PM-2026-014", address: "San Nicolás, Copán", phone: "9988-7766" };
+
+    const saved = await call(cookie, "PUT", "/api/v1/settings", { ...body, aprCapBp: 5000, loanDefaults: { rateBp: 800, ratePeriod: "MONTHLY", paymentFrequency: "WEEKLY", installments: 8, interestMethod: "DECLINING", lateFee: { type: "PERCENT_OF_OVERDUE", rateBp: 500 }, graceDays: 3 } });
+    const simulated = await call(cookie, "POST", "/api/v1/loans/simulate", { terms });
+    const [row] = await selectRows(pool, "SELECT name, rtn, permit_number, phone, legal_apr_cap_bp, loan_defaults FROM organizations WHERE id = $1", [organizationId]);
+
+    expect(saved.statusCode).toBe(200);
+    expect(row).toMatchObject({ name: "Crédito Inteligente", rtn: "0801-1990-123456", permit_number: "PM-2026-014", phone: "99887766" });
+    expect(Number(row!.legal_apr_cap_bp)).toBe(5000);
+    expect((row!.loan_defaults as { installments: number }).installments).toBe(8);
+    expect(simulated.json().exceedsAprCap).toBe(true);
+    await call(cookie, "PUT", "/api/v1/settings", { ...body, aprCapBp: null, loanDefaults: null });
+    expect((await call(cookie, "POST", "/api/v1/loans/simulate", { terms })).json().exceedsAprCap).toBe(false);
+  });
+
+  it("los pedidos de préstamo se guardan y la base impide un rechazo sin motivo o una decisión incoherente", async () => {
+    const cookie = cookieOf(await login());
+    const borrower = (await call(cookie, "POST", "/api/v1/borrowers", { fullName: "Cliente Que Pide", nationalId: "0401-1988-00999", phone: "9955-0011", privacyConsent: true })).json().borrower;
+    const access = await call(cookie, "POST", `/api/v1/borrowers/${borrower.id}/portal-access`, {});
+    const client = cookieOf(await login(access.json().login, access.json().temporaryPassword));
+
+    const created = await call(client, "POST", "/api/v1/portal/loan-requests", { amountCents: 800_000, installments: 6, paymentFrequency: "BIWEEKLY", purpose: "Mercadería" });
+    const id = created.json().request.id as string;
+    const noNote = await call(cookie, "POST", `/api/v1/loan-requests/${id}/decision`, { decision: "REJECT" });
+    const decided = await call(cookie, "POST", `/api/v1/loan-requests/${id}/decision`, { decision: "REJECT", note: "No por ahora" });
+    const again = await call(cookie, "POST", `/api/v1/loan-requests/${id}/decision`, { decision: "APPROVE" });
+
+    expect(created.statusCode).toBe(201);
+    expect(noNote.statusCode).toBe(422);
+    expect(decided.json().request.status).toBe("REJECTED");
+    expect(again.statusCode).toBe(409);
+    const [row] = await selectRows(pool, "SELECT status, decision_note, decided_on FROM loan_requests WHERE id = $1", [id]);
+    expect(row).toMatchObject({ status: "REJECTED", decision_note: "No por ahora" });
+    expect(row!.decided_on).not.toBeNull();
+    // Las reglas también viven en la base: rechazar sin motivo o marcar aprobado sin quién decidió no se puede.
+    await expect(runStatement(pool, "UPDATE loan_requests SET status = 'REJECTED', decision_note = NULL, decided_by = requested_by, decided_on = CURRENT_DATE WHERE id = $1", [id])).rejects.toThrow();
+    await expect(runStatement(pool, "UPDATE loan_requests SET status = 'APPROVED', decided_by = NULL WHERE id = $1", [id])).rejects.toThrow();
+  });
+
+  it("castigar un préstamo cierra el préstamo y descuenta la cartera en la contabilidad real", async () => {
+    const cookie = cookieOf(await login());
+    const borrower = (await call(cookie, "POST", "/api/v1/borrowers", { fullName: "Cliente Incobrable", nationalId: "0401-1988-00555", privacyConsent: true })).json().borrower;
+    const loan = (await call(cookie, "POST", "/api/v1/loans", { borrowerId: borrower.id, terms })).json().loan;
+    await disburse(cookie, loan.id, "CASH");
+
+    const written = await call(cookie, "POST", `/api/v1/loans/${loan.id}/write-off`, { reason: "El cliente se fue del país" });
+    const [row] = await selectRows(pool, "SELECT status, closed_on FROM loans WHERE id = $1", [loan.id]);
+    const [entry] = await selectRows(
+      pool,
+      `SELECT sum(l.debit) FILTER (WHERE l.account_code = '5101') AS loss, sum(l.credit) FILTER (WHERE l.account_code = '1201') AS portfolio
+       FROM journal_entries e JOIN journal_lines l ON l.entry_id = e.id WHERE e.organization_id = $1 AND e.description LIKE 'Castigo%'`,
+      [organizationId],
+    );
+
+    expect(written.json().loan.status).toBe("WRITTEN_OFF");
+    expect(row).toMatchObject({ status: "WRITTEN_OFF" });
+    expect(row!.closed_on).not.toBeNull();
+    expect(Number(entry!.loss)).toBe(1_000_000);
+    expect(Number(entry!.portfolio)).toBe(1_000_000);
+    expect((await call(cookie, "GET", "/api/v1/audit")).json().chainValid).toBe(true);
+  });
+
+  it("la copia completa en JSON sale de datos reales sin documentos completos", async () => {
+    const cookie = cookieOf(await login());
+
+    const response = await call(cookie, "GET", "/api/v1/backup");
+    const backup = JSON.parse(response.body);
+
+    expect(response.statusCode).toBe(200);
+    expect(backup.counts.clients).toBeGreaterThan(0);
+    expect(backup.counts.journalEntries).toBeGreaterThan(0);
+    expect(response.body).not.toMatch(/\b\d{13}\b/);
+    expect(response.body).toContain("****-****-");
+  });
 });

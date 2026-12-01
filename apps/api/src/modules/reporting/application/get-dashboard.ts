@@ -22,6 +22,7 @@ const UPCOMING_DAYS = 7;
 const TOP_OVERDUE = 5;
 const UPCOMING_LIMIT = 10;
 const RECENT_PAYMENTS = 8;
+const LIQUIDITY_WINDOW_DAYS = 90;
 
 function overdueAmountOf(balances: readonly InstallmentBalance[], asOf: string): Money {
   return balances
@@ -89,6 +90,28 @@ export class GetDashboard {
         overdueCents: amount.toCents(),
       });
     }
+    // Concentración: el cliente que más capital tiene pendiente, frente al capital total del negocio.
+    const exposureByBorrower = new Map<string, Money>();
+    for (const loan of activeLoans) {
+      exposureByBorrower.set(loan.borrowerId, (exposureByBorrower.get(loan.borrowerId) ?? Money.zero()).add(principalOutstandingOf(loan)));
+    }
+    let largestBorrowerId: string | null = null;
+    let largest = Money.zero();
+    for (const [borrowerId, exposure] of exposureByBorrower) {
+      if (exposure.compareTo(largest) === 1) {
+        largest = exposure;
+        largestBorrowerId = borrowerId;
+      }
+    }
+
+    // Liquidez: la caja dividida entre lo que se desembolsa por día, en promedio, en los últimos 90 días.
+    const windowStart = addDays(asOf, -LIQUIDITY_WINDOW_DAYS);
+    const disbursedRecently = loans
+      .filter((loan) => loan.disbursedOn !== null && loan.disbursedOn >= windowStart)
+      .reduce((sum, loan) => sum.add(loan.terms.principal), Money.zero());
+    const dailyDisbursement = disbursedRecently.toCents() / LIQUIDITY_WINDOW_DAYS;
+    const liquidityDays = dailyDisbursement === 0 ? null : summary.cash.isNegative() ? 0 : Math.floor(summary.cash.toCents() / dailyDisbursement);
+
     overdue.sort((first, second) => second.daysOverdue - first.daysOverdue || second.overdueCents - first.overdueCents);
 
     const horizon = addDays(asOf, UPCOMING_DAYS);
@@ -135,6 +158,12 @@ export class GetDashboard {
         overdueAmountCents: overdueAmount.toCents(),
         par7Bp: shareBp(atRisk7, outstandingPrincipal),
         par30Bp: shareBp(atRisk30, outstandingPrincipal),
+      },
+      exposure: {
+        largestBorrowerName: largestBorrowerId ? (borrowerName.get(largestBorrowerId) ?? "Cliente") : null,
+        largestBorrowerCents: largest.toCents(),
+        concentrationBp: shareBp(largest, summary.totalCapital.isNegative() ? Money.zero() : summary.totalCapital),
+        liquidityDays,
       },
       topOverdue: overdue.slice(0, TOP_OVERDUE),
       upcoming: upcoming.slice(0, UPCOMING_LIMIT),

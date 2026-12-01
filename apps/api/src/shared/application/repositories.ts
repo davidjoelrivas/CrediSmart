@@ -11,7 +11,7 @@ import type {
   ReceiptRepository,
   ReceiptSequence,
 } from "../../modules/collections/application/ports";
-import type { GuarantorRepository, LoanCodeSequence, LoanRepository } from "../../modules/lending/application/ports";
+import type { GuarantorRepository, LoanCodeSequence, LoanRepository, LoanRequestRepository } from "../../modules/lending/application/ports";
 
 /** Repositorios que un caso de uso puede usar dentro de una misma transacción. */
 export interface Repositories {
@@ -23,6 +23,7 @@ export interface Repositories {
   borrowers: BorrowerRepository;
   references: ReferenceRepository;
   guarantors: GuarantorRepository;
+  loanRequests: LoanRequestRepository;
   loans: LoanRepository;
   loanCodes: LoanCodeSequence;
   payments: PaymentRepository;

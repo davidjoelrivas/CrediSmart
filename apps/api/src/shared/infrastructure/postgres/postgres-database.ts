@@ -9,6 +9,7 @@ import { PostgresReferenceRepository } from "../../../modules/borrowers/infrastr
 import { PostgresGuarantorRepository } from "../../../modules/lending/infrastructure/postgres/postgres-guarantor-repository";
 import { PostgresInterviewChecklistRepository } from "../../../modules/prescreening/infrastructure/postgres/postgres-interview-checklist-repository";
 import { PostgresAttachmentRepository } from "../../../modules/documents/infrastructure/postgres/postgres-attachment-repository";
+import { PostgresLoanRequestRepository } from "../../../modules/lending/infrastructure/postgres/postgres-loan-request-repository";
 import { PostgresContactRepository } from "../../../modules/collections/infrastructure/postgres/postgres-contact-repository";
 import { PostgresPaymentReportRepository } from "../../../modules/collections/infrastructure/postgres/postgres-payment-report-repository";
 import { PostgresPaymentRepository } from "../../../modules/collections/infrastructure/postgres/postgres-payment-repository";
@@ -60,6 +61,7 @@ export class PostgresDatabase {
       loans: new PostgresLoanRepository(executor, lockRows),
       references: new PostgresReferenceRepository(executor),
       guarantors: new PostgresGuarantorRepository(executor, this.cipher),
+      loanRequests: new PostgresLoanRequestRepository(executor),
       loanCodes: new PostgresLoanCodeSequence(executor),
       payments: new PostgresPaymentRepository(executor),
       paymentReports: new PostgresPaymentReportRepository(executor),
