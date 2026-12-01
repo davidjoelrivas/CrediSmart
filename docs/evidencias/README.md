@@ -32,5 +32,9 @@ Capturas del sistema funcionando, tomadas el 27 de noviembre de 2026 con la **or
 | 26 | [Fiador del préstamo](26-fiador-del-prestamo.png) | Datos del fiador con el DNI enmascarado; sale en el contrato y el pagaré |
 | 27 | [Checklist de entrevista](27-checklist-entrevista.png) | Siete puntos por confirmar antes de decidir una solicitud; se guarda al marcar |
 | 28 | [Portal: dónde pagar](28-portal-donde-pagar.png) | El cliente ve las cuentas del prestamista, descarga su contrato y sus recibos |
+| 29 | [Documentos del cliente](29-documentos-del-cliente.png) | Fotos o PDF del DNI y otros documentos; las fotos grandes se reducen solas |
+| 30 | [Contrato firmado](30-contrato-firmado.png) | El escaneo del contrato firmado queda en el préstamo |
+| 31 | [Portal: comprobante](31-portal-comprobante.png) | El cliente adjunta la foto de su comprobante al avisar un pago |
+| 32 | [Pagos reportados con comprobante](32-pagos-reportados-comprobante.png) | El personal ve el comprobante antes de aprobar |
 
 Estas capturas se actualizan en cada hito importante (ver la bitácora en [`docs/bitacora-ia.md`](../bitacora-ia.md)).

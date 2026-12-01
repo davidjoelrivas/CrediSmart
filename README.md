@@ -41,7 +41,7 @@ CrediSmart convierte ese proceso manual en un flujo de trabajo completo, y no so
 
 **Base de datos** (`db/migrations`, PostgreSQL con SQL escrito a mano, sin ORM): 8 migraciones versionadas; pagos, asientos y bitácora inmutables por triggers; seguridad por fila activada en todas las tablas; el DNI de los clientes se guarda **cifrado** (AES-256-GCM).
 
-**Pruebas:** 687 pruebas automáticas (223 de dominio, 307 de la API, 60 de integración contra PostgreSQL real, 89 de la web y 8 de contratos), incluidas pruebas de propiedades con fast-check, de concurrencia (dos cobros simultáneos con la misma clave no se duplican), de **acceso indebido entre organizaciones** y una **prueba de arquitectura** que hace cumplir los límites entre capas y módulos. Cobertura de líneas: dominio 98 %, API 93 % (solo unitarias), web 87 %, contratos 98 %.
+**Pruebas:** 709 pruebas automáticas (223 de dominio, 320 de la API, 61 de integración contra PostgreSQL real, 97 de la web y 8 de contratos), incluidas pruebas de propiedades con fast-check, de concurrencia (dos cobros simultáneos con la misma clave no se duplican), de **acceso indebido entre organizaciones** y una **prueba de arquitectura** que hace cumplir los límites entre capas y módulos. Cobertura de líneas: dominio 98 %, API 93 % (solo unitarias), web 87 %, contratos 98 %.
 
 ## Cómo correrlo
 
