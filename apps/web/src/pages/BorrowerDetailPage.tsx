@@ -5,6 +5,7 @@ import { Link, useParams } from "react-router-dom";
 import { LoansTable } from "../components/loan-parts";
 import { DocumentsCard } from "../components/documents";
 import { ReferencesCard } from "../components/people-cards";
+import { RiskCard } from "../components/risk-guide";
 import { Badge, Button, Card, ErrorNotice, Field, Loading, Modal, PageHead, useToast } from "../components/ui";
 import { api } from "../lib/api";
 import { useAuth } from "../lib/auth";
@@ -152,6 +153,8 @@ export function BorrowerDetailPage() {
           </dl>
         </Card>
       </div>
+
+      <RiskCard borrowerId={data.id} />
 
       <ReferencesCard borrowerId={data.id} canEdit={can("borrowers:write")} />
 

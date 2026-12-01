@@ -76,6 +76,10 @@ async function step(name, work) {
   } catch (error) {
     failures.push(name);
     console.log(`FALLA  ${name}: ${String(error.message).replace(/\s+/g, " ").slice(0, 240)}`);
+    // Una captura de la pantalla en el momento de la falla ayuda a entender qué se veía.
+    if (SHOTS) {
+      await owner.screenshot({ path: `${SHOTS}/falla-${failures.length}.png`, fullPage: true }).catch(() => {});
+    }
   }
 }
 
@@ -120,7 +124,7 @@ await step("el dueño entra y ve el tablero", async () => {
 });
 
 await step("todas las pantallas del menú cargan sin errores", async () => {
-  for (const label of ["Clientes", "Préstamos", "Solicitudes", "Pedidos de clientes", "Pagos reportados", "Cobranza", "Contabilidad", "Importar cartera", "Exportar datos", "Simulador", "Bitácora", "Equipo", "Configuración"]) {
+  for (const label of ["Clientes", "Préstamos", "Solicitudes", "Pedidos de clientes", "Pagos reportados", "Cobranza", "Contabilidad", "Conciliación", "Importar cartera", "Exportar datos", "Simulador", "Bitácora", "Equipo", "Configuración"]) {
     await go(label);
     await noError(owner);
   }
@@ -285,6 +289,39 @@ await step("el préstamo pagado por completo tiene constancia de cancelación en
     return [response.status, response.headers.get("content-type")];
   }, loanId);
   if (status[0] !== 200 || !String(status[1]).includes("pdf")) throw new Error("constancia: " + status.join(" "));
+});
+
+await step("la ficha del cliente trae la guía de riesgo con sus motivos y reglas", async () => {
+  await go("Clientes");
+  await owner.click(`a:has-text("${CLIENT_NAME}")`);
+  await owner.waitForSelector("text=Guía de riesgo");
+  await owner.waitForSelector("text=¿Cómo se calcula?");
+  const text = await owner.locator("main").innerText();
+  if (!/Riesgo (bajo|medio|alto)|Sin historial suficiente/.test(text)) throw new Error("no aparece el nivel de riesgo");
+  if (!/decides tú/i.test(text)) throw new Error("falta el aviso de que la guía no decide");
+  await noError(owner);
+  await shot(owner, "05-guia-de-riesgo");
+});
+
+await step("la conciliación bancaria lee un CSV del banco y explica cada entrada", async () => {
+  await go("Conciliación");
+  const today = new Date();
+  const dd = String(today.getDate()).padStart(2, "0");
+  const mm = String(today.getMonth() + 1).padStart(2, "0");
+  // Se sube en Windows-1252 a propósito (la é es un solo byte): así bajan el archivo muchos bancos.
+  const csv = Buffer.from(`Fecha,Descripción,Débito,Crédito
+${dd}/${mm}/${today.getFullYear()},DEPOSITO SIN DUEÑO,,"7,777.77"
+${dd}/${mm}/${today.getFullYear()},COMISION,10.00,
+`, "latin1");
+  // Se espera la pantalla y se apunta al campo exacto: la ficha del cliente, de donde venimos, también tiene un campo de archivo.
+  await owner.waitForSelector("text=Sube el estado de cuenta del banco");
+  await owner.setInputFiles('input[aria-label="Estado de cuenta del banco (CSV)"]', { name: "banco.csv", mimeType: "text/csv", buffer: csv });
+  await owner.getByText("DEPOSITO SIN DUEÑO").waitFor();
+  const text = await owner.locator("main").innerText();
+  if (!/Sin explicar/.test(text)) throw new Error("la entrada sin dueño debía salir «Sin explicar»");
+  if (!text.includes("7,777.77")) throw new Error("falta el monto leído del CSV");
+  await noError(owner);
+  await shot(owner, "06-conciliacion");
 });
 
 await step("la copia completa en JSON se descarga y no trae documentos completos", async () => {

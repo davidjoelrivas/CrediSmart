@@ -9,11 +9,13 @@ import { InterviewChecklist } from "../modules/prescreening/application/intervie
 import { AttachmentQueries, Attachments } from "../modules/documents/application/attachments";
 import { BackupData } from "../modules/reporting/application/backup-data";
 import { LoanRequestQueries, LoanRequests } from "../modules/lending/application/loan-requests";
+import { RiskQueries } from "../modules/lending/application/risk-queries";
 import { SettingsQueries, UpdateSettings } from "../modules/organizations/application/settings";
 import { WriteOffLoan } from "../modules/lending/application/write-off-loan";
 import { CancellationQueries } from "../modules/lending/application/cancellation-queries";
 import { ExportData } from "../modules/reporting/application/export-data";
 import { DecidePaymentReport, PaymentReportQueries, ReportPayment } from "../modules/collections/application/payment-reports";
+import { BankReconciliation } from "../modules/collections/application/reconciliation";
 import { RegisterPayment } from "../modules/collections/application/register-payment";
 import { ReversePayment } from "../modules/collections/application/reverse-payment";
 import {
@@ -110,6 +112,7 @@ export function createHarness(
     settingsQueries: new SettingsQueries({ repositories: database.repositories() }),
     loanRequests: new LoanRequests({ unitOfWork, clock, ids }),
     loanRequestQueries: new LoanRequestQueries({ repositories: database.repositories(), clock }),
+    riskQueries: new RiskQueries({ repositories: database.repositories(), clock }),
     attachments: new Attachments({ unitOfWork, clock, ids }),
     attachmentQueries: new AttachmentQueries({ repositories: database.repositories() }),
     interviewChecklist: new InterviewChecklist({ unitOfWork, clock }),
@@ -120,6 +123,7 @@ export function createHarness(
     paymentAccountQueries: new PaymentAccountQueries({ repositories: database.repositories() }),
     reportPayment: new ReportPayment({ unitOfWork, clock, ids }),
     paymentReportQueries: new PaymentReportQueries({ repositories: database.repositories() }),
+    bankReconciliation: new BankReconciliation({ repositories: database.repositories() }),
     decidePaymentReport: new DecidePaymentReport({ unitOfWork, clock, registerPayment }),
   };
 }

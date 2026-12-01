@@ -22,6 +22,7 @@ const request: LoanRequestView = {
   createdOn: "2026-12-01",
   activeLoans: 1,
   maxDaysOverdue: 12,
+  risk: null,
 };
 
 describe("el cliente pide un préstamo desde su portal", () => {

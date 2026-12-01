@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
 import { Badge, Button, Card, EmptyState, ErrorNotice, Field, Loading, Modal, PageHead, useToast, type Tone } from "../components/ui";
+import { RiskBadge } from "../components/risk-guide";
 import { api } from "../lib/api";
 import { useAuth } from "../lib/auth";
 import { FREQUENCY_LABELS, formatCents, formatDate, whatsappLink } from "../lib/format";
@@ -132,6 +133,16 @@ export function LoanRequestsPage() {
                       <td>
                         {request.activeLoans} {request.activeLoans === 1 ? "préstamo activo" : "préstamos activos"}
                         {request.maxDaysOverdue > 0 ? <div className="small" style={{ color: "var(--danger, #b42318)" }}>Atrasado {request.maxDaysOverdue} días</div> : null}
+                        {request.risk ? (
+                          <div style={{ marginTop: 6 }}>
+                            <RiskBadge risk={request.risk} />
+                            {request.risk.factors.filter((factor) => factor.effect === "BAD").slice(0, 2).map((factor) => (
+                              <div key={factor.code} className="muted small">
+                                {factor.label}
+                              </div>
+                            ))}
+                          </div>
+                        ) : null}
                       </td>
                       <td>
                         <Badge tone={status.tone}>{status.label}</Badge>

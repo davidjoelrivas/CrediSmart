@@ -40,6 +40,7 @@ Este documento resume cómo está protegido el sistema, ordenado según el está
 - Roles: dueño, cobrador, contador y cliente. El cliente solo ve su propio préstamo, recibo, contrato, constancia y comprobantes; para lo ajeno, el recurso «no existe» (404).
 - **Aislamiento entre organizaciones:** toda consulta lleva la organización; hay pruebas automáticas de acceso cruzado en préstamos, clientes, archivos, pedidos y cuentas. Una de esas pruebas encontró un fallo real el 28 de noviembre y se corrigió.
 - Las decisiones sobre personas (aprobar, rechazar, castigar) son siempre de una persona con permiso, nunca automáticas.
+- La **guía de riesgo** usa solo cómo ha pagado la persona en el negocio (nunca edad, sexo, lugar ni nada personal), enseña sus motivos y sus reglas, y no decide nada. El cliente no ve la suya.
 
 ### V5 Validación y codificación
 - **Zod** valida cada entrada de la API; los montos viajan en centavos enteros y nunca se confía en cálculos del navegador.
@@ -60,6 +61,7 @@ Este documento resume cómo está protegido el sistema, ordenado según el está
 - Todas las respuestas de la API van con `Cache-Control: no-store`.
 - Aviso de privacidad público y consentimiento por cliente.
 - La **copia completa en JSON** y los CSV salen con el documento enmascarado.
+- La **conciliación bancaria** lee el CSV del banco en el momento y **no lo guarda**; solo la ven el dueño y el contador.
 - 🟡 **Respaldos:** el plan gratuito de Supabase no hace copias automáticas. Antes de usar datos reales hay que pasar a un plan con respaldos (ver `docs/operaciones/supabase.md`).
 
 ### V9 Comunicaciones

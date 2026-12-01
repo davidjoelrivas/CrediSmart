@@ -285,6 +285,10 @@ export const decideLoanRequestRequest = z.object({
 });
 export type DecideLoanRequestRequest = z.infer<typeof decideLoanRequestRequest>;
 
+/** El estado de cuenta del banco como texto CSV (hasta ~400 KB). */
+export const reconcileStatementRequest = z.object({ csv: z.string().min(1).max(400_000) });
+export type ReconcileStatementRequest = z.infer<typeof reconcileStatementRequest>;
+
 export const loanDefaultsRequest = z.object({
   rateBp: basisPoints,
   ratePeriod: z.enum(FREQUENCIES),

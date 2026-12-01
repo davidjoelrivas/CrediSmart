@@ -17,6 +17,7 @@ import {
   updateSettingsRequest,
   createLoanRequestRequest,
   decideLoanRequestRequest,
+  reconcileStatementRequest,
   uploadAttachmentRequest,
   addReferenceRequest,
   saveChecklistRequest,
@@ -87,6 +88,12 @@ export function registerBusinessRoutes(app: FastifyInstance, services: Services,
   app.get("/api/v1/borrowers/:id", { preHandler: authorize(services, "borrowers:read") }, async (request) => {
     const { id } = idParams.parse(request.params);
     return { borrower: await services.borrowerQueries.get(contextOf(request), id) };
+  });
+
+  // Guía de riesgo explicable: solo el historial de pagos de esa persona, con los motivos a la vista. No decide nada.
+  app.get("/api/v1/borrowers/:id/risk", { preHandler: authorize(services, "borrowers:read") }, async (request) => {
+    const { id } = idParams.parse(request.params);
+    return { risk: await services.riskQueries.forBorrower(contextOf(request), id) };
   });
 
   // El dueño da acceso al portal a un cliente: se devuelve la contraseña provisional UNA sola vez.
@@ -665,6 +672,16 @@ export function registerBusinessRoutes(app: FastifyInstance, services: Services,
     const query = z.object({ status: z.enum(["PENDING", "APPROVED", "REJECTED"]).optional() }).parse(request.query);
     return { reports: await services.paymentReportQueries.forStaff(contextOf(request), query) };
   });
+
+  // Conciliación bancaria: compara el estado de cuenta (CSV) con los pagos y avisos. Solo lectura: no registra nada.
+  app.post(
+    "/api/v1/reconciliation",
+    { bodyLimit: 600_000, config: { rateLimit: { max: 20, timeWindow: "1 minute" } }, preHandler: authorize(services, "reconciliation:read") },
+    async (request) => {
+      const body = reconcileStatementRequest.parse(request.body);
+      return { reconciliation: await services.bankReconciliation.execute(contextOf(request), body.csv) };
+    },
+  );
 
   app.post("/api/v1/payment-reports/:id/decision", { preHandler: authorize(services, "payments:register") }, async (request) => {
     const { id } = idParams.parse(request.params);

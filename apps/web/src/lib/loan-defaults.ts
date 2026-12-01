@@ -34,16 +34,23 @@ export function useLoanDefaults() {
 /**
  * Aplica los valores iniciales del dueño una sola vez, apenas llegan, y sin pisar lo que ya viene dictado por otra pantalla
  * (por ejemplo, el monto de un pedido de cliente): `overrides` se aplica encima.
+ *
+ * Solo se aplican si el formulario sigue como se abrió. Si la persona ya empezó a escribir (por ejemplo, la respuesta
+ * llegó tarde por una conexión lenta), lo que escribió manda y los valores iniciales se descartan.
  */
-export function useApplyLoanDefaults(setValues: (update: (current: TermsValues) => TermsValues) => void, overrides: Partial<TermsValues> = {}) {
+export function useApplyLoanDefaults(values: TermsValues, setValues: (update: (current: TermsValues) => TermsValues) => void, overrides: Partial<TermsValues> = {}) {
   const defaults = useLoanDefaults();
   const applied = useRef(false);
+  const opened = useRef(values);
   const latestOverrides = useRef(overrides);
   latestOverrides.current = overrides;
   useEffect(() => {
     if (!applied.current && defaults.data) {
       applied.current = true;
-      setValues((current) => ({ ...current, ...valuesFromDefaults(defaults.data!), ...latestOverrides.current }));
+      setValues((current) => {
+        const untouched = (Object.keys(opened.current) as Array<keyof TermsValues>).every((key) => current[key] === opened.current[key]);
+        return untouched ? { ...current, ...valuesFromDefaults(defaults.data!), ...latestOverrides.current } : current;
+      });
     }
   }, [defaults.data, setValues]);
 }

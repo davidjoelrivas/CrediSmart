@@ -21,6 +21,7 @@ import { LoanRequestsPage } from "./pages/LoanRequestsPage";
 import { PrescreeningPage } from "./pages/PrescreeningPage";
 import { PortalLoanPage, PortalPage } from "./pages/PortalPage";
 import { SimulatorPage } from "./pages/SimulatorPage";
+import { ReconciliationPage } from "./pages/ReconciliationPage";
 import { SettingsPage } from "./pages/SettingsPage";
 import { UsersPage } from "./pages/UsersPage";
 import { VerifyPage } from "./pages/VerifyPage";
@@ -76,6 +77,7 @@ export function App() {
           <Route path="/simulador" element={<SimulatorPage />} />
           <Route path="/bitacora" element={<AuditPage />} />
           <Route path="/usuarios" element={<UsersPage />} />
+          <Route path="/conciliacion" element={<ReconciliationPage />} />
           <Route path="/configuracion" element={<SettingsPage />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Route>

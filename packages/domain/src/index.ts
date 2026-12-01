@@ -98,5 +98,17 @@ export { addDays, addMonths, daysBetween, isValidIsoDate } from "./dates";
 export { integerInSpanish, lempirasInWords } from "./money-words";
 export { InvalidSettlementError, quoteEarlySettlement } from "./early-settlement";
 export type { SettlementQuote } from "./early-settlement";
+export {
+  BANK_STATEMENT_LIMITS,
+  InvalidBankStatementError,
+  parseAmountCents,
+  parseBankDate,
+  parseBankStatement,
+  RECONCILIATION_RULES,
+  reconcileStatement,
+} from "./bank-statement";
+export type { BankLine, LineMatch, MatchKind, ParsedBankStatement, ReconcilablePayment, ReconciliationOutcome } from "./bank-statement";
+export { assessRisk, RISK_LEVEL_LABELS, RISK_RULES } from "./risk-assessment";
+export type { RiskAssessment, RiskEffect, RiskFactor, RiskLevel, RiskLoan, RiskPayment, RiskStats } from "./risk-assessment";
 export { InvalidRescheduleError, MAX_EXTENSION_DAYS, rescheduleInstallments } from "./reschedule";
 export type { RescheduleInput, RescheduleResult } from "./reschedule";

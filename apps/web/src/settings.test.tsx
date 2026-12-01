@@ -136,6 +136,35 @@ describe("valores iniciales de un préstamo", () => {
     await waitFor(() => expect(screen.getAllByDisplayValue("8")).toHaveLength(2));
   });
 
+  it("si los valores del dueño llegan tarde, lo que la persona ya escribió no se pisa", async () => {
+    const user = userEvent.setup();
+    mockServer({
+      "GET /auth/me": { body: { user: owner } },
+      "GET /settings/loan-defaults": { body: { loanDefaults: defaults } },
+      "POST /loans/simulate": { status: 422, body: { error: { code: "VALIDATION", message: "x" } } },
+    });
+    // La respuesta de los valores iniciales queda retenida hasta que la liberemos (como en una conexión lenta).
+    const answer = globalThis.fetch;
+    let release!: () => void;
+    const gate = new Promise<void>((resolve) => (release = resolve));
+    vi.stubGlobal("fetch", vi.fn(async (url: string, init?: RequestInit) => {
+      if (String(url).includes("/settings/loan-defaults")) {
+        await gate;
+      }
+      return answer(url, init);
+    }));
+    renderAt("/simulador");
+
+    const rate = await screen.findByLabelText("Tasa de interés");
+    await user.clear(rate);
+    await user.type(rate, "7");
+    release();
+    await new Promise((resolve) => setTimeout(resolve, 100));
+
+    expect(screen.getByLabelText("Tasa de interés")).toHaveValue("7");
+    expect(screen.queryByDisplayValue("8")).not.toBeInTheDocument();
+  });
+
   it("un pedido de cliente manda sobre los valores del dueño en monto, cuotas y frecuencia", async () => {
     mockServer({
       "GET /auth/me": { body: { user: owner } },

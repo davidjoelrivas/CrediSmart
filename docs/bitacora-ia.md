@@ -95,3 +95,15 @@ Registro honesto de cómo se usó un asistente de IA (Claude Code, de Anthropic)
 - **Decisiones que se dejaron a la persona:** reinicio automático de la demo (borra datos, así que no se hizo), firma de commits, token de SonarCloud, aplicar las migraciones 0016 y 0017 en producción y publicar.
 - **Pruebas nuevas:** 71 desde el cierre anterior. Total: 780 (223 dominio, 353 API, 65 integración, 120 web, 14 contratos, 5 herramientas), más el E2E y la prueba de carga.
 - **Lo que NO se construyó y se dijo así:** avisos automáticos por WhatsApp, conciliación bancaria, scoring de riesgo y segundo factor (R2); reinicio nocturno automático de la demo; SonarCloud.
+
+## 2026-12-01: Guía de riesgo y conciliación bancaria (R2)
+
+- **Objetivo:** avanzar con lo que el plan maestro (§8, R2) permite construir sin cuentas ni costos externos, mientras la persona atendía otro asunto; la publicación (commits, PR) se dejó para ella.
+- **La IA hizo:**
+  - **Guía de riesgo explicable:** una función pura en el dominio que evalúa solo cómo ha pagado la persona (cuotas a tiempo, atraso de hoy, atraso histórico, préstamos castigados, varios préstamos activos). Cada resultado trae sus motivos con cifras y las reglas exactas se muestran en pantalla. Aparece en la ficha del cliente y en la bandeja de pedidos; el cliente nunca ve la suya. No aprueba ni rechaza nada.
+  - **Conciliación bancaria:** lee el estado de cuenta en CSV (comas, punto y coma o tabulador; fechas día/mes/año; montos con coma o punto decimal; archivos en Windows-1252) y empareja cada entrada con un pago registrado o con un aviso de pago pendiente, uno a uno. Marca lo que nadie explica, lo dudoso y los pagos por transferencia que el banco no muestra. Es solo lectura y no guarda el archivo; no hicieron falta tablas nuevas.
+  - **Corrección:** los valores iniciales del préstamo pisaban lo que la persona ya había escrito si llegaban tarde (conexión lenta); ahora solo se aplican si el formulario sigue intacto.
+- **Errores de la IA durante esta sesión:** (1) olvidó registrar el servicio nuevo en la memoria de pruebas y la primera ruta respondió 500, lo que una prueba detectó; (2) datos de prueba incoherentes (pagos con saldos sin actualizar, fechas futuras, un DNI repetido) que hicieron fallar a las propias pruebas, no al sistema; (3) en el E2E, un paso subió el archivo a un campo de la pantalla anterior; (4) una corrida del E2E, de siete, falló en «Nuevo préstamo» sin que se encontrara la causa, y no se repitió en las seis siguientes.
+- **Decisiones que se dejaron a la persona:** publicar y qué hacer con las coincidencias dudosas de la conciliación.
+- **Pruebas nuevas:** 83 desde el cierre anterior. Total: 863 (281 dominio, 365 API, 67 integración, 131 web, 14 contratos, 5 herramientas), más el E2E (ahora con 20 pasos) y la prueba de carga.
+- **Lo que NO se construyó y se dijo así:** avisos automáticos por WhatsApp, lectura automática de comprobantes, segundo factor y recuperación por correo (necesitan cuentas externas o costos).

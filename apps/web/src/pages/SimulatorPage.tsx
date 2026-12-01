@@ -9,7 +9,7 @@ import { useAuth } from "../lib/auth";
 export function SimulatorPage() {
   const { can } = useAuth();
   const [values, setValues] = useState<TermsValues>({ ...DEFAULT_TERMS, startDate: today() });
-  useApplyLoanDefaults(setValues);
+  useApplyLoanDefaults(values, setValues);
   const terms = useMemo(() => termsRequestOf(values), [values]);
   const simulation = useSimulation(terms);
 

@@ -463,6 +463,95 @@ export interface AttachmentView {
   uploadedOn: string;
 }
 
+// ---------- Evaluación de riesgo explicable ----------
+
+export interface RiskFactorView {
+  code: string;
+  effect: "GOOD" | "NEUTRAL" | "BAD";
+  label: string;
+  detail: string;
+}
+
+/**
+ * Guía de riesgo de un cliente a partir de SU propio historial de pagos. No decide nada: la decisión siempre es de una persona.
+ * `rules` trae los umbrales exactos que se usaron, para mostrarlos en pantalla.
+ */
+export interface RiskAssessmentView {
+  level: "NO_HISTORY" | "LOW" | "MEDIUM" | "HIGH";
+  levelLabel: string;
+  factors: RiskFactorView[];
+  stats: {
+    dueInstallments: number;
+    paidOnTime: number;
+    paidLate: number;
+    unpaidOverdue: number;
+    currentDaysOverdue: number;
+    worstDaysLate: number;
+    activeLoans: number;
+    paidOffLoans: number;
+    writtenOffLoans: number;
+  };
+  rules: {
+    minHistoryInstallments: number;
+    onTimeGraceDays: number;
+    mediumOverdueDays: number;
+    highOverdueDays: number;
+    mediumLatePercent: number;
+    highLatePercent: number;
+    manyActiveLoans: number;
+  };
+}
+
+// ---------- Conciliación bancaria ----------
+
+export type ReconciliationKind = "REGISTERED" | "REPORTED" | "UNEXPLAINED" | "AMBIGUOUS";
+
+/** Un pago (registrado) o un aviso de pago, con lo necesario para reconocerlo. */
+export interface ReconciliationTargetView {
+  id: string;
+  loanId: string;
+  loanCode: string;
+  borrowerName: string;
+  amountCents: number;
+  date: string;
+  reference: string | null;
+}
+
+export interface ReconciliationLineView {
+  row: number;
+  date: string;
+  description: string;
+  amountCents: number;
+  kind: ReconciliationKind;
+  /** Por qué se emparejó, en español. */
+  reasons: string[];
+  /** Para REGISTERED es el pago; para REPORTED, el aviso de pago por aprobar. */
+  target: ReconciliationTargetView | null;
+  /** En una coincidencia dudosa, los avisos o pagos posibles. */
+  candidates: Array<ReconciliationTargetView & { source: "REGISTERED" | "REPORTED" }>;
+}
+
+/** Resultado de comparar el estado de cuenta del banco con los pagos del sistema. No registra nada por sí solo. */
+export interface ReconciliationView {
+  periodFrom: string | null;
+  periodTo: string | null;
+  summary: {
+    creditLines: number;
+    creditCents: number;
+    registered: number;
+    reported: number;
+    unexplained: number;
+    unexplainedCents: number;
+    ambiguous: number;
+    missingInBank: number;
+    debitsIgnored: number;
+  };
+  lines: ReconciliationLineView[];
+  /** Pagos por transferencia o depósito de ese periodo que el banco no muestra. */
+  missingInBank: ReconciliationTargetView[];
+  skipped: Array<{ row: number; reason: string }>;
+}
+
 // ---------- Pedidos de préstamo hechos por el cliente ----------
 
 export type LoanRequestStatusName = "PENDING" | "APPROVED" | "REJECTED" | "CANCELLED";
@@ -483,6 +572,8 @@ export interface LoanRequestView {
   /** Información para quien decide: cuántos préstamos activos tiene hoy el cliente y su mayor atraso en días. */
   activeLoans: number;
   maxDaysOverdue: number;
+  /** Guía de riesgo para quien decide. Solo la ve el personal: el cliente recibe `null`. */
+  risk: RiskAssessmentView | null;
 }
 
 // ---------- Configuración del negocio ----------
