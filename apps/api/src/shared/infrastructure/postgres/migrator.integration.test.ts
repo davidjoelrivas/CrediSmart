@@ -60,14 +60,16 @@ describe("runMigrations", () => {
       "0012_payment_accounts.sql",
       "0013_references_and_guarantors.sql",
       "0014_interview_checklists.sql",
+      "0015_attachments.sql",
     ]);
     expect(second.applied).toEqual([]);
-    expect(second.alreadyApplied).toHaveLength(14);
+    expect(second.alreadyApplied).toHaveLength(15);
   });
 
   it("crea todas las tablas del esquema", async () => {
     expect(await tablesOf(SCRATCH_DATABASE)).toEqual(
       [
+        "attachments",
         "audit_chain_heads",
         "audit_log",
         "borrower_references",

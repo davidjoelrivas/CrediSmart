@@ -263,6 +263,14 @@ export const saveChecklistRequest = z.object({
 });
 export type SaveChecklistRequest = z.infer<typeof saveChecklistRequest>;
 
+export const uploadAttachmentRequest = z.object({
+  kind: z.enum(["ID_FRONT", "ID_BACK", "PROOF_OF_ADDRESS", "OTHER", "SIGNED_CONTRACT", "VOUCHER"]),
+  filename: text(120).min(1, "Falta el nombre del archivo"),
+  /** El archivo en base64. Máximo 2 MB ya decodificado (unos 2.8 millones de caracteres). */
+  dataBase64: z.string().min(8, "Falta el archivo").max(2_900_000),
+});
+export type UploadAttachmentRequest = z.infer<typeof uploadAttachmentRequest>;
+
 export const EXPORT_KINDS = ["clientes", "prestamos", "pagos"] as const;
 export type ExportKindName = (typeof EXPORT_KINDS)[number];
 

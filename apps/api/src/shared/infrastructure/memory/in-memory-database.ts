@@ -2,6 +2,8 @@ import { Money, type JournalEntry } from "@app/domain";
 import type { BorrowerRepository, BorrowerSearch } from "../../../modules/borrowers/application/ports";
 import type { Borrower } from "../../../modules/borrowers/domain/borrower";
 import type { ReferenceRepository } from "../../../modules/borrowers/application/ports";
+import type { AttachmentRepository } from "../../../modules/documents/application/ports";
+import type { Attachment, OwnerType, StoredAttachment } from "../../../modules/documents/domain/attachment";
 import type { InterviewChecklistRepository } from "../../../modules/prescreening/application/ports";
 import type { GuarantorRepository } from "../../../modules/lending/application/ports";
 import type { OrganizationRepository, OrganizationSummary, PaymentAccountRepository } from "../../../modules/organizations/application/ports";
@@ -34,6 +36,7 @@ import type { Clock, IdGenerator, UnitOfWork } from "../../application/ports";
 import type { Repositories } from "../../application/repositories";
 
 interface State {
+  attachments: StoredAttachment[];
   checklists: Map<string, { checked: string[]; updatedOn: string }>;
   references: BorrowerReference[];
   guarantors: Guarantor[];
@@ -54,6 +57,7 @@ interface State {
 
 function emptyState(): State {
   return {
+    attachments: [],
     checklists: new Map(),
     references: [],
     guarantors: [],
@@ -75,6 +79,7 @@ function emptyState(): State {
 
 function copyOf(state: State): State {
   return {
+    attachments: [...state.attachments],
     checklists: new Map(state.checklists),
     references: [...state.references],
     guarantors: [...state.guarantors],
@@ -106,6 +111,7 @@ export class InMemoryDatabase {
   repositories(): Repositories {
     return {
       organizations: new InMemoryOrganizationRepository(),
+      attachments: new InMemoryAttachmentRepository(this),
       paymentAccounts: new InMemoryPaymentAccountRepository(this),
       prescreening: new InMemoryPrescreeningRepository(this),
       interviewChecklists: new InMemoryInterviewChecklistRepository(this),
@@ -146,6 +152,44 @@ class InMemoryOrganizationRepository implements OrganizationRepository {
 
   async listIds(): Promise<string[]> {
     return [];
+  }
+}
+
+class InMemoryAttachmentRepository implements AttachmentRepository {
+  constructor(private readonly database: InMemoryDatabase) {}
+
+  private meta(item: StoredAttachment): Attachment {
+    const { content: _content, ...meta } = item;
+    return meta;
+  }
+
+  async save(attachment: StoredAttachment): Promise<void> {
+    this.database.state.attachments.push(attachment);
+  }
+
+  async findById(organizationId: string, id: string): Promise<Attachment | null> {
+    const found = this.database.state.attachments.find((item) => item.organizationId === organizationId && item.id === id);
+    return found ? this.meta(found) : null;
+  }
+
+  async findWithContent(organizationId: string, id: string): Promise<StoredAttachment | null> {
+    return this.database.state.attachments.find((item) => item.organizationId === organizationId && item.id === id) ?? null;
+  }
+
+  async listByOwner(organizationId: string, ownerType: OwnerType, ownerId: string): Promise<Attachment[]> {
+    return this.database.state.attachments
+      .filter((item) => item.organizationId === organizationId && item.ownerType === ownerType && item.ownerId === ownerId)
+      .map((item) => this.meta(item));
+  }
+
+  async listByOwners(organizationId: string, ownerType: OwnerType, ownerIds: readonly string[]): Promise<Attachment[]> {
+    return this.database.state.attachments
+      .filter((item) => item.organizationId === organizationId && item.ownerType === ownerType && ownerIds.includes(item.ownerId))
+      .map((item) => this.meta(item));
+  }
+
+  async remove(organizationId: string, id: string): Promise<void> {
+    this.database.state.attachments = this.database.state.attachments.filter((item) => !(item.organizationId === organizationId && item.id === id));
   }
 }
 

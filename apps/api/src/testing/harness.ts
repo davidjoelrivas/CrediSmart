@@ -6,6 +6,7 @@ import { PaymentAccountQueries, PaymentAccounts } from "../modules/organizations
 import { BorrowerReferences, ReferenceQueries } from "../modules/borrowers/application/references";
 import { GuarantorQueries, GuarantorService } from "../modules/lending/application/guarantor";
 import { InterviewChecklist } from "../modules/prescreening/application/interview-checklist";
+import { AttachmentQueries, Attachments } from "../modules/documents/application/attachments";
 import { ExportData } from "../modules/reporting/application/export-data";
 import { DecidePaymentReport, PaymentReportQueries, ReportPayment } from "../modules/collections/application/payment-reports";
 import { RegisterPayment } from "../modules/collections/application/register-payment";
@@ -97,6 +98,8 @@ export function createHarness(
     contactQueries: new ContactQueries({ repositories: database.repositories(), clock }),
     exportData: new ExportData({ repositories: database.repositories(), clock }),
     paymentAccounts: new PaymentAccounts({ unitOfWork, clock, ids }),
+    attachments: new Attachments({ unitOfWork, clock, ids }),
+    attachmentQueries: new AttachmentQueries({ repositories: database.repositories() }),
     interviewChecklist: new InterviewChecklist({ unitOfWork, clock }),
     borrowerReferences: new BorrowerReferences({ unitOfWork, clock, ids }),
     referenceQueries: new ReferenceQueries({ repositories: database.repositories() }),

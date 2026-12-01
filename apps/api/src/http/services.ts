@@ -9,6 +9,7 @@ import type { AccountingQueries, RecordCapitalMovement } from "../modules/accoun
 import type { BorrowerReferences, ReferenceQueries } from "../modules/borrowers/application/references";
 import type { GuarantorQueries, GuarantorService } from "../modules/lending/application/guarantor";
 import type { InterviewChecklist } from "../modules/prescreening/application/interview-checklist";
+import type { AttachmentQueries, Attachments } from "../modules/documents/application/attachments";
 import type { PaymentAccountQueries, PaymentAccounts } from "../modules/organizations/application/payment-accounts";
 import type { ContactQueries, LogContact } from "../modules/collections/application/contact-log";
 import type { ExportData } from "../modules/reporting/application/export-data";
@@ -76,6 +77,8 @@ export interface Services {
   contactQueries: ContactQueries;
   exportData: ExportData;
   paymentAccounts: PaymentAccounts;
+  attachments: Attachments;
+  attachmentQueries: AttachmentQueries;
   interviewChecklist: InterviewChecklist;
   borrowerReferences: BorrowerReferences;
   referenceQueries: ReferenceQueries;
