@@ -27,5 +27,10 @@ Capturas del sistema funcionando, tomadas el 27 de noviembre de 2026 con la **or
 | 21 | [Exportar datos](21-exportar-datos.png) | El prestamista descarga clientes, préstamos y pagos en CSV; el documento sale enmascarado |
 | 22 | [Aviso de privacidad](22-aviso-privacidad.png) | Página pública en lenguaje sencillo (borrador pendiente de revisión legal) |
 | 23 | [Historial de contactos](23-historial-contactos.png) | En cada préstamo, el historial de contactos que no se puede editar ni borrar |
+| 24 | [Cuentas de cobro](24-cuentas-de-cobro.png) | El dueño registra en Equipo las cuentas donde recibe pagos |
+| 25 | [Desembolso sin caja](25-desembolso-sin-caja.png) | El sistema rechaza entregar un préstamo si caja y bancos no alcanzan y dice cuánto hay |
+| 26 | [Fiador del préstamo](26-fiador-del-prestamo.png) | Datos del fiador con el DNI enmascarado; sale en el contrato y el pagaré |
+| 27 | [Checklist de entrevista](27-checklist-entrevista.png) | Siete puntos por confirmar antes de decidir una solicitud; se guarda al marcar |
+| 28 | [Portal: dónde pagar](28-portal-donde-pagar.png) | El cliente ve las cuentas del prestamista, descarga su contrato y sus recibos |
 
 Estas capturas se actualizan en cada hito importante (ver la bitácora en [`docs/bitacora-ia.md`](../bitacora-ia.md)).
