@@ -17,7 +17,8 @@
     "0014_interview_checklists.sql",
     "0015_attachments.sql",
     "0016_loan_requests.sql",
-    "0017_organization_settings.sql"
+    "0017_organization_settings.sql",
+    "0018_risk_limits_and_payment_location.sql"
   ],
   "tables": [
     {
@@ -2108,6 +2109,12 @@
           "type": "jsonb",
           "nullable": true,
           "default": null
+        },
+        {
+          "name": "risk_limits",
+          "type": "jsonb",
+          "nullable": true,
+          "default": null
         }
       ],
       "constraints": [
@@ -2481,13 +2488,51 @@
           "type": "timestamp with time zone",
           "nullable": false,
           "default": "now()"
+        },
+        {
+          "name": "latitude",
+          "type": "numeric",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "longitude",
+          "type": "numeric",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "location_accuracy_m",
+          "type": "integer",
+          "nullable": true,
+          "default": null
         }
       ],
       "constraints": [
         {
+          "name": "ck_payments_accuracy",
+          "kind": "CHECK",
+          "definition": "CHECK (((location_accuracy_m IS NULL) OR ((location_accuracy_m >= 0) AND (location_accuracy_m <= 100000))))"
+        },
+        {
           "name": "ck_payments_amount",
           "kind": "CHECK",
           "definition": "CHECK ((((reverses_payment_id IS NULL) AND (amount > 0)) OR ((reverses_payment_id IS NOT NULL) AND (amount < 0) AND (reversal_reason IS NOT NULL))))"
+        },
+        {
+          "name": "ck_payments_latitude",
+          "kind": "CHECK",
+          "definition": "CHECK (((latitude IS NULL) OR ((latitude >= ('-90'::integer)::numeric) AND (latitude <= (90)::numeric))))"
+        },
+        {
+          "name": "ck_payments_location_complete",
+          "kind": "CHECK",
+          "definition": "CHECK ((((latitude IS NULL) AND (longitude IS NULL) AND (location_accuracy_m IS NULL)) OR ((latitude IS NOT NULL) AND (longitude IS NOT NULL))))"
+        },
+        {
+          "name": "ck_payments_longitude",
+          "kind": "CHECK",
+          "definition": "CHECK (((longitude IS NULL) OR ((longitude >= ('-180'::integer)::numeric) AND (longitude <= (180)::numeric))))"
         },
         {
           "name": "ck_payments_method",

@@ -44,5 +44,8 @@ Capturas del sistema funcionando, tomadas el 27 de noviembre de 2026 con la **or
 | 38 | [Castigar un préstamo](38-castigar-prestamo.png) | Dar por perdido un préstamo, con motivo y confirmación |
 | 39 | [Guía de riesgo](39-guia-de-riesgo.png) | Nivel de riesgo con sus motivos y reglas, solo con el historial de pagos |
 | 40 | [Conciliación bancaria](40-conciliacion-bancaria.png) | El estado de cuenta del banco (CSV) contra los pagos del sistema |
+| 41 | [Ubicación del cobro](41-ubicacion-del-cobro.png) | El dueño ve dónde se cobró un pago (solo si quien cobró lo compartió) |
+| 42 | [Ruta del día](42-ruta-del-dia.png) | A quién ver hoy, en orden, con cómo contactarlo |
+| 43 | [Alertas del tablero](43-alertas-del-tablero.png) | Avisos cuando se pasan los límites de concentración y liquidez |
 
 Estas capturas se actualizan en cada hito importante (ver la bitácora en [`docs/bitacora-ia.md`](../bitacora-ia.md)).

@@ -208,6 +208,16 @@ Entra como **dueño**.
 7. **Archivos con tildes.** Los de algunos bancos vienen en otra codificación; deben leerse igual (por ejemplo, «Crédito» y «Débito» como títulos).
 8. **Límites.** Hasta 3,000 filas y 400 KB por archivo. Si te pasas, el sistema lo dice en español y no deja nada a medias: baja del banco un periodo más corto.
 
+## 20. Ruta del día, ubicación al cobrar y alertas (1 de diciembre, tarde)
+
+Entra como **dueño** (el cobrador ve «Mi ruta de hoy» y cobra, pero no ve las ubicaciones).
+
+1. **Ruta del día.** Menú *Mi ruta de hoy*. Debe listar los préstamos con algo vencido o que vence hoy, en este orden: primero quien prometió pagar hoy, luego los atrasados (el de más días primero) y al final los que vencen hoy. Cada fila trae *Llamar*, *WhatsApp* y la dirección como enlace al mapa. Registra el pago de una cuota y vuelve a abrirla: ese cliente ya no aparece.
+2. **Ubicación al cobrar.** En un préstamo → *Registrar pago*. Abajo hay una casilla **«Guardar mi ubicación en este cobro (opcional)»**, que **nunca viene marcada**. Márcala y registra el pago: el navegador te pregunta si permites la ubicación. Si dices que no, el cobro se registra igual y avisa que no se pudo leer.
+3. **Verla.** Como dueño, en la tabla de pagos de ese préstamo aparece **«Ver dónde se cobró»**, que abre el mapa. Un pago hecho sin marcar la casilla no la tiene. El cobrador y el cliente **no** ven ese enlace.
+4. **Alertas.** *Configuración* → **Alertas del tablero**: escribe «Máximo en una sola persona» (por ejemplo 30) y «Días mínimos de caja» (por ejemplo 7) → *Guardar cambios*. Abre el *Tablero*: si se pasan, salen avisos amarillos con la explicación. Vacía los dos campos, guarda, y los avisos desaparecen.
+5. **Son avisos, no bloqueos.** Con los límites pasados, aún puedes aprobar préstamos y cobrar.
+
 ## Qué mirar para saber que todo está bien
 
 - El **Tablero** siempre cuadra: *Capital total = caja y bancos + prestado*.
