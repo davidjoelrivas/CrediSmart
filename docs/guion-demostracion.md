@@ -27,7 +27,7 @@ Siempre con la **organización de demostración** (datos ficticios). Nunca mostr
 
 **6. Sin internet (45 s).** Con un préstamo abierto, desactiva el internet del equipo → **Registrar pago** → «Cobro guardado sin conexión» → vuelve el internet → el cobro se envía solo y **no se duplica**. «Un prestamista cobra donde no hay señal.»
 
-**7. Confianza (45 s).** Muestra **Bitácora** («integridad verificada: nadie alteró el historial») y **Contabilidad** («lo que tienes = lo que es tuyo»). Menciona: DNI cifrado, pagos que no se editan y 780 pruebas automáticas.
+**7. Confianza (45 s).** Muestra **Bitácora** («integridad verificada: nadie alteró el historial») y **Contabilidad** («lo que tienes = lo que es tuyo»). Menciona: DNI cifrado, pagos que no se editan y 863 pruebas automáticas.
 
 ## Si preguntan…
 
@@ -37,7 +37,7 @@ Siempre con la **organización de demostración** (datos ficticios). Nunca mostr
 | ¿Por qué no usaron un ORM? | Es la única restricción del curso; usamos PostgreSQL con SQL escrito a mano para controlar triggers, índices y seguridad por fila. |
 | ¿Por qué Fastify y no NestJS? | Menos riesgo antes de la entrega; la lógica de negocio no depende del framework (ver ADR 0010). |
 | ¿Qué pasa si se cae internet al cobrar? | El cobro se guarda en el equipo con su clave de idempotencia y se envía solo; no se duplica (ADR 0011). |
-| ¿Qué falta? | Conciliación bancaria, avisos automáticos por WhatsApp y scoring de riesgo (etapa R2). Lo de la primera versión está completo. |
+| ¿Qué falta? | Avisos automáticos por WhatsApp, lectura automática de comprobantes y segundo factor (etapa R2). La primera versión está completa y de R2 ya están la guía de riesgo y la conciliación bancaria. |
 | ¿Es seguro? | Sesiones con cookie HttpOnly, contraseñas con scrypt, roles, DNI cifrado, seguridad por fila y una prueba que intenta acceder a datos de otra organización. Un fallo real de ese tipo se encontró y se corrigió. |
 
 ## Después de la demostración

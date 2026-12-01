@@ -192,6 +192,21 @@ Entra como **dueño** (salvo que se diga otro rol).
 9. **Copia completa.** *Exportar datos* → *Descargar copia completa (JSON)*. Ábrela: el dinero va en centavos y los documentos de identidad salen enmascarados.
 10. **Bitácora.** Debe registrar «Configuración actualizada», «Pedido de préstamo…», «Préstamo castigado», «Constancia generada» y «Contraseña restablecida».
 
+## 19. Guía de riesgo y conciliación bancaria (1 de diciembre)
+
+Entra como **dueño**.
+
+1. **Guía de riesgo.** Menú *Clientes* → abre un cliente. Entre los datos y las referencias aparece **Guía de riesgo**: el nivel (*Sin historial suficiente*, *Riesgo bajo*, *medio* o *alto*), los motivos con cifras (✓ a favor, ! en contra, • datos) y el desplegable **¿Cómo se calcula?** con las reglas exactas. Un cliente con menos de 3 cuotas vencidas sale «sin historial».
+2. **La guía mejora al pagar.** En un cliente con una cuota vencida (riesgo medio por atraso), registra el pago de esa cuota y vuelve a abrir su ficha: el atraso de hoy desaparece de los motivos.
+3. **En los pedidos.** Menú *Pedidos de clientes*: junto a «Su situación hoy» aparece el nivel y el motivo principal. El cliente, en su portal, **nunca** ve su propia guía.
+4. **Conciliación.** Menú *Conciliación* (dueño y contador; el cobrador no la ve) → *Elegir archivo CSV* y sube el estado de cuenta que bajas de tu banco. Si no tienes uno a mano, crea un archivo `banco.csv` con estas líneas:
+   - `Fecha,Descripción,Débito,Crédito`
+   - `03/12/2026,TRANSFERENCIA MARIA LOPEZ,,"2,750.00"`
+   - `04/12/2026,COMISION,25.00,`
+5. Debe aparecer el resumen (entradas, ya registradas, avisos por aprobar, sin explicar) y cada entrada con su resultado: **Ya registrado**, **Aviso por aprobar** (con el botón *Aprobar pago*), **Dudoso** o **Sin explicar**. Las salidas (débitos) no se revisan.
+6. **Repetir no duplica.** Aprueba un aviso desde ahí y sube el mismo archivo otra vez: esa entrada ahora sale **Ya registrado**. Del archivo no se guarda nada.
+7. **Archivos con tildes.** Los de algunos bancos vienen en otra codificación; deben leerse igual (por ejemplo, «Crédito» y «Débito» como títulos).
+
 ## Qué mirar para saber que todo está bien
 
 - El **Tablero** siempre cuadra: *Capital total = caja y bancos + prestado*.

@@ -42,5 +42,7 @@ Capturas del sistema funcionando, tomadas el 27 de noviembre de 2026 con la **or
 | 36 | [Tablero: concentración y liquidez](36-tablero-concentracion-liquidez.png) | Mayor deudor frente al capital y días de desembolsos que cubre la caja |
 | 37 | [Equipo: restablecer contraseña](37-equipo-restablecer-contrasena.png) | El dueño crea una contraseña provisional para quien la olvidó |
 | 38 | [Castigar un préstamo](38-castigar-prestamo.png) | Dar por perdido un préstamo, con motivo y confirmación |
+| 39 | [Guía de riesgo](39-guia-de-riesgo.png) | Nivel de riesgo con sus motivos y reglas, solo con el historial de pagos |
+| 40 | [Conciliación bancaria](40-conciliacion-bancaria.png) | El estado de cuenta del banco (CSV) contra los pagos del sistema |
 
 Estas capturas se actualizan en cada hito importante (ver la bitácora en [`docs/bitacora-ia.md`](../bitacora-ia.md)).
