@@ -111,7 +111,7 @@ Para probar el sistema de principio a fin con datos nuevos, paso a paso. Sirve p
 
 ## 10. Solicitud de préstamo (precalificación)
 
-1. Abre en el teléfono `…/aplicar/credito-inteligente-demo` (sin iniciar sesión).
+1. Abre en el teléfono `…/aplicar/credito-inteligente` (sin iniciar sesión).
 2. Llena el nombre, el teléfono, acepta el aviso (hay un enlace al **aviso de privacidad**) y responde las 5 preguntas.
 3. En el sistema, menú **Solicitudes**: aparece la nueva con el resultado **aplica / revisar / no aplica** y **por qué**.
 4. Decide tú. **Si decides en contra del resultado del sistema, te obliga a escribir una nota.** La decisión sobre una persona siempre es humana.

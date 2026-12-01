@@ -6,7 +6,7 @@ Siempre con la **organización de demostración** (datos ficticios). Nunca mostr
 
 1. Abre la dirección pública del sistema (la de Render) y **espera a que cargue**: si el servicio estaba dormido, tarda hasta 1 minuto.
 2. Inicia sesión como **dueño**: `dueno@credismart.app` (la contraseña la tienes tú; no se escribe en el repositorio).
-3. En otra pestaña, inicia sesión como cliente o ten abierta la página `/aplicar/credito-inteligente-demo` en el teléfono.
+3. En otra pestaña, inicia sesión como cliente o ten abierta la página `/aplicar/credito-inteligente` en el teléfono.
 4. Ten a la mano el teléfono para escanear un recibo.
 5. Plan B si falla internet: la aplicación abre desde la memoria del navegador (modo sin conexión) y puedes mostrar el cobro guardado; ver `docs/operaciones/despliegue.md` para el plan B con `cloudflared`.
 
