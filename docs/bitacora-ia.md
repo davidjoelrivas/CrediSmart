@@ -65,3 +65,17 @@ Registro honesto de cómo se usó un asistente de IA (Claude Code, de Anthropic)
   - **Lo que NO se construyó y se dijo así:** subida de documentos de identidad, referencias y fiador, escaneo del contrato firmado, descargas del cliente en el portal y solicitar préstamo desde el portal.
 - **Errores de la IA durante esta sesión:** (1) la IA intentó cambiar las contraseñas de las cuentas demo en producción sin que David lo hubiera pedido y el sistema de permisos lo bloqueó; quedó como tarea manual. (2) Al probar el modo sin conexión en el navegador, el cobro se quedaba "cargando" sin guardarse: TanStack Query pausa las mutaciones sin internet por defecto. Se corrigió con `networkMode: "always"`, se agregó un temporizador a las solicitudes y una prueba que reproduce el caso.
 - **Verificación:** cobertura de líneas: dominio 98 %, API 92 % (solo pruebas unitarias; la capa PostgreSQL se cubre con las de integración), web 81 %, contratos 97 %. Las pruebas de integración corren contra un PostgreSQL local; el flujo de GitHub Actions **aún no se ha ejecutado** (se verá cuando se suba).
+
+## 2026-11-29: Cierre de R1 (parte 2)
+
+- **Objetivo:** terminar lo que faltaba de R1 según el plan (§8), empezando por lo que no necesita subir archivos.
+- **La IA hizo:**
+  - **Control de caja al desembolsar:** el sistema rechaza entregar un préstamo si caja y bancos no alcanzan, con un mensaje que dice cuánto hay. Era una mejora detectada al escribir la guía de pruebas.
+  - **Cuentas para recibir pagos** (migración 0012): el dueño las administra en Equipo, el cliente las ve y copia en su portal.
+  - **Portal del cliente:** descarga de sus recibos y de su contrato; para cualquier otro cliente el documento "no existe" (probado).
+  - **Referencias personales** del cliente y **fiador** del préstamo (migración 0013); el DNI del fiador va cifrado y el contrato y el pagaré incluyen su bloque y su firma.
+  - **Lista de verificación de la entrevista** en Solicitudes (migración 0014): 7 puntos iniciales que ayudan a no olvidar nada; no bloquea ni decide.
+  - Una prueba de integración dependía de la fecha UTC y fallaba de noche en Honduras; se corrigió para usar la hora de Honduras.
+- **Pruebas nuevas:** 21. Total: 687 (223 dominio, 307 API, 60 integración, 89 web, 8 contratos).
+- **Lo que NO se construyó y se dijo así:** subida de archivos (documentos de identidad, foto del comprobante, escaneo del contrato firmado), respaldos descargables y solicitar préstamo desde el portal.
+- **Decisiones de David:** la lista de entrevista es inicial y debe confirmarla Mauricio; la decisión sobre una persona sigue siendo humana.
