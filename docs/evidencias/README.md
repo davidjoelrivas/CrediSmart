@@ -47,5 +47,8 @@ Capturas del sistema funcionando, tomadas el 27 de noviembre de 2026 con la **or
 | 41 | [Ubicación del cobro](41-ubicacion-del-cobro.png) | El dueño ve dónde se cobró un pago (solo si quien cobró lo compartió) |
 | 42 | [Ruta del día](42-ruta-del-dia.png) | A quién ver hoy, en orden, con cómo contactarlo |
 | 43 | [Alertas del tablero](43-alertas-del-tablero.png) | Avisos cuando se pasan los límites de concentración y liquidez |
+| 44 | [Capital disponible](44-capital-disponible.png) | Al crear un préstamo se ve cuánto se puede prestar y no se deja pasar de ahí |
+| 45 | [Teléfono y modo oscuro](45-telefono-modo-oscuro.png) | El menú en cajón con todo adentro y el modo oscuro |
+| 46 | [Tablero ligero](46-tablero-ligero.png) | Solo lo esencial; el detalle explicado está en Contabilidad |
 
 Estas capturas se actualizan en cada hito importante (ver la bitácora en [`docs/bitacora-ia.md`](../bitacora-ia.md)).

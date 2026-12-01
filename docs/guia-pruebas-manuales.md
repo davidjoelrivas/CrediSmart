@@ -218,6 +218,19 @@ Entra como **dueño** (el cobrador ve «Mi ruta de hoy» y cobra, pero no ve las
 4. **Alertas.** *Configuración* → **Alertas del tablero**: escribe «Máximo en una sola persona» (por ejemplo 30) y «Días mínimos de caja» (por ejemplo 7) → *Guardar cambios*. Abre el *Tablero*: si se pasan, salen avisos amarillos con la explicación. Vacía los dos campos, guarda, y los avisos desaparecen.
 5. **Son avisos, no bloqueos.** Con los límites pasados, aún puedes aprobar préstamos y cobrar.
 
+## 21. Cambios de uso (1 de diciembre, noche)
+
+Entra como **dueño**.
+
+1. **Capital.** *Contabilidad* → anota un aporte de capital de `200000`. Luego *Nuevo préstamo*: arriba del botón dice **«Disponible para prestar: L 200,000.00»**. Escribe un monto de `1000000`: aparece un aviso rojo y *Aprobar préstamo* queda apagado. Con `150000` sí deja aprobar. Después, intenta otro de `100000`: el disponible ya descuenta lo prometido.
+2. **Capital agotado.** Entrega ese préstamo hasta que el disponible llegue a cero: en *Nuevo préstamo* sale «No hay capital disponible para prestar» con un enlace para registrar un aporte, y **ni un lempira** se deja aprobar.
+3. **Pedidos de clientes.** Como cliente, pide un monto mayor a lo que tiene el prestamista: se niega con un mensaje que **no muestra cuánto capital tiene**. Como dueño, no puedes dar el visto bueno a un pedido que ya no cabe.
+4. **Bitácora.** Menú *Bitácora*: cada evento dice qué pasó en una frase, por ejemplo «Se aportaron L 100,000.00 al capital, a la caja (efectivo), con fecha 30 nov 2026.», sin códigos.
+5. **Campos numéricos.** En *Nuevo cliente*: el DNI solo acepta números y se corta en 13 dígitos (se escribe `0801-1990-12345`); el teléfono, en 8. En *Nuevo préstamo*: el monto no acepta letras («ocho mil» no entra) y limita a dos decimales; las cuotas y la tasa solo números.
+6. **Tablero.** Ahora muestra lo esencial: capital, intereses, cobrado del mes, vencido, un resumen «De un vistazo», más atrasados, próximos 7 días y últimos pagos. El detalle explicado de *dónde está tu dinero* y la *salud de la cartera* está en *Contabilidad → Salud de la cartera*, junto al libro diario y el balance de comprobación.
+7. **Teléfono.** En el navegador, F12 → modo dispositivo (o abre desde el celular): arriba hay una barra con el botón de menú (☰). Al tocarlo se abre un cajón con **todas** las opciones, y abajo: cambiar contraseña, modo oscuro y cerrar sesión. Se cierra solo al elegir una pantalla, con Esc o tocando afuera. En la computadora, con la ventana baja, el menú se desplaza y el pie con tu cuenta nunca se sale.
+8. **Modo claro/oscuro.** El botón «Modo oscuro / Modo claro» está en el menú (y en el inicio de sesión). Se recuerda al volver a entrar. Si nunca lo tocas, sigue el modo de tu dispositivo.
+
 ## Qué mirar para saber que todo está bien
 
 - El **Tablero** siempre cuadra: *Capital total = caja y bancos + prestado*.
