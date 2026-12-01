@@ -1731,3 +1731,193 @@ describe("restablecer la contraseña de una persona del equipo", () => {
     expect((await call(owner, "POST", "/api/v1/users/no-es-un-id/reset-password")).statusCode).toBe(400);
   });
 });
+
+describe("guía de riesgo explicable", () => {
+  it("un cliente sin cuotas vencidas queda «sin historial», con las reglas a la vista", async () => {
+    const owner = await asOwner();
+    const { borrower } = await activeLoan(owner);
+
+    const response = await call(owner, "GET", `/api/v1/borrowers/${borrower.id}/risk`);
+
+    expect(response.statusCode).toBe(200);
+    expect(response.json().risk).toMatchObject({ level: "NO_HISTORY", levelLabel: "Sin historial suficiente", stats: { activeLoans: 1, dueInstallments: 0 } });
+    expect(response.json().risk.rules).toMatchObject({ minHistoryInstallments: 3, onTimeGraceDays: 3, highOverdueDays: 30 });
+    expect(response.json().risk.factors.length).toBeGreaterThan(0);
+  });
+
+  it("el atraso de hoy sube el riesgo y cada motivo trae su explicación", async () => {
+    const owner = await asOwner();
+    const { borrower } = await activeLoan(owner);
+
+    system.harness.clock.date = "2026-12-20";
+    const medium = (await call(owner, "GET", `/api/v1/borrowers/${borrower.id}/risk`)).json().risk;
+    system.harness.clock.date = "2027-02-20";
+    const high = (await call(owner, "GET", `/api/v1/borrowers/${borrower.id}/risk`)).json().risk;
+
+    expect(medium.level).toBe("MEDIUM");
+    expect(medium.factors.find((factor: { code: string }) => factor.code === "OVERDUE_NOW")).toMatchObject({ effect: "BAD", detail: expect.stringContaining("5 días") });
+    expect(high.level).toBe("HIGH");
+  });
+
+  it("pagar a tiempo se refleja: el cobro de la primera cuota deja al cliente sin atraso", async () => {
+    const owner = await asOwner();
+    const { borrower, loanId } = await activeLoan(owner);
+    system.harness.clock.date = "2026-12-20";
+    const before = (await call(owner, "GET", `/api/v1/borrowers/${borrower.id}/risk`)).json().risk;
+    const paid = await call(owner, "POST", "/api/v1/payments", { loanId, amountCents: 400_000, method: "CASH", receivedOn: "2026-12-20", idempotencyKey: "riesgo-0001" });
+    const after = (await call(owner, "GET", `/api/v1/borrowers/${borrower.id}/risk`)).json().risk;
+
+    expect(paid.statusCode).toBe(201);
+    expect(before.stats.currentDaysOverdue).toBeGreaterThan(0);
+    expect(after.stats.currentDaysOverdue).toBeLessThan(before.stats.currentDaysOverdue);
+  });
+
+  it("solo el personal con acceso a clientes la ve; el cliente del portal y las sesiones ajenas, no", async () => {
+    const owner = await asOwner();
+    const { borrower } = await activeLoan(owner);
+    await system.services.createUser.execute({ organizationId: ORGANIZATION, role: "CLIENT", fullName: "Cliente Portal", phone: "9911-2233", password: PASSWORD, borrowerId: borrower.id });
+    const client = await loginAs("99112233");
+    const collector = await loginAs("cobrador@ejemplo.com");
+    const accountant = await loginAs("contador@ejemplo.com");
+    const url = `/api/v1/borrowers/${borrower.id}/risk`;
+
+    expect((await app.inject({ method: "GET", url })).statusCode).toBe(401);
+    expect((await call(client, "GET", url)).statusCode).toBe(403);
+    expect((await call(collector, "GET", url)).statusCode).toBe(200);
+    expect((await call(accountant, "GET", url)).statusCode).toBe(200);
+    expect((await call(owner, "GET", "/api/v1/borrowers/01900000-0000-7000-8000-0000000000ff/risk")).statusCode).toBe(404);
+    expect((await call(owner, "GET", "/api/v1/borrowers/no-es-un-id/risk")).statusCode).toBe(400);
+  });
+
+  it("el cliente de otra organización «no existe» para quien consulta", async () => {
+    const owner = await asOwner();
+    await system.services.createUser.execute({ organizationId: "01900000-0000-7000-8000-000000000002", role: "OWNER", fullName: "Dueño ajeno", email: "ajeno@ejemplo.com", password: PASSWORD });
+    const foreign = await createBorrower(await loginAs("ajeno@ejemplo.com"));
+
+    expect((await call(owner, "GET", `/api/v1/borrowers/${foreign.id}/risk`)).statusCode).toBe(404);
+  });
+
+  it("el personal ve la guía en cada pedido de préstamo; el cliente nunca la recibe sobre sí mismo", async () => {
+    const owner = await asOwner();
+    const { borrower } = await activeLoan(owner);
+    await system.services.createUser.execute({ organizationId: ORGANIZATION, role: "CLIENT", fullName: "Cliente Portal", phone: "9911-2233", password: PASSWORD, borrowerId: borrower.id });
+    const client = await loginAs("99112233");
+
+    const created = await call(client, "POST", "/api/v1/portal/loan-requests", { amountCents: 500_000, installments: 4, paymentFrequency: "BIWEEKLY" });
+    const mine = await call(client, "GET", "/api/v1/portal/loan-requests");
+    const staff = await call(owner, "GET", "/api/v1/loan-requests?status=PENDING");
+    const decided = await call(owner, "POST", `/api/v1/loan-requests/${created.json().request.id}/decision`, { decision: "APPROVE" });
+
+    expect(created.json().request.risk).toBeNull();
+    expect(mine.json().requests[0].risk).toBeNull();
+    expect(JSON.stringify([created.json(), mine.json()])).not.toContain("levelLabel");
+    expect(staff.json().requests[0].risk).toMatchObject({ level: "NO_HISTORY" });
+    expect(decided.json().request.risk).toMatchObject({ level: "NO_HISTORY" });
+  });
+});
+
+describe("conciliación bancaria", () => {
+  const BANK = [
+    "Estado de cuenta,,,,",
+    "Fecha,Descripción,Referencia,Débito,Crédito",
+    "15/12/2026,TRANSFERENCIA MARIA LOPEZ,BAC-1,,\"2,750.00\"",
+    "16/12/2026,DEPOSITO CAJA,445566,,1000.00",
+    "17/12/2026,COMISION,,25.00,",
+    "18/12/2026,TRANSFERENCIA DESCONOCIDA,998877,,333.33",
+  ].join("\n");
+
+  async function clientWithReport() {
+    const owner = await asOwner();
+    const { borrower, loanId } = await activeLoan(owner);
+    await system.services.createUser.execute({ organizationId: ORGANIZATION, role: "CLIENT", fullName: "María Fernanda López", phone: "9988-7766", password: PASSWORD, borrowerId: borrower.id });
+    const client = await loginAs("99887766");
+    system.harness.clock.date = "2026-12-16";
+    const report = await call(client, "POST", "/api/v1/portal/payment-reports", { loanId, amountCents: 275_000, method: "TRANSFER", reference: "BAC-1", paidOn: "2026-12-15" });
+    return { owner, loanId, client, reportId: report.json().report.id as string };
+  }
+
+  it("empareja el aviso del cliente, el pago ya registrado y marca lo que nadie explica, sin registrar nada", async () => {
+    const { owner, loanId, reportId } = await clientWithReport();
+    const registered = await call(owner, "POST", "/api/v1/payments", { loanId, amountCents: 100_000, method: "DEPOSIT", reference: "445566", receivedOn: "2026-12-16", idempotencyKey: "conc-0001" });
+    const paymentsBefore = (await call(owner, "GET", `/api/v1/loans/${loanId}`)).json().loan;
+
+    const response = await call(owner, "POST", "/api/v1/reconciliation", { csv: BANK });
+    const { reconciliation } = response.json();
+    const paymentsAfter = (await call(owner, "GET", `/api/v1/loans/${loanId}`)).json().loan;
+
+    expect(registered.statusCode).toBe(201);
+    expect(response.statusCode).toBe(200);
+    expect(reconciliation.summary).toMatchObject({ creditLines: 3, registered: 1, reported: 1, unexplained: 1, unexplainedCents: 33_333, debitsIgnored: 1, missingInBank: 0 });
+    expect(reconciliation.lines.map((line: { kind: string }) => line.kind)).toEqual(["REPORTED", "REGISTERED", "UNEXPLAINED"]);
+    expect(reconciliation.lines[0].target).toMatchObject({ id: reportId, borrowerName: "María Fernanda López", amountCents: 275_000 });
+    expect(reconciliation.lines[0].reasons.join(" ")).toContain("referencia");
+    // Solo lectura: nada cambió en el préstamo.
+    expect(paymentsAfter.balances ?? paymentsAfter).toEqual(paymentsBefore.balances ?? paymentsBefore);
+  });
+
+  it("después de aprobar el aviso, el mismo archivo ya lo muestra como registrado (repetirlo no duplica nada)", async () => {
+    const { owner, reportId } = await clientWithReport();
+
+    const before = (await call(owner, "POST", "/api/v1/reconciliation", { csv: BANK })).json().reconciliation;
+    await call(owner, "POST", `/api/v1/payment-reports/${reportId}/decision`, { decision: "APPROVE" });
+    const after = (await call(owner, "POST", "/api/v1/reconciliation", { csv: BANK })).json().reconciliation;
+    const again = (await call(owner, "POST", "/api/v1/reconciliation", { csv: BANK })).json().reconciliation;
+
+    expect(before.summary).toMatchObject({ reported: 1, registered: 0 });
+    expect(after.summary).toMatchObject({ reported: 0, registered: 1 });
+    expect(again).toEqual(after);
+  });
+
+  it("avisa de los pagos por transferencia que el banco no muestra, y los pagos en efectivo no cuentan", async () => {
+    const owner = await asOwner();
+    const { loanId } = await activeLoan(owner);
+    system.harness.clock.date = "2026-12-16";
+    await call(owner, "POST", "/api/v1/payments", { loanId, amountCents: 100_000, method: "TRANSFER", receivedOn: "2026-12-16", idempotencyKey: "conc-0002" });
+    await call(owner, "POST", "/api/v1/payments", { loanId, amountCents: 50_000, method: "CASH", receivedOn: "2026-12-16", idempotencyKey: "conc-0003" });
+
+    const { reconciliation } = (await call(owner, "POST", "/api/v1/reconciliation", { csv: "Fecha,Descripción,Crédito\n15/12/2026,Otro depósito,777.00\n20/12/2026,Otro,12.00\n" })).json();
+
+    expect(reconciliation.missingInBank).toHaveLength(1);
+    expect(reconciliation.missingInBank[0]).toMatchObject({ amountCents: 100_000 });
+  });
+
+  it("un pago revertido deja de contar como registrado", async () => {
+    const owner = await asOwner();
+    const { loanId } = await activeLoan(owner);
+    system.harness.clock.date = "2026-12-16";
+    const payment = await call(owner, "POST", "/api/v1/payments", { loanId, amountCents: 100_000, method: "TRANSFER", receivedOn: "2026-12-16", idempotencyKey: "conc-0004" });
+    await call(owner, "POST", `/api/v1/payments/${payment.json().paymentId}/reverse`, { reason: "Se registró dos veces" });
+
+    const { reconciliation } = (await call(owner, "POST", "/api/v1/reconciliation", { csv: "Fecha,Descripción,Crédito\n16/12/2026,Depósito,1000.00\n" })).json();
+
+    expect(reconciliation.summary).toMatchObject({ registered: 0, unexplained: 1, missingInBank: 0 });
+  });
+
+  it("explica en español cuando el archivo no sirve y exige permiso", async () => {
+    const owner = await asOwner();
+    const collector = await loginAs("cobrador@ejemplo.com");
+    const accountant = await loginAs("contador@ejemplo.com");
+
+    const bad = await call(owner, "POST", "/api/v1/reconciliation", { csv: "nombre,edad\nAna,30" });
+
+    expect(bad.statusCode).toBe(422);
+    expect(bad.json().error.message).toContain("fila de títulos");
+    expect((await call(owner, "POST", "/api/v1/reconciliation", { csv: "" })).statusCode).toBe(400);
+    expect((await app.inject({ method: "POST", url: "/api/v1/reconciliation", payload: { csv: BANK } })).statusCode).toBe(401);
+    expect((await call(collector, "POST", "/api/v1/reconciliation", { csv: BANK })).statusCode).toBe(403);
+    expect((await call(accountant, "POST", "/api/v1/reconciliation", { csv: BANK })).statusCode).toBe(200);
+  });
+
+  it("un cliente de otra organización no aparece: cada quien concilia solo lo suyo", async () => {
+    const owner = await asOwner();
+    await system.services.createUser.execute({ organizationId: "01900000-0000-7000-8000-000000000002", role: "OWNER", fullName: "Dueño ajeno", email: "ajeno@ejemplo.com", password: PASSWORD });
+    const foreign = await loginAs("ajeno@ejemplo.com");
+    const { loanId } = await activeLoan(owner);
+    system.harness.clock.date = "2026-12-16";
+    await call(owner, "POST", "/api/v1/payments", { loanId, amountCents: 100_000, method: "TRANSFER", receivedOn: "2026-12-16", idempotencyKey: "conc-0005" });
+
+    const { reconciliation } = (await call(foreign, "POST", "/api/v1/reconciliation", { csv: "Fecha,Descripción,Crédito\n16/12/2026,Depósito,1000.00\n" })).json();
+
+    expect(reconciliation.summary).toMatchObject({ registered: 0, unexplained: 1 });
+  });
+});

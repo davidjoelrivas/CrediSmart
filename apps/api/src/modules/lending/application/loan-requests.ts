@@ -11,14 +11,17 @@ import {
   type LoanRequestStatus,
   type RequestFrequency,
 } from "../domain/loan-request";
+import { assessBorrowers } from "./risk-queries";
 
-async function viewsOf(repositories: Repositories, organizationId: string, requests: LoanRequest[], today: string): Promise<LoanRequestView[]> {
+/** `withRisk` solo es verdadero para el personal: el cliente nunca recibe la guía de riesgo sobre sí mismo. */
+async function viewsOf(repositories: Repositories, organizationId: string, requests: LoanRequest[], today: string, withRisk: boolean): Promise<LoanRequestView[]> {
   const loans = await repositories.loans.listByOrganization(organizationId);
   const names = await repositories.borrowers.namesByIds(organizationId, [...new Set(requests.map((request) => request.borrowerId))]);
   const phones = new Map<string, string | null>();
   for (const borrowerId of new Set(requests.map((request) => request.borrowerId))) {
     phones.set(borrowerId, (await repositories.borrowers.findById(organizationId, borrowerId))?.phone ?? null);
   }
+  const risks = withRisk ? await assessBorrowers(repositories, organizationId, [...new Set(requests.map((request) => request.borrowerId))], today) : new Map<string, never>();
   return requests.map((request) => {
     const active = loans.filter((loan) => loan.borrowerId === request.borrowerId && loan.status === "ACTIVE");
     return {
@@ -36,6 +39,7 @@ async function viewsOf(repositories: Repositories, organizationId: string, reque
       createdOn: request.createdOn,
       activeLoans: active.length,
       maxDaysOverdue: active.reduce((max, loan) => Math.max(max, daysOverdue(loan.balances, today)), 0),
+      risk: risks.get(request.borrowerId) ?? null,
     };
   });
 }
@@ -102,7 +106,7 @@ export class LoanRequests {
         on: today,
         details: { amountCents: cents, installments: input.installments, paymentFrequency: input.paymentFrequency },
       });
-      return (await viewsOf(repositories, context.organizationId, [request], today))[0]!;
+      return (await viewsOf(repositories, context.organizationId, [request], today, false))[0]!;
     });
   }
 
@@ -157,7 +161,7 @@ export class LoanRequests {
         details: { decision: status, amountCents: request.amount.toCents() },
       });
       const updated = (await repositories.loanRequests.findById(context.organizationId, input.id))!;
-      return (await viewsOf(repositories, context.organizationId, [updated], today))[0]!;
+      return (await viewsOf(repositories, context.organizationId, [updated], today, true))[0]!;
     });
   }
 }
@@ -168,11 +172,11 @@ export class LoanRequestQueries {
   /** Los pedidos de quien consulta (su portal). */
   async mine(context: RequestContext): Promise<LoanRequestView[]> {
     const requests = await this.deps.repositories.loanRequests.list(context.organizationId, { requestedBy: context.actorId });
-    return viewsOf(this.deps.repositories, context.organizationId, requests, this.deps.clock.today());
+    return viewsOf(this.deps.repositories, context.organizationId, requests, this.deps.clock.today(), false);
   }
 
   async forStaff(context: RequestContext, filter: { status?: LoanRequestStatus } = {}): Promise<LoanRequestView[]> {
     const requests = await this.deps.repositories.loanRequests.list(context.organizationId, filter);
-    return viewsOf(this.deps.repositories, context.organizationId, requests, this.deps.clock.today());
+    return viewsOf(this.deps.repositories, context.organizationId, requests, this.deps.clock.today(), true);
   }
 }

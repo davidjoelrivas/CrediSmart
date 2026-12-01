@@ -11,6 +11,7 @@ import type { GuarantorQueries, GuarantorService } from "../modules/lending/appl
 import type { InterviewChecklist } from "../modules/prescreening/application/interview-checklist";
 import type { AttachmentQueries, Attachments } from "../modules/documents/application/attachments";
 import type { LoanRequestQueries, LoanRequests } from "../modules/lending/application/loan-requests";
+import type { RiskQueries } from "../modules/lending/application/risk-queries";
 import type { SettingsQueries, UpdateSettings } from "../modules/organizations/application/settings";
 import type { CancellationQueries } from "../modules/lending/application/cancellation-queries";
 import type { WriteOffLoan } from "../modules/lending/application/write-off-loan";
@@ -21,6 +22,7 @@ import type { ExportData } from "../modules/reporting/application/export-data";
 import type { ReceiptQueries } from "../modules/collections/application/receipt-queries";
 import type { EarlySettlement } from "../modules/collections/application/early-settlement";
 import type { DecidePaymentReport, PaymentReportQueries, ReportPayment } from "../modules/collections/application/payment-reports";
+import type { BankReconciliation } from "../modules/collections/application/reconciliation";
 import type { RegisterPayment } from "../modules/collections/application/register-payment";
 import type { ReversePayment } from "../modules/collections/application/reverse-payment";
 import type { AuthenticateSession } from "../modules/identity/application/authenticate-session";
@@ -90,6 +92,7 @@ export interface Services {
   settingsQueries: SettingsQueries;
   loanRequests: LoanRequests;
   loanRequestQueries: LoanRequestQueries;
+  riskQueries: RiskQueries;
   attachments: Attachments;
   attachmentQueries: AttachmentQueries;
   interviewChecklist: InterviewChecklist;
@@ -100,6 +103,7 @@ export interface Services {
   paymentAccountQueries: PaymentAccountQueries;
   reportPayment: ReportPayment;
   paymentReportQueries: PaymentReportQueries;
+  bankReconciliation: BankReconciliation;
   decidePaymentReport: DecidePaymentReport;
   accountingQueries: AccountingQueries;
   recordCapitalMovement: RecordCapitalMovement;

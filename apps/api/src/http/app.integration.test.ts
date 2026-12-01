@@ -531,4 +531,45 @@ describe("contactos de cobranza y exportación sobre PostgreSQL", () => {
     expect(response.body).not.toMatch(/\b\d{13}\b/);
     expect(response.body).toContain("****-****-");
   });
+
+  it("la guía de riesgo se calcula con los préstamos y pagos reales de PostgreSQL", async () => {
+    const cookie = cookieOf(await login());
+    const borrower = (await call(cookie, "POST", "/api/v1/borrowers", { fullName: "Cliente Con Guía", nationalId: "0401-1988-00931", privacyConsent: true })).json().borrower;
+    const clean = (await call(cookie, "GET", `/api/v1/borrowers/${borrower.id}/risk`)).json().risk;
+    const loan = (await call(cookie, "POST", "/api/v1/loans", { borrowerId: borrower.id, terms })).json().loan;
+    await disburse(cookie, loan.id, "CASH");
+    const active = (await call(cookie, "GET", `/api/v1/borrowers/${borrower.id}/risk`)).json().risk;
+    await call(cookie, "POST", `/api/v1/loans/${loan.id}/write-off`, { reason: "Se perdió el contacto con el cliente" });
+    const written = (await call(cookie, "GET", `/api/v1/borrowers/${borrower.id}/risk`)).json().risk;
+
+    expect(clean).toMatchObject({ level: "NO_HISTORY", stats: { activeLoans: 0, dueInstallments: 0 } });
+    expect(active.stats.activeLoans).toBe(1);
+    expect(written.level).toBe("HIGH");
+    expect(written.factors[0]).toMatchObject({ code: "WRITTEN_OFF", effect: "BAD" });
+    expect((await call(cookie, "GET", "/api/v1/borrowers/01900000-0000-7000-8000-0000000000ff/risk")).statusCode).toBe(404);
+  });
+
+  it("la conciliación bancaria empareja pagos y avisos reales de PostgreSQL y no cambia nada", async () => {
+    const cookie = cookieOf(await login());
+    const borrower = (await call(cookie, "POST", "/api/v1/borrowers", { fullName: "Cliente Conciliado", nationalId: "0401-1988-00932", privacyConsent: true })).json().borrower;
+    const loan = (await call(cookie, "POST", "/api/v1/loans", { borrowerId: borrower.id, terms })).json().loan;
+    await disburse(cookie, loan.id, "CASH");
+    const paid = await call(cookie, "POST", "/api/v1/payments", { loanId: loan.id, amountCents: 123_457, method: "TRANSFER", reference: "CONC-7788", idempotencyKey: "conciliacion-pg-0001" });
+    const today = new Date().toISOString().slice(0, 10);
+    const [year, month, day] = today.split("-");
+    const csv = `Fecha,Descripción,Débito,Crédito
+${day}/${month}/${year},TRF CONC-7788,,"1,234.57"
+${day}/${month}/${year},DEPOSITO RARO,,99.00
+`;
+    const before = (await selectRows(pool, "SELECT count(*)::int AS total FROM payments WHERE organization_id = $1", [organizationId]))[0]!.total;
+
+    const response = await call(cookie, "POST", "/api/v1/reconciliation", { csv });
+    const after = (await selectRows(pool, "SELECT count(*)::int AS total FROM payments WHERE organization_id = $1", [organizationId]))[0]!.total;
+
+    expect(paid.statusCode).toBe(201);
+    expect(response.statusCode).toBe(200);
+    expect(response.json().reconciliation.summary).toMatchObject({ creditLines: 2, registered: 1, unexplained: 1, unexplainedCents: 9_900 });
+    expect(response.json().reconciliation.lines[0]).toMatchObject({ kind: "REGISTERED", target: { loanId: loan.id, borrowerName: "Cliente Conciliado" } });
+    expect(after).toBe(before);
+  });
 });

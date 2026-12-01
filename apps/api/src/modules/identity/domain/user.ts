@@ -120,7 +120,8 @@ export type Permission =
   | "loans:request"
   | "requests:read"
   | "settings:manage"
-  | "loans:writeoff";
+  | "loans:writeoff"
+  | "reconciliation:read";
 
 const PERMISSIONS_BY_ROLE: Record<Role, ReadonlySet<Permission>> = {
   // El dueño decide quién recibe dinero, cuánto y cuándo: aprobar, desembolsar y revertir son solo suyos.
@@ -150,6 +151,7 @@ const PERMISSIONS_BY_ROLE: Record<Role, ReadonlySet<Permission>> = {
     "requests:read",
     "settings:manage",
     "loans:writeoff",
+    "reconciliation:read",
   ]),
   // El cobrador atiende clientes y cobra, pero no mueve el capital ni corrige pagos.
   COLLECTOR: new Set<Permission>([
@@ -164,7 +166,7 @@ const PERMISSIONS_BY_ROLE: Record<Role, ReadonlySet<Permission>> = {
     "requests:read",
   ]),
   // El contador solo mira: ve cartera, clientes y reportes.
-  ACCOUNTANT: new Set<Permission>(["borrowers:read", "loans:read", "reports:read", "audit:read", "accounting:read", "data:export"]),
+  ACCOUNTANT: new Set<Permission>(["borrowers:read", "loans:read", "reports:read", "audit:read", "accounting:read", "data:export", "reconciliation:read"]),
   CLIENT: new Set<Permission>(["portal:read", "payments:report", "loans:request"]),
 };
 
