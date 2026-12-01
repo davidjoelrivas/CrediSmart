@@ -162,7 +162,7 @@ Cierra sesión y entra con cada usuario:
 
 ---
 
-## 17. Funciones nuevas (29 de noviembre)
+## 17. Funciones nuevas (30 de noviembre)
 
 Entra como **dueño**.
 
@@ -172,7 +172,10 @@ Entra como **dueño**.
 4. **Fiador.** En un préstamo pendiente de firma o activo → *Agregar fiador* (nombre, DNI, teléfono). El DNI sale enmascarado. Abre *Contrato y pagaré*: debe traer el bloque «Fiador» y su firma.
 5. **Entrevista.** *Solicitudes* → abre una → marca los puntos de «Entrevista». Se guarda al marcar; cierra y vuelve a abrir para comprobarlo. No bloquea la decisión.
 6. **Portal.** Da acceso al portal a un cliente, entra como ese cliente: debe ver **Dónde pagar** (con *Copiar*), *Descargar contrato* y el número de cada recibo como enlace al PDF.
-7. **Bitácora.** Debe registrar «Cuenta de pago agregada», «Referencia agregada», «Fiador agregado» y «Entrevista actualizada».
+7. **Documentos del cliente.** En la ficha de un cliente → *Subir archivo* (elige el tipo: DNI frente, reverso, domicilio u otro). Prueba con una foto grande del teléfono: se reduce sola y queda. Un archivo que no sea foto ni PDF se rechaza con un mensaje. *Quitar* pide confirmación.
+8. **Contrato firmado.** En un préstamo → tarjeta «Contrato firmado» → *Subir archivo* con la foto o el PDF firmado. Solo el dueño sube y quita; el cobrador lo ve.
+9. **Comprobante de pago.** Entra como cliente → *Reportar un pago* → adjunta la foto del comprobante. El personal lo ve como «Ver comprobante» en *Pagos reportados*, antes de aprobar. Un comprobante no se puede quitar.
+10. **Bitácora.** Debe registrar «Cuenta de pago agregada», «Referencia agregada», «Fiador agregado», «Entrevista actualizada», «Archivo subido» y «Archivo quitado».
 
 ## Qué mirar para saber que todo está bien
 

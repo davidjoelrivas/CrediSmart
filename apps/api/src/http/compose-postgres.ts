@@ -11,6 +11,7 @@ import { EarlySettlement } from "../modules/collections/application/early-settle
 import { BorrowerReferences, ReferenceQueries } from "../modules/borrowers/application/references";
 import { GuarantorQueries, GuarantorService } from "../modules/lending/application/guarantor";
 import { InterviewChecklist } from "../modules/prescreening/application/interview-checklist";
+import { AttachmentQueries, Attachments } from "../modules/documents/application/attachments";
 import { PaymentAccountQueries, PaymentAccounts } from "../modules/organizations/application/payment-accounts";
 import { ContactQueries, LogContact } from "../modules/collections/application/contact-log";
 import { ExportData } from "../modules/reporting/application/export-data";
@@ -105,6 +106,8 @@ export function composePostgresServices(
     contactQueries: new ContactQueries({ repositories, clock }),
     exportData: new ExportData({ repositories, clock }),
     paymentAccounts: new PaymentAccounts({ unitOfWork, clock, ids }),
+    attachments: new Attachments({ unitOfWork, clock, ids }),
+    attachmentQueries: new AttachmentQueries({ repositories }),
     interviewChecklist: new InterviewChecklist({ unitOfWork, clock }),
     borrowerReferences: new BorrowerReferences({ unitOfWork, clock, ids }),
     referenceQueries: new ReferenceQueries({ repositories }),

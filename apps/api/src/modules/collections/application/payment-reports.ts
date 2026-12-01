@@ -13,6 +13,9 @@ async function viewsOf(repositories: Repositories, organizationId: string, repor
   const names = await repositories.borrowers.namesByIds(organizationId, [
     ...new Set(reports.flatMap((report) => (loans.get(report.loanId) ? [loans.get(report.loanId)!.borrowerId] : []))),
   ]);
+  const vouchers = new Map(
+    (await repositories.attachments.listByOwners(organizationId, "PAYMENT_REPORT", reports.map((report) => report.id))).map((file) => [file.ownerId, file.id]),
+  );
   return reports.map((report) => {
     const loan = loans.get(report.loanId);
     return {
@@ -29,6 +32,7 @@ async function viewsOf(repositories: Repositories, organizationId: string, repor
       decisionNote: report.decisionNote,
       decidedOn: report.decidedOn,
       createdOn: report.createdOn,
+      voucherId: vouchers.get(report.id) ?? null,
     };
   });
 }

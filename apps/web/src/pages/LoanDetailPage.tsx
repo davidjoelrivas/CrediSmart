@@ -4,6 +4,7 @@ import { useState, type FormEvent } from "react";
 import { Link, useParams } from "react-router-dom";
 import { ContactHistoryCard } from "../components/contact-log";
 import { LoanStatusBadge } from "../components/loan-parts";
+import { DocumentsCard } from "../components/documents";
 import { GuarantorCard } from "../components/people-cards";
 import { Badge, Button, Card, ErrorNotice, Field, Loading, Modal, MoneyInput, PageHead, Stat, useToast } from "../components/ui";
 import { ApiError, api, newIdempotencyKey } from "../lib/api";
@@ -627,6 +628,19 @@ export function LoanDetailPage() {
       </Card>
 
       {data.status === "ACTIVE" || data.status === "PENDING_SIGNATURE" ? <GuarantorCard loanId={data.id} canEdit={can("loans:approve")} /> : null}
+
+      {data.status === "PENDING_SIGNATURE" || data.status === "ACTIVE" || data.status === "PAID_OFF" ? (
+        <DocumentsCard
+          title="Contrato firmado"
+          queryKey={["signed-contracts", data.id]}
+          listPath={`/loans/${data.id}/signed-contracts`}
+          uploadPath={`/loans/${data.id}/signed-contracts`}
+          canUpload={can("loans:approve")}
+          canRemove={can("loans:approve")}
+          emptyTitle="Sin escaneo todavía"
+          emptyHint="Cuando el cliente firme, sube aquí una foto o el PDF del contrato y el pagaré firmados."
+        />
+      ) : null}
 
       {data.status === "ACTIVE" && (data.daysOverdue > 0 || can("collections:contact")) ? (
         <ContactHistoryCard loanId={data.id} loanCode={data.code} suggestedCents={data.nextDueCents} canLog={can("collections:contact")} />

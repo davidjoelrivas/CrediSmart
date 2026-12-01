@@ -428,4 +428,30 @@ describe("contactos de cobranza y exportación sobre PostgreSQL", () => {
     expect((await call(cookie, "DELETE", `/api/v1/loans/${loan.id}/guarantor`)).statusCode).toBe(204);
     expect(await selectRows(pool, "SELECT 1 FROM loan_guarantors WHERE loan_id = $1", [loan.id])).toHaveLength(0);
   });
+
+  it("los archivos adjuntos se guardan como bytes exactos y la base rechaza lo que no cuadra", async () => {
+    const cookie = cookieOf(await login());
+    const borrower = (
+      await call(cookie, "POST", "/api/v1/borrowers", { fullName: "Cliente Con Documentos", nationalId: "0401-1988-00888", privacyConsent: true })
+    ).json().borrower;
+    const original = Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), Buffer.from(Array.from({ length: 600 }, (_, index) => index % 256))]);
+
+    const uploaded = await call(cookie, "POST", `/api/v1/borrowers/${borrower.id}/documents`, { kind: "ID_FRONT", filename: "dni.png", dataBase64: original.toString("base64") });
+    const downloaded = await call(cookie, "GET", `/api/v1/files/${uploaded.json().document.id}`);
+
+    expect(uploaded.statusCode).toBe(201);
+    expect(downloaded.rawPayload.equals(original)).toBe(true);
+    const [row] = await selectRows(pool, "SELECT size_bytes, octet_length(content) AS real_size, content_type FROM attachments WHERE id = $1", [uploaded.json().document.id]);
+    expect(row).toMatchObject({ size_bytes: original.length, real_size: original.length, content_type: "image/png" });
+    // La propia base rechaza un tamaño declarado que no coincide con el contenido, o un tipo no permitido.
+    const insert = (size: number, type: string) =>
+      runStatement(
+        pool,
+        `INSERT INTO attachments (id, organization_id, owner_type, owner_id, kind, filename, content_type, size_bytes, content, uploaded_by)
+         SELECT $1, organization_id, owner_type, owner_id, kind, filename, $2, $3, content, uploaded_by FROM attachments WHERE id = $4`,
+        [newUuidV7(), type, size, uploaded.json().document.id],
+      );
+    await expect(insert(original.length + 1, "image/png")).rejects.toThrow();
+    await expect(insert(original.length, "image/svg+xml")).rejects.toThrow();
+  });
 });

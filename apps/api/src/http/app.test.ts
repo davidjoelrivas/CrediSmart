@@ -1252,3 +1252,174 @@ describe("referencias del cliente y fiador del préstamo", () => {
     expect(response.statusCode).toBe(409);
   });
 });
+
+describe("archivos adjuntos", () => {
+  const png = (extra = 0) => Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), Buffer.alloc(32 + extra, 7)]);
+  const pdf = () => Buffer.from("%PDF-1.4\n1 0 obj\n<<>>\nendobj\ntrailer\n<<>>\n%%EOF\n");
+  const b64 = (bytes: Buffer) => bytes.toString("base64");
+
+  async function clientOfActiveLoan() {
+    const owner = await asOwner();
+    const { borrower, loanId } = await activeLoan(owner);
+    await system.services.createUser.execute({ organizationId: ORGANIZATION, role: "CLIENT", fullName: "María Fernanda López", phone: "9988-7766", password: PASSWORD, borrowerId: borrower.id });
+    return { owner, borrower, loanId, client: await loginAs("99887766") };
+  }
+
+  it("el cobrador sube el DNI de un cliente; el contador lo ve pero no sube; el archivo vuelve idéntico y con su tipo real", async () => {
+    const owner = await asOwner();
+    const collector = await loginAs("cobrador@ejemplo.com");
+    const accountant = await loginAs("contador@ejemplo.com");
+    const borrower = await createBorrower(owner);
+    const url = `/api/v1/borrowers/${borrower.id}/documents`;
+    const original = png();
+
+    const uploaded = await call(collector, "POST", url, { kind: "ID_FRONT", filename: "mi dni frente.jpg", dataBase64: b64(original) });
+    const denied = await call(accountant, "POST", url, { kind: "ID_FRONT", filename: "x.png", dataBase64: b64(original) });
+    const listed = await call(accountant, "GET", url);
+    const file = await call(accountant, "GET", `/api/v1/files/${uploaded.json().document.id}`);
+
+    expect(uploaded.statusCode).toBe(201);
+    // El nombre se ajusta al tipo real (es PNG aunque diga .jpg) y la respuesta nunca trae el contenido.
+    expect(uploaded.json().document).toMatchObject({ kind: "ID_FRONT", filename: "mi dni frente.png", contentType: "image/png", sizeBytes: original.length });
+    expect(JSON.stringify(uploaded.json())).not.toContain(b64(original));
+    expect(denied.statusCode).toBe(403);
+    expect(listed.json().documents).toHaveLength(1);
+    expect(file.statusCode).toBe(200);
+    expect(file.headers["content-type"]).toBe("image/png");
+    expect(file.headers["x-content-type-options"]).toBe("nosniff");
+    expect(file.headers["cache-control"]).toBe("no-store");
+    expect(file.rawPayload.equals(original)).toBe(true);
+  });
+
+  it("rechaza lo que no es foto ni PDF, lo muy pesado, lo corrupto y un tipo que no corresponde", async () => {
+    const owner = await asOwner();
+    const borrower = await createBorrower(owner);
+    const url = `/api/v1/borrowers/${borrower.id}/documents`;
+    const send = (payload: object) => call(owner, "POST", url, payload);
+
+    const script = await send({ kind: "OTHER", filename: "virus.png", dataBase64: b64(Buffer.from("<script>alert(1)</script>")) });
+    const exe = await send({ kind: "OTHER", filename: "a.pdf", dataBase64: b64(Buffer.from([0x4d, 0x5a, 0x90, 0x00, 0x03, 0x00])) });
+    const heavy = await send({ kind: "OTHER", filename: "grande.png", dataBase64: b64(png(2 * 1024 * 1024)) });
+    const broken = await send({ kind: "OTHER", filename: "roto.png", dataBase64: "esto no es base64!!" });
+    const wrongKind = await send({ kind: "SIGNED_CONTRACT", filename: "c.pdf", dataBase64: b64(pdf()) });
+    const unknownKind = await send({ kind: "PASAPORTE", filename: "c.pdf", dataBase64: b64(pdf()) });
+
+    expect(script.statusCode).toBe(422);
+    expect(exe.statusCode).toBe(422);
+    expect(heavy.statusCode).toBe(422);
+    expect(heavy.json().error.message).toMatch(/2 MB/);
+    expect(broken.statusCode).toBe(422);
+    expect(wrongKind.statusCode).toBe(422);
+    expect(unknownKind.statusCode).toBe(400);
+    expect((await call(owner, "GET", url)).json().documents).toHaveLength(0);
+  });
+
+  it("hay un máximo de documentos por cliente y se pueden quitar, con rastro en la bitácora", async () => {
+    const owner = await asOwner();
+    const borrower = await createBorrower(owner);
+    const url = `/api/v1/borrowers/${borrower.id}/documents`;
+    const ids: string[] = [];
+    for (let index = 0; index < 10; index++) {
+      const response = await call(owner, "POST", url, { kind: "OTHER", filename: `doc${index}.pdf`, dataBase64: b64(pdf()) });
+      expect(response.statusCode).toBe(201);
+      ids.push(response.json().document.id);
+    }
+
+    const eleventh = await call(owner, "POST", url, { kind: "OTHER", filename: "otro.pdf", dataBase64: b64(pdf()) });
+    const removed = await call(owner, "DELETE", `/api/v1/files/${ids[0]}`);
+    const again = await call(owner, "DELETE", `/api/v1/files/${ids[0]}`);
+
+    expect(eleventh.statusCode).toBe(409);
+    expect(removed.statusCode).toBe(204);
+    expect(again.statusCode).toBe(404);
+    expect((await call(owner, "GET", url)).json().documents).toHaveLength(9);
+    const actions = (await call(owner, "GET", "/api/v1/audit")).json().records.map((record: { action: string }) => record.action);
+    expect(actions).toEqual(expect.arrayContaining(["FILE_UPLOADED", "FILE_REMOVED"]));
+  });
+
+  it("el contrato firmado lo sube el dueño; el cobrador lo ve pero no lo sube ni lo quita", async () => {
+    const owner = await asOwner();
+    const collector = await loginAs("cobrador@ejemplo.com");
+    const { loanId } = await activeLoan(owner);
+    const url = `/api/v1/loans/${loanId}/signed-contracts`;
+
+    const uploaded = await call(owner, "POST", url, { filename: "contrato firmado.pdf", dataBase64: b64(pdf()) });
+    const denied = await call(collector, "POST", url, { filename: "x.pdf", dataBase64: b64(pdf()) });
+    const listed = await call(collector, "GET", url);
+    const downloaded = await call(collector, "GET", `/api/v1/files/${uploaded.json().document.id}`);
+    const cannotRemove = await call(collector, "DELETE", `/api/v1/files/${uploaded.json().document.id}`);
+
+    expect(uploaded.statusCode).toBe(201);
+    expect(uploaded.json().document).toMatchObject({ kind: "SIGNED_CONTRACT", contentType: "application/pdf" });
+    expect(denied.statusCode).toBe(403);
+    expect(listed.json().documents).toHaveLength(1);
+    expect(downloaded.headers["content-type"]).toBe("application/pdf");
+    expect(cannotRemove.statusCode).toBe(403);
+  });
+
+  it("el cliente adjunta el comprobante a su aviso de pago y el personal lo ve; no se puede dos veces ni quitar", async () => {
+    const { owner, loanId, client } = await clientOfActiveLoan();
+    system.harness.clock.date = "2026-12-16";
+    const report = (await call(client, "POST", "/api/v1/portal/payment-reports", { loanId, amountCents: 275_000, method: "TRANSFER", reference: "BAC-9", paidOn: "2026-12-15" })).json().report;
+    const url = `/api/v1/portal/payment-reports/${report.id}/voucher`;
+    const photo = png();
+
+    const uploaded = await call(client, "POST", url, { filename: "comprobante.png", dataBase64: b64(photo) });
+    const second = await call(client, "POST", url, { filename: "otro.png", dataBase64: b64(photo) });
+    const mineBack = await call(client, "GET", url);
+    const staffList = (await call(owner, "GET", "/api/v1/payment-reports?status=PENDING")).json().reports;
+    const staffFile = await call(owner, "GET", `/api/v1/files/${staffList[0].voucherId}`);
+    const clientTriesOwnerRoute = await call(client, "GET", `/api/v1/files/${staffList[0].voucherId}`);
+
+    expect(uploaded.statusCode).toBe(201);
+    expect(second.statusCode).toBe(409);
+    expect(mineBack.rawPayload.equals(photo)).toBe(true);
+    expect(staffList[0].voucherId).toBe(uploaded.json().document.id);
+    expect(staffFile.rawPayload.equals(photo)).toBe(true);
+    expect(clientTriesOwnerRoute.statusCode).toBe(403);
+    expect((await call(owner, "DELETE", `/api/v1/files/${uploaded.json().document.id}`)).statusCode).toBe(403);
+  });
+
+  it("un aviso ya revisado no admite comprobante nuevo", async () => {
+    const { owner, loanId, client } = await clientOfActiveLoan();
+    system.harness.clock.date = "2026-12-16";
+    const report = (await call(client, "POST", "/api/v1/portal/payment-reports", { loanId, amountCents: 275_000, method: "CASH", paidOn: "2026-12-15" })).json().report;
+    await call(owner, "POST", `/api/v1/payment-reports/${report.id}/decision`, { decision: "APPROVE" });
+
+    const late = await call(client, "POST", `/api/v1/portal/payment-reports/${report.id}/voucher`, { filename: "tarde.png", dataBase64: b64(png()) });
+
+    expect(late.statusCode).toBe(409);
+  });
+
+  it("un cliente no puede adjuntar ni ver el comprobante del aviso de otra persona", async () => {
+    const { owner, loanId, client } = await clientOfActiveLoan();
+    system.harness.clock.date = "2026-12-16";
+    const report = (await call(client, "POST", "/api/v1/portal/payment-reports", { loanId, amountCents: 275_000, method: "CASH", paidOn: "2026-12-15" })).json().report;
+    await call(client, "POST", `/api/v1/portal/payment-reports/${report.id}/voucher`, { filename: "c.png", dataBase64: b64(png()) });
+    const other = (await call(owner, "POST", "/api/v1/borrowers", { fullName: "Otro Cliente Distinto", nationalId: "0501-1985-00088", privacyConsent: true })).json().borrower;
+    const access = await call(owner, "POST", `/api/v1/borrowers/${other.id}/portal-access`, { email: "otro.cliente@ejemplo.com" });
+    const stranger = cookieOf(await app.inject({ method: "POST", url: "/api/v1/auth/login", payload: { login: access.json().login, password: access.json().temporaryPassword } }));
+
+    const upload = await call(stranger, "POST", `/api/v1/portal/payment-reports/${report.id}/voucher`, { filename: "x.png", dataBase64: b64(png()) });
+    const read = await call(stranger, "GET", `/api/v1/portal/payment-reports/${report.id}/voucher`);
+
+    expect(upload.statusCode).toBe(404);
+    expect(read.statusCode).toBe(404);
+  });
+
+  it("los archivos de una organización no existen para otra", async () => {
+    const owner = await asOwner();
+    const borrower = await createBorrower(owner);
+    const uploaded = await call(owner, "POST", `/api/v1/borrowers/${borrower.id}/documents`, { kind: "ID_FRONT", filename: "d.png", dataBase64: b64(png()) });
+    await system.services.createUser.execute({ organizationId: "01900000-0000-7000-8000-000000000002", role: "OWNER", fullName: "Otro", email: "otro@ejemplo.com", password: PASSWORD });
+    const foreign = await loginAs("otro@ejemplo.com");
+
+    const read = await call(foreign, "GET", `/api/v1/files/${uploaded.json().document.id}`);
+    const remove = await call(foreign, "DELETE", `/api/v1/files/${uploaded.json().document.id}`);
+    const upload = await call(foreign, "POST", `/api/v1/borrowers/${borrower.id}/documents`, { kind: "OTHER", filename: "d.png", dataBase64: b64(png()) });
+
+    expect(read.statusCode).toBe(404);
+    expect(remove.statusCode).toBe(404);
+    expect(upload.statusCode).toBe(404);
+  });
+});

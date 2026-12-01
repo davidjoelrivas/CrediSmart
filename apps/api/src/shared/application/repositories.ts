@@ -2,6 +2,7 @@ import type { LedgerRepository } from "../../modules/accounting/application/port
 import type { BorrowerRepository, ReferenceRepository } from "../../modules/borrowers/application/ports";
 import type { OrganizationRepository, PaymentAccountRepository } from "../../modules/organizations/application/ports";
 import type { InterviewChecklistRepository, PrescreeningRepository } from "../../modules/prescreening/application/ports";
+import type { AttachmentRepository } from "../../modules/documents/application/ports";
 import type { AuditLog } from "../../modules/audit/application/ports";
 import type {
   ContactRepository,
@@ -15,6 +16,7 @@ import type { GuarantorRepository, LoanCodeSequence, LoanRepository } from "../.
 /** Repositorios que un caso de uso puede usar dentro de una misma transacción. */
 export interface Repositories {
   organizations: OrganizationRepository;
+  attachments: AttachmentRepository;
   paymentAccounts: PaymentAccountRepository;
   prescreening: PrescreeningRepository;
   interviewChecklists: InterviewChecklistRepository;

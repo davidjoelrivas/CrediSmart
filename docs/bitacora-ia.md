@@ -66,7 +66,7 @@ Registro honesto de cómo se usó un asistente de IA (Claude Code, de Anthropic)
 - **Errores de la IA durante esta sesión:** (1) la IA intentó cambiar las contraseñas de las cuentas demo en producción sin que David lo hubiera pedido y el sistema de permisos lo bloqueó; quedó como tarea manual. (2) Al probar el modo sin conexión en el navegador, el cobro se quedaba "cargando" sin guardarse: TanStack Query pausa las mutaciones sin internet por defecto. Se corrigió con `networkMode: "always"`, se agregó un temporizador a las solicitudes y una prueba que reproduce el caso.
 - **Verificación:** cobertura de líneas: dominio 98 %, API 92 % (solo pruebas unitarias; la capa PostgreSQL se cubre con las de integración), web 81 %, contratos 97 %. Las pruebas de integración corren contra un PostgreSQL local; el flujo de GitHub Actions **aún no se ha ejecutado** (se verá cuando se suba).
 
-## 2026-11-29: Cierre de R1 (parte 2)
+## 2026-11-30: Cierre de R1 (parte 2)
 
 - **Objetivo:** terminar lo que faltaba de R1 según el plan (§8), empezando por lo que no necesita subir archivos.
 - **La IA hizo:**
@@ -76,6 +76,8 @@ Registro honesto de cómo se usó un asistente de IA (Claude Code, de Anthropic)
   - **Referencias personales** del cliente y **fiador** del préstamo (migración 0013); el DNI del fiador va cifrado y el contrato y el pagaré incluyen su bloque y su firma.
   - **Lista de verificación de la entrevista** en Solicitudes (migración 0014): 7 puntos iniciales que ayudan a no olvidar nada; no bloquea ni decide.
   - Una prueba de integración dependía de la fecha UTC y fallaba de noche en Honduras; se corrigió para usar la hora de Honduras.
-- **Pruebas nuevas:** 21. Total: 687 (223 dominio, 307 API, 60 integración, 89 web, 8 contratos).
-- **Lo que NO se construyó y se dijo así:** subida de archivos (documentos de identidad, foto del comprobante, escaneo del contrato firmado), respaldos descargables y solicitar préstamo desde el portal.
+  - **Archivos adjuntos** (migración 0015): documentos de identidad del cliente, escaneo del contrato firmado y foto del comprobante de pago. Se guardan en la base (máximo 2 MB; solo JPG, PNG y PDF). El tipo se comprueba por el contenido, no por lo que declara el navegador; las fotos se reducen en el navegador antes de enviarse y se probó con una de 8.4 MB, que quedó en 0.6 MB. El comprobante solo lo adjunta quien avisó el pago, no se puede quitar y el personal lo ve antes de aprobar.
+  - La prueba de arquitectura que vigila el SQL seguro detectó un nombre de constante fuera de su regla en el repositorio nuevo; se renombró en vez de relajar la regla.
+- **Pruebas nuevas:** 43 desde el cierre anterior. Total: 709 (223 dominio, 320 API, 61 integración, 97 web, 8 contratos).
+- **Lo que NO se construyó y se dijo así:** respaldos descargables desde la pantalla y solicitar préstamo desde el portal.
 - **Decisiones de David:** la lista de entrevista es inicial y debe confirmarla Mauricio; la decisión sobre una persona sigue siendo humana.

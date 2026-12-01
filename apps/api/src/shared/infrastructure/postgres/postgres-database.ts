@@ -8,6 +8,7 @@ import { PostgresPaymentAccountRepository } from "../../../modules/organizations
 import { PostgresReferenceRepository } from "../../../modules/borrowers/infrastructure/postgres/postgres-reference-repository";
 import { PostgresGuarantorRepository } from "../../../modules/lending/infrastructure/postgres/postgres-guarantor-repository";
 import { PostgresInterviewChecklistRepository } from "../../../modules/prescreening/infrastructure/postgres/postgres-interview-checklist-repository";
+import { PostgresAttachmentRepository } from "../../../modules/documents/infrastructure/postgres/postgres-attachment-repository";
 import { PostgresContactRepository } from "../../../modules/collections/infrastructure/postgres/postgres-contact-repository";
 import { PostgresPaymentReportRepository } from "../../../modules/collections/infrastructure/postgres/postgres-payment-report-repository";
 import { PostgresPaymentRepository } from "../../../modules/collections/infrastructure/postgres/postgres-payment-repository";
@@ -51,6 +52,7 @@ export class PostgresDatabase {
   repositoriesFor(executor: Executor, lockRows: boolean): Repositories {
     return {
       organizations: new PostgresOrganizationRepository(executor),
+      attachments: new PostgresAttachmentRepository(executor),
       paymentAccounts: new PostgresPaymentAccountRepository(executor),
       prescreening: new PostgresPrescreeningRepository(executor),
       interviewChecklists: new PostgresInterviewChecklistRepository(executor),

@@ -230,6 +230,8 @@ export interface PaymentReportView {
   decisionNote: string | null;
   decidedOn: string | null;
   createdOn: string;
+  /** Id del comprobante (foto o PDF) que subió el cliente, si lo hizo. */
+  voucherId: string | null;
 }
 
 // ---------- Contactos de cobranza y promesas de pago ----------
@@ -434,4 +436,17 @@ export interface InterviewChecklistView {
   checkedCount: number;
   totalCount: number;
   updatedOn: string | null;
+}
+
+export const ATTACHMENT_KINDS = ["ID_FRONT", "ID_BACK", "PROOF_OF_ADDRESS", "OTHER", "SIGNED_CONTRACT", "VOUCHER"] as const;
+export type AttachmentKindName = (typeof ATTACHMENT_KINDS)[number];
+
+/** Archivo adjunto: nunca lleva el contenido, solo sus datos. El contenido se descarga por separado. */
+export interface AttachmentView {
+  id: string;
+  kind: AttachmentKindName;
+  filename: string;
+  contentType: "application/pdf" | "image/jpeg" | "image/png";
+  sizeBytes: number;
+  uploadedOn: string;
 }

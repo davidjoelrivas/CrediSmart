@@ -13,6 +13,7 @@ import {
   logContactRequest,
   loanListQuery,
   addPaymentAccountRequest,
+  uploadAttachmentRequest,
   addReferenceRequest,
   saveChecklistRequest,
   setGuarantorRequest,
@@ -28,17 +29,30 @@ import {
   updateBorrowerRequest,
 } from "@app/contracts";
 import { Money } from "@app/domain";
-import type { FastifyInstance } from "fastify";
+import type { FastifyInstance, FastifyReply } from "fastify";
 import { z } from "zod";
-import { NotFoundError } from "../../shared/application/errors";
+import { ForbiddenError, NotFoundError } from "../../shared/application/errors";
+import { can, type Permission } from "../../modules/identity/domain/user";
+import type { OwnerType } from "../../modules/documents/domain/attachment";
 import { renderContractPdf } from "../../modules/lending/infrastructure/contract-pdf";
 import { renderReceiptPdf } from "../../modules/collections/infrastructure/receipt-pdf";
 import type { AppConfig } from "../config";
 import { approveInputOf, simulationView, termsFromRequest } from "../presenters";
-import { authorize, contextOf } from "../security";
+import { authorize, contextOf, requireSession } from "../security";
 import type { Services } from "../services";
 
 const idParams = z.object({ id: z.uuid() });
+
+/** Un archivo de 2 MB en base64 pesa unos 2.8 MB; este tope solo se abre en las rutas de subida. */
+const UPLOAD_OPTIONS = { bodyLimit: 3_300_000, config: { rateLimit: { max: 30, timeWindow: "1 minute" } } };
+const uploadWithoutKind = uploadAttachmentRequest.omit({ kind: true });
+
+/** Qué permiso hace falta para ver o quitar un archivo, según a qué pertenece. */
+const FILE_PERMISSIONS: Record<OwnerType, { view: Permission; remove: Permission | null }> = {
+  BORROWER: { view: "borrowers:read", remove: "borrowers:write" },
+  LOAN: { view: "loans:read", remove: "loans:approve" },
+  PAYMENT_REPORT: { view: "payments:register", remove: null },
+};
 const codeParams = z.object({ code: z.string().min(6).max(64) });
 
 export function registerBusinessRoutes(app: FastifyInstance, services: Services, config: AppConfig): void {
@@ -164,6 +178,72 @@ export function registerBusinessRoutes(app: FastifyInstance, services: Services,
     const context = contextOf(request);
     await services.disburseLoan.execute(context, { loanId: id, method: body.method });
     return { loan: await services.loanQueries.get(context, id) };
+  });
+
+  // ---------- Archivos adjuntos: documentos del cliente, contrato firmado y comprobantes ----------
+  app.get("/api/v1/borrowers/:id/documents", { preHandler: authorize(services, "borrowers:read") }, async (request) => {
+    const { id } = idParams.parse(request.params);
+    return { documents: await services.attachmentQueries.forOwner(contextOf(request), "BORROWER", id) };
+  });
+
+  app.post("/api/v1/borrowers/:id/documents", { ...UPLOAD_OPTIONS, preHandler: authorize(services, "borrowers:write") }, async (request, reply) => {
+    const { id } = idParams.parse(request.params);
+    const body = uploadAttachmentRequest.parse(request.body);
+    void reply.status(201);
+    return { document: await services.attachments.uploadForStaff(contextOf(request), { ownerType: "BORROWER", ownerId: id, ...body }) };
+  });
+
+  app.get("/api/v1/loans/:id/signed-contracts", { preHandler: authorize(services, "loans:read") }, async (request) => {
+    const { id } = idParams.parse(request.params);
+    return { documents: await services.attachmentQueries.forOwner(contextOf(request), "LOAN", id) };
+  });
+
+  app.post("/api/v1/loans/:id/signed-contracts", { ...UPLOAD_OPTIONS, preHandler: authorize(services, "loans:approve") }, async (request, reply) => {
+    const { id } = idParams.parse(request.params);
+    const body = uploadWithoutKind.parse(request.body);
+    void reply.status(201);
+    return { document: await services.attachments.uploadForStaff(contextOf(request), { ownerType: "LOAN", ownerId: id, kind: "SIGNED_CONTRACT", ...body }) };
+  });
+
+  app.get("/api/v1/files/:id", { preHandler: requireSession(services) }, async (request, reply) => {
+    const { id } = idParams.parse(request.params);
+    const context = contextOf(request);
+    const ownerType = await services.attachmentQueries.ownerTypeOf(context, id);
+    if (!ownerType) {
+      throw new NotFoundError("Archivo", id);
+    }
+    if (!can(request.auth!.role, FILE_PERMISSIONS[ownerType].view)) {
+      throw new ForbiddenError();
+    }
+    const file = await services.attachmentQueries.download(context, id);
+    return sendFile(reply, file);
+  });
+
+  app.delete("/api/v1/files/:id", { preHandler: requireSession(services) }, async (request, reply) => {
+    const { id } = idParams.parse(request.params);
+    const context = contextOf(request);
+    const ownerType = await services.attachmentQueries.ownerTypeOf(context, id);
+    if (!ownerType) {
+      throw new NotFoundError("Archivo", id);
+    }
+    const permission = FILE_PERMISSIONS[ownerType].remove;
+    if (!permission || !can(request.auth!.role, permission)) {
+      throw new ForbiddenError();
+    }
+    await services.attachments.remove(context, id);
+    return reply.status(204).send();
+  });
+
+  app.post("/api/v1/portal/payment-reports/:id/voucher", { ...UPLOAD_OPTIONS, preHandler: authorize(services, "payments:report") }, async (request, reply) => {
+    const { id } = idParams.parse(request.params);
+    const body = uploadWithoutKind.parse(request.body);
+    void reply.status(201);
+    return { document: await services.attachments.uploadVoucher(contextOf(request), id, body) };
+  });
+
+  app.get("/api/v1/portal/payment-reports/:id/voucher", { preHandler: authorize(services, "payments:report") }, async (request, reply) => {
+    const { id } = idParams.parse(request.params);
+    return sendFile(reply, await services.attachmentQueries.voucherOfMyReport(contextOf(request), id));
   });
 
   // ---------- Referencias del cliente y fiador del préstamo ----------
@@ -514,4 +594,13 @@ export function registerBusinessRoutes(app: FastifyInstance, services: Services,
       return verification;
     },
   );
+}
+
+/** Entrega un archivo guardado. El tipo es el real (comprobado al subirlo) y el navegador no puede reinterpretarlo. */
+function sendFile(reply: FastifyReply, file: { filename: string; contentType: string; content: Buffer }) {
+  return reply
+    .header("content-type", file.contentType)
+    .header("content-disposition", `inline; filename="${file.filename.replace(/["\\]/g, "")}"`)
+    .header("x-content-type-options", "nosniff")
+    .send(file.content);
 }

@@ -45,7 +45,7 @@ Para hablar con tus compañeros: qué es, por qué se hizo, cómo está construi
 | Datos | **PostgreSQL con SQL escrito a mano** (sin ORM, restricción del curso), en **Supabase** | Guardar todo |
 | Contratos | **Zod** | Una sola definición de datos para pantalla y servidor |
 | Documentos | **PDFKit y QRCode** | Contratos, recibos y códigos QR |
-| Pruebas | **Vitest y fast-check** | 687 pruebas automáticas |
+| Pruebas | **Vitest y fast-check** | 709 pruebas automáticas |
 | Despliegue | **Docker en Render**, **GitHub Actions** como CI | Publicar y revisar cada cambio |
 | Repositorio | **Monorepo con pnpm**: `apps/web`, `apps/api`, `packages/domain`, `packages/contracts` | Todo en un solo lugar |
 
@@ -76,7 +76,7 @@ Para hablar con tus compañeros: qué es, por qué se hizo, cómo está construi
 ### Las demás pestañas, en una línea cada una
 | Pestaña | Para qué sirve (qué decir) |
 |---|---|
-| **Clientes** | Registrar y buscar a las personas a las que se presta. El DNI **va cifrado** y siempre se ve enmascarado. Desde la ficha se da acceso al portal. |
+| **Clientes** | Registrar y buscar a las personas a las que se presta. El DNI **va cifrado** y siempre se ve enmascarado. En la ficha: referencias, fotos de los documentos y acceso al portal. |
 | **Préstamos** | Todos los créditos, de la aprobación al último pago. Aquí se crea el préstamo, se genera el contrato, se desembolsa, se cobra y se corrige. Estados: pendiente de firma, activo, en mora, pagado. |
 | **Solicitudes** | La bandeja de precalificación: lo que llega por el enlace público. El sistema sugiere y explica; **la persona decide**, y si contradice al sistema debe escribir una nota. |
 | **Pagos reportados** | Los avisos de «ya pagué» que mandan los clientes. **No mueven dinero** hasta que alguien los aprueba; al aprobar se registra el pago real con su recibo. |
@@ -101,11 +101,11 @@ Para hablar con tus compañeros: qué es, por qué se hizo, cómo está construi
 ## 5. Seguridad y calidad (1 min)
 - Contraseñas con **scrypt**, bloqueo tras 5 intentos, sesión por cookie segura que dura 12 horas.
 - **Roles y permisos** en cada operación y **aislamiento entre organizaciones**: hay una prueba que intenta entrar a datos de otra organización. Una vez encontró un fallo real y se corrigió.
-- **687 pruebas automáticas** (223 de reglas, 307 de API, 60 contra PostgreSQL real, 89 de pantallas, 8 de contratos), cobertura de 87 a 98 % y un CI que corre en cada cambio.
+- **709 pruebas automáticas** (223 de reglas, 320 de API, 61 contra PostgreSQL real, 97 de pantallas, 8 de contratos), cobertura de 87 a 98 % y un CI que corre en cada cambio.
 
 ## 6. Qué falta y qué sigue (1 min)
 **Qué decir con honestidad:**
-- «**Falta:** subir las fotos de los documentos (DNI, comprobantes de pago, contrato firmado), que el cliente pida un préstamo desde su portal, respaldos descargables desde la pantalla y avisos automáticos por WhatsApp.»
+- «**Falta:** que el cliente pida un préstamo desde su portal, respaldos descargables desde la pantalla y avisos automáticos por WhatsApp.»
 - «**Antes de usarlo con dinero real:** un plan de base de datos con respaldos (el gratuito no los tiene), la revisión de un abogado para el contrato y el aviso de privacidad, y que Mauricio confirme algunas reglas.»
 - «Hoy corre en planes **gratuitos** de Render y Supabase; se cotiza un plan de pago cuando Mauricio lo use con datos reales.»
 

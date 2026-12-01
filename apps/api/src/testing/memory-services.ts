@@ -59,6 +59,8 @@ export function createMemoryServices(options: { today?: string; aprCapBp?: numbe
     contactQueries: harness.contactQueries,
     exportData: harness.exportData,
     paymentAccounts: harness.paymentAccounts,
+    attachments: harness.attachments,
+    attachmentQueries: harness.attachmentQueries,
     interviewChecklist: harness.interviewChecklist,
     borrowerReferences: harness.borrowerReferences,
     referenceQueries: harness.referenceQueries,
