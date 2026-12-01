@@ -390,6 +390,7 @@ export function registerBusinessRoutes(app: FastifyInstance, services: Services,
       reference: body.reference,
       receivedOn: body.receivedOn,
       idempotencyKey: body.idempotencyKey,
+      location: body.location,
     });
     void reply.status(result.replayed ? 200 : 201);
     const response: PaymentResult = {
@@ -671,6 +672,17 @@ export function registerBusinessRoutes(app: FastifyInstance, services: Services,
   app.get("/api/v1/payment-reports", { preHandler: authorize(services, "payments:register") }, async (request) => {
     const query = z.object({ status: z.enum(["PENDING", "APPROVED", "REJECTED"]).optional() }).parse(request.query);
     return { reports: await services.paymentReportQueries.forStaff(contextOf(request), query) };
+  });
+
+  // Ruta del día de quien cobra: a quién ver hoy, en orden. Solo lectura.
+  app.get("/api/v1/route/today", { preHandler: authorize(services, "collections:contact") }, async (request) => ({
+    stops: await services.routeQueries.today(contextOf(request)),
+  }));
+
+  // Dónde se cobró cada pago de un préstamo. Solo el dueño: es información de las personas que cobran.
+  app.get("/api/v1/loans/:id/locations", { preHandler: authorize(services, "payments:locate") }, async (request) => {
+    const { id } = idParams.parse(request.params);
+    return { locations: await services.paymentLocationQueries.forLoan(contextOf(request), id) };
   });
 
   // Conciliación bancaria: compara el estado de cuenta (CSV) con los pagos y avisos. Solo lectura: no registra nada.

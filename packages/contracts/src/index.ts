@@ -126,6 +126,14 @@ export const registerPaymentRequest = z.object({
   receivedOn: isoDate.optional(),
   /** La web genera uno por cada intento de cobro: si la solicitud se repite, el pago no se duplica. */
   idempotencyKey: text(100).min(8, "Falta la clave de idempotencia"),
+  /** Dónde se cobró. Solo si quien cobra aceptó compartirla en este cobro; nunca es obligatoria. */
+  location: z
+    .object({
+      latitude: z.number().min(-90).max(90),
+      longitude: z.number().min(-180).max(180),
+      accuracyM: z.number().int().min(0).max(100_000).optional(),
+    })
+    .optional(),
 });
 export type RegisterPaymentRequest = z.infer<typeof registerPaymentRequest>;
 
@@ -308,6 +316,16 @@ export const updateSettingsRequest = z.object({
   /** Tope legal de la TEA en puntos base; null o ausente = sin tope. */
   aprCapBp: z.number().int().min(100).max(1_000_000).nullable().optional(),
   loanDefaults: loanDefaultsRequest.nullable().optional(),
+  /** Límites para las alertas del tablero. null = sin límites; ausente = se conservan los actuales. */
+  riskLimits: z
+    .object({
+      /** Mayor parte del capital que puede estar en un solo deudor, en puntos base (3000 = 30 %). */
+      maxConcentrationBp: z.number().int().min(100).max(10_000).nullable(),
+      /** Mínimo de días de desembolsos que debe cubrir la caja. */
+      minLiquidityDays: z.number().int().min(1).max(365).nullable(),
+    })
+    .nullable()
+    .optional(),
 });
 export type UpdateSettingsRequest = z.infer<typeof updateSettingsRequest>;
 

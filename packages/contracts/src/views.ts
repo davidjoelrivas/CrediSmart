@@ -158,6 +158,8 @@ export interface DashboardView {
     /** Cuántos días de desembolsos (al ritmo de los últimos 90 días) cubre la caja; null si no hubo desembolsos recientes. */
     liquidityDays: number | null;
   };
+  /** Avisos cuando se pasan los límites que configuró el dueño. Vacío si no hay límites o todo está en orden. */
+  alerts: DashboardAlertView[];
   topOverdue: OverdueLoanView[];
   upcoming: UpcomingInstallmentView[];
   recentPayments: RecentPaymentView[];
@@ -598,4 +600,46 @@ export interface SettingsView {
   /** Tope legal de la tasa efectiva anual en puntos base (20 % = 2000), o null si no hay. */
   aprCapBp: number | null;
   loanDefaults: LoanDefaultsView | null;
+  /** Límites para las alertas del tablero (cualquiera puede faltar), o null si no hay ninguno. */
+  riskLimits: RiskLimitsView | null;
+}
+
+export interface RiskLimitsView {
+  maxConcentrationBp: number | null;
+  minLiquidityDays: number | null;
+}
+
+export interface DashboardAlertView {
+  code: "CONCENTRATION" | "LIQUIDITY";
+  level: "WARNING";
+  title: string;
+  detail: string;
+}
+
+/** Dónde se cobró un pago (solo lo ve el dueño). */
+export interface PaymentLocationView {
+  paymentId: string;
+  latitude: number;
+  longitude: number;
+  accuracyM: number | null;
+  receivedOn: string;
+}
+
+/** Una parada de la ruta del día del cobrador. */
+export interface RouteStopView {
+  loanId: string;
+  loanCode: string;
+  borrowerId: string;
+  borrowerName: string;
+  phone: string | null;
+  address: string | null;
+  /** Lo que ya venció y se debe hoy (cuotas vencidas o que vencen hoy). */
+  dueNowCents: number;
+  daysOverdue: number;
+  /** Lo que se hizo hoy y lo último que prometió, para no insistir dos veces. */
+  contactedToday: boolean;
+  promisedOn: string | null;
+  promisedAmountCents: number | null;
+  /** Por qué va en este lugar de la ruta. */
+  reason: "PROMISED_TODAY" | "OVERDUE" | "DUE_TODAY";
 }

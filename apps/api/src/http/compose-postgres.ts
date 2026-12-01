@@ -23,6 +23,7 @@ import { BackupData } from "../modules/reporting/application/backup-data";
 import { ExportData } from "../modules/reporting/application/export-data";
 import { DecidePaymentReport, PaymentReportQueries, ReportPayment } from "../modules/collections/application/payment-reports";
 import { BankReconciliation } from "../modules/collections/application/reconciliation";
+import { PaymentLocationQueries, RouteQueries } from "../modules/collections/application/route-and-locations";
 import { RegisterPayment } from "../modules/collections/application/register-payment";
 import { ReversePayment } from "../modules/collections/application/reverse-payment";
 import { ChangePassword, CreatePortalAccess, ResetUserPassword } from "../modules/identity/application/account-use-cases";
@@ -133,6 +134,8 @@ export function composePostgresServices(
     reportPayment: new ReportPayment({ unitOfWork, clock, ids }),
     paymentReportQueries: new PaymentReportQueries({ repositories }),
     bankReconciliation: new BankReconciliation({ repositories }),
+    routeQueries: new RouteQueries({ repositories, clock }),
+    paymentLocationQueries: new PaymentLocationQueries({ repositories }),
     decidePaymentReport: new DecidePaymentReport({ unitOfWork, clock, registerPayment }),
     reversePayment: new ReversePayment({ unitOfWork, clock, ids }),
     receiptQueries: new ReceiptQueries({ repositories }),

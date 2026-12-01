@@ -12,7 +12,7 @@ import {
 } from "../../../../shared/infrastructure/postgres/sql";
 
 const PAYMENT_COLUMNS = `id, organization_id, loan_id, amount, method, reference, received_on, received_by,
-  idempotency_key, reverses_payment_id, reversal_reason`;
+  idempotency_key, reverses_payment_id, reversal_reason, latitude, longitude, location_accuracy_m`;
 
 function paymentOf(row: Row, allocations: PaymentAllocation[]): Payment {
   return {
@@ -28,6 +28,10 @@ function paymentOf(row: Row, allocations: PaymentAllocation[]): Payment {
     allocations,
     reversesPaymentId: asNullableString(row.reverses_payment_id),
     reversalReason: asNullableString(row.reversal_reason),
+    location:
+      row.latitude === null || row.longitude === null
+        ? null
+        : { latitude: asNumber(row.latitude), longitude: asNumber(row.longitude), accuracyM: row.location_accuracy_m === null ? null : asNumber(row.location_accuracy_m) },
   };
 }
 
@@ -38,7 +42,7 @@ export class PostgresPaymentRepository implements PaymentRepository {
   async save(payment: Payment): Promise<void> {
     await runStatement(
       this.db,
-      `INSERT INTO payments (${PAYMENT_COLUMNS}) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)`,
+      `INSERT INTO payments (${PAYMENT_COLUMNS}) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14)`,
       [
         payment.id,
         payment.organizationId,
@@ -51,6 +55,9 @@ export class PostgresPaymentRepository implements PaymentRepository {
         payment.idempotencyKey,
         payment.reversesPaymentId,
         payment.reversalReason,
+        payment.location?.latitude ?? null,
+        payment.location?.longitude ?? null,
+        payment.location?.accuracyM ?? null,
       ],
     );
     for (const allocation of payment.allocations) {

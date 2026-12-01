@@ -16,6 +16,7 @@ import { CancellationQueries } from "../modules/lending/application/cancellation
 import { ExportData } from "../modules/reporting/application/export-data";
 import { DecidePaymentReport, PaymentReportQueries, ReportPayment } from "../modules/collections/application/payment-reports";
 import { BankReconciliation } from "../modules/collections/application/reconciliation";
+import { PaymentLocationQueries, RouteQueries } from "../modules/collections/application/route-and-locations";
 import { RegisterPayment } from "../modules/collections/application/register-payment";
 import { ReversePayment } from "../modules/collections/application/reverse-payment";
 import {
@@ -124,6 +125,8 @@ export function createHarness(
     reportPayment: new ReportPayment({ unitOfWork, clock, ids }),
     paymentReportQueries: new PaymentReportQueries({ repositories: database.repositories() }),
     bankReconciliation: new BankReconciliation({ repositories: database.repositories() }),
+    routeQueries: new RouteQueries({ repositories: database.repositories(), clock }),
+    paymentLocationQueries: new PaymentLocationQueries({ repositories: database.repositories() }),
     decidePaymentReport: new DecidePaymentReport({ unitOfWork, clock, registerPayment }),
   };
 }

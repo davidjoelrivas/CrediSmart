@@ -9,6 +9,7 @@ import {
 import type { Clock, RequestContext } from "../../../shared/application/ports";
 import type { Repositories } from "../../../shared/application/repositories";
 import type {
+  DashboardAlertView,
   DashboardView,
   OverdueLoanView,
   RecentPaymentView,
@@ -36,6 +37,35 @@ function principalOutstandingOf(loan: Loan): Money {
 
 function shareBp(part: Money, whole: Money): number {
   return whole.isZero() ? 0 : Math.round((part.toCents() * 10_000) / whole.toCents());
+}
+
+/**
+ * Avisos cuando se pasan los límites que configuró el dueño. Sin límites no hay avisos: el sistema no inventa umbrales.
+ * Son solo avisos; nunca bloquean un préstamo ni un pago.
+ */
+export function alertsOf(
+  limits: { maxConcentrationBp: number | null; minLiquidityDays: number | null } | null,
+  exposure: { largestBorrowerName: string | null; concentrationBp: number; liquidityDays: number | null },
+): DashboardAlertView[] {
+  const alerts: DashboardAlertView[] = [];
+  const percent = (bp: number) => `${(bp / 100).toFixed(bp % 100 === 0 ? 0 : 1)} %`;
+  if (limits?.maxConcentrationBp != null && exposure.largestBorrowerName !== null && exposure.concentrationBp > limits.maxConcentrationBp) {
+    alerts.push({
+      code: "CONCENTRATION",
+      level: "WARNING",
+      title: "Mucho dinero en una sola persona",
+      detail: `${exposure.largestBorrowerName} tiene el ${percent(exposure.concentrationBp)} de tu capital y tu límite es ${percent(limits.maxConcentrationBp)}.`,
+    });
+  }
+  if (limits?.minLiquidityDays != null && exposure.liquidityDays !== null && exposure.liquidityDays < limits.minLiquidityDays) {
+    alerts.push({
+      code: "LIQUIDITY",
+      level: "WARNING",
+      title: "Tu caja alcanza para pocos días",
+      detail: `Tu caja cubre ${exposure.liquidityDays} ${exposure.liquidityDays === 1 ? "día" : "días"} de desembolsos y tu mínimo es ${limits.minLiquidityDays}.`,
+    });
+  }
+  return alerts;
 }
 
 /** Arma el tablero del prestamista a partir de los préstamos, los pagos y la contabilidad. */
@@ -112,6 +142,10 @@ export class GetDashboard {
     const dailyDisbursement = disbursedRecently.toCents() / LIQUIDITY_WINDOW_DAYS;
     const liquidityDays = dailyDisbursement === 0 ? null : summary.cash.isNegative() ? 0 : Math.floor(summary.cash.toCents() / dailyDisbursement);
 
+    const limits = (await repositories.organizations.getSettings(context.organizationId))?.riskLimits ?? null;
+    const concentrationBp = shareBp(largest, summary.totalCapital.isNegative() ? Money.zero() : summary.totalCapital);
+    const largestBorrowerName = largestBorrowerId ? (borrowerName.get(largestBorrowerId) ?? "Cliente") : null;
+
     overdue.sort((first, second) => second.daysOverdue - first.daysOverdue || second.overdueCents - first.overdueCents);
 
     const horizon = addDays(asOf, UPCOMING_DAYS);
@@ -160,11 +194,12 @@ export class GetDashboard {
         par30Bp: shareBp(atRisk30, outstandingPrincipal),
       },
       exposure: {
-        largestBorrowerName: largestBorrowerId ? (borrowerName.get(largestBorrowerId) ?? "Cliente") : null,
+        largestBorrowerName,
         largestBorrowerCents: largest.toCents(),
-        concentrationBp: shareBp(largest, summary.totalCapital.isNegative() ? Money.zero() : summary.totalCapital),
+        concentrationBp,
         liquidityDays,
       },
+      alerts: alertsOf(limits, { largestBorrowerName, concentrationBp, liquidityDays }),
       topOverdue: overdue.slice(0, TOP_OVERDUE),
       upcoming: upcoming.slice(0, UPCOMING_LIMIT),
       recentPayments: recent.map((payment) => {
