@@ -9,14 +9,14 @@ const fakeJwt = ["eyJ" + "a".repeat(30), "b".repeat(30), "c".repeat(30)].join(".
 
 describe("check-secrets", () => {
   it("detecta claves privadas, llaves de AWS, tokens de GitHub y JWT", () => {
-    assert.equal(findSecrets("-----BEGIN RSA PRIVATE KEY-----").length, 1);
+    assert.equal(findSecrets("-----BEGIN RSA PRIVATE KEY-----").length, 1); // secret-scan: allow (ejemplo falso)
     assert.equal(findSecrets(`aws = ${fakeAws}`).length, 1);
     assert.equal(findSecrets(`token ${fakeGithub}`).length, 1);
     assert.equal(findSecrets(`const key = "${fakeJwt}"`).length, 1);
   });
 
   it("detecta una contraseña real dentro de una dirección de base de datos", () => {
-    assert.equal(findSecrets("DATABASE_URL=postgres://postgres:Qx9vT2mLpR7sWz@db.proyecto.supabase.co:5432/postgres").length, 1);
+    assert.equal(findSecrets("DATABASE_URL=postgres://postgres:Qx9vT2mLpR7sWz@db.proyecto.supabase.co:5432/postgres").length, 1); // secret-scan: allow (ejemplo falso)
   });
 
   it("no se queja de direcciones locales ni de marcadores de lugar", () => {
