@@ -1,3 +1,4 @@
+import type { Guarantor } from "../domain/guarantor";
 import type { Loan } from "../domain/loan";
 
 /** Todo acceso a préstamos recibe la organización: un préstamo de otra organización nunca se devuelve. */
@@ -5,6 +6,13 @@ export interface LoanRepository {
   save(loan: Loan): Promise<void>;
   findById(organizationId: string, id: string): Promise<Loan | null>;
   listByOrganization(organizationId: string): Promise<Loan[]>;
+}
+
+export interface GuarantorRepository {
+  /** Crea el fiador del préstamo o reemplaza al que tenía. */
+  save(guarantor: Guarantor): Promise<void>;
+  findByLoan(organizationId: string, loanId: string): Promise<Guarantor | null>;
+  remove(organizationId: string, loanId: string): Promise<void>;
 }
 
 /** Correlativo de préstamos por organización (PR-0001, PR-0002…). */

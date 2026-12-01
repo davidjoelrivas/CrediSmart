@@ -4,6 +4,7 @@ import { useState, type FormEvent } from "react";
 import { Link, useParams } from "react-router-dom";
 import { ContactHistoryCard } from "../components/contact-log";
 import { LoanStatusBadge } from "../components/loan-parts";
+import { GuarantorCard } from "../components/people-cards";
 import { Badge, Button, Card, ErrorNotice, Field, Loading, Modal, MoneyInput, PageHead, Stat, useToast } from "../components/ui";
 import { ApiError, api, newIdempotencyKey } from "../lib/api";
 import { offlineQueue } from "../lib/offline-queue";
@@ -624,6 +625,8 @@ export function LoanDetailPage() {
           </div>
         )}
       </Card>
+
+      {data.status === "ACTIVE" || data.status === "PENDING_SIGNATURE" ? <GuarantorCard loanId={data.id} canEdit={can("loans:approve")} /> : null}
 
       {data.status === "ACTIVE" && (data.daysOverdue > 0 || can("collections:contact")) ? (
         <ContactHistoryCard loanId={data.id} loanCode={data.code} suggestedCents={data.nextDueCents} canLog={can("collections:contact")} />

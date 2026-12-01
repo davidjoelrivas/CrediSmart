@@ -2,6 +2,10 @@ import { Money, type LoanTerms } from "@app/domain";
 import type { VerificationCodeGenerator } from "../modules/collections/application/ports";
 import { EarlySettlement } from "../modules/collections/application/early-settlement";
 import { ContactQueries, LogContact } from "../modules/collections/application/contact-log";
+import { PaymentAccountQueries, PaymentAccounts } from "../modules/organizations/application/payment-accounts";
+import { BorrowerReferences, ReferenceQueries } from "../modules/borrowers/application/references";
+import { GuarantorQueries, GuarantorService } from "../modules/lending/application/guarantor";
+import { InterviewChecklist } from "../modules/prescreening/application/interview-checklist";
 import { ExportData } from "../modules/reporting/application/export-data";
 import { DecidePaymentReport, PaymentReportQueries, ReportPayment } from "../modules/collections/application/payment-reports";
 import { RegisterPayment } from "../modules/collections/application/register-payment";
@@ -39,6 +43,8 @@ export function createHarness(
     ids?: IdGenerator;
     /** Si es falso, no se precargan los clientes de prueba (útil para probar el registro de clientes). */
     seedBorrowers?: boolean;
+    /** Si es verdadero, desembolsar exige dinero en caja (como en producción). Por defecto, no, para no precargar capital en cada prueba. */
+    requireFunds?: boolean;
   } = {},
 ) {
   const database = new InMemoryDatabase();
@@ -73,7 +79,7 @@ export function createHarness(
     repositories: database.repositories(),
     simulateLoan: new SimulateLoan({ legalCap }),
     approveLoan: new ApproveLoan({ unitOfWork, clock, ids, legalCap }),
-    disburseLoan: new DisburseLoan({ unitOfWork, clock }),
+    disburseLoan: new DisburseLoan({ unitOfWork, clock, requireFunds: options.requireFunds ?? false }),
     createBorrower: new CreateBorrower({ unitOfWork, clock, ids }),
     updateBorrower: new UpdateBorrower({ unitOfWork, clock }),
     borrowerQueries: new BorrowerQueries({ repositories: database.repositories() }),
@@ -90,6 +96,13 @@ export function createHarness(
     logContact: new LogContact({ unitOfWork, clock, ids }),
     contactQueries: new ContactQueries({ repositories: database.repositories(), clock }),
     exportData: new ExportData({ repositories: database.repositories(), clock }),
+    paymentAccounts: new PaymentAccounts({ unitOfWork, clock, ids }),
+    interviewChecklist: new InterviewChecklist({ unitOfWork, clock }),
+    borrowerReferences: new BorrowerReferences({ unitOfWork, clock, ids }),
+    referenceQueries: new ReferenceQueries({ repositories: database.repositories() }),
+    guarantorService: new GuarantorService({ unitOfWork, clock, ids }),
+    guarantorQueries: new GuarantorQueries({ repositories: database.repositories() }),
+    paymentAccountQueries: new PaymentAccountQueries({ repositories: database.repositories() }),
     reportPayment: new ReportPayment({ unitOfWork, clock, ids }),
     paymentReportQueries: new PaymentReportQueries({ repositories: database.repositories() }),
     decidePaymentReport: new DecidePaymentReport({ unitOfWork, clock, registerPayment }),

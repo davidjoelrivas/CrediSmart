@@ -1,6 +1,7 @@
 import type { CreateUserRequest } from "@app/contracts";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState, type FormEvent } from "react";
+import { PaymentAccountsCard } from "../components/payment-accounts";
 import { Badge, Button, Card, ErrorNotice, Field, Loading, Modal, PageHead, useToast } from "../components/ui";
 import { api } from "../lib/api";
 import { ROLE_LABELS, labelOf } from "../lib/format";
@@ -111,6 +112,8 @@ export function UsersPage() {
           </div>
         )}
       </Card>
+
+      <PaymentAccountsCard />
 
       <Card title="¿Qué puede hacer cada rol?">
         <div className="table-wrap">

@@ -60,7 +60,7 @@ const asOwner = () => loginAs("dueno@ejemplo.com");
 
 async function call(
   cookie: string,
-  method: "GET" | "POST" | "PATCH" | "PUT",
+  method: "GET" | "POST" | "PATCH" | "PUT" | "DELETE",
   url: string,
   payload?: unknown,
 ): Promise<LightMyRequestResponse> {
@@ -601,6 +601,28 @@ describe("precalificación", () => {
     expect(audit).toEqual(expect.arrayContaining(["PRESCREENING_RECEIVED", "PRESCREENING_DECIDED"]));
   });
 
+  it("la entrevista tiene su lista de verificación: se guarda, se rechazan puntos inventados y el contador no entra", async () => {
+    await apply(goodAnswers);
+    const collector = await loginAs("cobrador@ejemplo.com");
+    const [submission] = (await call(collector, "GET", "/api/v1/prescreening")).json().submissions;
+    const url = `/api/v1/prescreening/${submission.id}/checklist`;
+
+    const empty = (await call(collector, "GET", url)).json().checklist;
+    const saved = await call(collector, "PUT", url, { checked: ["IDENTITY", "REFERENCES", "IDENTITY"] });
+    const invented = await call(collector, "PUT", url, { checked: ["TIENE_CARRO"] });
+    const missing = await call(collector, "GET", "/api/v1/prescreening/0198f9a0-0000-7000-8000-000000000000/checklist");
+    const accountant = await call(await loginAs("contador@ejemplo.com"), "GET", url);
+
+    expect(empty).toMatchObject({ checkedCount: 0, totalCount: 7, updatedOn: null });
+    expect(saved.json().checklist.checkedCount).toBe(2);
+    expect(saved.json().checklist.items.filter((item: { checked: boolean }) => item.checked).map((item: { key: string }) => item.key)).toEqual(["IDENTITY", "REFERENCES"]);
+    expect(invented.statusCode).toBe(400);
+    expect(missing.statusCode).toBe(404);
+    expect(accountant.statusCode).toBe(403);
+    const reread = (await call(collector, "GET", url)).json().checklist;
+    expect(reread.checkedCount).toBe(2);
+  });
+
   it("el cobrador puede ver la bandeja pero la decisión es solo del dueño", async () => {
     await apply(goodAnswers);
     const collector = await loginAs("cobrador@ejemplo.com");
@@ -1080,5 +1102,153 @@ describe("exportación de datos", () => {
     const response = await app.inject({ method: "GET", url: "/api/v1/export/clientes" });
 
     expect(response.statusCode).toBe(401);
+  });
+});
+
+describe("portal del cliente: cuentas, recibos y contrato", () => {
+  async function clientOf(owner: string, borrowerId: string, email?: string) {
+    const access = await call(owner, "POST", `/api/v1/borrowers/${borrowerId}/portal-access`, email ? { email } : {});
+    const login = await app.inject({ method: "POST", url: "/api/v1/auth/login", payload: { login: access.json().login, password: access.json().temporaryPassword } });
+    return cookieOf(login);
+  }
+
+  it("el dueño administra las cuentas de cobro y el cliente ve solo las activas", async () => {
+    const owner = await asOwner();
+    const collector = await loginAs("cobrador@ejemplo.com");
+    const { borrower } = await activeLoan(owner);
+    const client = await clientOf(owner, borrower.id);
+    const body = { bankName: "Banco Atlántida", holderName: "Mauricio Mejía", accountNumber: "1234-5678", accountType: "SAVINGS" };
+
+    const created = await call(owner, "POST", "/api/v1/payment-accounts", body);
+    const duplicate = await call(owner, "POST", "/api/v1/payment-accounts", body);
+    const second = await call(owner, "POST", "/api/v1/payment-accounts", { ...body, bankName: "Tigo Money", accountNumber: "9988-7766", accountType: "WALLET" });
+    const invalid = await call(owner, "POST", "/api/v1/payment-accounts", { ...body, accountType: "OTRA" });
+
+    expect(created.statusCode).toBe(201);
+    expect(duplicate.statusCode).toBe(409);
+    expect(second.statusCode).toBe(201);
+    expect(invalid.statusCode).toBe(400);
+    expect((await call(collector, "POST", "/api/v1/payment-accounts", body)).statusCode).toBe(403);
+    expect((await call(client, "POST", "/api/v1/payment-accounts", body)).statusCode).toBe(403);
+    expect((await call(client, "GET", "/api/v1/payment-accounts")).statusCode).toBe(403);
+    expect((await call(client, "GET", "/api/v1/portal/payment-accounts")).json().accounts).toHaveLength(2);
+
+    const removed = await call(owner, "DELETE", `/api/v1/payment-accounts/${created.json().account.id}`);
+    expect(removed.statusCode).toBe(204);
+    expect((await call(client, "GET", "/api/v1/portal/payment-accounts")).json().accounts.map((account: { bankName: string }) => account.bankName)).toEqual(["Tigo Money"]);
+    const all = (await call(owner, "GET", "/api/v1/payment-accounts")).json().accounts;
+    expect(all).toHaveLength(2);
+    expect(all.find((account: { id: string }) => account.id === created.json().account.id).active).toBe(false);
+    const actions = (await call(owner, "GET", "/api/v1/audit")).json().records.map((record: { action: string }) => record.action);
+    expect(actions).toEqual(expect.arrayContaining(["PAYMENT_ACCOUNT_ADDED", "PAYMENT_ACCOUNT_DEACTIVATED"]));
+  });
+
+  it("el cliente descarga su recibo y su contrato; el de otro cliente no existe para él", async () => {
+    const owner = await asOwner();
+    const { borrower, loanId } = await activeLoan(owner);
+    const payment = await call(owner, "POST", "/api/v1/payments", { loanId, amountCents: 275_000, method: "CASH", idempotencyKey: "cobro-portal-0001" });
+    const paymentId = payment.json().paymentId as string;
+    const client = await clientOf(owner, borrower.id);
+    const other = (await call(owner, "POST", "/api/v1/borrowers", { fullName: "Otro Cliente Distinto", nationalId: "0501-1985-00088", privacyConsent: true })).json().borrower;
+    const stranger = await clientOf(owner, other.id, "otro.cliente@ejemplo.com");
+
+    const receipt = await call(client, "GET", `/api/v1/portal/payments/${paymentId}/receipt.pdf`);
+    const contract = await call(client, "GET", `/api/v1/portal/loans/${loanId}/contract.pdf`);
+
+    expect(receipt.statusCode).toBe(200);
+    expect(receipt.headers["content-type"]).toBe("application/pdf");
+    expect(contract.statusCode).toBe(200);
+    expect(contract.headers["content-type"]).toBe("application/pdf");
+    expect((await call(stranger, "GET", `/api/v1/portal/payments/${paymentId}/receipt.pdf`)).statusCode).toBe(404);
+    expect((await call(stranger, "GET", `/api/v1/portal/loans/${loanId}/contract.pdf`)).statusCode).toBe(404);
+    expect((await call(owner, "GET", `/api/v1/portal/loans/${loanId}/contract.pdf`)).statusCode).toBe(403);
+  });
+});
+
+describe("referencias del cliente y fiador del préstamo", () => {
+  it("el cobrador agrega referencias; el contador las ve pero no las toca; hay un máximo y no se repiten", async () => {
+    const owner = await asOwner();
+    const collector = await loginAs("cobrador@ejemplo.com");
+    const accountant = await loginAs("contador@ejemplo.com");
+    const borrower = await createBorrower(owner);
+    const base = `/api/v1/borrowers/${borrower.id}/references`;
+
+    const created = await call(collector, "POST", base, { fullName: "Rosa Elena Pineda", phone: "9911-2233", relationship: "Hermana" });
+    const duplicate = await call(collector, "POST", base, { fullName: "Otra Persona", phone: "99112233" });
+    const invalid = await call(collector, "POST", base, { fullName: "Ab", phone: "1" });
+    const denied = await call(accountant, "POST", base, { fullName: "Pedro Luna Mejía", phone: "99887700" });
+    const listed = await call(accountant, "GET", base);
+
+    expect(created.statusCode).toBe(201);
+    expect(created.json().reference).toMatchObject({ fullName: "Rosa Elena Pineda", phone: "99112233", relationship: "Hermana" });
+    expect(duplicate.statusCode).toBe(409);
+    expect(invalid.statusCode).toBe(400);
+    expect(denied.statusCode).toBe(403);
+    expect(listed.json().references).toHaveLength(1);
+
+    for (const index of [1, 2, 3, 4]) {
+      expect((await call(collector, "POST", base, { fullName: `Referencia Número ${index}`, phone: `9900000${index}` })).statusCode).toBe(201);
+    }
+    expect((await call(collector, "POST", base, { fullName: "Una Más Que Sobra", phone: "99000009" })).statusCode).toBe(409);
+
+    const removed = await call(collector, "DELETE", `${base}/${created.json().reference.id}`);
+    expect(removed.statusCode).toBe(204);
+    expect((await call(accountant, "GET", base)).json().references).toHaveLength(4);
+    const actions = (await call(owner, "GET", "/api/v1/audit")).json().records.map((record: { action: string }) => record.action);
+    expect(actions).toEqual(expect.arrayContaining(["BORROWER_REFERENCE_ADDED", "BORROWER_REFERENCE_REMOVED"]));
+  });
+
+  it("no se agregan referencias a un cliente de otra organización", async () => {
+    const owner = await asOwner();
+    const borrower = await createBorrower(owner);
+    await system.services.createUser.execute({ organizationId: "01900000-0000-7000-8000-000000000002", role: "OWNER", fullName: "Otro", email: "otro@ejemplo.com", password: PASSWORD });
+    const foreign = await loginAs("otro@ejemplo.com");
+
+    const response = await call(foreign, "POST", `/api/v1/borrowers/${borrower.id}/references`, { fullName: "Intruso Total", phone: "99887766" });
+
+    expect(response.statusCode).toBe(404);
+  });
+
+  it("el dueño registra, reemplaza y quita al fiador; el DNI sale enmascarado y el contrato lo incluye", async () => {
+    const owner = await asOwner();
+    const collector = await loginAs("cobrador@ejemplo.com");
+    const { loanId } = await activeLoan(owner);
+    const url = `/api/v1/loans/${loanId}/guarantor`;
+    const body = { fullName: "Julio César Banegas", nationalId: "0501-1980-00123", phone: "9955-1122", address: "Barrio El Centro", relationship: "Tío" };
+
+    expect((await call(owner, "GET", url)).json().guarantor).toBeNull();
+    const created = await call(owner, "PUT", url, body);
+    const replaced = await call(owner, "PUT", url, { ...body, fullName: "Julio C. Banegas Reyes" });
+    const read = await call(collector, "GET", url);
+    const denied = await call(collector, "PUT", url, body);
+    const same = await call(owner, "PUT", url, { ...body, nationalId: "0801-1990-12345" });
+    const badId = await call(owner, "PUT", url, { ...body, nationalId: "123" });
+    const contract = await call(owner, "GET", `/api/v1/loans/${loanId}/contract.pdf`);
+
+    expect(created.statusCode).toBe(200);
+    expect(created.json().guarantor.nationalIdMasked).toBe("****-****-00123");
+    expect(JSON.stringify(created.json())).not.toContain("0501198000123");
+    expect(replaced.json().guarantor.id).toBe(created.json().guarantor.id);
+    expect(read.json().guarantor.fullName).toBe("Julio C. Banegas Reyes");
+    expect(denied.statusCode).toBe(403);
+    expect(same.statusCode).toBe(422);
+    expect(badId.statusCode).toBe(422);
+    expect(contract.statusCode).toBe(200);
+
+    expect((await call(owner, "DELETE", url)).statusCode).toBe(204);
+    expect((await call(owner, "GET", url)).json().guarantor).toBeNull();
+    const actions = (await call(owner, "GET", "/api/v1/audit")).json().records.map((record: { action: string }) => record.action);
+    expect(actions).toEqual(expect.arrayContaining(["GUARANTOR_ADDED", "GUARANTOR_REPLACED", "GUARANTOR_REMOVED"]));
+  });
+
+  it("un préstamo ya pagado no admite cambiar al fiador", async () => {
+    const owner = await asOwner();
+    const { loanId } = await activeLoan(owner);
+    const quote = await call(owner, "GET", `/api/v1/loans/${loanId}/settlement`);
+    await call(owner, "POST", `/api/v1/loans/${loanId}/settle`, { method: "CASH", expectedTotalCents: quote.json().totalCents, idempotencyKey: "liquidar-fiador-1" });
+
+    const response = await call(owner, "PUT", `/api/v1/loans/${loanId}/guarantor`, { fullName: "Julio César Banegas", nationalId: "0501-1980-00123", phone: "99551122" });
+
+    expect(response.statusCode).toBe(409);
   });
 });

@@ -6,6 +6,10 @@ import type {
   UpdateBorrower,
 } from "../modules/borrowers/application/borrower-use-cases";
 import type { AccountingQueries, RecordCapitalMovement } from "../modules/accounting/application/accounting-use-cases";
+import type { BorrowerReferences, ReferenceQueries } from "../modules/borrowers/application/references";
+import type { GuarantorQueries, GuarantorService } from "../modules/lending/application/guarantor";
+import type { InterviewChecklist } from "../modules/prescreening/application/interview-checklist";
+import type { PaymentAccountQueries, PaymentAccounts } from "../modules/organizations/application/payment-accounts";
 import type { ContactQueries, LogContact } from "../modules/collections/application/contact-log";
 import type { ExportData } from "../modules/reporting/application/export-data";
 import type { ReceiptQueries } from "../modules/collections/application/receipt-queries";
@@ -71,6 +75,13 @@ export interface Services {
   logContact: LogContact;
   contactQueries: ContactQueries;
   exportData: ExportData;
+  paymentAccounts: PaymentAccounts;
+  interviewChecklist: InterviewChecklist;
+  borrowerReferences: BorrowerReferences;
+  referenceQueries: ReferenceQueries;
+  guarantorService: GuarantorService;
+  guarantorQueries: GuarantorQueries;
+  paymentAccountQueries: PaymentAccountQueries;
   reportPayment: ReportPayment;
   paymentReportQueries: PaymentReportQueries;
   decidePaymentReport: DecidePaymentReport;

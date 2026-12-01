@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { summarize } from "@app/domain";
+import { Money, summarize } from "@app/domain";
 import { ConflictError, NotFoundError } from "../../../shared/application/errors";
 import { contextOf, createHarness, standardTerms } from "../../../testing/harness";
 
@@ -83,6 +83,38 @@ describe("DisburseLoan", () => {
     expect(
       (await harness.repositories.loans.findById("org-2", loanOfOtherOrganization.id))?.status,
     ).toBe("PENDING_SIGNATURE");
+  });
+
+  describe("control de caja", () => {
+    it("rechaza el desembolso si no hay dinero suficiente y no deja rastro", async () => {
+      const harness = createHarness({ requireFunds: true });
+      const loan = await approvedLoan(harness);
+      await harness.recordCapitalMovement.execute(contextOf(), { type: "CONTRIBUTION", amount: Money.fromLempiras("9999.99"), method: "CASH" });
+
+      await expect(harness.disburseLoan.execute(contextOf(), { loanId: loan.id, method: "CASH" })).rejects.toThrow(/No hay dinero suficiente/);
+
+      expect((await harness.repositories.loans.findById("org-1", loan.id))?.status).toBe("PENDING_SIGNATURE");
+      expect(await harness.repositories.ledger.entriesOf("org-1")).toHaveLength(1);
+    });
+
+    it("permite desembolsar cuando el dinero alcanza justo", async () => {
+      const harness = createHarness({ requireFunds: true });
+      const loan = await approvedLoan(harness);
+      await harness.recordCapitalMovement.execute(contextOf(), { type: "CONTRIBUTION", amount: Money.fromLempiras("10000"), method: "TRANSFER" });
+
+      const activated = await harness.disburseLoan.execute(contextOf(), { loanId: loan.id, method: "CASH" });
+
+      expect(activated.status).toBe("ACTIVE");
+      expect(summarize(await harness.repositories.ledger.entriesOf("org-1")).cash.toCents()).toBe(0);
+    });
+
+    it("cuenta solo el dinero de la propia organización", async () => {
+      const harness = createHarness({ requireFunds: true });
+      const loan = await approvedLoan(harness);
+      await harness.recordCapitalMovement.execute(contextOf("org-2"), { type: "CONTRIBUTION", amount: Money.fromLempiras("50000"), method: "CASH" });
+
+      await expect(harness.disburseLoan.execute(contextOf(), { loanId: loan.id, method: "CASH" })).rejects.toThrow(ConflictError);
+    });
   });
 
   it("no permite desembolsar dos veces y no duplica el asiento", async () => {

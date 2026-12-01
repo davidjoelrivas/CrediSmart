@@ -25,6 +25,11 @@ export interface PublicOrganization {
   name: string;
 }
 
+export interface InterviewChecklistRepository {
+  find(organizationId: string, submissionId: string): Promise<{ checked: string[]; updatedOn: string } | null>;
+  save(organizationId: string, submissionId: string, checked: string[], updatedBy: string): Promise<void>;
+}
+
 export interface PrescreeningRepository {
   /** Busca una organización por el texto de su enlace público. */
   findOrganizationBySlug(slug: string): Promise<PublicOrganization | null>;

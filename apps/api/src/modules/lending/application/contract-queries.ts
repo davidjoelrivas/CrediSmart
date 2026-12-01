@@ -12,6 +12,8 @@ export interface ContractData {
   organizationName: string;
   loanCode: string;
   borrower: { fullName: string; nationalId: string; phone: string | null; address: string | null };
+  /** Fiador del préstamo, si lo tiene. */
+  guarantor: { fullName: string; nationalId: string; phone: string; address: string | null } | null;
   principalCents: number;
   ratePeriod: string;
   rateBp: number;
@@ -38,9 +40,10 @@ export class ContractQueries {
       if (!loan) {
         throw new NotFoundError("Préstamo", loanId);
       }
-      const [borrower, organization] = await Promise.all([
+      const [borrower, organization, guarantor] = await Promise.all([
         repositories.borrowers.findById(context.organizationId, loan.borrowerId),
         repositories.organizations.findById(context.organizationId),
+        repositories.guarantors.findByLoan(context.organizationId, loan.id),
       ]);
       if (!borrower) {
         throw new NotFoundError("Cliente", loan.borrowerId);
@@ -73,6 +76,9 @@ export class ContractQueries {
           phone: borrower.phone,
           address: borrower.address,
         },
+        guarantor: guarantor
+          ? { fullName: guarantor.fullName, nationalId: guarantor.nationalId, phone: guarantor.phone, address: guarantor.address }
+          : null,
         principalCents: loan.terms.principal.toCents(),
         ratePeriod: loan.terms.ratePeriod,
         rateBp: loan.terms.rateBp,

@@ -4,6 +4,10 @@ import { PostgresPrescreeningRepository } from "../../../modules/prescreening/in
 import { PostgresOrganizationRepository } from "../../../modules/organizations/infrastructure/postgres/postgres-organization-repository";
 import { PostgresLedgerRepository } from "../../../modules/accounting/infrastructure/postgres/postgres-ledger-repository";
 import { PostgresAuditLog } from "../../../modules/audit/infrastructure/postgres/postgres-audit-log";
+import { PostgresPaymentAccountRepository } from "../../../modules/organizations/infrastructure/postgres/postgres-payment-account-repository";
+import { PostgresReferenceRepository } from "../../../modules/borrowers/infrastructure/postgres/postgres-reference-repository";
+import { PostgresGuarantorRepository } from "../../../modules/lending/infrastructure/postgres/postgres-guarantor-repository";
+import { PostgresInterviewChecklistRepository } from "../../../modules/prescreening/infrastructure/postgres/postgres-interview-checklist-repository";
 import { PostgresContactRepository } from "../../../modules/collections/infrastructure/postgres/postgres-contact-repository";
 import { PostgresPaymentReportRepository } from "../../../modules/collections/infrastructure/postgres/postgres-payment-report-repository";
 import { PostgresPaymentRepository } from "../../../modules/collections/infrastructure/postgres/postgres-payment-repository";
@@ -47,9 +51,13 @@ export class PostgresDatabase {
   repositoriesFor(executor: Executor, lockRows: boolean): Repositories {
     return {
       organizations: new PostgresOrganizationRepository(executor),
+      paymentAccounts: new PostgresPaymentAccountRepository(executor),
       prescreening: new PostgresPrescreeningRepository(executor),
+      interviewChecklists: new PostgresInterviewChecklistRepository(executor),
       borrowers: new PostgresBorrowerRepository(executor, this.cipher),
       loans: new PostgresLoanRepository(executor, lockRows),
+      references: new PostgresReferenceRepository(executor),
+      guarantors: new PostgresGuarantorRepository(executor, this.cipher),
       loanCodes: new PostgresLoanCodeSequence(executor),
       payments: new PostgresPaymentRepository(executor),
       paymentReports: new PostgresPaymentReportRepository(executor),

@@ -1,4 +1,4 @@
-import { disbursementEntry, type PaymentMethod } from "@app/domain";
+import { disbursementEntry, summarize, type PaymentMethod } from "@app/domain";
 import { ConflictError, NotFoundError } from "../../../shared/application/errors";
 import type { Clock, RequestContext, UnitOfWork } from "../../../shared/application/ports";
 import type { Repositories } from "../../../shared/application/repositories";
@@ -15,7 +15,14 @@ export interface DisburseLoanInput {
  * asiento contable y deja constancia en la bitácora, todo en una sola transacción.
  */
 export class DisburseLoan {
-  constructor(private readonly deps: { unitOfWork: UnitOfWork<Repositories>; clock: Clock }) {}
+  constructor(
+    private readonly deps: {
+      unitOfWork: UnitOfWork<Repositories>;
+      clock: Clock;
+      /** Rechaza el desembolso si caja y bancos no alcanzan. Por defecto, sí. */
+      requireFunds?: boolean;
+    },
+  ) {}
 
   async execute(context: RequestContext, input: DisburseLoanInput): Promise<Loan> {
     const today = this.deps.clock.today();
@@ -34,6 +41,15 @@ export class DisburseLoan {
           throw new ConflictError(error.message);
         }
         throw error;
+      }
+
+      if (this.deps.requireFunds ?? true) {
+        const available = summarize(await repositories.ledger.entriesOf(context.organizationId)).cash;
+        if (available.compareTo(loan.terms.principal) < 0) {
+          throw new ConflictError(
+            `No hay dinero suficiente para desembolsar ${loan.code}: tienes ${available.format()} en caja y bancos y el préstamo es de ${loan.terms.principal.format()}. Registra primero un aporte de capital en Contabilidad.`,
+          );
+        }
       }
 
       await repositories.loans.save(loan);

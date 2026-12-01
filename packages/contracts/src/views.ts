@@ -383,3 +383,55 @@ export interface PrescreeningFormView {
     thresholds: { appliesMin: number; reviewMin: number };
   };
 }
+
+export const PAYMENT_ACCOUNT_TYPES = ["SAVINGS", "CHECKING", "WALLET"] as const;
+export type PaymentAccountTypeName = (typeof PAYMENT_ACCOUNT_TYPES)[number];
+
+/** Cuenta donde el prestamista recibe pagos; el cliente la ve en su portal. */
+export interface PaymentAccountView {
+  id: string;
+  bankName: string;
+  holderName: string;
+  accountNumber: string;
+  accountType: PaymentAccountTypeName;
+  active: boolean;
+}
+
+/** Persona que puede confirmar quién es el cliente. */
+export interface BorrowerReferenceView {
+  id: string;
+  fullName: string;
+  phone: string;
+  relationship: string | null;
+}
+
+/** Fiador de un préstamo. El DNI siempre sale enmascarado. */
+export interface GuarantorView {
+  id: string;
+  loanId: string;
+  fullName: string;
+  nationalIdMasked: string;
+  phone: string;
+  address: string | null;
+  relationship: string | null;
+}
+
+/** Puntos que se confirman en la entrevista antes de decidir. Lista inicial: el prestamista puede ajustarla con su experiencia. */
+export const INTERVIEW_ITEMS = [
+  { key: "IDENTITY", label: "Vi su DNI original y coincide con la persona" },
+  { key: "INCOME", label: "Confirmé de qué vive y cuánto gana" },
+  { key: "ADDRESS", label: "Confirmé dónde vive o trabaja" },
+  { key: "REFERENCES", label: "Llamé a sus referencias" },
+  { key: "PURPOSE", label: "Sé para qué usará el dinero" },
+  { key: "CAPACITY", label: "La cuota cabe en sus ingresos" },
+  { key: "PRIVACY", label: "Aceptó el aviso de privacidad" },
+] as const;
+export type InterviewItemKey = (typeof INTERVIEW_ITEMS)[number]["key"];
+
+export interface InterviewChecklistView {
+  submissionId: string;
+  items: Array<{ key: InterviewItemKey; label: string; checked: boolean }>;
+  checkedCount: number;
+  totalCount: number;
+  updatedOn: string | null;
+}

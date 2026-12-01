@@ -1,41 +1,16 @@
 import { ConflictError, NotFoundError, ValidationError } from "../../../shared/application/errors";
 import type { Clock, IdGenerator, RequestContext, UnitOfWork } from "../../../shared/application/ports";
 import type { Repositories } from "../../../shared/application/repositories";
-import { normalizePhone } from "../../identity/domain/user";
 import {
+  cleanAddress,
+  cleanName,
+  cleanPhone,
   normalizeNationalId,
   viewOf,
   type Borrower,
   type BorrowerStatus,
   type BorrowerView,
 } from "../domain/borrower";
-
-function cleanName(value: string): string {
-  const name = value.trim().replace(/\s+/g, " ");
-  if (name.length < 3 || name.length > 200) {
-    throw new ValidationError("El nombre debe tener entre 3 y 200 caracteres");
-  }
-  return name;
-}
-
-function cleanPhone(value: string | undefined | null): string | null {
-  if (!value?.trim()) {
-    return null;
-  }
-  try {
-    return normalizePhone(value);
-  } catch {
-    throw new ValidationError("El teléfono debe tener 8 dígitos");
-  }
-}
-
-function cleanAddress(value: string | undefined | null): string | null {
-  const address = value?.trim() ?? "";
-  if (address.length > 300) {
-    throw new ValidationError("La dirección no puede pasar de 300 caracteres");
-  }
-  return address === "" ? null : address;
-}
 
 export interface CreateBorrowerInput {
   fullName: string;
