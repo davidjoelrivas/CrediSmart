@@ -17,9 +17,11 @@ import { ImportPage } from "./pages/ImportPage";
 import { PrivacyPage } from "./pages/PrivacyPage";
 import { PaymentReportsPage } from "./pages/PaymentReportsPage";
 import { ApplyPage } from "./pages/ApplyPage";
+import { LoanRequestsPage } from "./pages/LoanRequestsPage";
 import { PrescreeningPage } from "./pages/PrescreeningPage";
 import { PortalLoanPage, PortalPage } from "./pages/PortalPage";
 import { SimulatorPage } from "./pages/SimulatorPage";
+import { SettingsPage } from "./pages/SettingsPage";
 import { UsersPage } from "./pages/UsersPage";
 import { VerifyPage } from "./pages/VerifyPage";
 
@@ -65,6 +67,7 @@ export function App() {
           <Route path="/prestamos/nuevo" element={<LoanNewPage />} />
           <Route path="/prestamos/:id" element={<LoanDetailPage />} />
           <Route path="/precalificacion" element={<PrescreeningPage />} />
+          <Route path="/pedidos" element={<LoanRequestsPage />} />
           <Route path="/cobranza" element={<CollectionsPage />} />
           <Route path="/pagos-reportados" element={<PaymentReportsPage />} />
           <Route path="/contabilidad" element={<AccountingPage />} />
@@ -73,6 +76,7 @@ export function App() {
           <Route path="/simulador" element={<SimulatorPage />} />
           <Route path="/bitacora" element={<AuditPage />} />
           <Route path="/usuarios" element={<UsersPage />} />
+          <Route path="/configuracion" element={<SettingsPage />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Route>
       )}

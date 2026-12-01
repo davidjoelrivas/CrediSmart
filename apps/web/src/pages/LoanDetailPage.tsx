@@ -333,6 +333,50 @@ function SettlementModal({ loan, onClose }: { loan: LoanDetailView; onClose: () 
   );
 }
 
+/** Castigo: dar por perdido un préstamo que ya no se espera cobrar. Pide motivo y deja constancia en la bitácora. */
+function WriteOffModal({ loan, onClose }: { loan: LoanDetailView; onClose: () => void }) {
+  const queryClient = useQueryClient();
+  const toast = useToast();
+  const [reason, setReason] = useState("");
+  const [sure, setSure] = useState(false);
+
+  const writeOff = useMutation({
+    mutationFn: () => api(`/loans/${loan.id}/write-off`, { method: "POST", body: { reason } }),
+    onSuccess: () => {
+      void queryClient.invalidateQueries();
+      toast("Préstamo castigado. El capital pendiente quedó registrado como pérdida.");
+      onClose();
+    },
+  });
+
+  return (
+    <Modal title={`Castigar préstamo · ${loan.code}`} onClose={onClose}>
+      <div className="stack">
+        {writeOff.isError ? <ErrorNotice error={writeOff.error} /> : null}
+        <div className="notice danger">
+          <strong>Esto da el préstamo por perdido.</strong> {loan.borrowerName} debe {formatCents(loan.outstandingCents)} en total. El <b>capital que no se ha cobrado</b> sale de tu cartera y se registra como pérdida en la contabilidad.
+          El préstamo y sus pagos siguen en el historial, pero ya no recibe más pagos.
+        </div>
+        <Field label="Motivo del castigo" hint="Mínimo 5 caracteres. Queda en la bitácora.">
+          {(props) => <textarea {...props} rows={3} maxLength={300} value={reason} onChange={(event) => setReason(event.target.value)} />}
+        </Field>
+        <label className="check">
+          <input type="checkbox" checked={sure} onChange={(event) => setSure(event.target.checked)} />
+          <span>Entiendo que no se puede deshacer</span>
+        </label>
+        <div className="modal-actions">
+          <Button variant="secondary" onClick={onClose}>
+            Cancelar
+          </Button>
+          <Button variant="accent" loading={writeOff.isPending} disabled={!sure || reason.trim().length < 5} onClick={() => writeOff.mutate()}>
+            Castigar préstamo
+          </Button>
+        </div>
+      </div>
+    </Modal>
+  );
+}
+
 function ExtendModal({ loan, onClose }: { loan: LoanDetailView; onClose: () => void }) {
   const queryClient = useQueryClient();
   const toast = useToast();
@@ -436,7 +480,7 @@ export function LoanDetailPage() {
   const { id = "" } = useParams();
   const { can } = useAuth();
   const loan = useLoan(id);
-  const [modal, setModal] = useState<"disburse" | "pay" | "settle" | "extend" | { reverse: PaymentView } | null>(null);
+  const [modal, setModal] = useState<"disburse" | "pay" | "settle" | "extend" | "writeoff" | { reverse: PaymentView } | null>(null);
 
   if (loan.isPending) {
     return <Loading />;
@@ -471,6 +515,16 @@ export function LoanDetailPage() {
         {data.status === "ACTIVE" && can("loans:extend") ? (
           <Button variant="secondary" onClick={() => setModal("extend")}>
             Prórroga
+          </Button>
+        ) : null}
+        {data.status === "PAID_OFF" ? (
+          <a className="btn secondary" href={`/api/v1/loans/${data.id}/cancellation.pdf`} target="_blank" rel="noreferrer">
+            Constancia de cancelación
+          </a>
+        ) : null}
+        {data.status === "ACTIVE" && can("loans:writeoff") ? (
+          <Button variant="secondary" onClick={() => setModal("writeoff")}>
+            Castigar
           </Button>
         ) : null}
         {data.status === "ACTIVE" && can("payments:register") ? (
@@ -650,6 +704,7 @@ export function LoanDetailPage() {
       {modal === "pay" ? <PaymentModal loan={data} onClose={close} /> : null}
       {modal === "settle" ? <SettlementModal loan={data} onClose={close} /> : null}
       {modal === "extend" ? <ExtendModal loan={data} onClose={close} /> : null}
+      {modal === "writeoff" ? <WriteOffModal loan={data} onClose={close} /> : null}
       {typeof modal === "object" && modal !== null ? <ReverseModal payment={modal.reverse} onClose={close} /> : null}
     </div>
   );

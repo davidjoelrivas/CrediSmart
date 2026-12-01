@@ -58,6 +58,18 @@ describe("documentos del cliente", () => {
     expect(server.last("POST", `/borrowers/${BORROWER_ID}/documents`)).toBeUndefined();
   });
 
+  it("una foto que el navegador no puede abrir se avisa en español, sin enviar nada", async () => {
+    const user = userEvent.setup();
+    const server = borrowerServer({ [`GET /borrowers/${BORROWER_ID}/documents`]: { body: { documents: [] } } });
+    renderAt(`/clientes/${BORROWER_ID}`);
+    await screen.findByText("Sin documentos todavía");
+
+    await user.upload(screen.getByLabelText("Elegir archivo"), new File(["no es una imagen"], "rota.png", { type: "image/png" }));
+
+    expect(await screen.findByText(/No se pudo leer esa imagen/)).toBeInTheDocument();
+    expect(server.last("POST", `/borrowers/${BORROWER_ID}/documents`)).toBeUndefined();
+  });
+
   it("quitar pide confirmación antes de borrar", async () => {
     const user = userEvent.setup();
     const server = borrowerServer({

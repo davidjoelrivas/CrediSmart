@@ -1,0 +1,264 @@
+import { FREQUENCIES, INTEREST_METHODS, type LoanDefaultsView, type SettingsView, type UpdateSettingsRequest } from "@app/contracts";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useEffect, useState, type FormEvent } from "react";
+import { Link } from "react-router-dom";
+import { Button, Card, ErrorNotice, Field, Loading, PageHead, useToast } from "../components/ui";
+import { api } from "../lib/api";
+import { FREQUENCY_LABELS, INTEREST_METHOD_LABELS } from "../lib/format";
+import { bpToPercentInput, centsToInput, parseLempiras, parsePercentToBp } from "../lib/money-input";
+
+const LATE_FEE_LABELS: Record<LoanDefaultsView["lateFee"]["type"], string> = {
+  NONE: "Sin mora",
+  PERCENT_OF_OVERDUE: "Porcentaje de lo vencido",
+  PERCENT_PER_DAY: "Porcentaje por cada día de atraso",
+  FIXED_PER_DAY: "Monto fijo por cada día de atraso",
+};
+
+interface Form {
+  name: string;
+  rtn: string;
+  permitNumber: string;
+  address: string;
+  phone: string;
+  aprCap: string;
+  useDefaults: boolean;
+  rate: string;
+  ratePeriod: LoanDefaultsView["ratePeriod"];
+  paymentFrequency: LoanDefaultsView["paymentFrequency"];
+  installments: string;
+  interestMethod: LoanDefaultsView["interestMethod"];
+  lateFeeType: LoanDefaultsView["lateFee"]["type"];
+  lateFeeValue: string;
+  graceDays: string;
+}
+
+function formOf(settings: SettingsView): Form {
+  const defaults = settings.loanDefaults;
+  const lateFee = defaults?.lateFee ?? { type: "NONE" as const };
+  return {
+    name: settings.name,
+    rtn: settings.rtn ?? "",
+    permitNumber: settings.permitNumber ?? "",
+    address: settings.address ?? "",
+    phone: settings.phone ?? "",
+    aprCap: settings.aprCapBp === null ? "" : bpToPercentInput(settings.aprCapBp),
+    useDefaults: defaults !== null,
+    rate: defaults ? bpToPercentInput(defaults.rateBp) : "5",
+    ratePeriod: defaults?.ratePeriod ?? "MONTHLY",
+    paymentFrequency: defaults?.paymentFrequency ?? "BIWEEKLY",
+    installments: String(defaults?.installments ?? 4),
+    interestMethod: defaults?.interestMethod ?? "FLAT",
+    lateFeeType: lateFee.type,
+    lateFeeValue: lateFee.type === "NONE" ? "" : lateFee.type === "FIXED_PER_DAY" ? centsToInput(lateFee.amountCents) : bpToPercentInput(lateFee.rateBp),
+    graceDays: String(defaults?.graceDays ?? 0),
+  };
+}
+
+function lateFeeOf(form: Form): LoanDefaultsView["lateFee"] | null {
+  if (form.lateFeeType === "NONE") {
+    return { type: "NONE" };
+  }
+  if (form.lateFeeType === "FIXED_PER_DAY") {
+    const cents = parseLempiras(form.lateFeeValue);
+    return cents && cents > 0 ? { type: "FIXED_PER_DAY", amountCents: cents } : null;
+  }
+  const bp = parsePercentToBp(form.lateFeeValue);
+  return bp === null ? null : { type: form.lateFeeType, rateBp: bp };
+}
+
+/** Convierte el formulario en la solicitud; devuelve un texto con el problema si algo no es válido. */
+export function requestOf(form: Form): UpdateSettingsRequest | string {
+  let aprCapBp: number | null = null;
+  if (form.aprCap.trim() !== "") {
+    aprCapBp = parsePercentToBp(form.aprCap);
+    if (aprCapBp === null || aprCapBp < 100) {
+      return "El tope legal debe ser un porcentaje válido (por ejemplo 60).";
+    }
+  }
+  let loanDefaults: LoanDefaultsView | null = null;
+  if (form.useDefaults) {
+    const rateBp = parsePercentToBp(form.rate);
+    const installments = Number(form.installments);
+    const graceDays = Number(form.graceDays);
+    const lateFee = lateFeeOf(form);
+    if (rateBp === null || !Number.isInteger(installments) || installments < 1 || installments > 360 || !Number.isInteger(graceDays) || graceDays < 0 || graceDays > 60 || !lateFee) {
+      return "Revisa los valores iniciales del préstamo: tasa, cuotas, mora y días de gracia deben ser válidos.";
+    }
+    loanDefaults = { rateBp, ratePeriod: form.ratePeriod, paymentFrequency: form.paymentFrequency, installments, interestMethod: form.interestMethod, lateFee, graceDays };
+  }
+  return {
+    name: form.name,
+    rtn: form.rtn || undefined,
+    permitNumber: form.permitNumber || undefined,
+    address: form.address || undefined,
+    phone: form.phone || undefined,
+    aprCapBp,
+    loanDefaults,
+  };
+}
+
+/** El dueño cambia los datos de su negocio, el tope legal de la tasa y los valores con que se abre un préstamo nuevo. */
+export function SettingsPage() {
+  const queryClient = useQueryClient();
+  const toast = useToast();
+  const settings = useQuery({
+    queryKey: ["settings"],
+    queryFn: () => api<{ settings: SettingsView }>("/settings"),
+    select: (data) => data.settings,
+  });
+  const [form, setForm] = useState<Form | null>(null);
+  const [problem, setProblem] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (settings.data && form === null) {
+      setForm(formOf(settings.data));
+    }
+  }, [settings.data, form]);
+
+  const save = useMutation({
+    mutationFn: (body: UpdateSettingsRequest) => api<{ settings: SettingsView }>("/settings", { method: "PUT", body }),
+    onSuccess: (data) => {
+      queryClient.setQueryData(["settings"], data);
+      void queryClient.invalidateQueries({ queryKey: ["loan-defaults"] });
+      setForm(formOf(data.settings));
+      toast("Configuración guardada.");
+    },
+  });
+
+  if (settings.isPending || form === null) {
+    return settings.isError ? <ErrorNotice error={settings.error} /> : <Loading />;
+  }
+  const set = (patch: Partial<Form>) => setForm({ ...form, ...patch });
+
+  function submit(event: FormEvent) {
+    event.preventDefault();
+    const request = requestOf(form!);
+    if (typeof request === "string") {
+      setProblem(request);
+      return;
+    }
+    setProblem(null);
+    save.mutate(request);
+  }
+
+  return (
+    <form className="stack" onSubmit={submit}>
+      <PageHead title="Configuración" subtitle="Los datos de tu negocio y cómo se abre un préstamo nuevo.">
+        <Button type="submit" variant="accent" loading={save.isPending}>
+          Guardar cambios
+        </Button>
+      </PageHead>
+      {problem ? <div className="notice danger">{problem}</div> : null}
+      {save.isError ? <ErrorNotice error={save.error} /> : null}
+
+      <Card title="Datos de tu negocio">
+        <p className="muted small">Salen impresos en el contrato, el pagaré y los recibos que entregas.</p>
+        <div className="form-grid">
+          <Field label="Nombre del negocio" wide>
+            {(props) => <input {...props} value={form.name} maxLength={160} onChange={(event) => set({ name: event.target.value })} />}
+          </Field>
+          <Field label="RTN" hint="14 dígitos, con o sin guiones">
+            {(props) => <input {...props} inputMode="numeric" value={form.rtn} maxLength={20} onChange={(event) => set({ rtn: event.target.value })} />}
+          </Field>
+          <Field label="Permiso municipal (número)">
+            {(props) => <input {...props} value={form.permitNumber} maxLength={60} onChange={(event) => set({ permitNumber: event.target.value })} />}
+          </Field>
+          <Field label="Dirección" wide>
+            {(props) => <input {...props} value={form.address} maxLength={300} onChange={(event) => set({ address: event.target.value })} />}
+          </Field>
+          <Field label="Teléfono" hint="8 dígitos">
+            {(props) => <input {...props} inputMode="tel" value={form.phone} maxLength={30} onChange={(event) => set({ phone: event.target.value })} />}
+          </Field>
+        </div>
+      </Card>
+
+      <Card title="Tope legal de la tasa">
+        <p className="muted small">
+          Si la tasa efectiva anual (TEA) de un préstamo pasa de este porcentaje, el sistema te avisa y te pide confirmar con un motivo, que queda en la bitácora. No bloquea: la decisión legal es tuya. Déjalo vacío si no
+          quieres tope. Confirma con tu abogado cuál aplica a tu caso.
+        </p>
+        <div className="form-grid">
+          <Field label="Tope de la TEA (%)" hint="Por ejemplo 60. Vacío = sin tope">
+            {(props) => <input {...props} inputMode="decimal" value={form.aprCap} onChange={(event) => set({ aprCap: event.target.value })} />}
+          </Field>
+        </div>
+      </Card>
+
+      <Card title="Cómo se abre un préstamo nuevo">
+        <label style={{ display: "flex", gap: 8, alignItems: "center", marginBottom: 8 }}>
+          <input type="checkbox" checked={form.useDefaults} onChange={(event) => set({ useDefaults: event.target.checked })} />
+          Usar mis propios valores iniciales
+        </label>
+        <p className="muted small">Solo adelantan lo que se escribe al crear un préstamo. Cada préstamo guarda sus condiciones y los que ya existen no cambian.</p>
+        {form.useDefaults ? (
+          <div className="form-grid">
+            <Field label="Tasa (%)">
+              {(props) => <input {...props} inputMode="decimal" value={form.rate} onChange={(event) => set({ rate: event.target.value })} />}
+            </Field>
+            <Field label="La tasa es">
+              {(props) => (
+                <select {...props} value={form.ratePeriod} onChange={(event) => set({ ratePeriod: event.target.value as Form["ratePeriod"] })}>
+                  {FREQUENCIES.map((value) => (
+                    <option key={value} value={value}>
+                      {FREQUENCY_LABELS[value]}
+                    </option>
+                  ))}
+                </select>
+              )}
+            </Field>
+            <Field label="Se paga">
+              {(props) => (
+                <select {...props} value={form.paymentFrequency} onChange={(event) => set({ paymentFrequency: event.target.value as Form["paymentFrequency"] })}>
+                  {FREQUENCIES.map((value) => (
+                    <option key={value} value={value}>
+                      {FREQUENCY_LABELS[value]}
+                    </option>
+                  ))}
+                </select>
+              )}
+            </Field>
+            <Field label="Cuotas">
+              {(props) => <input {...props} inputMode="numeric" value={form.installments} onChange={(event) => set({ installments: event.target.value })} />}
+            </Field>
+            <Field label="Cálculo del interés">
+              {(props) => (
+                <select {...props} value={form.interestMethod} onChange={(event) => set({ interestMethod: event.target.value as Form["interestMethod"] })}>
+                  {INTEREST_METHODS.map((value) => (
+                    <option key={value} value={value}>
+                      {INTEREST_METHOD_LABELS[value]}
+                    </option>
+                  ))}
+                </select>
+              )}
+            </Field>
+            <Field label="Mora">
+              {(props) => (
+                <select {...props} value={form.lateFeeType} onChange={(event) => set({ lateFeeType: event.target.value as Form["lateFeeType"] })}>
+                  {(Object.keys(LATE_FEE_LABELS) as Array<keyof typeof LATE_FEE_LABELS>).map((value) => (
+                    <option key={value} value={value}>
+                      {LATE_FEE_LABELS[value]}
+                    </option>
+                  ))}
+                </select>
+              )}
+            </Field>
+            {form.lateFeeType !== "NONE" ? (
+              <Field label={form.lateFeeType === "FIXED_PER_DAY" ? "Monto por día (L)" : "Porcentaje (%)"}>
+                {(props) => <input {...props} inputMode="decimal" value={form.lateFeeValue} onChange={(event) => set({ lateFeeValue: event.target.value })} />}
+              </Field>
+            ) : null}
+            <Field label="Días de gracia" hint="Antes de cobrar mora">
+              {(props) => <input {...props} inputMode="numeric" value={form.graceDays} onChange={(event) => set({ graceDays: event.target.value })} />}
+            </Field>
+          </div>
+        ) : null}
+      </Card>
+
+      <Card title="Cuentas para recibir pagos">
+        <p className="muted small">
+          Las cuentas donde tus clientes depositan se administran en <Link to="/usuarios">Equipo</Link>.
+        </p>
+      </Card>
+    </form>
+  );
+}

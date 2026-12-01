@@ -27,7 +27,13 @@ function toBase64(bytes: Uint8Array): string {
 }
 
 async function shrinkImage(file: File): Promise<Blob> {
-  const bitmap = await createImageBitmap(file);
+  // Si el archivo dice ser una foto pero no se puede abrir (dañado o de otro formato), se avisa en español.
+  let bitmap: ImageBitmap;
+  try {
+    bitmap = await createImageBitmap(file);
+  } catch {
+    throw new FileProblem("No se pudo leer esa imagen. Prueba con otra foto o sube un PDF");
+  }
   const scale = Math.min(1, MAX_IMAGE_SIDE / Math.max(bitmap.width, bitmap.height));
   const canvas = document.createElement("canvas");
   canvas.width = Math.max(1, Math.round(bitmap.width * scale));

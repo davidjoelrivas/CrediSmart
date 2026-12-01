@@ -16,6 +16,7 @@ import {
 import { Button, Card, ErrorNotice, Field, PageHead, useToast } from "../components/ui";
 import { api } from "../lib/api";
 import { formatBp } from "../lib/format";
+import { useApplyLoanDefaults } from "../lib/loan-defaults";
 import { useBorrowers } from "../lib/queries";
 
 export function LoanNewPage() {
@@ -24,7 +25,21 @@ export function LoanNewPage() {
   const queryClient = useQueryClient();
   const toast = useToast();
   const [borrowerId, setBorrowerId] = useState(params.get("cliente") ?? "");
-  const [values, setValues] = useState<TermsValues>({ ...DEFAULT_TERMS, startDate: today() });
+  // Si se llega desde un pedido de cliente, se parte de lo que él pidió; el prestamista ajusta tasa y condiciones.
+  const prefill: Partial<TermsValues> = {};
+  const requestedFrequency = params.get("frecuencia");
+  const requestedInstallments = Number(params.get("cuotas"));
+  if (/^\d+(\.\d{1,2})?$/.test(params.get("monto") ?? "")) {
+    prefill.principal = params.get("monto")!;
+  }
+  if (Number.isInteger(requestedInstallments) && requestedInstallments >= 1 && requestedInstallments <= 52) {
+    prefill.installments = String(requestedInstallments);
+  }
+  if (requestedFrequency === "WEEKLY" || requestedFrequency === "BIWEEKLY" || requestedFrequency === "MONTHLY") {
+    prefill.paymentFrequency = requestedFrequency;
+  }
+  const [values, setValues] = useState<TermsValues>({ ...DEFAULT_TERMS, startDate: today(), ...prefill });
+  useApplyLoanDefaults(setValues, prefill);
   const [overrideReason, setOverrideReason] = useState("");
   const borrowers = useBorrowers("");
 

@@ -85,6 +85,7 @@ describe("acceso", () => {
             income: { interestCents: 0, lateFeeCents: 0, netIncomeCents: 0, collectedThisMonthCents: 0 },
             loans: { active: 0, pendingSignature: 0, paidOff: 0, total: 0 },
             risk: { outstandingPrincipalCents: 0, overdueLoans: 0, overdueAmountCents: 0, par7Bp: 0, par30Bp: 0 },
+            exposure: { largestBorrowerName: null, largestBorrowerCents: 0, concentrationBp: 0, liquidityDays: null },
             topOverdue: [],
             upcoming: [],
             recentPayments: [],

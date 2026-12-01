@@ -258,6 +258,7 @@ const ICONS: Record<string, string> = {
   upload: "M12 16V4m0 0-4 4m4-4 4 4M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3",
   check: "M5 12.5l4.5 4.5L19 7.5",
   inbox: "M3 13l3-8h12l3 8v6a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1v-6zm0 0h5l1 3h6l1-3h5",
+  sliders: "M4 7h9m4 0h3M4 12h3m4 0h9M4 17h11m4 0h1M13 5v4m-6 1v4m8 1v4",
   download: "M12 4v12m0 0-4-4m4 4 4-4M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3",
   wallet: "M3 7h16a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7zm0 0 2-3h12v3m3 6h-4",
 };

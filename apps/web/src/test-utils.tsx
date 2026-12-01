@@ -59,6 +59,7 @@ const OWNER_PERMISSIONS = [
   "borrowers:read", "borrowers:write", "loans:read", "loans:simulate", "loans:approve", "loans:disburse", "loans:settle", "loans:extend",
   "payments:register", "payments:reverse", "late-fees:run", "reports:read", "users:manage", "audit:read",
   "prescreening:read", "prescreening:decide", "accounting:read", "capital:manage", "portfolio:import", "collections:contact", "data:export",
+  "accounts:manage", "requests:read", "settings:manage", "loans:writeoff",
 ];
 
 export const owner: SessionUser = {
@@ -76,7 +77,7 @@ export const collector: SessionUser = {
   role: "COLLECTOR",
   email: "cobrador@credismart.app",
   phone: null,
-  permissions: ["borrowers:read", "borrowers:write", "loans:read", "loans:simulate", "payments:register", "reports:read", "prescreening:read", "collections:contact"],
+  permissions: ["borrowers:read", "borrowers:write", "loans:read", "loans:simulate", "payments:register", "reports:read", "prescreening:read", "collections:contact", "requests:read"],
 };
 
 export const client: SessionUser = {
@@ -85,7 +86,7 @@ export const client: SessionUser = {
   role: "CLIENT",
   email: null,
   phone: "99887766",
-  permissions: ["portal:read"],
+  permissions: ["portal:read", "payments:report", "loans:request"],
 };
 
 export const loanSummary: LoanSummaryView = {
