@@ -1,0 +1,313 @@
+/**
+ * Prueba de punta a punta (E2E): abre un navegador de verdad y recorre el sistema como lo haría el dueño y un cliente.
+ *
+ * Uso (con el servidor ya corriendo y la demo cargada):
+ *   E2E_BASE_URL=http://localhost:3200 E2E_PASSWORD=... node e2e/smoke.mjs
+ *
+ * Variables:
+ *   E2E_BASE_URL   dirección del sistema (por defecto http://localhost:3200)
+ *   E2E_OWNER      usuario del dueño (por defecto admin@credismart.app)
+ *   E2E_PASSWORD   su contraseña (obligatoria)
+ *   E2E_BROWSER    ruta de Chrome o Edge si no se encuentra solo
+ *   E2E_SHOTS      carpeta donde guardar capturas (opcional)
+ *
+ * IMPORTANTE: crea datos (un cliente, préstamos, pagos). Úsala solo contra una base de pruebas o la demo; nunca contra datos reales.
+ * Cada corrida usa nombres y documentos únicos, así que se puede repetir sin limpiar.
+ */
+import { existsSync, mkdirSync } from "node:fs";
+import { chromium } from "playwright-core";
+
+const BASE = (process.env.E2E_BASE_URL ?? "http://localhost:3200").replace(/\/+$/, "");
+const OWNER = process.env.E2E_OWNER ?? "admin@credismart.app";
+const PASSWORD = process.env.E2E_PASSWORD;
+const SHOTS = process.env.E2E_SHOTS;
+
+if (!PASSWORD) {
+  console.error("Falta E2E_PASSWORD (la contraseña del usuario dueño).");
+  process.exit(2);
+}
+
+const BROWSER_CANDIDATES = [
+  process.env.E2E_BROWSER,
+  "C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe",
+  "C:/Program Files/Microsoft/Edge/Application/msedge.exe",
+  "C:/Program Files/Google/Chrome/Application/chrome.exe",
+  "/usr/bin/google-chrome",
+  "/usr/bin/google-chrome-stable",
+  "/usr/bin/chromium",
+  "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
+].filter(Boolean);
+const executablePath = BROWSER_CANDIDATES.find((path) => existsSync(path));
+if (!executablePath) {
+  console.error("No encontré Chrome ni Edge. Indica la ruta con E2E_BROWSER.");
+  process.exit(2);
+}
+if (SHOTS) {
+  mkdirSync(SHOTS, { recursive: true });
+}
+
+const stamp = String(Date.now()).slice(-6);
+const CLIENT_NAME = `Cliente E2E ${stamp}`;
+const CLIENT_DNI = `0801-2000-${stamp.slice(-5).padStart(6, "0")}`.slice(0, 15);
+const CLIENT_PHONE = `99${stamp.slice(-6)}`;
+const pdf = Buffer.from("%PDF-1.4\n1 0 obj\n<<>>\nendobj\ntrailer\n<<>>\n%%EOF\n");
+// Un PNG real de 1×1 píxel: el navegador tiene que poder abrirlo para reducirlo antes de enviarlo.
+const png = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==", "base64");
+
+const browser = await chromium.launch({ executablePath, headless: true });
+const problems = [];
+const failures = [];
+let current = "inicio";
+
+function watch(page, label) {
+  page.on("pageerror", (error) => problems.push(`[${label}/${current}] error de página: ${error.message}`));
+  page.on("response", (response) => {
+    if (response.status() >= 500) {
+      problems.push(`[${label}/${current}] HTTP ${response.status()} ${response.url()}`);
+    }
+  });
+}
+
+async function step(name, work) {
+  current = name;
+  try {
+    await work();
+    console.log(`OK     ${name}`);
+  } catch (error) {
+    failures.push(name);
+    console.log(`FALLA  ${name}: ${String(error.message).replace(/\s+/g, " ").slice(0, 240)}`);
+  }
+}
+
+const shot = async (page, name) => {
+  if (SHOTS) {
+    await page.screenshot({ path: `${SHOTS}/${name}.png`, fullPage: true }).catch(() => {});
+  }
+};
+
+const owner = await (await browser.newContext({ viewport: { width: 1280, height: 900 }, locale: "es-HN" })).newPage();
+owner.setDefaultTimeout(8000);
+watch(owner, "dueño");
+const go = async (label) => {
+  await owner.click(`nav[aria-label="Principal"] >> text="${label}"`);
+  await owner.waitForLoadState("networkidle");
+};
+const noError = async (page) => {
+  if ((await page.locator(".notice.danger").count()) > 0) {
+    throw new Error("aparece un aviso de error: " + (await page.locator(".notice.danger").first().innerText()).slice(0, 120));
+  }
+};
+const api = (page, method, url, body) =>
+  page.evaluate(
+    async ([m, u, b]) => {
+      const response = await fetch(u, { method: m, headers: b ? { "content-type": "application/json" } : undefined, body: b ? JSON.stringify(b) : undefined });
+      return { status: response.status, json: await response.json().catch(() => null) };
+    },
+    [method, url, body],
+  );
+
+let loanId = "";
+let clientPassword = "";
+
+await step("el dueño entra y ve el tablero", async () => {
+  await owner.goto(`${BASE}/`);
+  await owner.fill('input[autocomplete="username"]', OWNER);
+  await owner.fill('input[type="password"]', PASSWORD);
+  await owner.click('button[type="submit"]');
+  await owner.waitForSelector("text=Capital total");
+  await noError(owner);
+  await shot(owner, "01-tablero");
+});
+
+await step("todas las pantallas del menú cargan sin errores", async () => {
+  for (const label of ["Clientes", "Préstamos", "Solicitudes", "Pedidos de clientes", "Pagos reportados", "Cobranza", "Contabilidad", "Importar cartera", "Exportar datos", "Simulador", "Bitácora", "Equipo", "Configuración"]) {
+    await go(label);
+    await noError(owner);
+  }
+});
+
+await step("se registra capital para poder prestar", async () => {
+  const response = await api(owner, "POST", "/api/v1/capital", { type: "CONTRIBUTION", amountCents: 5_000_000, method: "TRANSFER", note: "Capital de la prueba E2E" });
+  if (response.status !== 201 && response.status !== 200) throw new Error("no se pudo registrar el capital: " + response.status);
+});
+
+await step("se crea un cliente con su aviso de privacidad y se agrega una referencia", async () => {
+  await go("Clientes");
+  await owner.click('button:has-text("Nuevo cliente")');
+  await owner.waitForSelector(".modal");
+  await owner.fill(".modal input >> nth=0", CLIENT_NAME);
+  await owner.fill(".modal input >> nth=1", CLIENT_DNI);
+  await owner.fill(".modal input >> nth=2", CLIENT_PHONE);
+  await owner.check('.modal input[type="checkbox"]');
+  await owner.click('.modal button[type="submit"]');
+  await owner.waitForSelector("text=Referencias personales");
+  await owner.click('button:has-text("Agregar referencia")');
+  await owner.fill(".modal input >> nth=0", "Rosa Elena Pineda");
+  await owner.fill(".modal input >> nth=1", "99112233");
+  await owner.click('.modal button:has-text("Guardar referencia")');
+  await owner.waitForSelector("td:has-text('Rosa Elena Pineda')");
+});
+
+await step("se sube un documento y se rechaza uno que no es foto ni PDF", async () => {
+  await owner.setInputFiles('input[aria-label="Elegir archivo"]', { name: "dni.png", mimeType: "image/png", buffer: png });
+  await owner.waitForSelector("text=dni.jpg");
+  await owner.setInputFiles('input[aria-label="Elegir archivo"]', { name: "nota.txt", mimeType: "text/plain", buffer: Buffer.from("hola") });
+  await owner.waitForSelector("text=Solo se aceptan fotos");
+});
+
+await step("se aprueba un préstamo, se agrega el fiador y sale el contrato en PDF", async () => {
+  await owner.click('a:has-text("Nuevo préstamo"), button:has-text("Nuevo préstamo")');
+  await owner.waitForSelector("text=Nuevo préstamo");
+  const select = owner.locator("select").first();
+  const options = await select.locator("option").allInnerTexts();
+  await select.selectOption({ index: options.findIndex((option) => option.includes(CLIENT_NAME)) });
+  await owner.fill('input[inputmode="decimal"] >> nth=0', "4000");
+  await owner.click('button:has-text("Aprobar")');
+  await owner.waitForURL(/\/prestamos\/[0-9a-f-]{36}$/, { timeout: 10_000 });
+  await owner.waitForSelector("text=Pendiente de firma", { timeout: 10_000 });
+  loanId = new URL(owner.url()).pathname.split("/").pop();
+  if (!/^[0-9a-f-]{36}$/.test(loanId)) throw new Error("no pude leer el id del préstamo de la dirección: " + owner.url());
+  await owner.click('button:has-text("Agregar fiador")');
+  await owner.fill(".modal input >> nth=0", "Julio César Banegas");
+  await owner.fill(".modal input >> nth=1", "0501-1980-00123");
+  await owner.fill(".modal input >> nth=2", "99551122");
+  await owner.click('.modal button:has-text("Guardar fiador")');
+  await owner.waitForSelector("text=****-****-00123");
+  const href = await owner.locator('a:has-text("Contrato")').first().getAttribute("href");
+  const type = await owner.evaluate(async (url) => (await fetch(url)).headers.get("content-type"), href);
+  if (!String(type).includes("pdf")) throw new Error("el contrato no es PDF");
+  await shot(owner, "02-prestamo-con-fiador");
+});
+
+await step("se sube el contrato firmado y se desembolsa", async () => {
+  await owner.setInputFiles('input[aria-label="Elegir archivo"]', { name: "contrato firmado.pdf", mimeType: "application/pdf", buffer: pdf });
+  await owner.waitForSelector("text=contrato firmado.pdf");
+  await owner.click('button:has-text("Desembolsar")');
+  await owner.click('.modal button:has-text("Confirmar desembolso")');
+  await owner.waitForSelector("text=Activo", { timeout: 10_000 });
+});
+
+await step("se registra un pago y el recibo sale en PDF", async () => {
+  await owner.click('button:has-text("Registrar pago")');
+  await owner.waitForSelector(".modal");
+  await owner.click('.modal button[type="submit"]');
+  await owner.waitForSelector("text=Pago registrado", { timeout: 10_000 });
+  const receipt = await owner.locator('.modal a[href*="receipt.pdf"]').first().getAttribute("href");
+  const type = await owner.evaluate(async (url) => (await fetch(url)).headers.get("content-type"), receipt);
+  if (!String(type).includes("pdf")) throw new Error("el recibo no es PDF");
+  await owner.click('.modal button:has-text("Listo"), .modal button:has-text("Cerrar")');
+});
+
+await step("se registra un contacto de cobranza con promesa de pago", async () => {
+  await owner.click('button:has-text("Registrar contacto")');
+  await owner.selectOption(".modal select >> nth=1", "PROMISED");
+  await owner.fill('.modal input[inputmode="decimal"]', "500");
+  await owner.click('.modal button:has-text("Guardar contacto")');
+  // Si el cliente ya pagó ese día, la promesa se marca cumplida; en ambos casos el contacto quedó registrado.
+  await owner.waitForSelector("text=Prometió pagar");
+});
+
+await step("el dueño da acceso al portal al cliente", async () => {
+  await go("Clientes");
+  await owner.fill('input[type="search"]', CLIENT_NAME);
+  await owner.waitForTimeout(900);
+  await owner.click("table a >> nth=0");
+  await owner.click('button:has-text("Dar acceso al portal")');
+  await owner.click('.modal button:has-text("Crear acceso")');
+  await owner.waitForSelector(".modal dd");
+  const text = await owner.locator(".modal").innerText();
+  // La contraseña provisional puede llevar guiones y guiones bajos (base64url).
+  clientPassword = (text.match(/[A-Za-z0-9_-]{10,}/g) ?? []).find((token) => /[A-Za-z]/.test(token) && /\d/.test(token)) ?? "";
+  if (!clientPassword) throw new Error("no apareció la contraseña provisional");
+  await owner.click('.modal button:has-text("Listo")');
+});
+
+const client = await (await browser.newContext({ viewport: { width: 420, height: 900 }, locale: "es-HN" })).newPage();
+client.setDefaultTimeout(8000);
+watch(client, "cliente");
+
+await step("el cliente entra a su portal y ve su préstamo", async () => {
+  await client.goto(`${BASE}/`);
+  await client.fill('input[autocomplete="username"]', CLIENT_PHONE);
+  await client.fill('input[type="password"]', clientPassword);
+  await client.click('button[type="submit"]');
+  await client.waitForSelector("text=Mis préstamos");
+  await client.click("table a >> nth=0");
+  await client.waitForSelector("text=Tus cuotas");
+  await noError(client);
+  await shot(client, "03-portal");
+});
+
+await step("el cliente descarga su contrato y su recibo", async () => {
+  const contract = await client.locator('a:has-text("Descargar contrato")').getAttribute("href");
+  const receipt = await client.locator('a[href*="/portal/payments/"]').first().getAttribute("href");
+  const types = await client.evaluate(async ([a, b]) => [(await fetch(a)).headers.get("content-type"), (await fetch(b)).headers.get("content-type")], [contract, receipt]);
+  if (!types.every((type) => String(type).includes("pdf"))) throw new Error("no son PDF: " + types.join(", "));
+});
+
+await step("el cliente avisa un pago con comprobante", async () => {
+  await client.click('button:has-text("Reportar un pago")');
+  await client.setInputFiles('.modal input[type="file"]', { name: "comprobante.png", mimeType: "image/png", buffer: png });
+  await client.click('.modal button:has-text("Avisar mi pago")');
+  await client.waitForSelector("text=Pagos que avisaste", { timeout: 15_000 });
+});
+
+await step("el cliente pide un préstamo y el dueño lo aprueba", async () => {
+  await client.click("text=← Mis préstamos");
+  await client.click('button:has-text("Pedir un préstamo")');
+  await client.fill('.modal input[inputmode="decimal"]', "6000");
+  await client.click('.modal button:has-text("Enviar pedido")');
+  await client.waitForSelector("text=Mis pedidos de préstamo");
+  await go("Pedidos de clientes");
+  await owner.waitForSelector(`text=${CLIENT_NAME}`);
+  await owner.click('button:has-text("Aprobar")');
+  await owner.click('.modal button:has-text("Aprobar pedido")');
+  await owner.click('button:has-text("Todos")');
+  await owner.waitForSelector('a:has-text("Crear préstamo")');
+  await shot(owner, "04-pedidos");
+});
+
+await step("el dueño ve el comprobante del aviso de pago", async () => {
+  await go("Pagos reportados");
+  await owner.waitForSelector("text=Ver comprobante");
+});
+
+await step("el préstamo pagado por completo tiene constancia de cancelación en PDF", async () => {
+  const paid = await api(owner, "POST", "/api/v1/payments", { loanId, amountCents: 1_000_000, method: "CASH", idempotencyKey: `e2e-${stamp}-total-0001` });
+  // Si todavía falta saldo, el sistema responde con lo que queda: se paga todo el saldo con la liquidación.
+  if (paid.status >= 400) {
+    const quote = await api(owner, "GET", `/api/v1/loans/${loanId}/settlement`);
+    const settled = await api(owner, "POST", `/api/v1/loans/${loanId}/settle`, { method: "CASH", expectedTotalCents: quote.json.totalCents, idempotencyKey: `e2e-${stamp}-liquidar` });
+    if (settled.status >= 400) throw new Error("no se pudo liquidar el préstamo: " + settled.status);
+  }
+  const status = await owner.evaluate(async (id) => {
+    const response = await fetch(`/api/v1/loans/${id}/cancellation.pdf`);
+    return [response.status, response.headers.get("content-type")];
+  }, loanId);
+  if (status[0] !== 200 || !String(status[1]).includes("pdf")) throw new Error("constancia: " + status.join(" "));
+});
+
+await step("la copia completa en JSON se descarga y no trae documentos completos", async () => {
+  const backup = await owner.evaluate(async () => {
+    const response = await fetch("/api/v1/backup");
+    return { status: response.status, text: await response.text() };
+  });
+  if (backup.status !== 200) throw new Error("estado " + backup.status);
+  const parsed = JSON.parse(backup.text);
+  if (!(parsed.counts.clients > 0) || /\b\d{13}\b/.test(backup.text)) throw new Error("la copia no es la esperada");
+});
+
+await step("la bitácora sigue íntegra después de todo", async () => {
+  await go("Bitácora");
+  await owner.waitForSelector("text=Archivo subido");
+  const text = await owner.locator("main").innerText();
+  if (!/integridad verificada/i.test(text)) throw new Error("falta «integridad verificada»");
+});
+
+await browser.close();
+console.log(`\nProblemas de consola o red: ${problems.length === 0 ? "ninguno" : "\n" + problems.join("\n")}`);
+if (failures.length > 0 || problems.length > 0) {
+  console.log(`\nE2E con fallas: ${failures.length} paso(s).`);
+  process.exit(1);
+}
+console.log("\nE2E correcto.");
