@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState, type FormEvent } from "react";
 import { api } from "../lib/api";
 import { Button, Card, EmptyState, ErrorNotice, Field, Loading, Modal, useToast } from "./ui";
+import { dniText, phoneText } from "../lib/input-filters";
 
 const MAX_REFERENCES = 5;
 
@@ -38,7 +39,7 @@ function AddReferenceModal({ borrowerId, onClose }: { borrowerId: string; onClos
             {(props) => <input {...props} value={form.fullName} maxLength={200} onChange={(event) => setForm({ ...form, fullName: event.target.value })} />}
           </Field>
           <Field label="Teléfono">
-            {(props) => <input {...props} inputMode="tel" value={form.phone} maxLength={20} onChange={(event) => setForm({ ...form, phone: event.target.value })} />}
+            {(props) => <input {...props} inputMode="tel" value={form.phone} maxLength={9} onChange={(event) => setForm({ ...form, phone: phoneText(event.target.value) })} />}
           </Field>
           <Field label="Relación con el cliente (opcional)" hint="Hermano, vecino, jefe…">
             {(props) => <input {...props} value={form.relationship} maxLength={60} onChange={(event) => setForm({ ...form, relationship: event.target.value })} />}
@@ -172,10 +173,10 @@ function GuarantorModal({ loanId, current, onClose }: { loanId: string; current:
             {(props) => <input {...props} value={form.fullName} maxLength={200} onChange={(event) => setForm({ ...form, fullName: event.target.value })} />}
           </Field>
           <Field label="DNI del fiador" hint={current ? `Vuelve a escribirlo para confirmar (hoy: ${current.nationalIdMasked})` : "Con o sin guiones"}>
-            {(props) => <input {...props} inputMode="numeric" value={form.nationalId} maxLength={20} onChange={(event) => setForm({ ...form, nationalId: event.target.value })} />}
+            {(props) => <input {...props} inputMode="numeric" value={form.nationalId} maxLength={15} onChange={(event) => setForm({ ...form, nationalId: dniText(event.target.value) })} />}
           </Field>
           <Field label="Teléfono">
-            {(props) => <input {...props} inputMode="tel" value={form.phone} maxLength={20} onChange={(event) => setForm({ ...form, phone: event.target.value })} />}
+            {(props) => <input {...props} inputMode="tel" value={form.phone} maxLength={9} onChange={(event) => setForm({ ...form, phone: phoneText(event.target.value) })} />}
           </Field>
           <Field label="Dirección (opcional)" wide>
             {(props) => <input {...props} value={form.address} maxLength={300} onChange={(event) => setForm({ ...form, address: event.target.value })} />}

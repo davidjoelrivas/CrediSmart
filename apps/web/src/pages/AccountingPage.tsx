@@ -6,9 +6,10 @@ import { api } from "../lib/api";
 import { useAuth } from "../lib/auth";
 import { formatCents, formatDate } from "../lib/format";
 import { parseLempiras } from "../lib/money-input";
+import { PortfolioHealth } from "../components/portfolio-health";
 import { downloadText, toCsv } from "../lib/portfolio-file";
 
-type Tab = "summary" | "journal" | "trial";
+type Tab = "summary" | "portfolio" | "journal" | "trial";
 
 function CapitalModal({ onClose }: { onClose: () => void }) {
   const queryClient = useQueryClient();
@@ -152,7 +153,7 @@ export function AccountingPage() {
     },
   });
 
-  const tabs: Array<[Tab, string]> = [["summary", "Resumen"], ["journal", "Libro diario"], ["trial", "Balance de comprobación"]];
+  const tabs: Array<[Tab, string]> = [["summary", "Resumen"], ["portfolio", "Salud de la cartera"], ["journal", "Libro diario"], ["trial", "Balance de comprobación"]];
 
   return (
     <div className="stack">
@@ -195,6 +196,8 @@ export function AccountingPage() {
           </div>
 
           {tab === "summary" ? <Summary report={report.data} /> : null}
+
+          {tab === "portfolio" ? <PortfolioHealth /> : null}
 
           {tab === "journal" ? (
             <Card

@@ -111,6 +111,7 @@ export const AUDIT_ACTION_LABELS: Record<string, string> = {
   GUARANTOR_REPLACED: "Fiador cambiado",
   GUARANTOR_REMOVED: "Fiador quitado",
   PAYMENT_ACCOUNT_DEACTIVATED: "Cuenta de pago desactivada",
+  PORTAL_ACCESS_CREATED: "Acceso al portal creado",
 };
 
 export function labelOf(labels: Record<string, string>, key: string): string {

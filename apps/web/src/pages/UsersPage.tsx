@@ -7,6 +7,7 @@ import { api } from "../lib/api";
 import { useAuth } from "../lib/auth";
 import { ROLE_LABELS, labelOf } from "../lib/format";
 import { keys, useUsers } from "../lib/queries";
+import { phoneText } from "../lib/input-filters";
 
 function NewUserModal({ onClose }: { onClose: () => void }) {
   const queryClient = useQueryClient();
@@ -54,7 +55,7 @@ function NewUserModal({ onClose }: { onClose: () => void }) {
             {(props) => <input {...props} type="email" value={form.email} onChange={(event) => setForm({ ...form, email: event.target.value })} />}
           </Field>
           <Field label="Teléfono" hint="Sirve para iniciar sesión si no tiene correo">
-            {(props) => <input {...props} value={form.phone} inputMode="tel" onChange={(event) => setForm({ ...form, phone: event.target.value })} />}
+            {(props) => <input {...props} value={form.phone} inputMode="tel" maxLength={9} onChange={(event) => setForm({ ...form, phone: phoneText(event.target.value) })} />}
           </Field>
           <Field label="Contraseña inicial" hint="Mínimo 10 caracteres. Que la cambie después." wide>
             {(props) => <input {...props} type="password" autoComplete="new-password" value={form.password} onChange={(event) => setForm({ ...form, password: event.target.value })} />}

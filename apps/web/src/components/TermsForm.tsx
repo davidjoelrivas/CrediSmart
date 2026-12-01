@@ -13,6 +13,7 @@ import { api } from "../lib/api";
 import { FREQUENCY_LABELS, INTEREST_METHOD_LABELS, formatBp, formatCents, formatDate } from "../lib/format";
 import { parseLempiras, parsePercentToBp } from "../lib/money-input";
 import { Badge, Card, ErrorNotice, Field, Loading, MoneyInput } from "./ui";
+import { decimalText, integerText } from "../lib/input-filters";
 
 export interface TermsValues {
   principal: string;
@@ -126,7 +127,7 @@ export function TermsFields({
         <Field label="Tasa de interés" hint="En porcentaje, por el periodo elegido">
           {(props) => (
             <div className="row" style={{ flexWrap: "nowrap" }}>
-              <input {...props} value={values.rate} inputMode="decimal" onChange={(event) => set("rate", event.target.value)} />
+              <input {...props} value={values.rate} inputMode="decimal" onChange={(event) => set("rate", decimalText(event.target.value))} />
               <select aria-label="Periodo de la tasa" value={values.ratePeriod} onChange={(event) => set("ratePeriod", event.target.value as Frequency)}>
                 {FREQUENCIES.map((frequency) => (
                   <option key={frequency} value={frequency}>
@@ -149,7 +150,7 @@ export function TermsFields({
           )}
         </Field>
         <Field label="Número de cuotas">
-          {(props) => <input {...props} value={values.installments} inputMode="numeric" onChange={(event) => set("installments", event.target.value)} />}
+          {(props) => <input {...props} value={values.installments} inputMode="numeric" onChange={(event) => set("installments", integerText(event.target.value, 3))} />}
         </Field>
         <Field label="Forma de calcular el interés">
           {(props) => (
@@ -185,12 +186,12 @@ export function TermsFields({
             </Field>
           ) : values.lateFeeType !== "NONE" ? (
             <Field label="Porcentaje de mora" hint={values.lateFeeType === "PERCENT_PER_DAY" ? "Por cada día de atraso" : "Sobre lo que está vencido"}>
-              {(props) => <input {...props} value={values.lateFeeValue} inputMode="decimal" placeholder="5" onChange={(event) => set("lateFeeValue", event.target.value)} />}
+              {(props) => <input {...props} value={values.lateFeeValue} inputMode="decimal" placeholder="5" onChange={(event) => set("lateFeeValue", decimalText(event.target.value, 9))} />}
             </Field>
           ) : null}
           {values.lateFeeType !== "NONE" ? (
             <Field label="Días de gracia" hint="Días después del vencimiento sin cobrar mora">
-              {(props) => <input {...props} value={values.graceDays} inputMode="numeric" onChange={(event) => set("graceDays", event.target.value)} />}
+              {(props) => <input {...props} value={values.graceDays} inputMode="numeric" onChange={(event) => set("graceDays", integerText(event.target.value, 2))} />}
             </Field>
           ) : null}
         </div>

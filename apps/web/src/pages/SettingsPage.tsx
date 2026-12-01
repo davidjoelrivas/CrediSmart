@@ -6,6 +6,7 @@ import { Button, Card, ErrorNotice, Field, Loading, PageHead, useToast } from ".
 import { api } from "../lib/api";
 import { FREQUENCY_LABELS, INTEREST_METHOD_LABELS } from "../lib/format";
 import { bpToPercentInput, centsToInput, parseLempiras, parsePercentToBp } from "../lib/money-input";
+import { decimalText, integerText, phoneText, rtnText } from "../lib/input-filters";
 
 const LATE_FEE_LABELS: Record<LoanDefaultsView["lateFee"]["type"], string> = {
   NONE: "Sin mora",
@@ -181,7 +182,7 @@ export function SettingsPage() {
             {(props) => <input {...props} value={form.name} maxLength={160} onChange={(event) => set({ name: event.target.value })} />}
           </Field>
           <Field label="RTN" hint="14 dígitos, con o sin guiones">
-            {(props) => <input {...props} inputMode="numeric" value={form.rtn} maxLength={20} onChange={(event) => set({ rtn: event.target.value })} />}
+            {(props) => <input {...props} inputMode="numeric" value={form.rtn} maxLength={16} onChange={(event) => set({ rtn: rtnText(event.target.value) })} />}
           </Field>
           <Field label="Permiso municipal (número)">
             {(props) => <input {...props} value={form.permitNumber} maxLength={60} onChange={(event) => set({ permitNumber: event.target.value })} />}
@@ -190,7 +191,7 @@ export function SettingsPage() {
             {(props) => <input {...props} value={form.address} maxLength={300} onChange={(event) => set({ address: event.target.value })} />}
           </Field>
           <Field label="Teléfono" hint="8 dígitos">
-            {(props) => <input {...props} inputMode="tel" value={form.phone} maxLength={30} onChange={(event) => set({ phone: event.target.value })} />}
+            {(props) => <input {...props} inputMode="tel" value={form.phone} maxLength={9} onChange={(event) => set({ phone: phoneText(event.target.value) })} />}
           </Field>
         </div>
       </Card>
@@ -202,7 +203,7 @@ export function SettingsPage() {
         </p>
         <div className="form-grid">
           <Field label="Tope de la TEA (%)" hint="Por ejemplo 60. Vacío = sin tope">
-            {(props) => <input {...props} inputMode="decimal" value={form.aprCap} onChange={(event) => set({ aprCap: event.target.value })} />}
+            {(props) => <input {...props} inputMode="decimal" value={form.aprCap} onChange={(event) => set({ aprCap: decimalText(event.target.value) })} />}
           </Field>
         </div>
       </Card>
@@ -213,10 +214,10 @@ export function SettingsPage() {
         </p>
         <div className="form-grid">
           <Field label="Máximo en una sola persona (%)" hint="Por ejemplo 30: avisa si un deudor tiene más del 30 % de tu capital">
-            {(props) => <input {...props} inputMode="decimal" value={form.maxConcentration} onChange={(event) => set({ maxConcentration: event.target.value })} />}
+            {(props) => <input {...props} inputMode="decimal" value={form.maxConcentration} onChange={(event) => set({ maxConcentration: decimalText(event.target.value) })} />}
           </Field>
           <Field label="Días mínimos de caja" hint="Por ejemplo 7: avisa si tu caja cubre menos de 7 días de desembolsos">
-            {(props) => <input {...props} inputMode="numeric" value={form.minLiquidityDays} onChange={(event) => set({ minLiquidityDays: event.target.value })} />}
+            {(props) => <input {...props} inputMode="numeric" value={form.minLiquidityDays} onChange={(event) => set({ minLiquidityDays: integerText(event.target.value, 3) })} />}
           </Field>
         </div>
       </Card>
@@ -230,7 +231,7 @@ export function SettingsPage() {
         {form.useDefaults ? (
           <div className="form-grid">
             <Field label="Tasa (%)">
-              {(props) => <input {...props} inputMode="decimal" value={form.rate} onChange={(event) => set({ rate: event.target.value })} />}
+              {(props) => <input {...props} inputMode="decimal" value={form.rate} onChange={(event) => set({ rate: decimalText(event.target.value) })} />}
             </Field>
             <Field label="La tasa es">
               {(props) => (
@@ -255,7 +256,7 @@ export function SettingsPage() {
               )}
             </Field>
             <Field label="Cuotas">
-              {(props) => <input {...props} inputMode="numeric" value={form.installments} onChange={(event) => set({ installments: event.target.value })} />}
+              {(props) => <input {...props} inputMode="numeric" value={form.installments} onChange={(event) => set({ installments: integerText(event.target.value, 3) })} />}
             </Field>
             <Field label="Cálculo del interés">
               {(props) => (
@@ -281,11 +282,11 @@ export function SettingsPage() {
             </Field>
             {form.lateFeeType !== "NONE" ? (
               <Field label={form.lateFeeType === "FIXED_PER_DAY" ? "Monto por día (L)" : "Porcentaje (%)"}>
-                {(props) => <input {...props} inputMode="decimal" value={form.lateFeeValue} onChange={(event) => set({ lateFeeValue: event.target.value })} />}
+                {(props) => <input {...props} inputMode="decimal" value={form.lateFeeValue} onChange={(event) => set({ lateFeeValue: decimalText(event.target.value, 9) })} />}
               </Field>
             ) : null}
             <Field label="Días de gracia" hint="Antes de cobrar mora">
-              {(props) => <input {...props} inputMode="numeric" value={form.graceDays} onChange={(event) => set({ graceDays: event.target.value })} />}
+              {(props) => <input {...props} inputMode="numeric" value={form.graceDays} onChange={(event) => set({ graceDays: integerText(event.target.value, 2) })} />}
             </Field>
           </div>
         ) : null}

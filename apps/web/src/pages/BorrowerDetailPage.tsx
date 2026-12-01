@@ -13,6 +13,7 @@ import { BORROWER_STATUS_LABELS, formatDate, labelOf, whatsappLink } from "../li
 import { useBorrower, useLoans } from "../lib/queries";
 import { statusTone } from "./BorrowersPage";
 import { PortalAccessModal } from "../components/account-modals";
+import { phoneText } from "../lib/input-filters";
 
 function EditModal({ borrower, onClose }: { borrower: BorrowerView; onClose: () => void }) {
   const queryClient = useQueryClient();
@@ -53,7 +54,7 @@ function EditModal({ borrower, onClose }: { borrower: BorrowerView; onClose: () 
             {(props) => <input {...props} value={form.fullName} onChange={(event) => setForm({ ...form, fullName: event.target.value })} />}
           </Field>
           <Field label="Teléfono">
-            {(props) => <input {...props} value={form.phone} inputMode="tel" onChange={(event) => setForm({ ...form, phone: event.target.value })} />}
+            {(props) => <input {...props} value={form.phone} inputMode="tel" maxLength={9} onChange={(event) => setForm({ ...form, phone: phoneText(event.target.value) })} />}
           </Field>
           <Field label="Estado" hint="Un cliente bloqueado no debería recibir nuevos préstamos">
             {(props) => (

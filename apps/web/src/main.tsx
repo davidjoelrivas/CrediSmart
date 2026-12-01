@@ -6,7 +6,11 @@ import { App } from "./App";
 import { ToastProvider } from "./components/ui";
 import { ApiError } from "./lib/api";
 import { AuthProvider } from "./lib/auth";
+import { initTheme } from "./lib/theme";
 import "./styles.css";
+
+// Antes de pintar: así el modo elegido no parpadea.
+initTheme();
 
 const queryClient = new QueryClient({
   defaultOptions: {

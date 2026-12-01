@@ -7,6 +7,7 @@ import { ApiError, api } from "../lib/api";
 import { formatCents, formatDate } from "../lib/format";
 import { parsePercentToBp } from "../lib/money-input";
 import { downloadText, parsePortfolioFile, templateCsv, type ParsedPortfolio } from "../lib/portfolio-file";
+import { decimalText, integerText } from "../lib/input-filters";
 
 type LateFeeChoice = "NONE" | "PERCENT_OF_OVERDUE";
 
@@ -119,10 +120,10 @@ export function ImportPage() {
           {lateFeeChoice !== "NONE" ? (
             <>
               <Field label="Porcentaje">
-                {(props) => <input {...props} value={latePercent} inputMode="decimal" onChange={(event) => { setLatePercent(event.target.value); setPreview(null); }} />}
+                {(props) => <input {...props} value={latePercent} inputMode="decimal" onChange={(event) => { setLatePercent(decimalText(event.target.value)); setPreview(null); }} />}
               </Field>
               <Field label="Días de gracia">
-                {(props) => <input {...props} value={graceDays} inputMode="numeric" onChange={(event) => { setGraceDays(event.target.value); setPreview(null); }} />}
+                {(props) => <input {...props} value={graceDays} inputMode="numeric" onChange={(event) => { setGraceDays(integerText(event.target.value, 2)); setPreview(null); }} />}
               </Field>
             </>
           ) : null}

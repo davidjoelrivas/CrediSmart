@@ -1,5 +1,5 @@
-import type { ApproveLoanRequest, LoanDetailView } from "@app/contracts";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import type { ApproveLoanRequest, LendingCapacityView, LoanDetailView } from "@app/contracts";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import {
@@ -15,7 +15,8 @@ import {
 } from "../components/TermsForm";
 import { Button, Card, ErrorNotice, Field, PageHead, useToast } from "../components/ui";
 import { api } from "../lib/api";
-import { formatBp } from "../lib/format";
+import { useAuth } from "../lib/auth";
+import { formatBp, formatCents } from "../lib/format";
 import { useApplyLoanDefaults } from "../lib/loan-defaults";
 import { useBorrowers } from "../lib/queries";
 
@@ -24,6 +25,7 @@ export function LoanNewPage() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const toast = useToast();
+  const { can } = useAuth();
   const [borrowerId, setBorrowerId] = useState(params.get("cliente") ?? "");
   // Si se llega desde un pedido de cliente, se parte de lo que él pidió; el prestamista ajusta tasa y condiciones.
   const prefill: Partial<TermsValues> = {};
@@ -58,12 +60,26 @@ export function LoanNewPage() {
     },
   });
 
+  // Cuánto se puede prestar hoy (caja y bancos menos lo ya prometido). El servidor lo exige; aquí se avisa antes de intentarlo.
+  const capacity = useQuery({
+    queryKey: ["lending-capacity"],
+    queryFn: () => api<{ capacity: LendingCapacityView }>("/loans/capacity"),
+    select: (data) => data.capacity,
+    retry: false,
+  });
+  const available = capacity.data?.availableCents ?? null;
+  const principal = terms?.principalCents ?? 0;
+  const noCapital = available !== null && available <= 0;
+  const overCapital = available !== null && !noCapital && principal > available;
+
   const eligible = (borrowers.data ?? []).filter((borrower) => borrower.status === "ACTIVE");
   const ready =
     borrowerId !== "" &&
     terms !== null &&
     lateFee !== null &&
     graceDays !== null &&
+    !noCapital &&
+    !overCapital &&
     (!exceedsCap || overrideReason.trim().length >= 5);
 
   function submit() {
@@ -119,6 +135,32 @@ export function LoanNewPage() {
         </Card>
       ) : null}
 
+      {capacity.data ? (
+        <div className={`notice ${noCapital || overCapital ? "danger" : "info"}`} role={noCapital || overCapital ? "alert" : "status"}>
+          {noCapital ? (
+            <>
+              <strong>No hay capital disponible para prestar.</strong> Tienes {formatCents(capacity.data.cashCents)} en caja y bancos
+              {capacity.data.committedCents > 0 ? ` y ${formatCents(capacity.data.committedCents)} ya comprometidos en préstamos aprobados pendientes de entrega` : ""}.{" "}
+              {can("capital:manage") ? <Link to="/contabilidad">Registra un aporte de capital</Link> : "Pide al dueño que registre un aporte de capital."}
+            </>
+          ) : overCapital ? (
+            <>
+              <strong>Este monto supera el capital disponible para prestar.</strong> Puedes prestar hasta {formatCents(capacity.data.availableCents)}. Baja el monto
+              {can("capital:manage") ? (
+                <>
+                  {" "}o <Link to="/contabilidad">registra un aporte de capital</Link>
+                </>
+              ) : null}
+              .
+            </>
+          ) : (
+            <>
+              Disponible para prestar: <strong>{formatCents(capacity.data.availableCents)}</strong>
+              {capacity.data.committedCents > 0 ? ` (ya hay ${formatCents(capacity.data.committedCents)} comprometidos en préstamos pendientes de entrega)` : ""}.
+            </>
+          )}
+        </div>
+      ) : null}
       {approve.isError ? <ErrorNotice error={approve.error} /> : null}
       <div className="row">
         <Button variant="accent" loading={approve.isPending} disabled={!ready} onClick={submit}>
