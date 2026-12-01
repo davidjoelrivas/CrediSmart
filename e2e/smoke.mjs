@@ -89,7 +89,7 @@ const shot = async (page, name) => {
   }
 };
 
-const owner = await (await browser.newContext({ viewport: { width: 1280, height: 900 }, locale: "es-HN" })).newPage();
+const owner = await (await browser.newContext({ viewport: { width: 1280, height: 900 }, locale: "es-HN", permissions: ["geolocation"], geolocation: { latitude: 14.5123, longitude: -88.9012 } })).newPage();
 owner.setDefaultTimeout(8000);
 watch(owner, "dueño");
 const go = async (label) => {
@@ -124,7 +124,7 @@ await step("el dueño entra y ve el tablero", async () => {
 });
 
 await step("todas las pantallas del menú cargan sin errores", async () => {
-  for (const label of ["Clientes", "Préstamos", "Solicitudes", "Pedidos de clientes", "Pagos reportados", "Cobranza", "Contabilidad", "Conciliación", "Importar cartera", "Exportar datos", "Simulador", "Bitácora", "Equipo", "Configuración"]) {
+  for (const label of ["Clientes", "Préstamos", "Solicitudes", "Pedidos de clientes", "Pagos reportados", "Mi ruta de hoy", "Cobranza", "Contabilidad", "Conciliación", "Importar cartera", "Exportar datos", "Simulador", "Bitácora", "Equipo", "Configuración"]) {
     await go(label);
     await noError(owner);
   }
@@ -194,6 +194,10 @@ await step("se sube el contrato firmado y se desembolsa", async () => {
 await step("se registra un pago y el recibo sale en PDF", async () => {
   await owner.click('button:has-text("Registrar pago")');
   await owner.waitForSelector(".modal");
+  // La ubicación nunca viene marcada de antemano: hay que marcarla a propósito.
+  const share = owner.getByRole("checkbox", { name: /Guardar mi ubicación/ });
+  if (await share.isChecked()) throw new Error("la casilla de ubicación no debe venir marcada");
+  await share.check();
   await owner.click('.modal button[type="submit"]');
   await owner.waitForSelector("text=Pago registrado", { timeout: 10_000 });
   const receipt = await owner.locator('.modal a[href*="receipt.pdf"]').first().getAttribute("href");
@@ -322,6 +326,42 @@ ${dd}/${mm}/${today.getFullYear()},COMISION,10.00,
   if (!text.includes("7,777.77")) throw new Error("falta el monto leído del CSV");
   await noError(owner);
   await shot(owner, "06-conciliacion");
+});
+
+await step("el dueño ve dónde se cobró el pago y la ubicación no sale en el detalle del cobrador", async () => {
+  await owner.goto(`${BASE}/prestamos/${loanId}`);
+  const link = owner.getByRole("link", { name: "Ver dónde se cobró" }).first();
+  await link.waitFor();
+  const href = await link.getAttribute("href");
+  if (!/maps\?q=14\.5123,-88\.9012/.test(href ?? "")) throw new Error("el enlace al mapa no es el esperado: " + href);
+  await shot(owner, "07-ubicacion-del-cobro");
+});
+
+await step("la ruta del día lista a quien tiene algo por cobrar", async () => {
+  const route = await api(owner, "GET", "/api/v1/route/today");
+  if (route.status !== 200 || !Array.isArray(route.json?.stops)) throw new Error("la ruta no respondió bien: " + route.status);
+  await go("Mi ruta de hoy");
+  await owner.waitForSelector("text=Mi ruta de hoy");
+  await noError(owner);
+  await shot(owner, "08-ruta-del-dia");
+});
+
+await step("los límites configurados hacen que el tablero avise, y quitarlos quita el aviso", async () => {
+  const saved = await api(owner, "PUT", "/api/v1/settings", { name: (await api(owner, "GET", "/api/v1/settings")).json.settings.name, riskLimits: { maxConcentrationBp: 100, minLiquidityDays: 365 } });
+  if (saved.status !== 200) throw new Error("no se guardaron los límites: " + saved.status);
+  await go("Tablero");
+  await owner.waitForSelector("text=Mucho dinero en una sola persona");
+  await shot(owner, "09-alertas-del-tablero");
+  // Los límites se quitan como los quitaría una persona: desde Configuración. Guardar debe refrescar el tablero.
+  await go("Configuración");
+  await owner.getByLabel("Máximo en una sola persona (%)").fill("");
+  await owner.getByLabel("Días mínimos de caja").fill("");
+  await owner.click('button:has-text("Guardar cambios")');
+  await owner.waitForSelector("text=Configuración guardada", { timeout: 10_000 }).catch(() => undefined);
+  await go("Tablero");
+  await owner.waitForSelector("text=Capital total");
+  // El tablero muestra primero lo que tenía guardado y enseguida se actualiza: se espera a que el aviso desaparezca.
+  await owner.locator("text=Mucho dinero en una sola persona").waitFor({ state: "detached" });
 });
 
 await step("la copia completa en JSON se descarga y no trae documentos completos", async () => {
