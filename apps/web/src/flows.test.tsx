@@ -368,7 +368,7 @@ describe("bitácora y equipo", () => {
     renderAt("/usuarios");
     const user = userEvent.setup();
 
-    expect(await screen.findByText("Cobrador (demo)")).toBeInTheDocument();
+    expect(await screen.findByText("Cobrador")).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Nuevo usuario" }));
     await user.type(screen.getByLabelText("Nombre completo"), "Nuevo Cobrador");
     await user.type(screen.getByLabelText("Teléfono"), "3300-1122");

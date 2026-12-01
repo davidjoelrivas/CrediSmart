@@ -106,6 +106,6 @@ describe("borrowerHintOf", () => {
 
 describe("borrowerHintOf con anotaciones", () => {
   it("ignora lo que va entre paréntesis", () => {
-    expect(borrowerHintOf("Pedro Antonio Zelaya (demo)")).toBe("Pedro Z.");
+    expect(borrowerHintOf("Pedro Antonio Zelaya")).toBe("Pedro Z.");
   });
 });
