@@ -4,6 +4,7 @@ import { Fragment, useState } from "react";
 import { Link } from "react-router-dom";
 import { Badge, Button, Card, EmptyState, ErrorNotice, Field, Loading, Modal, PageHead, useToast, type Tone } from "../components/ui";
 import { ApplicationForm } from "../components/ApplicationForm";
+import { InterviewChecklistPanel } from "../components/interview-checklist";
 import { api, messageOf } from "../lib/api";
 import { useAuth } from "../lib/auth";
 import { formatDate } from "../lib/format";
@@ -91,6 +92,8 @@ function SubmissionModal({ id, onClose }: { id: string; onClose: () => void }) {
             ))}
           </dl>
         </div>
+
+        <InterviewChecklistPanel submissionId={item.id} canEdit={item.status === "NEW"} />
 
         {item.status === "DECIDED" ? (
           <div className={`notice ${item.decision === "CONTINUE" ? "ok" : ""}`}>

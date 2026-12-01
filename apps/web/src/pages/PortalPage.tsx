@@ -2,6 +2,7 @@ import { PAYMENT_METHODS, type LoanDetailView, type LoanSummaryView, type Paymen
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState, type FormEvent } from "react";
 import { Link, useParams } from "react-router-dom";
+import { PortalAccountsCard } from "../components/payment-accounts";
 import { LoanStatusBadge, LoansTable } from "../components/loan-parts";
 import { Badge, Button, Card, ErrorNotice, Field, Loading, Modal, MoneyInput, PageHead, Stat, useToast } from "../components/ui";
 import { parseLempiras } from "../lib/money-input";
@@ -143,6 +144,9 @@ export function PortalLoanPage() {
     <div className="stack">
       <PageHead title={`Préstamo ${data.code}`} subtitle={<Link to="/portal">← Mis préstamos</Link>}>
         <LoanStatusBadge status={data.status} daysOverdue={data.daysOverdue} />
+        <a className="btn secondary" href={`/api/v1/portal/loans/${data.id}/contract.pdf`} target="_blank" rel="noreferrer">
+          Descargar contrato
+        </a>
         {data.status === "ACTIVE" ? (
           <Button variant="accent" onClick={() => setReporting(true)}>
             Reportar un pago
@@ -154,6 +158,7 @@ export function PortalLoanPage() {
         <Stat label="Debes" value={formatCents(data.outstandingCents)} />
         <Stat label="Próxima cuota" value={data.nextDueDate ? formatDate(data.nextDueDate) : "—"} hint={data.nextDueDate ? formatCents(data.nextDueCents) : undefined} tone={data.daysOverdue > 0 ? "danger" : undefined} />
       </div>
+      {data.status === "ACTIVE" ? <PortalAccountsCard /> : null}
       <Card title="Tus cuotas">
         <div className="table-wrap compact">
           <table>
@@ -232,7 +237,15 @@ export function PortalLoanPage() {
                     <tr key={payment.id}>
                       <td>{formatDate(payment.receivedOn)}</td>
                       <td>{labelOf(PAYMENT_METHOD_LABELS, payment.method)}</td>
-                      <td>{payment.receiptFolio ?? "—"}</td>
+                      <td>
+                        {payment.receiptFolio ? (
+                          <a href={`/api/v1/portal/payments/${payment.id}/receipt.pdf`} target="_blank" rel="noreferrer">
+                            {payment.receiptFolio}
+                          </a>
+                        ) : (
+                          "—"
+                        )}
+                      </td>
                       <td className="num">{formatCents(payment.amountCents)}</td>
                     </tr>
                   ))}

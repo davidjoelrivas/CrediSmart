@@ -3,6 +3,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState, type FormEvent } from "react";
 import { Link, useParams } from "react-router-dom";
 import { LoansTable } from "../components/loan-parts";
+import { ReferencesCard } from "../components/people-cards";
 import { Badge, Button, Card, ErrorNotice, Field, Loading, Modal, PageHead, useToast } from "../components/ui";
 import { api } from "../lib/api";
 import { useAuth } from "../lib/auth";
@@ -150,6 +151,8 @@ export function BorrowerDetailPage() {
           </dl>
         </Card>
       </div>
+
+      <ReferencesCard borrowerId={data.id} canEdit={can("borrowers:write")} />
 
       <Card title="Préstamos">
         {loans.isPending ? <Loading /> : loans.isError ? <ErrorNotice error={loans.error} /> : <LoansTable loans={loans.data} showBorrower={false} />}

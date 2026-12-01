@@ -94,6 +94,14 @@ export const AUDIT_ACTION_LABELS: Record<string, string> = {
   PRESCREENING_DECIDED: "Solicitud decidida",
   PRESCREENING_FORM_UPDATED: "Preguntas actualizadas",
   COLLECTION_CONTACT_LOGGED: "Contacto de cobranza registrado",
+  PAYMENT_ACCOUNT_ADDED: "Cuenta de pago agregada",
+  BORROWER_REFERENCE_ADDED: "Referencia agregada",
+  BORROWER_REFERENCE_REMOVED: "Referencia quitada",
+  GUARANTOR_ADDED: "Fiador agregado",
+  INTERVIEW_CHECKLIST_UPDATED: "Entrevista actualizada",
+  GUARANTOR_REPLACED: "Fiador cambiado",
+  GUARANTOR_REMOVED: "Fiador quitado",
+  PAYMENT_ACCOUNT_DEACTIVATED: "Cuenta de pago desactivada",
 };
 
 export function labelOf(labels: Record<string, string>, key: string): string {

@@ -21,7 +21,7 @@ export function onUnauthorized(listener: Listener): () => void {
 }
 
 interface RequestOptions {
-  method?: "GET" | "POST" | "PATCH" | "PUT";
+  method?: "GET" | "POST" | "PATCH" | "PUT" | "DELETE";
   body?: unknown;
   signal?: AbortSignal;
   /** Milisegundos máximos de espera. Con señal mala una solicitud puede quedarse colgada para siempre. */
