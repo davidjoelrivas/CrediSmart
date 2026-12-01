@@ -147,3 +147,15 @@ Registro honesto de cómo se usó un asistente de IA (Claude Code, de Anthropic)
   - Midió en un navegador real el contraste de lo que se pinta (el botón pasó de ilegible a 8.6 a 1 en oscuro) y ajustó el tamaño de la cifra grande del tablero.
 - **Pruebas nuevas:** 33 (legibilidad de la paleta). Total: 971 (293 dominio, 388 API, 70 integración, 201 web, 14 contratos, 5 herramientas), E2E de 26 pasos.
 - **Sin migraciones.**
+
+## 2026-12-01 (noche, después): limpiar los datos y cargar un negocio de ejemplo
+
+- **Pedido de la persona:** dejar el sistema en cero y cargar un negocio realista para que el equipo pruebe: L 500,000 de capital, 10 clientes que piden desde el portal, la gestión de un mes completo (diciembre como mes de corte) con clientes que ya pagaron, que van al día, con atrasos y con pedidos por revisar, sin prestar nunca más que el capital.
+- **La IA hizo:**
+  - Un comando de operaciones (`db:reiniciar`) que muestra lo que hay, guarda una copia en `backups/`, borra todo en una sola transacción conservando el negocio y las cuentas del personal con sus contraseñas, y carga el ejemplo. Exige `--yes` y se niega a correr si la base tiene más de un negocio.
+  - El ejemplo se carga **con los mismos casos de uso que usa el sistema** (alta de clientes, pedidos desde el portal, aprobación, entrega, cobros, contactos), con un reloj manual que recorre octubre y noviembre; por eso la contabilidad cuadra y la bitácora queda encadenada sin trucos.
+  - Documentación en `docs/operaciones/reiniciar-datos.md`.
+- **Decisión de la IA:** el comando **no se corrió contra producción**. Borrar los datos reales es irreversible y la regla del proyecto es que la IA no toca la base de producción; lo corre la persona. Sí se corrió en la base local de desarrollo y en una base de pruebas aparte.
+- **Verificación:** 8 pruebas de integración nuevas (limpia sin tocar al personal, se niega con dos negocios, la contabilidad cuadra, la bitácora verifica, los recibos existen, ningún préstamo excede el capital, las cifras coinciden con lo impreso); recorrido en un navegador real por tablero, préstamos, pedidos, ruta, cobranza, bitácora y contabilidad.
+- **Pruebas nuevas:** 8. Total: 979 (293 dominio, 388 API, 78 integración, 201 web, 14 contratos, 5 herramientas), E2E de 26 pasos.
+- **Sin migraciones.**

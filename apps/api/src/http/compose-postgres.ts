@@ -54,7 +54,7 @@ import {
   SubmitPrescreening,
 } from "../modules/prescreening/application/prescreening-use-cases";
 import { GetDashboard } from "../modules/reporting/application/get-dashboard";
-import type { InstantClock } from "../shared/application/ports";
+import type { Clock, InstantClock } from "../shared/application/ports";
 import type { FieldCipher } from "../shared/infrastructure/crypto/field-cipher";
 import { RandomVerificationCodes } from "../shared/infrastructure/crypto/random-verification-codes";
 import { PostgresDatabase } from "../shared/infrastructure/postgres/postgres-database";
@@ -72,12 +72,13 @@ export class SystemInstantClock implements InstantClock {
 export function composePostgresServices(
   pool: Pool,
   cipher: FieldCipher,
-  options: { hasher?: PasswordHasher } = {},
+  /** `clock`: solo para cargar datos con fechas pasadas (el escenario de ejemplo); en producción siempre es el reloj real. */
+  options: { hasher?: PasswordHasher; clock?: Clock } = {},
 ): Services {
   const database = new PostgresDatabase(pool, cipher);
   const unitOfWork = database.unitOfWork();
   const repositories = database.repositories();
-  const clock = new SystemClock();
+  const clock = options.clock ?? new SystemClock();
   const instants = new SystemInstantClock();
   const ids = new UuidV7Generator();
   const legalCap = new PostgresLegalCapProvider(pool);

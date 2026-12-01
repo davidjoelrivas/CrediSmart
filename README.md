@@ -42,7 +42,7 @@ CrediSmart convierte ese proceso manual en un flujo de trabajo completo, y no so
 
 **Base de datos** (`db/migrations`, PostgreSQL con SQL escrito a mano, sin ORM): 18 migraciones versionadas; pagos, asientos y bitácora inmutables por triggers; seguridad por fila activada en todas las tablas; el DNI de los clientes se guarda **cifrado** (AES-256-GCM).
 
-**Pruebas:** 971 pruebas automáticas (293 de dominio, 388 de la API, 70 de integración contra PostgreSQL real, 201 de la web, 14 de contratos y 5 de herramientas), más un recorrido de punta a punta en un navegador real (`pnpm e2e`) y una prueba de carga (`pnpm load`); ver [`docs/operaciones/pruebas.md`](docs/operaciones/pruebas.md) y [`docs/security.md`](docs/security.md), incluidas pruebas de propiedades con fast-check, de concurrencia (dos cobros simultáneos con la misma clave no se duplican), de **acceso indebido entre organizaciones** y una **prueba de arquitectura** que hace cumplir los límites entre capas y módulos. Cobertura de líneas: dominio 98 %, API 93 % (solo unitarias), web 87 %, contratos 98 %.
+**Pruebas:** 979 pruebas automáticas (293 de dominio, 388 de la API, 78 de integración contra PostgreSQL real, 201 de la web, 14 de contratos y 5 de herramientas), más un recorrido de punta a punta en un navegador real (`pnpm e2e`) y una prueba de carga (`pnpm load`); ver [`docs/operaciones/pruebas.md`](docs/operaciones/pruebas.md) y [`docs/security.md`](docs/security.md), incluidas pruebas de propiedades con fast-check, de concurrencia (dos cobros simultáneos con la misma clave no se duplican), de **acceso indebido entre organizaciones** y una **prueba de arquitectura** que hace cumplir los límites entre capas y módulos. Cobertura de líneas: dominio 98 %, API 93 % (solo unitarias), web 87 %, contratos 98 %.
 
 ## Cómo correrlo
 
@@ -59,7 +59,7 @@ pnpm dev:api    # API en http://localhost:3000
 pnpm dev:web    # web en http://localhost:5173 (reenvía /api a la API)
 ```
 
-Para servirlo todo desde un solo proceso (como en producción): `pnpm build && pnpm start`. La guía de despliegue está en [`docs/operaciones/despliegue.md`](docs/operaciones/despliegue.md).
+Para servirlo todo desde un solo proceso (como en producción): `pnpm build && pnpm start`. La guía de despliegue está en [`docs/operaciones/despliegue.md`](docs/operaciones/despliegue.md). Para dejar el negocio en cero y cargar un negocio de ejemplo con 10 clientes (pruebas, presentación): [`docs/operaciones/reiniciar-datos.md`](docs/operaciones/reiniciar-datos.md).
 
 Pruebas: `pnpm test` (unitarias, sin base de datos) y `pnpm --filter @app/api test:integration` (necesita un PostgreSQL **local**; se niega a correr contra una base remota).
 
