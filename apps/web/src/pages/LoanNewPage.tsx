@@ -39,7 +39,7 @@ export function LoanNewPage() {
     prefill.paymentFrequency = requestedFrequency;
   }
   const [values, setValues] = useState<TermsValues>({ ...DEFAULT_TERMS, startDate: today(), ...prefill });
-  useApplyLoanDefaults(setValues, prefill);
+  useApplyLoanDefaults(values, setValues, prefill);
   const [overrideReason, setOverrideReason] = useState("");
   const borrowers = useBorrowers("");
 
