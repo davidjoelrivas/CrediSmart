@@ -17,6 +17,8 @@ export interface QueuedPayment {
   method: string;
   reference?: string;
   receivedOn: string;
+  /** Ubicación del cobro, solo si quien cobró aceptó compartirla. */
+  location?: { latitude: number; longitude: number; accuracyM?: number };
   queuedAt: string;
   status: "PENDING" | "FAILED";
   error?: string;
@@ -121,6 +123,7 @@ export async function flushQueue(
           method: item.method,
           reference: item.reference,
           receivedOn: item.receivedOn,
+          location: item.location,
           idempotencyKey: item.id,
         });
         offlineQueue.remove(item.id);

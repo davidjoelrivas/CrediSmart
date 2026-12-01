@@ -17,6 +17,7 @@ const settings: SettingsView = {
   phone: "99887766",
   aprCapBp: 6000,
   loanDefaults: null,
+  riskLimits: null,
 };
 
 const defaults: LoanDefaultsView = {
@@ -56,6 +57,7 @@ describe("configuración del negocio", () => {
       phone: "99887766",
       aprCapBp: 6000,
       loanDefaults: null,
+      riskLimits: null,
     });
   });
 
@@ -189,6 +191,8 @@ describe("requestOf", () => {
     address: "",
     phone: "",
     aprCap: "",
+    maxConcentration: "",
+    minLiquidityDays: "",
     useDefaults: false,
     rate: "5",
     ratePeriod: "MONTHLY" as const,
@@ -201,7 +205,7 @@ describe("requestOf", () => {
   };
 
   it("sin valores propios envía null y los campos vacíos como ausentes", () => {
-    expect(requestOf(base)).toEqual({ name: "Mi negocio", rtn: undefined, permitNumber: undefined, address: undefined, phone: undefined, aprCapBp: null, loanDefaults: null });
+    expect(requestOf(base)).toEqual({ name: "Mi negocio", rtn: undefined, permitNumber: undefined, address: undefined, phone: undefined, aprCapBp: null, loanDefaults: null, riskLimits: null });
   });
 
   it("rechaza cuotas, días de gracia o mora inválidos", () => {

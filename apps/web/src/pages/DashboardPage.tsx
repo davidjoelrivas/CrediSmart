@@ -72,6 +72,15 @@ export function DashboardPage() {
 
   return (
     <div className="stack">
+      {data.alerts.length > 0 ? (
+        <div className="stack" aria-label="Alertas">
+          {data.alerts.map((alert) => (
+            <div key={alert.code} role="alert" className="notice warn">
+              <strong>{alert.title}.</strong> {alert.detail} <Link to="/configuracion">Cambiar mis límites</Link>
+            </div>
+          ))}
+        </div>
+      ) : null}
       <PageHead title="Tablero" subtitle={`Resumen de tu negocio al ${formatDate(data.asOf)}`}>
         {can("late-fees:run") ? (
           <Button variant="secondary" loading={accrue.isPending} onClick={() => accrue.mutate()}>

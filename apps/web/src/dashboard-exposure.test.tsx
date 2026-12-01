@@ -12,6 +12,7 @@ const dashboard = (exposure: object) => ({
   loans: { active: 1, pendingSignature: 0, paidOff: 0, total: 1 },
   risk: { outstandingPrincipalCents: 900_000, overdueLoans: 0, overdueAmountCents: 0, par7Bp: 0, par30Bp: 0 },
   exposure,
+  alerts: [],
   topOverdue: [],
   upcoming: [],
   recentPayments: [],

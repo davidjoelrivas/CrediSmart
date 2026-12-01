@@ -21,6 +21,7 @@ const NAV: NavItem[] = [
   { to: "/precalificacion", label: "Solicitudes", icon: "inbox", permission: "prescreening:read" },
   { to: "/pedidos", label: "Pedidos de clientes", icon: "inbox", permission: "requests:read" },
   { to: "/pagos-reportados", label: "Pagos reportados", icon: "check", permission: "payments:register" },
+  { to: "/ruta", label: "Mi ruta de hoy", icon: "route", permission: "collections:contact" },
   { to: "/cobranza", label: "Cobranza", icon: "alert", permission: "loans:read" },
   { to: "/contabilidad", label: "Contabilidad", icon: "wallet", permission: "accounting:read" },
   { to: "/conciliacion", label: "Conciliación", icon: "check", permission: "reconciliation:read" },

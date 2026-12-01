@@ -1,6 +1,6 @@
-import { PAYMENT_METHODS, type LoanDetailView, type PaymentResult, type PaymentView, type SettlementQuoteView } from "@app/contracts";
+import { PAYMENT_METHODS, type LoanDetailView, type PaymentLocationView, type PaymentResult, type PaymentView, type SettlementQuoteView } from "@app/contracts";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useState, type FormEvent } from "react";
+import { useRef, useState, type FormEvent } from "react";
 import { Link, useParams } from "react-router-dom";
 import { ContactHistoryCard } from "../components/contact-log";
 import { LoanStatusBadge } from "../components/loan-parts";
@@ -8,6 +8,7 @@ import { DocumentsCard } from "../components/documents";
 import { GuarantorCard } from "../components/people-cards";
 import { Badge, Button, Card, ErrorNotice, Field, Loading, Modal, MoneyInput, PageHead, Stat, useToast } from "../components/ui";
 import { ApiError, api, newIdempotencyKey } from "../lib/api";
+import { currentLocation, mapLink, type CapturedLocation } from "../lib/geolocation";
 import { offlineQueue } from "../lib/offline-queue";
 import { useAuth } from "../lib/auth";
 import {
@@ -78,16 +79,24 @@ function PaymentModal({ loan, onClose }: { loan: LoanDetailView; onClose: () => 
   const [receivedOn, setReceivedOn] = useState(new Date().toLocaleDateString("en-CA"));
   const [done, setDone] = useState<PaymentResult | null>(null);
   const [savedOffline, setSavedOffline] = useState(false);
+  // La ubicación es opcional y se decide en cada cobro: nunca viene marcada de antemano.
+  const [shareLocation, setShareLocation] = useState(false);
+  const captured = useRef<CapturedLocation | null>(null);
   const { user } = useAuth();
 
   const cents = parseLempiras(amount);
   const pay = useMutation({
-    mutationFn: () =>
-      api<PaymentResult>("/payments", {
+    mutationFn: async () => {
+      captured.current = shareLocation ? await currentLocation() : null;
+      if (shareLocation && !captured.current) {
+        toast("No se pudo leer tu ubicación. El cobro se registra sin ella.");
+      }
+      return api<PaymentResult>("/payments", {
         method: "POST",
-        body: { loanId: loan.id, amountCents: cents, method, reference: reference || undefined, receivedOn, idempotencyKey },
+        body: { loanId: loan.id, amountCents: cents, method, reference: reference || undefined, receivedOn, idempotencyKey, location: captured.current ?? undefined },
         timeoutMs: 12_000,
-      }),
+      });
+    },
     onSuccess: (result) => {
       void queryClient.invalidateQueries();
       setDone(result);
@@ -105,6 +114,7 @@ function PaymentModal({ loan, onClose }: { loan: LoanDetailView; onClose: () => 
           method,
           reference: reference || undefined,
           receivedOn,
+          location: captured.current ?? undefined,
         });
         setSavedOffline(true);
       }
@@ -194,6 +204,15 @@ function PaymentModal({ loan, onClose }: { loan: LoanDetailView; onClose: () => 
             </Field>
           ) : null}
         </div>
+        <label style={{ display: "flex", gap: 8, alignItems: "flex-start" }}>
+          <input type="checkbox" checked={shareLocation} onChange={(event) => setShareLocation(event.target.checked)} style={{ marginTop: 3 }} />
+          <span>
+            Guardar mi ubicación en este cobro <span className="muted small">(opcional)</span>
+            <span className="muted small" style={{ display: "block" }}>
+              Solo la ve el dueño y solo se toma ahora, en este cobro. Si prefieres no compartirla, déjalo sin marcar.
+            </span>
+          </span>
+        </label>
         <div className="modal-actions">
           <Button variant="secondary" type="button" onClick={onClose}>
             Cancelar
@@ -481,6 +500,13 @@ export function LoanDetailPage() {
   const { can } = useAuth();
   const loan = useLoan(id);
   const [modal, setModal] = useState<"disburse" | "pay" | "settle" | "extend" | "writeoff" | { reverse: PaymentView } | null>(null);
+  // Solo el dueño ve dónde se cobró cada pago.
+  const locations = useQuery({
+    queryKey: ["payment-locations", id],
+    enabled: can("payments:locate") && id !== "",
+    queryFn: () => api<{ locations: PaymentLocationView[] }>(`/loans/${id}/locations`),
+    select: (result) => new Map(result.locations.map((item) => [item.paymentId, item])),
+  });
 
   if (loan.isPending) {
     return <Loading />;
@@ -641,6 +667,13 @@ export function LoanDetailPage() {
                       {labelOf(PAYMENT_METHOD_LABELS, payment.method)}
                       {payment.reference ? <div className="muted small">Ref. {payment.reference}</div> : null}
                       {payment.reversalReason ? <div className="muted small">Motivo: {payment.reversalReason}</div> : null}
+                      {locations.data?.get(payment.id) ? (
+                        <div className="small">
+                          <a href={mapLink(locations.data.get(payment.id)!.latitude, locations.data.get(payment.id)!.longitude)} target="_blank" rel="noreferrer">
+                            Ver dónde se cobró
+                          </a>
+                        </div>
+                      ) : null}
                     </td>
                     <td>
                       {payment.isReversal ? (
