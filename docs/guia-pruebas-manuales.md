@@ -231,6 +231,13 @@ Entra como **dueño**.
 7. **Teléfono.** En el navegador, F12 → modo dispositivo (o abre desde el celular): arriba hay una barra con el botón de menú (☰). Al tocarlo se abre un cajón con **todas** las opciones, y abajo: cambiar contraseña, modo oscuro y cerrar sesión. Se cierra solo al elegir una pantalla, con Esc o tocando afuera. En la computadora, con la ventana baja, el menú se desplaza y el pie con tu cuenta nunca se sale.
 8. **Modo claro/oscuro.** El botón «Modo oscuro / Modo claro» está en el menú (y en el inicio de sesión). Se recuerda al volver a entrar. Si nunca lo tocas, sigue el modo de tu dispositivo.
 
+## 22. Colores del modo oscuro (1 de diciembre, noche)
+
+1. Activa el **modo oscuro** con el botón del menú. El botón verde **«Nuevo préstamo»** debe leerse (texto oscuro sobre el verde), y los botones rojos también.
+2. El **menú lateral** es oscuro y sobrio: las opciones en gris verdoso suave, el nombre de tu cuenta en blanco, y la opción donde estás va resaltada con una marca verde a la izquierda.
+3. Cambia entre claro y oscuro varias veces y recarga la página: se mantiene lo que elegiste.
+4. La paleta y su explicación están en `docs/paleta-de-colores.md`.
+
 ## Qué mirar para saber que todo está bien
 
 - El **Tablero** siempre cuadra: *Capital total = caja y bancos + prestado*.
