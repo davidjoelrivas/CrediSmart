@@ -23,7 +23,7 @@ Para probar el sistema de principio a fin con datos nuevos, paso a paso. Sirve p
 
 ## 1. Poner el capital con el que se presta
 
-> **Por qué:** un préstamo solo se puede entregar si hay dinero en caja o banco.
+> **Por qué:** el sistema calcula "lo que tienes" a partir del capital que registras. Si intentas desembolsar un préstamo y caja y bancos no alcanzan, el sistema **lo rechaza** y te dice cuánto tienes. Registra primero el aporte de capital.
 
 1. Menú **Contabilidad**.
 2. Botón **Aporte o retiro de capital**.
@@ -161,6 +161,18 @@ Cierra sesión y entra con cada usuario:
 4. Vuelve a prender el internet: el cobro se envía solo y **no se duplica** (cada cobro lleva una clave única).
 
 ---
+
+## 17. Funciones nuevas (29 de noviembre)
+
+Entra como **dueño**.
+
+1. **Cuentas para recibir pagos.** *Equipo → Agregar cuenta*: banco, titular y número. Debe aparecer «Visible al cliente». Prueba *Desactivar*: pasa a «Desactivada».
+2. **Referencias.** Abre un cliente → *Agregar referencia* (nombre, teléfono, relación). Máximo 5. *Quitar* la borra.
+3. **Control de caja.** Aprueba un préstamo mayor a lo que tienes en caja y bancos y pulsa *Desembolsar → Confirmar*: debe decir «No hay dinero suficiente» y cuánto tienes. Registra capital en *Contabilidad* y vuelve a intentar.
+4. **Fiador.** En un préstamo pendiente de firma o activo → *Agregar fiador* (nombre, DNI, teléfono). El DNI sale enmascarado. Abre *Contrato y pagaré*: debe traer el bloque «Fiador» y su firma.
+5. **Entrevista.** *Solicitudes* → abre una → marca los puntos de «Entrevista». Se guarda al marcar; cierra y vuelve a abrir para comprobarlo. No bloquea la decisión.
+6. **Portal.** Da acceso al portal a un cliente, entra como ese cliente: debe ver **Dónde pagar** (con *Copiar*), *Descargar contrato* y el número de cada recibo como enlace al PDF.
+7. **Bitácora.** Debe registrar «Cuenta de pago agregada», «Referencia agregada», «Fiador agregado» y «Entrevista actualizada».
 
 ## Qué mirar para saber que todo está bien
 

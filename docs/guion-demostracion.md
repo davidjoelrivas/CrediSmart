@@ -27,7 +27,7 @@ Siempre con la **organización de demostración** (datos ficticios). Nunca mostr
 
 **6. Sin internet (45 s).** Con un préstamo abierto, desactiva el internet del equipo → **Registrar pago** → «Cobro guardado sin conexión» → vuelve el internet → el cobro se envía solo y **no se duplica**. «Un prestamista cobra donde no hay señal.»
 
-**7. Confianza (45 s).** Muestra **Bitácora** («integridad verificada: nadie alteró el historial») y **Contabilidad** («lo que tienes = lo que es tuyo»). Menciona: DNI cifrado, pagos que no se editan y 666 pruebas automáticas.
+**7. Confianza (45 s).** Muestra **Bitácora** («integridad verificada: nadie alteró el historial») y **Contabilidad** («lo que tienes = lo que es tuyo»). Menciona: DNI cifrado, pagos que no se editan y 687 pruebas automáticas.
 
 ## Si preguntan…
 
