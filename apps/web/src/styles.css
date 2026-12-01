@@ -18,6 +18,18 @@
   --ok-soft: #e0f5ec;
   --info: #1d5fa8;
   --info-soft: #e5f0fc;
+  /* Barra lateral y barra superior del teléfono */
+  --sidebar-bg: #0f3d3e;
+  --sidebar-text: #cfe7e1;
+  --sidebar-strong: #ffffff;
+  --sidebar-hover: rgba(255, 255, 255, 0.08);
+  --sidebar-active-bg: rgba(126, 224, 195, 0.18);
+  --sidebar-active-text: #ffffff;
+  --sidebar-line: rgba(255, 255, 255, 0.14);
+  /* Texto sobre los colores fuertes y color de los enlaces */
+  --on-accent: #04261d;
+  --on-danger: #ffffff;
+  --link: #14595a;
   --radius: 12px;
   --shadow: 0 1px 2px rgba(15, 61, 62, 0.06), 0 4px 16px rgba(15, 61, 62, 0.05);
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
@@ -44,6 +56,19 @@
     --info: #8cbcf2;
     --info-soft: #14283f;
     --shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
+
+    /* Barra lateral y barra superior del teléfono */
+    --sidebar-bg: #091616;
+    --sidebar-text: #a9c4c0;
+    --sidebar-strong: #eef7f5;
+    --sidebar-hover: rgba(255, 255, 255, 0.06);
+    --sidebar-active-bg: rgba(63, 212, 171, 0.16);
+    --sidebar-active-text: #86edd0;
+    --sidebar-line: #1a2f2f;
+    /* Texto sobre los colores fuertes y color de los enlaces */
+    --on-accent: #04261d;
+    --on-danger: #3a0d0a;
+    --link: #3fd4ab;
   }
 }
 
@@ -62,12 +87,7 @@ body {
   font-size: 15px;
 }
 a {
-  color: var(--brand-2);
-}
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) a {
-    color: var(--accent);
-  }
+  color: var(--link);
 }
 h1,
 h2,
@@ -120,8 +140,9 @@ p {
   min-height: 100%;
 }
 .sidebar {
-  background: var(--brand);
-  color: #dff3ee;
+  background: var(--sidebar-bg);
+  color: var(--sidebar-text);
+  border-right: 1px solid var(--sidebar-line);
   padding: 20px 14px;
   display: flex;
   flex-direction: column;
@@ -151,7 +172,7 @@ p {
   padding: 4px 8px;
   font-weight: 700;
   font-size: 1.15rem;
-  color: #fff;
+  color: var(--sidebar-strong);
   text-decoration: none;
 }
 .brand-mark {
@@ -166,23 +187,27 @@ p {
   min-height: 0;
   overflow-y: auto;
   overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--sidebar-line) transparent;
 }
 .nav a {
   display: flex;
   align-items: center;
   gap: 10px;
   padding: 10px 12px;
-  color: #cfe7e1;
+  color: var(--sidebar-text);
   text-decoration: none;
   border-radius: 10px;
   font-weight: 500;
 }
 .nav a:hover {
-  background: rgba(255, 255, 255, 0.08);
+  background: var(--sidebar-hover);
+  color: var(--sidebar-strong);
 }
 .nav a[aria-current="page"] {
-  background: rgba(126, 224, 195, 0.18);
-  color: #fff;
+  background: var(--sidebar-active-bg);
+  color: var(--sidebar-active-text);
+  box-shadow: inset 3px 0 0 var(--accent);
 }
 .nav svg {
   width: 18px;
@@ -192,7 +217,7 @@ p {
 .sidebar-foot {
   flex: none;
   padding: 12px;
-  border-top: 1px solid rgba(255, 255, 255, 0.12);
+  border-top: 1px solid var(--sidebar-line);
   font-size: 0.85rem;
 }
 .sidebar-foot strong,
@@ -200,7 +225,7 @@ p {
   display: block;
 }
 .sidebar-foot strong {
-  color: #fff;
+  color: var(--sidebar-strong);
 }
 .sidebar-actions {
   display: flex;
@@ -315,8 +340,9 @@ p {
   align-items: center;
   justify-content: space-between;
   padding: 10px 16px;
-  background: var(--brand);
-  color: #fff;
+  background: var(--sidebar-bg);
+  color: var(--sidebar-strong);
+  border-bottom: 1px solid var(--sidebar-line);
 }
 
 /* ---------- Tarjetas y datos ---------- */
@@ -378,7 +404,7 @@ p {
   color: #bfe3da;
 }
 .hero .value {
-  font-size: 2rem;
+  font-size: clamp(1.45rem, 2.3vw, 2rem);
 }
 .kv {
   display: grid;
@@ -579,11 +605,11 @@ input[type="checkbox"] {
 }
 .btn.accent {
   background: var(--accent);
-  color: #04261d;
+  color: var(--on-accent);
 }
 .btn.danger {
   background: var(--danger);
-  color: #fff;
+  color: var(--on-danger);
 }
 .btn.ghost {
   background: transparent;
@@ -591,8 +617,12 @@ input[type="checkbox"] {
   border-color: transparent;
 }
 .sidebar .btn.ghost {
-  color: #cfe7e1;
-  border-color: rgba(255, 255, 255, 0.25);
+  color: var(--sidebar-text);
+  border-color: var(--sidebar-line);
+}
+.sidebar .btn.ghost:hover:not(:disabled) {
+  background: var(--sidebar-hover);
+  color: var(--sidebar-strong);
 }
 .btn.small {
   min-height: 32px;
@@ -837,11 +867,11 @@ input[type="checkbox"] {
 .menu-close:hover,
 .menu-open:hover,
 .theme-toggle:hover {
-  background: rgba(255, 255, 255, 0.1);
+  background: var(--sidebar-hover);
 }
 .theme-toggle {
   display: inline-flex;
-  color: #cfe7e1;
+  color: var(--sidebar-text);
 }
 .theme-toggle svg,
 .menu-close svg,
@@ -850,8 +880,9 @@ input[type="checkbox"] {
   height: 20px;
 }
 .mobile-bar .theme-toggle,
-.mobile-bar .menu-open {
-  color: #fff;
+.mobile-bar .menu-open,
+.menu-close {
+  color: var(--sidebar-strong);
 }
 .theme-toggle.icon-only .theme-toggle-label {
   display: none;
@@ -908,9 +939,19 @@ input[type="checkbox"] {
   --info: #8cbcf2;
   --info-soft: #14283f;
   --shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
-}
-:root[data-theme="dark"] a {
-  color: var(--accent);
+
+  /* Barra lateral y barra superior del teléfono */
+  --sidebar-bg: #091616;
+  --sidebar-text: #a9c4c0;
+  --sidebar-strong: #eef7f5;
+  --sidebar-hover: rgba(255, 255, 255, 0.06);
+  --sidebar-active-bg: rgba(63, 212, 171, 0.16);
+  --sidebar-active-text: #86edd0;
+  --sidebar-line: #1a2f2f;
+  /* Texto sobre los colores fuertes y color de los enlaces */
+  --on-accent: #04261d;
+  --on-danger: #3a0d0a;
+  --link: #3fd4ab;
 }
 :root[data-theme="dark"] .login-card .brand {
   color: var(--text);
