@@ -15,7 +15,7 @@ export class InvalidBankStatementError extends Error {
   }
 }
 
-export const BANK_STATEMENT_LIMITS = { maxLines: 5000, maxChars: 400_000 } as const;
+export const BANK_STATEMENT_LIMITS = { maxLines: 3000, maxChars: 400_000 } as const;
 
 /** Tolerancias de fecha entre lo que dice el banco y lo que dice el sistema. */
 export const RECONCILIATION_RULES = {
@@ -139,7 +139,9 @@ export function parseAmountCents(raw: string): number | null {
   if (/-\s*$/.test(text) || /^\s*-/.test(text)) {
     negative = true;
   }
-  const cleaned = text.replace(/[^\d.,]/g, "");
+  // Se quita todo lo que rodea al número («L.», «HNL», «Lps», un punto suelto al final) ANTES de mirar los separadores:
+  // si no, el punto de «L.» se confundiría con un separador de miles y L 1,500 se leería como L 150,000.
+  const cleaned = text.replace(/^[^\d]+/, "").replace(/[^\d]+$/, "").replace(/[^\d.,]/g, "");
   if (!/\d/.test(cleaned)) {
     return null;
   }
@@ -153,6 +155,10 @@ export function parseAmountCents(raw: string): number | null {
     const occurrences = cleaned.split(separator).length - 1;
     const digitsAfter = cleaned.length - cleaned.lastIndexOf(separator) - 1;
     // «1,234» son mil doscientos treinta y cuatro; «1,23» y «1,5» son decimales; «1.234.567» son miles.
+    // Varios separadores solo valen como miles (grupos de 3): «1.500.00» es ambiguo, y ante la duda se rechaza.
+    if (occurrences > 1 && digitsAfter !== 3) {
+      return null;
+    }
     decimalSeparator = occurrences === 1 && digitsAfter !== 3 ? separator : null;
   }
   let integerPart = cleaned;
@@ -352,86 +358,166 @@ function alnum(text: string): string {
   return plain(text).replace(/[^a-z0-9]/g, "");
 }
 
-interface Candidate {
-  source: "REGISTERED" | "REPORTED";
+const MIN_REFERENCE_CHARS = 4;
+/** Cuántos pagos posibles se listan, como máximo, en una coincidencia dudosa (no tiene sentido mostrar miles). */
+const MAX_LISTED_CANDIDATES = 5;
+/** Solo se mira el comienzo de la descripción del banco para buscar referencias. */
+const MAX_DESCRIPTION_CHARS = 160;
+
+/** Un pago o aviso ya preparado: la fecha como número de día y la referencia limpia, calculadas una sola vez. */
+interface Prepared {
   payment: ReconcilablePayment;
-  score: number;
-  reasons: string[];
+  source: "REGISTERED" | "REPORTED";
+  day: number;
+  reference: string;
 }
 
-function candidatesFor(line: BankLine, payments: readonly ReconcilablePayment[], source: Candidate["source"]): Candidate[] {
-  const window = source === "REGISTERED" ? RECONCILIATION_RULES.registeredWindowDays : RECONCILIATION_RULES.reportedWindowDays;
-  const description = alnum(line.description);
-  const found: Candidate[] = [];
-  for (const payment of payments) {
-    if (payment.amountCents !== line.amountCents) {
-      continue;
-    }
-    const gap = Math.abs(daysBetween(payment.date, line.date));
-    const reference = payment.reference ? alnum(payment.reference) : "";
-    const referenceMatches = reference.length >= 4 && description.includes(reference);
-    if (gap > window && !referenceMatches) {
-      continue;
-    }
-    const reasons = ["Mismo monto"];
-    let score = 10;
-    if (referenceMatches) {
-      score += 6;
-      reasons.push("La referencia aparece en la descripción del banco");
-    }
-    if (gap === 0) {
-      score += 3;
-      reasons.push("Misma fecha");
-    } else if (gap <= window) {
-      score += Math.max(0, 2 - Math.floor(gap / 2));
-      reasons.push(`Fecha con ${gap} ${gap === 1 ? "día" : "días"} de diferencia`);
-    } else {
-      reasons.push(`Fecha con ${gap} días de diferencia, pero la referencia coincide`);
-    }
-    // A igualdad, un pago ya registrado vale más que uno solo avisado.
-    if (source === "REGISTERED") {
-      score += 1;
-    }
-    found.push({ source, payment, score, reasons });
+/** Una entrada del banco ya preparada. */
+interface PreparedLine {
+  line: BankLine;
+  day: number;
+  /** Todos los trozos de la descripción que podrían ser una referencia (solo de las longitudes que existen entre los pagos). */
+  pieces: Set<string>;
+  best: number;
+}
+
+function dayNumber(isoDate: string): number {
+  return Math.round(Date.parse(isoDate) / 86_400_000);
+}
+
+function windowOf(source: Prepared["source"]): number {
+  return source === "REGISTERED" ? RECONCILIATION_RULES.registeredWindowDays : RECONCILIATION_RULES.reportedWindowDays;
+}
+
+/** Puntaje de la pareja, o `null` si no es una coincidencia válida. Mismo monto es condición previa. */
+function scoreOf(line: PreparedLine, candidate: Prepared): number | null {
+  const gap = Math.abs(candidate.day - line.day);
+  const window = windowOf(candidate.source);
+  const referenceMatches = candidate.reference.length >= MIN_REFERENCE_CHARS && line.pieces.has(candidate.reference);
+  if (gap > window && !referenceMatches) {
+    return null;
   }
-  return found;
+  let score = 10;
+  if (referenceMatches) {
+    score += 6;
+  }
+  if (gap === 0) {
+    score += 3;
+  } else if (gap <= window) {
+    score += Math.max(0, 2 - Math.floor(gap / 2));
+  }
+  // A igualdad, un pago ya registrado vale más que uno solo avisado.
+  return candidate.source === "REGISTERED" ? score + 1 : score;
+}
+
+function reasonsOf(line: PreparedLine, candidate: Prepared): string[] {
+  const gap = Math.abs(candidate.day - line.day);
+  const window = windowOf(candidate.source);
+  const reasons = ["Mismo monto"];
+  if (candidate.reference.length >= MIN_REFERENCE_CHARS && line.pieces.has(candidate.reference)) {
+    reasons.push("La referencia aparece en la descripción del banco");
+  }
+  if (gap === 0) {
+    reasons.push("Misma fecha");
+  } else if (gap <= window) {
+    reasons.push(`Fecha con ${gap} ${gap === 1 ? "día" : "días"} de diferencia`);
+  } else {
+    reasons.push(`Fecha con ${gap} días de diferencia, pero la referencia coincide`);
+  }
+  return reasons;
 }
 
 /**
  * Empareja cada entrada del banco con un pago registrado o avisado, uno a uno (un pago no explica dos entradas).
  * Si una entrada podría ser de dos pagos por igual, se marca como dudosa y no se consume ninguno.
+ *
+ * Está hecha para archivos grandes: los pagos se indexan por monto, los textos se preparan una sola vez y nunca
+ * se guardan listas de candidatos por entrada.
  */
 export function reconcileStatement(
   statement: ParsedBankStatement,
   registered: readonly ReconcilablePayment[],
   reported: readonly ReconcilablePayment[],
 ): ReconciliationOutcome {
-  const usedRegistered = new Set<string>();
-  const usedReported = new Set<string>();
-  const decided = new Map<number, LineMatch>();
+  const byAmount = new Map<number, Prepared[]>();
+  const referenceLengths = new Set<number>();
+  const prepare = (payments: readonly ReconcilablePayment[], source: Prepared["source"]) => {
+    for (const payment of payments) {
+      const reference = payment.reference ? alnum(payment.reference) : "";
+      if (reference.length >= MIN_REFERENCE_CHARS && reference.length <= MAX_DESCRIPTION_CHARS) {
+        referenceLengths.add(reference.length);
+      }
+      const entry: Prepared = { payment, source, day: dayNumber(payment.date), reference };
+      const bucket = byAmount.get(payment.amountCents);
+      if (bucket) {
+        bucket.push(entry);
+      } else {
+        byAmount.set(payment.amountCents, [entry]);
+      }
+    }
+  };
+  prepare(registered, "REGISTERED");
+  prepare(reported, "REPORTED");
+
+  const lines: PreparedLine[] = statement.credits.map((line) => {
+    const description = alnum(line.description).slice(0, MAX_DESCRIPTION_CHARS);
+    const pieces = new Set<string>();
+    for (const length of referenceLengths) {
+      for (let start = 0; start + length <= description.length; start++) {
+        pieces.add(description.slice(start, start + length));
+      }
+    }
+    return { line, day: dayNumber(line.date), pieces, best: 0 };
+  });
 
   // Primero las entradas con la coincidencia más segura, para que un pago no se lo "robe" una entrada débil.
-  const scored = statement.credits
-    .map((line) => ({
-      line,
-      options: [...candidatesFor(line, registered, "REGISTERED"), ...candidatesFor(line, reported, "REPORTED")].sort((a, b) => b.score - a.score),
-    }))
-    .sort((a, b) => (b.options[0]?.score ?? 0) - (a.options[0]?.score ?? 0) || a.line.date.localeCompare(b.line.date) || a.line.row - b.line.row);
+  for (const item of lines) {
+    for (const candidate of byAmount.get(item.line.amountCents) ?? []) {
+      item.best = Math.max(item.best, scoreOf(item, candidate) ?? 0);
+    }
+  }
+  const order = [...lines].sort((a, b) => b.best - a.best || a.line.date.localeCompare(b.line.date) || a.line.row - b.line.row);
 
-  for (const { line, options } of scored) {
-    const free = options.filter((option) => !(option.source === "REGISTERED" ? usedRegistered : usedReported).has(option.payment.id));
-    const best = free[0];
+  const used = new Set<Prepared>();
+  const usedRegistered = new Set<string>();
+  const decided = new Map<number, LineMatch>();
+  for (const item of order) {
+    let bestScore = -1;
+    let best: Prepared | null = null;
+    let tied: Prepared[] = [];
+    for (const candidate of byAmount.get(item.line.amountCents) ?? []) {
+      if (used.has(candidate)) {
+        continue;
+      }
+      const score = scoreOf(item, candidate);
+      if (score === null) {
+        continue;
+      }
+      if (score > bestScore) {
+        bestScore = score;
+        best = candidate;
+        tied = [candidate];
+      } else if (score === bestScore) {
+        tied.push(candidate);
+      }
+    }
     if (!best) {
-      decided.set(line.row, { line, kind: "UNEXPLAINED", targetId: null, reasons: [], candidateIds: [] });
-      continue;
+      decided.set(item.line.row, { line: item.line, kind: "UNEXPLAINED", targetId: null, reasons: [], candidateIds: [] });
+    } else if (tied.length > 1) {
+      decided.set(item.line.row, {
+        line: item.line,
+        kind: "AMBIGUOUS",
+        targetId: null,
+        reasons: ["Hay más de un pago posible con la misma coincidencia"],
+        candidateIds: tied.slice(0, MAX_LISTED_CANDIDATES).map((candidate) => candidate.payment.id),
+      });
+    } else {
+      used.add(best);
+      if (best.source === "REGISTERED") {
+        usedRegistered.add(best.payment.id);
+      }
+      decided.set(item.line.row, { line: item.line, kind: best.source, targetId: best.payment.id, reasons: reasonsOf(item, best), candidateIds: [] });
     }
-    const tied = free.filter((option) => option.score === best.score);
-    if (tied.length > 1) {
-      decided.set(line.row, { line, kind: "AMBIGUOUS", targetId: null, reasons: ["Hay más de un pago posible con la misma coincidencia"], candidateIds: tied.map((option) => option.payment.id) });
-      continue;
-    }
-    (best.source === "REGISTERED" ? usedRegistered : usedReported).add(best.payment.id);
-    decided.set(line.row, { line, kind: best.source, targetId: best.payment.id, reasons: best.reasons, candidateIds: [] });
   }
 
   const matches = statement.credits.map((line) => decided.get(line.row)!);

@@ -12,7 +12,7 @@ import type { RequestContext } from "../../../shared/application/ports";
 import type { Repositories } from "../../../shared/application/repositories";
 
 /** Cuántos pagos recientes se revisan como máximo (un estado de cuenta mensual cabe de sobra). */
-const PAYMENT_SCAN_LIMIT = 5000;
+const PAYMENT_SCAN_LIMIT = 3000;
 
 /**
  * Compara el estado de cuenta del banco (CSV) con los pagos registrados y los avisos de pago pendientes.

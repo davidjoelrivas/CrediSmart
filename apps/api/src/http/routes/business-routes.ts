@@ -676,7 +676,7 @@ export function registerBusinessRoutes(app: FastifyInstance, services: Services,
   // Conciliación bancaria: compara el estado de cuenta (CSV) con los pagos y avisos. Solo lectura: no registra nada.
   app.post(
     "/api/v1/reconciliation",
-    { bodyLimit: 600_000, config: { rateLimit: { max: 20, timeWindow: "1 minute" } }, preHandler: authorize(services, "reconciliation:read") },
+    { bodyLimit: 1_300_000, config: { rateLimit: { max: 20, timeWindow: "1 minute" } }, preHandler: authorize(services, "reconciliation:read") },
     async (request) => {
       const body = reconcileStatementRequest.parse(request.body);
       return { reconciliation: await services.bankReconciliation.execute(contextOf(request), body.csv) };
