@@ -11,6 +11,7 @@ import {
   type LoanRequestStatus,
   type RequestFrequency,
 } from "../domain/loan-request";
+import { assertCanLend, lendingCapacity } from "./lending-capacity";
 import { assessBorrowers } from "./risk-queries";
 
 /** `withRisk` solo es verdadero para el personal: el cliente nunca recibe la guía de riesgo sobre sí mismo. */
@@ -56,7 +57,7 @@ export interface RequestLoanInput {
  * El cliente pide un préstamo desde su portal. No se decide nada aquí: el pedido espera a que una persona lo revise.
  */
 export class LoanRequests {
-  constructor(private readonly deps: { unitOfWork: UnitOfWork<Repositories>; clock: Clock; ids: IdGenerator }) {}
+  constructor(private readonly deps: { unitOfWork: UnitOfWork<Repositories>; clock: Clock; ids: IdGenerator; requireFunds?: boolean }) {}
 
   async request(context: RequestContext, input: RequestLoanInput): Promise<LoanRequestView> {
     const cents = input.amount.toCents();
@@ -76,6 +77,10 @@ export class LoanRequests {
       // Solo un cliente activo de esta organización puede pedir; para cualquier otro, el cliente "no existe".
       if ((await repositories.borrowers.statusOf(context.organizationId, input.borrowerId)) !== "ACTIVE") {
         throw new NotFoundError("Cliente", input.borrowerId);
+      }
+      // Un pedido por más de lo que el prestamista puede prestar no se tramita (sin mostrar sus cifras al cliente).
+      if (this.deps.requireFunds ?? true) {
+        assertCanLend(await lendingCapacity(repositories, context.organizationId), input.amount, "CLIENT");
       }
       const pending = await repositories.loanRequests.list(context.organizationId, { status: "PENDING", requestedBy: context.actorId });
       if (pending.length >= MAX_PENDING_REQUESTS) {
@@ -145,6 +150,10 @@ export class LoanRequests {
       const request = await repositories.loanRequests.findById(context.organizationId, input.id);
       if (!request) {
         throw new NotFoundError("Pedido de préstamo", input.id);
+      }
+      // Dar el visto bueno también exige que el monto quepa hoy en el capital disponible.
+      if (input.decision === "APPROVE" && (this.deps.requireFunds ?? true)) {
+        assertCanLend(await lendingCapacity(repositories, context.organizationId), request.amount, "STAFF");
       }
       const status: LoanRequestStatus = input.decision === "APPROVE" ? "APPROVED" : "REJECTED";
       const closed = await repositories.loanRequests.closeIfPending(context.organizationId, input.id, { status, decidedBy: context.actorId, decidedOn: today, note });

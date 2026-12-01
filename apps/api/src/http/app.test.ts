@@ -2143,3 +2143,175 @@ describe("ubicación al cobrar", () => {
     expect((await call(owner, "GET", "/api/v1/loans/01900000-0000-7000-8000-0000000000ff/locations")).statusCode).toBe(404);
   });
 });
+
+
+describe("capital disponible para prestar", () => {
+  /** Como en producción: aquí SÍ se exige capital para crear préstamos (en las demás pruebas no, para no precargarlo cada vez). */
+  beforeEach(async () => {
+    await app.close();
+    system = createMemoryServices({ today: "2026-12-01", requireFunds: true });
+    app = await buildApp(system.services, { loginRateLimitPerMinute: 1000, globalRateLimitPerMinute: 10_000 });
+    for (const [role, email] of [
+      ["OWNER", "dueno@ejemplo.com"],
+      ["COLLECTOR", "cobrador@ejemplo.com"],
+      ["ACCOUNTANT", "contador@ejemplo.com"],
+    ] as const) {
+      await system.services.createUser.execute({ organizationId: ORGANIZATION, role, fullName: `Usuario ${role}`, email, password: PASSWORD });
+    }
+  });
+
+  const contribute = (cookie: string, amountCents: number) => call(cookie, "POST", "/api/v1/capital", { type: "CONTRIBUTION", amountCents, method: "CASH" });
+  const create = (cookie: string, borrowerId: string, principalCents: number) => call(cookie, "POST", "/api/v1/loans", { borrowerId, terms: { ...terms, principalCents } });
+  const capacity = async (cookie: string) => (await call(cookie, "GET", "/api/v1/loans/capacity")).json().capacity;
+
+  it("sin capital no se crea ningún préstamo, ni de un lempira", async () => {
+    const owner = await asOwner();
+    const borrower = await createBorrower(owner);
+
+    const tiny = await create(owner, borrower.id, 100);
+    const big = await create(owner, borrower.id, 1_000_000);
+
+    expect(tiny.statusCode).toBe(409);
+    expect(tiny.json().error.message).toContain("No hay capital disponible para prestar");
+    expect(big.statusCode).toBe(409);
+    expect(await capacity(owner)).toEqual({ cashCents: 0, committedCents: 0, availableCents: 0 });
+  });
+
+  it("con L 200,000 no se aprueba un millón; sí lo que cabe, y lo ya prometido cuenta", async () => {
+    const owner = await asOwner();
+    const borrower = await createBorrower(owner);
+    await contribute(owner, 20_000_000);
+
+    const million = await create(owner, borrower.id, 100_000_000);
+    const fits = await create(owner, borrower.id, 15_000_000);
+    const secondTooBig = await create(owner, borrower.id, 10_000_000);
+
+    expect(million.statusCode).toBe(409);
+    expect(million.json().error.message).toContain("supera el capital disponible para prestar");
+    expect(million.json().error.message).toContain("200,000.00");
+    expect(fits.statusCode).toBe(201);
+    // 150,000 ya están prometidos en el préstamo aprobado: solo quedan 50,000 por prestar.
+    expect(secondTooBig.statusCode).toBe(409);
+    expect(secondTooBig.json().error.message).toContain("ya comprometidos");
+    expect(await capacity(owner)).toEqual({ cashCents: 20_000_000, committedCents: 15_000_000, availableCents: 5_000_000 });
+  });
+
+  it("el monto exacto del disponible sí entra y un centavo más no; al agotarse, nada más", async () => {
+    const owner = await asOwner();
+    const borrower = await createBorrower(owner);
+    await contribute(owner, 20_000_000);
+
+    const over = await create(owner, borrower.id, 20_000_001);
+    const exact = await create(owner, borrower.id, 20_000_000);
+    const afterwards = await create(owner, borrower.id, 100);
+    const disbursed = await call(owner, "POST", `/api/v1/loans/${exact.json().loan.id}/disburse`, { method: "CASH" });
+    const exhausted = await create(owner, borrower.id, 100);
+
+    expect(over.statusCode).toBe(409);
+    expect(exact.statusCode).toBe(201);
+    expect(afterwards.statusCode).toBe(409);
+    expect(disbursed.statusCode).toBe(200);
+    expect(exhausted.statusCode).toBe(409);
+    expect(exhausted.json().error.message).toContain("No hay capital disponible para prestar");
+    expect(await capacity(owner)).toEqual({ cashCents: 0, committedCents: 0, availableCents: 0 });
+  });
+
+  it("recuperar el capital con pagos vuelve a permitir préstamos", async () => {
+    const owner = await asOwner();
+    const borrower = await createBorrower(owner);
+    await contribute(owner, 10_000_000);
+    const loan = (await create(owner, borrower.id, 10_000_000)).json().loan;
+    await call(owner, "POST", `/api/v1/loans/${loan.id}/disburse`, { method: "CASH" });
+    const blocked = await create(owner, borrower.id, 100_000);
+
+    await call(owner, "POST", "/api/v1/payments", { loanId: loan.id, amountCents: 1_000_000, method: "CASH", idempotencyKey: "capital-0001" });
+    const allowed = await create(owner, borrower.id, 100_000);
+
+    expect(blocked.statusCode).toBe(409);
+    expect(allowed.statusCode).toBe(201);
+  });
+
+  it("el pedido del cliente se niega sin mostrarle las cifras del prestamista, y el visto bueno revisa el capital de ese momento", async () => {
+    const owner = await asOwner();
+    const { borrower } = { borrower: await createBorrower(owner) };
+    await system.services.createUser.execute({ organizationId: ORGANIZATION, role: "CLIENT", fullName: "Cliente Portal", phone: "9911-2233", password: PASSWORD, borrowerId: borrower.id });
+    const client = await loginAs("99112233");
+    const ask = (amountCents: number) => call(client, "POST", "/api/v1/portal/loan-requests", { amountCents, installments: 4, paymentFrequency: "BIWEEKLY" });
+
+    const noCapital = await ask(500_000);
+    await contribute(owner, 20_000_000);
+    const tooMuch = await ask(30_000_000);
+    const fits = await ask(1_000_000);
+    // Antes de decidir, el prestamista presta casi todo el capital a otra persona.
+    const other = await createBorrower(owner, "0801-1990-22222");
+    await create(owner, other.id, 19_500_000);
+    const decided = await call(owner, "POST", `/api/v1/loan-requests/${fits.json().request.id}/decision`, { decision: "APPROVE" });
+
+    expect(noCapital.statusCode).toBe(409);
+    expect(tooMuch.statusCode).toBe(409);
+    expect(JSON.stringify([noCapital.json(), tooMuch.json()])).not.toMatch(/200,000|capital|caja/i);
+    expect(fits.statusCode).toBe(201);
+    expect(decided.statusCode).toBe(409);
+    expect(decided.json().error.message).toContain("supera el capital disponible");
+    // Y no queda aprobado: sigue por revisar.
+    expect((await call(owner, "GET", "/api/v1/loan-requests?status=PENDING")).json().requests).toHaveLength(1);
+  });
+
+  it("la capacidad solo la consulta quien aprueba préstamos", async () => {
+    const owner = await asOwner();
+    const collector = await loginAs("cobrador@ejemplo.com");
+
+    expect((await call(owner, "GET", "/api/v1/loans/capacity")).statusCode).toBe(200);
+    expect((await call(collector, "GET", "/api/v1/loans/capacity")).statusCode).toBe(403);
+    expect((await app.inject({ method: "GET", url: "/api/v1/loans/capacity" })).statusCode).toBe(401);
+  });
+
+  it("cada organización tiene su propio capital: el de una no sirve para la otra", async () => {
+    const owner = await asOwner();
+    await system.services.createUser.execute({ organizationId: "01900000-0000-7000-8000-000000000002", role: "OWNER", fullName: "Dueño ajeno", email: "ajeno@ejemplo.com", password: PASSWORD });
+    const foreign = await loginAs("ajeno@ejemplo.com");
+    await contribute(foreign, 50_000_000);
+    const borrower = await createBorrower(owner);
+
+    const rejected = await create(owner, borrower.id, 100);
+
+    expect(rejected.statusCode).toBe(409);
+    expect(await capacity(foreign)).toMatchObject({ availableCents: 50_000_000 });
+  });
+});
+
+describe("datos numéricos con la longitud exacta (el servidor también los valida)", () => {
+  const create = (cookie: string, patch: object) =>
+    call(cookie, "POST", "/api/v1/borrowers", { fullName: "Prueba Datos", nationalId: "0801-1990-12345", phone: "9988-7766", privacyConsent: true, ...patch });
+
+  it("rechaza un DNI que no tiene 13 dígitos o trae letras", async () => {
+    const owner = await asOwner();
+
+    for (const nationalId of ["0801-1990-1234", "0801-1990-123456", "08011990123456789012", "abcd-efgh-ijklm", "ocho cero uno", "0801-1990-1234a"]) {
+      const response = await create(owner, { nationalId });
+      expect([400, 422], `DNI ${nationalId}`).toContain(response.statusCode);
+    }
+    expect((await create(owner, { nationalId: "0801-1990-12345" })).statusCode).toBe(201);
+  });
+
+  it("rechaza un teléfono que no tiene 8 dígitos o trae letras", async () => {
+    const owner = await asOwner();
+    let dni = 20000;
+
+    for (const phone of ["9".repeat(500), "9988776", "998877665", "llamar al jefe", "9988-77aa"]) {
+      const response = await create(owner, { nationalId: `0801-1990-${dni++}`, phone });
+      expect([400, 422], `teléfono ${phone.slice(0, 20)}`).toContain(response.statusCode);
+    }
+    expect((await create(owner, { nationalId: `0801-1990-${dni++}`, phone: "99887766" })).statusCode).toBe(201);
+  });
+
+  it("rechaza un monto de préstamo escrito en letras o con valores imposibles", async () => {
+    const owner = await asOwner();
+    const borrower = await createBorrower(owner);
+
+    for (const principalCents of ["ocho mil", "8000", 0, -5, 1.5, null]) {
+      const response = await call(owner, "POST", "/api/v1/loans", { borrowerId: borrower.id, terms: { ...terms, principalCents } });
+      expect([400, 422], `monto ${String(principalCents)}`).toContain(response.statusCode);
+    }
+  });
+});

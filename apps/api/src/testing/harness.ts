@@ -54,6 +54,8 @@ export function createHarness(
     seedBorrowers?: boolean;
     /** Si es verdadero, desembolsar exige dinero en caja (como en producción). Por defecto, no, para no precargar capital en cada prueba. */
     requireFunds?: boolean;
+    /** Si se indica, manda sobre `requireFunds` solo para crear préstamos y pedidos (aprobar). Sirve para probar el desembolso sin capital previo. */
+    requireFundsOnApproval?: boolean;
   } = {},
 ) {
   const database = new InMemoryDatabase();
@@ -87,7 +89,7 @@ export function createHarness(
     unitOfWork,
     repositories: database.repositories(),
     simulateLoan: new SimulateLoan({ legalCap }),
-    approveLoan: new ApproveLoan({ unitOfWork, clock, ids, legalCap }),
+    approveLoan: new ApproveLoan({ unitOfWork, clock, ids, legalCap, requireFunds: options.requireFundsOnApproval ?? options.requireFunds ?? false }),
     disburseLoan: new DisburseLoan({ unitOfWork, clock, requireFunds: options.requireFunds ?? false }),
     writeOffLoan: new WriteOffLoan({ unitOfWork, clock }),
     cancellationQueries: new CancellationQueries({ unitOfWork, clock }),
@@ -111,7 +113,7 @@ export function createHarness(
     paymentAccounts: new PaymentAccounts({ unitOfWork, clock, ids }),
     updateSettings: new UpdateSettings({ unitOfWork, clock }),
     settingsQueries: new SettingsQueries({ repositories: database.repositories() }),
-    loanRequests: new LoanRequests({ unitOfWork, clock, ids }),
+    loanRequests: new LoanRequests({ unitOfWork, clock, ids, requireFunds: options.requireFundsOnApproval ?? options.requireFunds ?? false }),
     loanRequestQueries: new LoanRequestQueries({ repositories: database.repositories(), clock }),
     riskQueries: new RiskQueries({ repositories: database.repositories(), clock }),
     attachments: new Attachments({ unitOfWork, clock, ids }),

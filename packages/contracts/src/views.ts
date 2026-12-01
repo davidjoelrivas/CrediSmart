@@ -465,6 +465,17 @@ export interface AttachmentView {
   uploadedOn: string;
 }
 
+// ---------- Capital disponible para prestar ----------
+
+export interface LendingCapacityView {
+  /** Caja y bancos. */
+  cashCents: number;
+  /** Ya prometido en préstamos aprobados que todavía no se entregan. */
+  committedCents: number;
+  /** Lo que realmente se puede prestar hoy (caja y bancos menos lo comprometido). */
+  availableCents: number;
+}
+
 // ---------- Evaluación de riesgo explicable ----------
 
 export interface RiskFactorView {

@@ -136,6 +136,11 @@ export function registerBusinessRoutes(app: FastifyInstance, services: Services,
     return { loan: await services.loanQueries.get(context, loan.id) };
   });
 
+  // Cuánto se puede prestar hoy (para mostrarlo al crear un préstamo).
+  app.get("/api/v1/loans/capacity", { preHandler: authorize(services, "loans:approve") }, async (request) => ({
+    capacity: await services.loanQueries.capacity(contextOf(request)),
+  }));
+
   app.get("/api/v1/loans/:id", { preHandler: authorize(services, "loans:read") }, async (request) => {
     const { id } = idParams.parse(request.params);
     return { loan: await services.loanQueries.get(contextOf(request), id) };

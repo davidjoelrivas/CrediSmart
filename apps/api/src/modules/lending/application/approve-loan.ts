@@ -13,6 +13,7 @@ import { ConflictError, NotFoundError } from "../../../shared/application/errors
 import type { RequestContext, Clock, IdGenerator, UnitOfWork } from "../../../shared/application/ports";
 import type { Repositories } from "../../../shared/application/repositories";
 import { approveLoan, type Loan } from "../domain/loan";
+import { assertCanLend, lendingCapacity } from "./lending-capacity";
 import type { LegalCapProvider } from "./ports";
 
 export interface ApproveLoanInput {
@@ -37,6 +38,8 @@ export class ApproveLoan {
       clock: Clock;
       ids: IdGenerator;
       legalCap: LegalCapProvider;
+      /** Rechaza préstamos que no caben en el capital disponible. Por defecto, sí. */
+      requireFunds?: boolean;
     },
   ) {}
 
@@ -60,6 +63,10 @@ export class ApproveLoan {
       }
       if (borrowerStatus !== "ACTIVE") {
         throw new ConflictError("El cliente no está activo y no puede recibir préstamos");
+      }
+      // El préstamo debe caber en el capital disponible (caja y bancos menos lo ya comprometido). Sin capital, no hay préstamos.
+      if (this.deps.requireFunds ?? true) {
+        assertCanLend(await lendingCapacity(repositories, context.organizationId), input.terms.principal, "STAFF");
       }
       const loan = approveLoan({
         id: this.deps.ids.newId(),

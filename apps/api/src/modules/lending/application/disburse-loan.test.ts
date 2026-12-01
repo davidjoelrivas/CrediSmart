@@ -87,7 +87,7 @@ describe("DisburseLoan", () => {
 
   describe("control de caja", () => {
     it("rechaza el desembolso si no hay dinero suficiente y no deja rastro", async () => {
-      const harness = createHarness({ requireFunds: true });
+      const harness = createHarness({ requireFunds: true, requireFundsOnApproval: false });
       const loan = await approvedLoan(harness);
       await harness.recordCapitalMovement.execute(contextOf(), { type: "CONTRIBUTION", amount: Money.fromLempiras("9999.99"), method: "CASH" });
 
@@ -98,7 +98,7 @@ describe("DisburseLoan", () => {
     });
 
     it("permite desembolsar cuando el dinero alcanza justo", async () => {
-      const harness = createHarness({ requireFunds: true });
+      const harness = createHarness({ requireFunds: true, requireFundsOnApproval: false });
       const loan = await approvedLoan(harness);
       await harness.recordCapitalMovement.execute(contextOf(), { type: "CONTRIBUTION", amount: Money.fromLempiras("10000"), method: "TRANSFER" });
 
@@ -109,7 +109,7 @@ describe("DisburseLoan", () => {
     });
 
     it("cuenta solo el dinero de la propia organización", async () => {
-      const harness = createHarness({ requireFunds: true });
+      const harness = createHarness({ requireFunds: true, requireFundsOnApproval: false });
       const loan = await approvedLoan(harness);
       await harness.recordCapitalMovement.execute(contextOf("org-2"), { type: "CONTRIBUTION", amount: Money.fromLempiras("50000"), method: "CASH" });
 
