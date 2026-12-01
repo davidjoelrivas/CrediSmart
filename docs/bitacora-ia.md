@@ -135,3 +135,15 @@ Registro honesto de cómo se usó un asistente de IA (Claude Code, de Anthropic)
 - **Errores de la IA durante esta sesión:** (1) un primer filtro de números convertía la coma de «8,000» en punto decimal en una pregunta de monto (habría leído 8); lo detectó una prueba existente y se corrigió; (2) varias pruebas viejas creaban préstamos sin capital y se ajustaron para cargarlo primero, como pasa en la vida real; (3) la falla esporádica del recorrido E2E en «Nuevo préstamo», que no se había podido explicar, tenía una causa en la propia prueba: leía la lista de clientes antes de que terminara de cargar y no encontraba al cliente. Se hizo esperar a que exista. Tras el arreglo, tres corridas seguidas limpias (la explicación es la más probable, no está demostrada al cien por ciento).
 - **Pruebas nuevas:** 38 desde el último cierre. Total: 938 (293 dominio, 388 API, 70 integración, 168 web, 14 contratos, 5 herramientas), más el E2E (ahora con 26 pasos) y la prueba de carga.
 - **Sin migraciones** en este cambio.
+
+## 2026-12-01 (noche, después): colores del modo oscuro y paleta
+
+- **Qué pasó:** la persona vio que en modo oscuro el botón «Nuevo préstamo» no se leía y que el menú lateral, todo en verde claro sobre verde oscuro, se veía mal.
+- **Causa (error de la IA):** al agregar el botón de modo oscuro, la regla que pinta los enlaces de verde claro quedó con más prioridad que las reglas de los botones y del menú, así que el texto del botón salió del mismo color que su fondo y todas las opciones del menú se tiñeron de verde. Las pruebas no lo detectaron porque no miraban colores.
+- **La IA hizo:**
+  - Arregló la causa: los enlaces toman un color de la paleta en vez de una regla propia que pisa a las demás.
+  - **Paleta con tokens:** menú lateral con sus propios colores en claro y en oscuro (en oscuro, un tono más profundo con un filo sutil, texto suave y la opción activa resaltada con una marca verde), y un color «de texto sobre» para los botones verdes y rojos.
+  - **Prueba de legibilidad** (`palette.test.ts`): calcula cada combinación de texto y fondo en claro y en oscuro y falla si alguna baja de 4.5 a 1 (nivel AA de WCAG), y comprueba que el modo oscuro automático y el elegido a mano tengan los mismos colores. Documento `docs/paleta-de-colores.md`.
+  - Midió en un navegador real el contraste de lo que se pinta (el botón pasó de ilegible a 8.6 a 1 en oscuro) y ajustó el tamaño de la cifra grande del tablero.
+- **Pruebas nuevas:** 33 (legibilidad de la paleta). Total: 971 (293 dominio, 388 API, 70 integración, 201 web, 14 contratos, 5 herramientas), E2E de 26 pasos.
+- **Sin migraciones.**

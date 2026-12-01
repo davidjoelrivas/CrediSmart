@@ -50,5 +50,6 @@ Capturas del sistema funcionando, tomadas el 27 de noviembre de 2026 con la **or
 | 44 | [Capital disponible](44-capital-disponible.png) | Al crear un préstamo se ve cuánto se puede prestar y no se deja pasar de ahí |
 | 45 | [Teléfono y modo oscuro](45-telefono-modo-oscuro.png) | El menú en cajón con todo adentro y el modo oscuro |
 | 46 | [Tablero ligero](46-tablero-ligero.png) | Solo lo esencial; el detalle explicado está en Contabilidad |
+| 47 | [Tablero en modo oscuro](47-tablero-modo-oscuro.png) | Paleta nueva: botones y menú legibles en oscuro |
 
 Estas capturas se actualizan en cada hito importante (ver la bitácora en [`docs/bitacora-ia.md`](../bitacora-ia.md)).
