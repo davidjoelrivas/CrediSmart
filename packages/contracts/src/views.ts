@@ -148,6 +148,16 @@ export interface DashboardView {
     par7Bp: number;
     par30Bp: number;
   };
+  /** Qué tan repartido o concentrado está el dinero, y cuánto aguanta la caja. */
+  exposure: {
+    /** El cliente con más capital pendiente de cobro, o null si no hay préstamos activos. */
+    largestBorrowerName: string | null;
+    largestBorrowerCents: number;
+    /** Esa mayor exposición como parte del capital total, en puntos base. */
+    concentrationBp: number;
+    /** Cuántos días de desembolsos (al ritmo de los últimos 90 días) cubre la caja; null si no hubo desembolsos recientes. */
+    liquidityDays: number | null;
+  };
   topOverdue: OverdueLoanView[];
   upcoming: UpcomingInstallmentView[];
   recentPayments: RecentPaymentView[];
@@ -160,6 +170,8 @@ export interface ReceiptView {
   issuedOn: string;
   verificationCode: string;
   organizationName: string;
+  /** Datos legales del prestamista en una línea (RTN, permiso, dirección, teléfono); null si no los ha configurado. */
+  organizationDetails: string | null;
   borrowerName: string;
   loanCode: string;
   amountCents: number;
@@ -449,4 +461,50 @@ export interface AttachmentView {
   contentType: "application/pdf" | "image/jpeg" | "image/png";
   sizeBytes: number;
   uploadedOn: string;
+}
+
+// ---------- Pedidos de préstamo hechos por el cliente ----------
+
+export type LoanRequestStatusName = "PENDING" | "APPROVED" | "REJECTED" | "CANCELLED";
+
+export interface LoanRequestView {
+  id: string;
+  borrowerId: string;
+  borrowerName: string;
+  borrowerPhone: string | null;
+  amountCents: number;
+  installments: number;
+  paymentFrequency: "WEEKLY" | "BIWEEKLY" | "MONTHLY";
+  purpose: string | null;
+  status: LoanRequestStatusName;
+  decisionNote: string | null;
+  decidedOn: string | null;
+  createdOn: string;
+  /** Información para quien decide: cuántos préstamos activos tiene hoy el cliente y su mayor atraso en días. */
+  activeLoans: number;
+  maxDaysOverdue: number;
+}
+
+// ---------- Configuración del negocio ----------
+
+/** Valores con los que se abre el formulario de un préstamo nuevo. Cada préstamo conserva sus propias condiciones. */
+export interface LoanDefaultsView {
+  rateBp: number;
+  ratePeriod: "WEEKLY" | "BIWEEKLY" | "MONTHLY";
+  paymentFrequency: "WEEKLY" | "BIWEEKLY" | "MONTHLY";
+  installments: number;
+  interestMethod: "FLAT" | "DECLINING" | "INTEREST_ONLY";
+  lateFee: { type: "NONE" } | { type: "PERCENT_OF_OVERDUE"; rateBp: number } | { type: "PERCENT_PER_DAY"; rateBp: number } | { type: "FIXED_PER_DAY"; amountCents: number };
+  graceDays: number;
+}
+
+export interface SettingsView {
+  name: string;
+  rtn: string | null;
+  permitNumber: string | null;
+  address: string | null;
+  phone: string | null;
+  /** Tope legal de la tasa efectiva anual en puntos base (20 % = 2000), o null si no hay. */
+  aprCapBp: number | null;
+  loanDefaults: LoanDefaultsView | null;
 }

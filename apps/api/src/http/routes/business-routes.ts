@@ -13,6 +13,10 @@ import {
   logContactRequest,
   loanListQuery,
   addPaymentAccountRequest,
+  writeOffLoanRequest,
+  updateSettingsRequest,
+  createLoanRequestRequest,
+  decideLoanRequestRequest,
   uploadAttachmentRequest,
   addReferenceRequest,
   saveChecklistRequest,
@@ -34,6 +38,7 @@ import { z } from "zod";
 import { ForbiddenError, NotFoundError } from "../../shared/application/errors";
 import { can, type Permission } from "../../modules/identity/domain/user";
 import type { OwnerType } from "../../modules/documents/domain/attachment";
+import { renderCancellationPdf } from "../../modules/lending/infrastructure/cancellation-pdf";
 import { renderContractPdf } from "../../modules/lending/infrastructure/contract-pdf";
 import { renderReceiptPdf } from "../../modules/collections/infrastructure/receipt-pdf";
 import type { AppConfig } from "../config";
@@ -137,6 +142,12 @@ export function registerBusinessRoutes(app: FastifyInstance, services: Services,
       .header("content-type", "application/pdf")
       .header("content-disposition", `inline; filename="Contrato-${contract.loanCode}.pdf"`)
       .send(pdf);
+  });
+
+  app.get("/api/v1/loans/:id/cancellation.pdf", { preHandler: authorize(services, "loans:read") }, async (request, reply) => {
+    const { id } = idParams.parse(request.params);
+    const pdf = await renderCancellationPdf(await services.cancellationQueries.forLoan(contextOf(request), id));
+    return reply.header("content-type", "application/pdf").header("content-disposition", `inline; filename="Constancia-${id}.pdf"`).send(pdf);
   });
 
   app.get("/api/v1/loans/:id/settlement", { preHandler: authorize(services, "payments:register") }, async (request) => {
@@ -282,6 +293,14 @@ export function registerBusinessRoutes(app: FastifyInstance, services: Services,
     return reply.status(204).send();
   });
 
+  app.post("/api/v1/loans/:id/write-off", { preHandler: authorize(services, "loans:writeoff") }, async (request) => {
+    const { id } = idParams.parse(request.params);
+    const body = writeOffLoanRequest.parse(request.body);
+    const context = contextOf(request);
+    await services.writeOffLoan.execute(context, { loanId: id, reason: body.reason });
+    return { loan: await services.loanQueries.get(context, id) };
+  });
+
   // ---------- Contactos de cobranza y promesas de pago ----------
   app.get("/api/v1/loans/:id/contacts", { preHandler: authorize(services, "loans:read") }, async (request) => {
     const { id } = idParams.parse(request.params);
@@ -307,6 +326,16 @@ export function registerBusinessRoutes(app: FastifyInstance, services: Services,
   app.get("/api/v1/contacts", { preHandler: authorize(services, "loans:read") }, async (request) => ({
     contacts: await services.contactQueries.recent(contextOf(request)),
   }));
+
+  // ---------- Copia de los datos (JSON) ----------
+  app.get("/api/v1/backup", { preHandler: authorize(services, "data:export"), config: { rateLimit: { max: 10, timeWindow: "1 minute" } } }, async (request, reply) => {
+    const file = await services.backupData.execute(contextOf(request));
+    return reply
+      .header("content-type", "application/json; charset=utf-8")
+      .header("content-disposition", `attachment; filename="${file.filename}"`)
+      .header("cache-control", "no-store")
+      .send(file.content);
+  });
 
   // ---------- Exportación de datos (CSV) ----------
   app.get("/api/v1/export/:kind", { preHandler: authorize(services, "data:export") }, async (request, reply) => {
@@ -444,10 +473,35 @@ export function registerBusinessRoutes(app: FastifyInstance, services: Services,
       .send(pdf);
   });
 
+  app.get("/api/v1/portal/loans/:id/cancellation.pdf", { preHandler: authorize(services, "portal:read") }, async (request, reply) => {
+    const { id } = idParams.parse(request.params);
+    const loan = await services.loanQueries.get(contextOf(request), id);
+    if (loan.borrowerId !== request.auth!.borrowerId) {
+      throw new NotFoundError("Préstamo", id);
+    }
+    const pdf = await renderCancellationPdf(await services.cancellationQueries.forLoan(contextOf(request), id));
+    return reply.header("content-type", "application/pdf").header("content-disposition", `inline; filename="Constancia-${loan.code}.pdf"`).send(pdf);
+  });
+
   // Cuentas del prestamista donde el cliente puede depositar: solo las activas.
   app.get("/api/v1/portal/payment-accounts", { preHandler: authorize(services, "portal:read") }, async (request) => ({
     accounts: await services.paymentAccountQueries.list(contextOf(request), { activeOnly: true }),
   }));
+
+  // ---------- Configuración del negocio ----------
+  app.get("/api/v1/settings", { preHandler: authorize(services, "settings:manage") }, async (request) => ({
+    settings: await services.settingsQueries.get(contextOf(request)),
+  }));
+
+  // Quien crea o simula préstamos solo necesita los valores iniciales, no los datos legales ni el tope.
+  app.get("/api/v1/settings/loan-defaults", { preHandler: authorize(services, "loans:simulate") }, async (request) => ({
+    loanDefaults: (await services.settingsQueries.get(contextOf(request))).loanDefaults,
+  }));
+
+  app.put("/api/v1/settings", { preHandler: authorize(services, "settings:manage") }, async (request) => {
+    const body = updateSettingsRequest.parse(request.body);
+    return { settings: await services.updateSettings.execute(contextOf(request), body) };
+  });
 
   // ---------- Cuentas para recibir pagos (las administra el dueño) ----------
   app.get("/api/v1/payment-accounts", { preHandler: authorize(services, "accounts:manage") }, async (request) => ({
@@ -464,6 +518,46 @@ export function registerBusinessRoutes(app: FastifyInstance, services: Services,
     const { id } = idParams.parse(request.params);
     await services.paymentAccounts.deactivate(contextOf(request), id);
     return reply.status(204).send();
+  });
+
+  // ---------- Pedidos de préstamo (el cliente pide, una persona decide) ----------
+  app.post("/api/v1/portal/loan-requests", { preHandler: authorize(services, "loans:request") }, async (request, reply) => {
+    const body = createLoanRequestRequest.parse(request.body);
+    const borrowerId = request.auth!.borrowerId;
+    if (!borrowerId) {
+      throw new NotFoundError("Cliente", "(sin vincular)");
+    }
+    void reply.status(201);
+    return {
+      request: await services.loanRequests.request(contextOf(request), {
+        borrowerId,
+        amount: Money.fromCents(body.amountCents),
+        installments: body.installments,
+        paymentFrequency: body.paymentFrequency,
+        purpose: body.purpose,
+      }),
+    };
+  });
+
+  app.get("/api/v1/portal/loan-requests", { preHandler: authorize(services, "loans:request") }, async (request) => ({
+    requests: await services.loanRequestQueries.mine(contextOf(request)),
+  }));
+
+  app.post("/api/v1/portal/loan-requests/:id/cancel", { preHandler: authorize(services, "loans:request") }, async (request, reply) => {
+    const { id } = idParams.parse(request.params);
+    await services.loanRequests.cancel(contextOf(request), id);
+    return reply.status(204).send();
+  });
+
+  app.get("/api/v1/loan-requests", { preHandler: authorize(services, "requests:read") }, async (request) => {
+    const query = z.object({ status: z.enum(["PENDING", "APPROVED", "REJECTED", "CANCELLED"]).optional() }).parse(request.query);
+    return { requests: await services.loanRequestQueries.forStaff(contextOf(request), query) };
+  });
+
+  app.post("/api/v1/loan-requests/:id/decision", { preHandler: authorize(services, "loans:approve") }, async (request) => {
+    const { id } = idParams.parse(request.params);
+    const body = decideLoanRequestRequest.parse(request.body);
+    return { request: await services.loanRequests.decide(contextOf(request), { id, decision: body.decision, note: body.note }) };
   });
 
   // ---------- Precalificación ----------

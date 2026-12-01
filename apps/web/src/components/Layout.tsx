@@ -19,6 +19,7 @@ const NAV: NavItem[] = [
   { to: "/clientes", label: "Clientes", icon: "users", permission: "borrowers:read" },
   { to: "/prestamos", label: "Préstamos", icon: "loans", permission: "loans:read" },
   { to: "/precalificacion", label: "Solicitudes", icon: "inbox", permission: "prescreening:read" },
+  { to: "/pedidos", label: "Pedidos de clientes", icon: "inbox", permission: "requests:read" },
   { to: "/pagos-reportados", label: "Pagos reportados", icon: "check", permission: "payments:register" },
   { to: "/cobranza", label: "Cobranza", icon: "alert", permission: "loans:read" },
   { to: "/contabilidad", label: "Contabilidad", icon: "wallet", permission: "accounting:read" },
@@ -27,6 +28,7 @@ const NAV: NavItem[] = [
   { to: "/simulador", label: "Simulador", icon: "calc", permission: "loans:simulate" },
   { to: "/bitacora", label: "Bitácora", icon: "shield", permission: "audit:read" },
   { to: "/usuarios", label: "Equipo", icon: "team", permission: "users:manage" },
+  { to: "/configuracion", label: "Configuración", icon: "sliders", permission: "settings:manage" },
 ];
 
 function BrandMark() {

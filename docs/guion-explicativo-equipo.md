@@ -27,7 +27,7 @@ Para hablar con tus compañeros: qué es, por qué se hizo, cómo está construi
 | Cobros | Registra pagos, los reparte solos (mora → interés → capital) y emite un **recibo con código QR** verificable. |
 | Cobranza | Lista de atrasados, recordatorio por WhatsApp y **bitácora de contactos y promesas de pago**. |
 | Contabilidad | Partida doble invisible: el dueño ve balance, estado de resultados y libro diario sin ser contador. |
-| Cliente | Portal donde ve sus cuotas y **avisa que ya pagó**. |
+| Cliente | Portal donde ve sus cuotas, a qué cuentas pagar, descarga su contrato y recibos, **avisa que ya pagó** con la foto del comprobante y **pide préstamos**. |
 | Sin internet | Un cobro se guarda en el teléfono y se envía solo después, **sin duplicarse**. |
 
 ## 3. Cómo está construido (3 min)
@@ -45,7 +45,7 @@ Para hablar con tus compañeros: qué es, por qué se hizo, cómo está construi
 | Datos | **PostgreSQL con SQL escrito a mano** (sin ORM, restricción del curso), en **Supabase** | Guardar todo |
 | Contratos | **Zod** | Una sola definición de datos para pantalla y servidor |
 | Documentos | **PDFKit y QRCode** | Contratos, recibos y códigos QR |
-| Pruebas | **Vitest y fast-check** | 709 pruebas automáticas |
+| Pruebas | **Vitest y fast-check** | 780 pruebas automáticas |
 | Despliegue | **Docker en Render**, **GitHub Actions** como CI | Publicar y revisar cada cambio |
 | Repositorio | **Monorepo con pnpm**: `apps/web`, `apps/api`, `packages/domain`, `packages/contracts` | Todo en un solo lugar |
 
@@ -79,14 +79,16 @@ Para hablar con tus compañeros: qué es, por qué se hizo, cómo está construi
 | **Clientes** | Registrar y buscar a las personas a las que se presta. El DNI **va cifrado** y siempre se ve enmascarado. En la ficha: referencias, fotos de los documentos y acceso al portal. |
 | **Préstamos** | Todos los créditos, de la aprobación al último pago. Aquí se crea el préstamo, se genera el contrato, se desembolsa, se cobra y se corrige. Estados: pendiente de firma, activo, en mora, pagado. |
 | **Solicitudes** | La bandeja de precalificación: lo que llega por el enlace público. El sistema sugiere y explica; **la persona decide**, y si contradice al sistema debe escribir una nota. |
+| **Pedidos de clientes** | Los préstamos que los clientes piden desde su portal. El sistema muestra su situación (préstamos activos y atraso); **el dueño aprueba o rechaza** (con motivo) y desde ahí crea el préstamo ya con lo que pidió. |
 | **Pagos reportados** | Los avisos de «ya pagué» que mandan los clientes. **No mueven dinero** hasta que alguien los aprueba; al aprobar se registra el pago real con su recibo. |
 | **Cobranza** | La lista de trabajo del cobrador: atrasados del más urgente al menos urgente, con recordatorio por WhatsApp y registro de cada contacto y promesa (pendiente, cumplida o incumplida). |
 | **Contabilidad** | Aquí se **pone el capital inicial** (Aporte o retiro de capital) y se ven los reportes: resumen, libro diario y balance. Dice si **la contabilidad cuadra**. |
 | **Importar cartera** | Pasar los préstamos del cuaderno al sistema desde un CSV. Se revisa todo antes de guardar y se importa **todo o nada**. |
-| **Exportar datos** | Descargar clientes, préstamos y pagos en CSV: la información siempre es del prestamista. |
+| **Exportar datos** | Descargar clientes, préstamos y pagos en CSV, y una **copia completa en JSON** con huella de integridad: la información siempre es del prestamista. |
 | **Simulador** | Probar monto, tasa y plazo con un cliente **sin guardar nada**. Muestra cuotas, total y TEA. |
 | **Bitácora** | El historial de todo lo importante, inalterable y encadenado. Dice **«integridad verificada»**. |
-| **Equipo** | Crear usuarios y ver qué puede hacer cada rol. |
+| **Equipo** | Crear usuarios, restablecer contraseñas, registrar las **cuentas donde recibes pagos** y ver qué puede hacer cada rol. |
+| **Configuración** | Los datos de tu negocio (RTN, permiso, dirección: salen en contrato y recibos), el **tope legal de la tasa** y los valores con que se abre un préstamo nuevo. |
 
 ### Los roles
 **Qué decir:** «Cada persona ve solo lo que le toca.»
@@ -101,11 +103,11 @@ Para hablar con tus compañeros: qué es, por qué se hizo, cómo está construi
 ## 5. Seguridad y calidad (1 min)
 - Contraseñas con **scrypt**, bloqueo tras 5 intentos, sesión por cookie segura que dura 12 horas.
 - **Roles y permisos** en cada operación y **aislamiento entre organizaciones**: hay una prueba que intenta entrar a datos de otra organización. Una vez encontró un fallo real y se corrigió.
-- **709 pruebas automáticas** (223 de reglas, 320 de API, 61 contra PostgreSQL real, 97 de pantallas, 8 de contratos), cobertura de 87 a 98 % y un CI que corre en cada cambio.
+- **780 pruebas automáticas** (223 de reglas, 353 de API, 65 contra PostgreSQL real, 120 de pantallas, 14 de contratos, 5 de herramientas), un recorrido completo en navegador real y una prueba de carga, cobertura de 87 a 98 % y un CI que corre en cada cambio.
 
 ## 6. Qué falta y qué sigue (1 min)
 **Qué decir con honestidad:**
-- «**Falta:** que el cliente pida un préstamo desde su portal, respaldos descargables desde la pantalla y avisos automáticos por WhatsApp.»
+- «**Falta:** avisos automáticos por WhatsApp, conciliación bancaria y scoring de riesgo: son de la etapa siguiente. **La primera versión está completa.**»
 - «**Antes de usarlo con dinero real:** un plan de base de datos con respaldos (el gratuito no los tiene), la revisión de un abogado para el contrato y el aviso de privacidad, y que Mauricio confirme algunas reglas.»
 - «Hoy corre en planes **gratuitos** de Render y Supabase; se cotiza un plan de pago cuando Mauricio lo use con datos reales.»
 

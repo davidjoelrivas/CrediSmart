@@ -14,9 +14,14 @@
     "start": "pnpm --filter @app/api start",
     "test": "pnpm -r --if-present test",
     "lint": "pnpm -r --if-present lint",
-    "typecheck": "pnpm -r --if-present typecheck"
+    "typecheck": "pnpm -r --if-present typecheck",
+    "check:secrets": "node scripts/check-secrets.mjs",
+    "test:tools": "node --test \"scripts/*.test.mjs\"",
+    "e2e": "node e2e/smoke.mjs",
+    "load": "node scripts/load-test.mjs"
   },
   "devDependencies": {
-    "@vitest/coverage-v8": "^5.1.2"
+    "@vitest/coverage-v8": "^5.1.2",
+    "playwright-core": "1.65.1"
   }
 }

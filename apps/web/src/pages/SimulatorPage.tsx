@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
+import { useApplyLoanDefaults } from "../lib/loan-defaults";
 import { DEFAULT_TERMS, SimulationResult, TermsFields, termsRequestOf, today, useSimulation, type TermsValues } from "../components/TermsForm";
 import { Card, PageHead } from "../components/ui";
 import { useAuth } from "../lib/auth";
@@ -8,6 +9,7 @@ import { useAuth } from "../lib/auth";
 export function SimulatorPage() {
   const { can } = useAuth();
   const [values, setValues] = useState<TermsValues>({ ...DEFAULT_TERMS, startDate: today() });
+  useApplyLoanDefaults(setValues);
   const terms = useMemo(() => termsRequestOf(values), [values]);
   const simulation = useSimulation(terms);
 

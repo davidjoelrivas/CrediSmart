@@ -104,6 +104,14 @@ export function recordPaymentOnLoan(
   };
 }
 
+/** Castiga un préstamo activo que ya no se espera cobrar: sale de la cartera y queda cerrado. */
+export function writeOffLoan(loan: Loan, closedOn: string): Loan {
+  if (loan.status !== "ACTIVE") {
+    throw new InvalidLoanTransitionError(loan.status, "castigar");
+  }
+  return { ...loan, status: "WRITTEN_OFF", closedOn };
+}
+
 /** Devuelve el préstamo a activo con los saldos restaurados después de revertir un pago. */
 export function restoreLoanAfterReversal(loan: Loan, balances: readonly InstallmentBalance[]): Loan {
   if (loan.status !== "ACTIVE" && loan.status !== "PAID_OFF") {

@@ -4,6 +4,7 @@ import { useState, type FormEvent } from "react";
 import { PaymentAccountsCard } from "../components/payment-accounts";
 import { Badge, Button, Card, ErrorNotice, Field, Loading, Modal, PageHead, useToast } from "../components/ui";
 import { api } from "../lib/api";
+import { useAuth } from "../lib/auth";
 import { ROLE_LABELS, labelOf } from "../lib/format";
 import { keys, useUsers } from "../lib/queries";
 
@@ -72,9 +73,56 @@ function NewUserModal({ onClose }: { onClose: () => void }) {
   );
 }
 
+/** Contraseña provisional para quien la olvidó. Se muestra una sola vez y se cierran sus sesiones abiertas. */
+function ResetPasswordModal({ userId, fullName, onClose }: { userId: string; fullName: string; onClose: () => void }) {
+  const toast = useToast();
+  const reset = useMutation({
+    mutationFn: () => api<{ fullName: string; temporaryPassword: string }>(`/users/${userId}/reset-password`, { method: "POST" }),
+  });
+
+  if (reset.data) {
+    const text = `Tu nueva contraseña provisional de CrediSmart: ${reset.data.temporaryPassword}\nCámbiala al entrar.`;
+    return (
+      <Modal title={`Contraseña provisional · ${fullName}`} onClose={onClose}>
+        <div className="stack">
+          <div className="notice">Anótala ahora: <strong>no se vuelve a mostrar</strong>. Entrégasela en persona o por un medio de tu confianza. Sus sesiones abiertas ya se cerraron.</div>
+          <dl className="kv">
+            <dt>Contraseña</dt>
+            <dd style={{ fontFamily: "ui-monospace, Consolas, monospace" }}>{reset.data.temporaryPassword}</dd>
+          </dl>
+          <div className="modal-actions">
+            <Button variant="secondary" onClick={() => navigator.clipboard.writeText(text).then(() => toast("Copiado."), () => toast("No se pudo copiar.", "danger"))}>
+              Copiar
+            </Button>
+            <Button onClick={onClose}>Listo</Button>
+          </div>
+        </div>
+      </Modal>
+    );
+  }
+  return (
+    <Modal title={`Restablecer contraseña · ${fullName}`} onClose={onClose}>
+      <div className="stack">
+        {reset.isError ? <ErrorNotice error={reset.error} /> : null}
+        <p>Se creará una contraseña provisional para <strong>{fullName}</strong> y se cerrarán todas sus sesiones abiertas. La contraseña de antes dejará de servir.</p>
+        <div className="modal-actions">
+          <Button variant="secondary" onClick={onClose}>
+            Cancelar
+          </Button>
+          <Button variant="accent" loading={reset.isPending} onClick={() => reset.mutate()}>
+            Crear contraseña provisional
+          </Button>
+        </div>
+      </div>
+    </Modal>
+  );
+}
+
 export function UsersPage() {
   const users = useUsers();
+  const { user: me } = useAuth();
   const [creating, setCreating] = useState(false);
+  const [resetting, setResetting] = useState<{ id: string; fullName: string } | null>(null);
 
   return (
     <div className="stack">
@@ -95,6 +143,7 @@ export function UsersPage() {
                   <th>Nombre</th>
                   <th>Rol</th>
                   <th>Acceso</th>
+                  <th />
                 </tr>
               </thead>
               <tbody>
@@ -105,6 +154,13 @@ export function UsersPage() {
                       <Badge tone={user.role === "OWNER" ? "info" : "neutral"}>{labelOf(ROLE_LABELS, user.role)}</Badge>
                     </td>
                     <td>{user.email ?? user.phone}</td>
+                    <td>
+                      {user.id !== me?.id ? (
+                        <Button variant="secondary" small onClick={() => setResetting({ id: user.id, fullName: user.fullName })}>
+                          Restablecer contraseña
+                        </Button>
+                      ) : null}
+                    </td>
                   </tr>
                 ))}
               </tbody>
@@ -148,6 +204,7 @@ export function UsersPage() {
         </div>
       </Card>
       {creating ? <NewUserModal onClose={() => setCreating(false)} /> : null}
+      {resetting ? <ResetPasswordModal userId={resetting.id} fullName={resetting.fullName} onClose={() => setResetting(null)} /> : null}
     </div>
   );
 }

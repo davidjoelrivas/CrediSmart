@@ -177,6 +177,21 @@ Entra como **dueño**.
 9. **Comprobante de pago.** Entra como cliente → *Reportar un pago* → adjunta la foto del comprobante. El personal lo ve como «Ver comprobante» en *Pagos reportados*, antes de aprobar. Un comprobante no se puede quitar.
 10. **Bitácora.** Debe registrar «Cuenta de pago agregada», «Referencia agregada», «Fiador agregado», «Entrevista actualizada», «Archivo subido» y «Archivo quitado».
 
+## 18. Funciones del cierre de R1 (30 de noviembre, noche)
+
+Entra como **dueño** (salvo que se diga otro rol).
+
+1. **Configuración.** Menú *Configuración*: escribe el nombre, RTN (14 dígitos), permiso municipal, dirección y teléfono → *Guardar cambios*. Abre el contrato o un recibo en PDF de un préstamo: debe salir esa información.
+2. **Tope legal.** En *Configuración* pon un tope (por ejemplo 60) y guarda. En *Simulador* simula un préstamo con TEA mayor: debe avisar que supera el tope. Déjalo vacío para quitarlo.
+3. **Valores iniciales.** Activa «Usar mis propios valores iniciales», cambia la tasa y las cuotas, guarda y abre *Nuevo préstamo*: debe abrir con esos valores.
+4. **Pedidos de clientes.** Entra como cliente (portal) → *Pedir un préstamo* (monto, cuotas, frecuencia) → *Enviar pedido*. Como dueño, menú *Pedidos de clientes*: aparece con su situación; *Aprobar* o *Rechazar* (el rechazo exige motivo, que el cliente lee). En uno aprobado, *Crear préstamo* abre el formulario con lo pedido. El cliente puede *Retirar* un pedido que nadie ha revisado.
+5. **Castigar.** En un préstamo activo → *Castigar*: pide motivo y confirmar. Después el préstamo queda «Castigado», sale de la cartera y *Contabilidad* muestra la pérdida.
+6. **Constancia de cancelación.** En un préstamo pagado por completo → *Constancia de cancelación* (PDF). El cliente la baja desde su portal.
+7. **Tablero.** En «Salud de la cartera» aparecen el **mayor deudor** (y qué parte de tu capital es) y la **liquidez** (cuántos días de desembolsos cubre tu caja).
+8. **Restablecer contraseña.** *Equipo* → *Restablecer contraseña* de otra persona: aparece una provisional **una sola vez** y esa persona queda sin sesiones abiertas. (No lo hagas con tu propia cuenta: ahí usa *Cambiar contraseña*.)
+9. **Copia completa.** *Exportar datos* → *Descargar copia completa (JSON)*. Ábrela: el dinero va en centavos y los documentos de identidad salen enmascarados.
+10. **Bitácora.** Debe registrar «Configuración actualizada», «Pedido de préstamo…», «Préstamo castigado», «Constancia generada» y «Contraseña restablecida».
+
 ## Qué mirar para saber que todo está bien
 
 - El **Tablero** siempre cuadra: *Capital total = caja y bancos + prestado*.

@@ -1,0 +1,100 @@
+# Seguridad de CrediSmart
+
+Este documento resume cómo está protegido el sistema, ordenado según el estándar **OWASP ASVS nivel 1** (la lista de revisión de seguridad de aplicaciones web más usada). Es una autoevaluación honesta: dice qué cumple, qué cumple a medias y qué falta. No es una auditoría externa.
+
+**Leyenda:** ✅ cumple · 🟡 cumple en parte · ⬜ pendiente
+
+## Resumen
+
+| Área (ASVS) | Estado | En una frase |
+|---|---|---|
+| V2 Autenticación | 🟡 | Contraseñas con scrypt, bloqueo por intentos y límite por IP; falta segundo factor y recuperación por correo. |
+| V3 Sesiones | ✅ | Sesión en cookie `HttpOnly`, guardada con huella (hash) en la base, caduca a las 12 horas y se cierra al cambiar la contraseña. |
+| V4 Control de acceso | ✅ | Permisos por rol en cada ruta, verificación de propiedad y pruebas de acceso entre organizaciones. |
+| V5 Validación | ✅ | Todo lo que entra se valida (Zod); SQL solo con parámetros; archivos por su contenido real. |
+| V6 Criptografía | ✅ | DNI cifrado con AES-256-GCM; claves fuera del código. |
+| V7 Errores y registros | ✅ | Bitácora encadenada e inalterable; errores sin detalles internos. |
+| V8 Protección de datos | 🟡 | Datos personales enmascarados y sin caché; falta el plan de base con respaldos automáticos. |
+| V9 Comunicaciones | ✅ | HTTPS en producción, HSTS y cabeceras de seguridad. |
+| V10 Código malicioso | 🟡 | Dependencias fijadas, política de cadena de suministro de pnpm y búsqueda de secretos en cada cambio; falta un análisis automático de vulnerabilidades. |
+| V12 Archivos | ✅ | Tipo comprobado por contenido, 2 MB máximo, aislado por organización. |
+| V13 API | ✅ | Límite de solicitudes, validación estricta y protección contra CSRF. |
+| V14 Configuración | ✅ | Secretos en variables de entorno, producción exige HTTPS. |
+
+## Detalle
+
+### V2 Autenticación
+- Contraseñas con **scrypt** (función lenta pensada para guardar contraseñas). Mínimo 10 caracteres, se rechazan las contraseñas demasiado comunes (como una letra repetida) y no puede ser igual al correo.
+- **Bloqueo de la cuenta** tras 5 intentos fallidos durante 15 minutos, y **límite de inicios de sesión por minuto y por dirección IP**.
+- El mensaje de error es el mismo si el usuario no existe o la clave está mal («Credenciales incorrectas»).
+- Cambiar la contraseña exige la actual y cierra las demás sesiones. El dueño puede **restablecer la contraseña de otra persona**: se crea una provisional que se ve una sola vez, se cierran sus sesiones y queda en la bitácora (sin la contraseña).
+- ⬜ **Segundo factor (2FA) y recuperación por correo:** previstos en R2; hoy la recuperación la hace el dueño o el comando `users:reset-password`.
+
+### V3 Sesiones
+- El identificador de sesión es aleatorio; en la base solo se guarda su **huella**, no el valor.
+- Cookie `HttpOnly` (el JavaScript de la página no puede leerla), `SameSite=Lax` y `Secure` en producción.
+- Duración máxima de 12 horas. Cambiar la contraseña, restablecerla o cerrar sesión la invalida.
+
+### V4 Control de acceso
+- Cada ruta declara el **permiso** que exige (por ejemplo `loans:approve`) y el rol se vuelve a leer en cada solicitud: quitar un permiso surte efecto al instante.
+- Roles: dueño, cobrador, contador y cliente. El cliente solo ve su propio préstamo, recibo, contrato, constancia y comprobantes; para lo ajeno, el recurso «no existe» (404).
+- **Aislamiento entre organizaciones:** toda consulta lleva la organización; hay pruebas automáticas de acceso cruzado en préstamos, clientes, archivos, pedidos y cuentas. Una de esas pruebas encontró un fallo real el 28 de noviembre y se corrigió.
+- Las decisiones sobre personas (aprobar, rechazar, castigar) son siempre de una persona con permiso, nunca automáticas.
+
+### V5 Validación y codificación
+- **Zod** valida cada entrada de la API; los montos viajan en centavos enteros y nunca se confía en cálculos del navegador.
+- **SQL escrito a mano pero solo con parámetros** (`$1`, `$2`…). Una prueba de arquitectura falla si alguien arma una consulta concatenando valores.
+- Los archivos CSV exportados neutralizan las fórmulas (inyección de CSV).
+- React escapa lo que se muestra; la política de contenido (CSP) bloquea scripts de otros orígenes.
+
+### V6 Criptografía
+- El **DNI** (de clientes y fiadores) se guarda cifrado con **AES-256-GCM** y se busca por una huella HMAC; el número completo nunca sale en listados, exportaciones ni la copia JSON.
+- Las llaves viven en variables de entorno y cada entorno tiene las suyas.
+- El código de verificación de los recibos es aleatorio y no adivinable.
+
+### V7 Errores y registros
+- La **bitácora** es una cadena: cada registro incluye la huella del anterior y la base impide editarlo o borrarlo. La pantalla dice «integridad verificada».
+- Los errores devuelven un mensaje en español sin pila de llamadas ni datos internos. Los registros del servidor no guardan datos personales.
+
+### V8 Protección de datos
+- Todas las respuestas de la API van con `Cache-Control: no-store`.
+- Aviso de privacidad público y consentimiento por cliente.
+- La **copia completa en JSON** y los CSV salen con el documento enmascarado.
+- 🟡 **Respaldos:** el plan gratuito de Supabase no hace copias automáticas. Antes de usar datos reales hay que pasar a un plan con respaldos (ver `docs/operaciones/supabase.md`).
+
+### V9 Comunicaciones
+- En producción se exige `https://`; HSTS activado; cabeceras de **helmet** (CSP, `frame-ancestors 'none'`, `nosniff`, etc.).
+
+### V10 Código malicioso y dependencias
+- Dependencias fijadas en `pnpm-lock.yaml` y política de cadena de suministro de pnpm.
+- `scripts/check-secrets.mjs` busca claves privadas, tokens y contraseñas en la dirección de la base **en cada cambio** (CI), con pruebas propias.
+- ⬜ Análisis automático de vulnerabilidades de dependencias (por ejemplo, avisos de Dependabot): pendiente de activar en GitHub.
+
+### V12 Archivos
+- Solo JPG, PNG y PDF, **comprobados por sus primeros bytes** (no por lo que declare el navegador); máximo 2 MB; el nombre se limpia.
+- Se sirven con el tipo real y `X-Content-Type-Options: nosniff`.
+- Cada archivo pertenece a una organización, y los comprobantes de pago solo los ve quien los subió y el personal.
+- ⬜ No se escanean con antivirus (los archivos se guardan como bytes y nunca se ejecutan).
+
+### V13 API
+- Límite de solicitudes por minuto (global y, más estricto, para el inicio de sesión y las rutas sensibles).
+- **Protección contra CSRF:** las escrituras deben venir del propio sistema (`Origin` y `Sec-Fetch-Site`), además de la cookie `SameSite`.
+- Cobros idempotentes: una clave única evita registrar el mismo pago dos veces.
+
+### V14 Configuración
+- Ningún secreto en el código ni en el repositorio; `.env` no se sube y hay un ejemplo (`.env.example`).
+- Las pruebas de integración se niegan a correr contra un servidor que no sea local, para no tocar producción por error.
+- Las cuentas de la demostración usan una clave simple **a propósito**; la cuenta real de Mauricio debe tener una clave fuerte.
+
+## Cómo se comprueba
+- **Pruebas automáticas** de acceso indebido en cada ruta sensible (`apps/api/src/http/app.test.ts` y `app.integration.test.ts`).
+- **Prueba de arquitectura** (`apps/api/src/architecture.test.ts`): capas separadas y SQL siempre con parámetros.
+- **Búsqueda de secretos** en cada pull request.
+- **Recorrido E2E** en un navegador real (`e2e/smoke.mjs`) y **prueba de carga** (`scripts/load-test.mjs`): ver `docs/operaciones/pruebas.md`.
+
+## Pendientes de seguridad antes de datos reales
+1. Plan de base de datos con **respaldos automáticos** y probar una restauración.
+2. Que un **abogado revise** el contrato, el aviso de privacidad y el tope legal de tasas.
+3. **Clave fuerte** para la cuenta de Mauricio y cambiar las claves que se compartieron durante el desarrollo.
+4. Activar el aviso de vulnerabilidades de dependencias en GitHub.
+5. Más adelante (R2): segundo factor y recuperación por correo.

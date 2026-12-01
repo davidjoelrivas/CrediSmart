@@ -7,6 +7,11 @@ import { BorrowerReferences, ReferenceQueries } from "../modules/borrowers/appli
 import { GuarantorQueries, GuarantorService } from "../modules/lending/application/guarantor";
 import { InterviewChecklist } from "../modules/prescreening/application/interview-checklist";
 import { AttachmentQueries, Attachments } from "../modules/documents/application/attachments";
+import { BackupData } from "../modules/reporting/application/backup-data";
+import { LoanRequestQueries, LoanRequests } from "../modules/lending/application/loan-requests";
+import { SettingsQueries, UpdateSettings } from "../modules/organizations/application/settings";
+import { WriteOffLoan } from "../modules/lending/application/write-off-loan";
+import { CancellationQueries } from "../modules/lending/application/cancellation-queries";
 import { ExportData } from "../modules/reporting/application/export-data";
 import { DecidePaymentReport, PaymentReportQueries, ReportPayment } from "../modules/collections/application/payment-reports";
 import { RegisterPayment } from "../modules/collections/application/register-payment";
@@ -68,7 +73,7 @@ export function createHarness(
   const clock = new FixedClock(options.today ?? "2026-12-01");
   const unitOfWork = new InMemoryUnitOfWork(database);
   const ids = options.ids ?? new SequentialIds("loan");
-  const legalCap = new StaticLegalCap(options.aprCapBp ?? null);
+  const legalCap = new StaticLegalCap(options.aprCapBp ?? null, database);
   const verificationCodes = options.verificationCodes ?? new SequentialVerificationCodes();
 
   const registerPayment = new RegisterPayment({ unitOfWork, clock, ids, verificationCodes });
@@ -81,6 +86,8 @@ export function createHarness(
     simulateLoan: new SimulateLoan({ legalCap }),
     approveLoan: new ApproveLoan({ unitOfWork, clock, ids, legalCap }),
     disburseLoan: new DisburseLoan({ unitOfWork, clock, requireFunds: options.requireFunds ?? false }),
+    writeOffLoan: new WriteOffLoan({ unitOfWork, clock }),
+    cancellationQueries: new CancellationQueries({ unitOfWork, clock }),
     createBorrower: new CreateBorrower({ unitOfWork, clock, ids }),
     updateBorrower: new UpdateBorrower({ unitOfWork, clock }),
     borrowerQueries: new BorrowerQueries({ repositories: database.repositories() }),
@@ -97,7 +104,12 @@ export function createHarness(
     logContact: new LogContact({ unitOfWork, clock, ids }),
     contactQueries: new ContactQueries({ repositories: database.repositories(), clock }),
     exportData: new ExportData({ repositories: database.repositories(), clock }),
+    backupData: new BackupData({ repositories: database.repositories(), clock }),
     paymentAccounts: new PaymentAccounts({ unitOfWork, clock, ids }),
+    updateSettings: new UpdateSettings({ unitOfWork, clock }),
+    settingsQueries: new SettingsQueries({ repositories: database.repositories() }),
+    loanRequests: new LoanRequests({ unitOfWork, clock, ids }),
+    loanRequestQueries: new LoanRequestQueries({ repositories: database.repositories(), clock }),
     attachments: new Attachments({ unitOfWork, clock, ids }),
     attachmentQueries: new AttachmentQueries({ repositories: database.repositories() }),
     interviewChecklist: new InterviewChecklist({ unitOfWork, clock }),

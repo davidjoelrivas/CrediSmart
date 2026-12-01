@@ -51,6 +51,12 @@ jobs:
       - name: Instalar dependencias
         run: pnpm install --frozen-lockfile
 
+      - name: Buscar secretos en el repositorio
+        run: node scripts/check-secrets.mjs
+
+      - name: Pruebas de las herramientas del repositorio
+        run: node --test "scripts/*.test.mjs"
+
       - name: Tipos (TypeScript)
         run: pnpm -r --if-present typecheck
 

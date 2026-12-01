@@ -123,6 +123,16 @@ export function DashboardPage() {
             <p className="muted small">
               Es la parte del capital pendiente que está en préstamos atrasados. Por debajo de 5 % se considera sana.
             </p>
+            <dl className="kv">
+              <dt>Mayor deudor</dt>
+              <dd>
+                {data.exposure.largestBorrowerName
+                  ? `${data.exposure.largestBorrowerName} · ${formatCents(data.exposure.largestBorrowerCents)} (${formatBp(data.exposure.concentrationBp)} de tu capital)`
+                  : "—"}
+              </dd>
+              <dt>Liquidez</dt>
+              <dd>{data.exposure.liquidityDays === null ? "Sin desembolsos recientes" : `Tu caja cubre ${data.exposure.liquidityDays} días de desembolsos`}</dd>
+            </dl>
           </div>
         </Card>
       </div>

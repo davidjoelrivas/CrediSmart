@@ -61,9 +61,11 @@ describe("runMigrations", () => {
       "0013_references_and_guarantors.sql",
       "0014_interview_checklists.sql",
       "0015_attachments.sql",
+      "0016_loan_requests.sql",
+      "0017_organization_settings.sql",
     ]);
     expect(second.applied).toEqual([]);
-    expect(second.alreadyApplied).toHaveLength(15);
+    expect(second.alreadyApplied).toHaveLength(17);
   });
 
   it("crea todas las tablas del esquema", async () => {
@@ -81,6 +83,7 @@ describe("runMigrations", () => {
         "journal_lines",
         "loan_counters",
         "loan_guarantors",
+        "loan_requests",
         "loans",
         "organizations",
         "payment_accounts",

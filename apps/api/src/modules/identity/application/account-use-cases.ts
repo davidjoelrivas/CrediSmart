@@ -37,6 +37,57 @@ export class ChangePassword {
   }
 }
 
+export interface PasswordResetResult {
+  userId: string;
+  fullName: string;
+  /** Contraseña provisional: se muestra UNA vez y la persona debe cambiarla al entrar. */
+  temporaryPassword: string;
+}
+
+/**
+ * El dueño restablece la contraseña de otra persona de su equipo (o de un cliente del portal) que la olvidó:
+ * se genera una provisional, se cierran todas sus sesiones abiertas y queda constancia en la bitácora (sin la contraseña).
+ * Sirve mientras el sistema no envía correos; quien se la entrega es el dueño, en persona o por un medio de su confianza.
+ */
+export class ResetUserPassword {
+  constructor(
+    private readonly deps: {
+      users: UserRepository;
+      sessions: SessionRepository;
+      hasher: PasswordHasher;
+      unitOfWork: UnitOfWork<Repositories>;
+      clock: Clock;
+      instants: InstantClock;
+    },
+  ) {}
+
+  async execute(context: RequestContext, userId: string): Promise<PasswordResetResult> {
+    if (userId === context.actorId) {
+      throw new ValidationError("Para cambiar tu propia contraseña usa «Cambiar contraseña»");
+    }
+    const user = await this.deps.users.findById(userId);
+    // Una persona de otra organización "no existe" para quien intenta restablecerla.
+    if (!user || user.organizationId !== context.organizationId) {
+      throw new NotFoundError("Usuario", userId);
+    }
+    const temporaryPassword = randomBytes(9).toString("base64url");
+    await this.deps.users.setPasswordHash(user.id, await this.deps.hasher.hash(temporaryPassword));
+    await this.deps.sessions.revokeAllOfUser(user.id, this.deps.instants.now());
+    await this.deps.unitOfWork.run((repositories) =>
+      repositories.audit.record({
+        organizationId: context.organizationId,
+        actorId: context.actorId,
+        action: "USER_PASSWORD_RESET",
+        entity: "user",
+        entityId: user.id,
+        on: this.deps.clock.today(),
+        details: { role: user.role },
+      }),
+    );
+    return { userId: user.id, fullName: user.fullName, temporaryPassword };
+  }
+}
+
 export interface PortalAccessResult {
   user: User;
   /** Con qué escribe el cliente para entrar. */

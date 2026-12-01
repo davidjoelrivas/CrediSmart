@@ -2,6 +2,7 @@ import { PAYMENT_METHODS, type LoanDetailView, type LoanSummaryView, type Paymen
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState, type FormEvent } from "react";
 import { Link, useParams } from "react-router-dom";
+import { MyLoanRequestsCard, RequestLoanModal } from "../components/loan-request-client";
 import { PortalAccountsCard } from "../components/payment-accounts";
 import { LoanStatusBadge, LoansTable } from "../components/loan-parts";
 import { Badge, Button, Card, ErrorNotice, Field, Loading, Modal, MoneyInput, PageHead, Stat, useToast } from "../components/ui";
@@ -14,6 +15,7 @@ import { keys } from "../lib/queries";
 
 /** Lo que ve el cliente final: sus préstamos, cuánto debe y cuándo paga. Nada de otros clientes. */
 export function PortalPage() {
+  const [requesting, setRequesting] = useState(false);
   const loans = useQuery({
     queryKey: keys.portalLoans,
     queryFn: () => api<{ loans: LoanSummaryView[] }>("/portal/loans"),
@@ -32,7 +34,11 @@ export function PortalPage() {
 
   return (
     <div className="stack">
-      <PageHead title="Mis préstamos" subtitle="Consulta cuánto debes y cuándo toca pagar." />
+      <PageHead title="Mis préstamos" subtitle="Consulta cuánto debes y cuándo toca pagar.">
+        <Button variant="accent" onClick={() => setRequesting(true)}>
+          Pedir un préstamo
+        </Button>
+      </PageHead>
       <div className="grid cols-3">
         <Stat label="Debes en total" value={formatCents(owed)} />
         <Stat label="Próximo pago" value={next ? formatDate(next.nextDueDate) : "—"} hint={next ? formatCents(next.nextDueCents) : "Estás al día"} />
@@ -41,6 +47,8 @@ export function PortalPage() {
       <Card>
         <LoansTable loans={loans.data} hrefBase="/portal/prestamos" showBorrower={false} />
       </Card>
+      <MyLoanRequestsCard />
+      {requesting ? <RequestLoanModal onClose={() => setRequesting(false)} /> : null}
     </div>
   );
 }
@@ -183,6 +191,11 @@ export function PortalLoanPage() {
         <a className="btn secondary" href={`/api/v1/portal/loans/${data.id}/contract.pdf`} target="_blank" rel="noreferrer">
           Descargar contrato
         </a>
+        {data.status === "PAID_OFF" ? (
+          <a className="btn accent" href={`/api/v1/portal/loans/${data.id}/cancellation.pdf`} target="_blank" rel="noreferrer">
+            Constancia de cancelación
+          </a>
+        ) : null}
         {data.status === "ACTIVE" ? (
           <Button variant="accent" onClick={() => setReporting(true)}>
             Reportar un pago

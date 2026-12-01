@@ -126,6 +126,16 @@ describe("exportar datos y aviso de privacidad", () => {
     expect(within(screen.getByRole("navigation", { name: "Principal" })).getByRole("link", { name: "Exportar datos" })).toBeInTheDocument();
   });
 
+  it("el dueño puede descargar la copia completa en JSON y se le explica qué incluye", async () => {
+    mockServer({ "GET /auth/me": { body: { user: owner } } });
+    renderAt("/exportar");
+
+    const link = await screen.findByRole("link", { name: "Descargar copia completa (JSON)" });
+    expect(link).toHaveAttribute("href", "/api/v1/backup");
+    expect(link).toHaveAttribute("download");
+    expect(screen.getByText(/db:backup/)).toBeInTheDocument();
+  });
+
   it("el cobrador no ve la opción de exportar en el menú", async () => {
     mockServer({ "GET /auth/me": { body: { user: collector } }, "GET /dashboard": { status: 403, body: { error: { code: "FORBIDDEN", message: "x" } } } });
     renderAt("/clientes");

@@ -81,3 +81,17 @@ Registro honesto de cómo se usó un asistente de IA (Claude Code, de Anthropic)
 - **Pruebas nuevas:** 43 desde el cierre anterior. Total: 709 (223 dominio, 320 API, 61 integración, 97 web, 8 contratos).
 - **Lo que NO se construyó y se dijo así:** respaldos descargables desde la pantalla y solicitar préstamo desde el portal.
 - **Decisiones de David:** la lista de entrevista es inicial y debe confirmarla Mauricio; la decisión sobre una persona sigue siendo humana.
+
+## 2026-11-30 (noche): Cierre de R1 y calidad
+
+- **Objetivo:** terminar lo que faltaba de R1 según el plan (§8) y las piezas de calidad que el plan pedía (E2E, carga, seguridad), mientras la persona dormía; todo el trabajo de publicación (commits, migraciones, despliegue) se dejó para ella.
+- **La IA hizo:**
+  - **Copia completa de los datos en JSON** (huella SHA-256, documentos enmascarados) y su tarjeta en *Exportar datos*.
+  - **Pedidos de préstamo del cliente** (migración 0016): el cliente pide desde su portal, el personal ve su situación (préstamos activos y atraso), el dueño decide (rechazar exige motivo) y puede crear el préstamo con lo pedido. Una decisión solo se puede tomar una vez, aunque dos personas hagan clic a la vez.
+  - **Configuración del negocio** (migración 0017): datos legales que salen en el contrato, el pagaré y los recibos; **tope legal de la tasa** editable (antes solo se podía cambiar en la base); valores iniciales de un préstamo nuevo.
+  - **Castigo de préstamos** con motivo y asiento contable (Dr pérdida por incobrables / Cr cartera), **constancia de cancelación** en PDF, **concentración y liquidez** en el tablero, **restablecer la contraseña** de alguien del equipo y la leyenda «No es factura fiscal» en los recibos, que el plan pedía y no estaba.
+  - **Calidad:** recorrido **E2E** en navegador real (`e2e/smoke.mjs`, estable en dos corridas seguidas), **prueba de carga** sin dependencias (`scripts/load-test.mjs`), **buscador de secretos** en el CI con pruebas propias, flujo manual «Pruebas completas» en GitHub y `docs/security.md` (autoevaluación ASVS nivel 1).
+- **Errores de la IA durante esta sesión:** (1) la IA documentó como terminadas cosas que no lo estaban (la leyenda «no es factura fiscal» y el control de caja, que descubrió y corrigió); (2) un primer intento de buscar secretos marcó ejemplos falsos del propio repositorio y se calibró; (3) el recorrido E2E reveló que una foto que el navegador no puede abrir mostraba un error en inglés; ahora avisa en español y no envía nada; (4) la IA intentó validar el YAML del nuevo flujo descargando una herramienta externa y el sistema de permisos lo bloqueó; la revisión del YAML quedó manual.
+- **Decisiones que se dejaron a la persona:** reinicio automático de la demo (borra datos, así que no se hizo), firma de commits, token de SonarCloud, aplicar las migraciones 0016 y 0017 en producción y publicar.
+- **Pruebas nuevas:** 71 desde el cierre anterior. Total: 780 (223 dominio, 353 API, 65 integración, 120 web, 14 contratos, 5 herramientas), más el E2E y la prueba de carga.
+- **Lo que NO se construyó y se dijo así:** avisos automáticos por WhatsApp, conciliación bancaria, scoring de riesgo y segundo factor (R2); reinicio nocturno automático de la demo; SonarCloud.

@@ -1,0 +1,98 @@
+name: Pruebas completas (manual)
+
+# Se lanza a mano desde la pestaña Actions de GitHub («Run workflow»). Levanta el sistema contra un PostgreSQL de prueba,
+# carga la demo, recorre todo en un navegador de verdad (E2E) y le hace una prueba de carga. No toca producción:
+# todo ocurre dentro del servidor temporal de GitHub y se borra al terminar.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  e2e-y-carga:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_HOST_AUTH_METHOD: trust
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    env:
+      DATABASE_URL: postgres://postgres@127.0.0.1:5432/credit_smart
+      DATABASE_PASSWORD: ""
+      PUBLIC_BASE_URL: http://localhost:3200
+      PORT: "3200"
+      # Sin tope de solicitudes por minuto: así la prueba de carga mide la capacidad real y no la protección.
+      GLOBAL_RATE_LIMIT: "100000"
+      LOGIN_RATE_LIMIT: "1000"
+      # Clave de la demo de esta prueba: vive solo en este servidor temporal.
+      DEMO_PASSWORD: e2e-demo-clave-12345
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      - name: Instalar dependencias
+        run: pnpm install --frozen-lockfile
+
+      - name: Crear la base de datos de prueba
+        run: psql -h 127.0.0.1 -U postgres -c "CREATE DATABASE credit_smart"
+
+      - name: Generar llaves de cifrado temporales
+        run: pnpm --filter @app/api keys:generate | grep '^FIELD_' >> "$GITHUB_ENV"
+
+      - name: Migrar y cargar la demo con datos de ejemplo
+        run: |
+          pnpm --filter @app/api db:migrate
+          pnpm --filter @app/api db:reset:demo --yes --sample
+
+      - name: Compilar la aplicación web
+        run: pnpm --filter @app/web build
+
+      - name: Arrancar el sistema
+        run: |
+          pnpm --filter @app/api start > servidor.log 2>&1 &
+          for intento in $(seq 1 40); do
+            if curl -fs http://localhost:3200/api/v1/health > /dev/null; then exit 0; fi
+            sleep 2
+          done
+          echo "El servidor no arrancó:"; cat servidor.log; exit 1
+
+      - name: Recorrido completo en un navegador (E2E)
+        run: node e2e/smoke.mjs
+        env:
+          E2E_BASE_URL: http://localhost:3200
+          E2E_PASSWORD: e2e-demo-clave-12345
+          E2E_BROWSER: /usr/bin/google-chrome
+          E2E_SHOTS: capturas-e2e
+
+      - name: Prueba de carga
+        run: node scripts/load-test.mjs --seconds 15 --concurrency 20
+        env:
+          LOAD_PASSWORD: e2e-demo-clave-12345
+
+      - name: Guardar capturas y registro del servidor
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-capturas-y-registro
+          path: |
+            capturas-e2e
+            servidor.log
+          if-no-files-found: ignore
