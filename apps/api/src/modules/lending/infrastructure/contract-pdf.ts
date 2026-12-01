@@ -113,8 +113,15 @@ export function renderContractPdf(data: ContractData): Promise<Buffer> {
   heading("SEXTA: Pagaré");
   paragraph("Como garantía de pago, EL DEUDOR suscribe junto a este contrato un pagaré por el monto del préstamo, que se adjunta en la página siguiente.");
 
+  if (data.guarantor) {
+    heading("SÉPTIMA: Fiador");
+    paragraph(
+      `${data.guarantor.fullName}, con DNI ${data.guarantor.nationalId}, interviene como FIADOR de EL DEUDOR y responde por el cumplimiento de las obligaciones de este contrato si EL DEUDOR no las paga.`,
+    );
+  }
+
   document.moveDown(2);
-  const signY = Math.min(document.y + 20, document.page.height - 150);
+  const signY = Math.min(document.y + 20, document.page.height - (data.guarantor ? 190 : 150));
   document.moveTo(left, signY).lineTo(left + 200, signY).strokeColor("#111").stroke();
   document.moveTo(left + width - 200, signY).lineTo(left + width, signY).stroke();
   document.font("Helvetica").fontSize(9).fillColor("#111");
@@ -122,6 +129,12 @@ export function renderContractPdf(data: ContractData): Promise<Buffer> {
   document.text(data.organizationName, left, signY + 16, { width: 200, align: "center" });
   document.text("EL DEUDOR", left + width - 200, signY + 4, { width: 200, align: "center" });
   document.text(data.borrower.fullName, left + width - 200, signY + 16, { width: 200, align: "center" });
+  if (data.guarantor) {
+    const guarantorY = signY + 62;
+    document.moveTo(left + (width - 200) / 2, guarantorY).lineTo(left + (width + 200) / 2, guarantorY).strokeColor("#111").stroke();
+    document.text("EL FIADOR", left + (width - 200) / 2, guarantorY + 4, { width: 200, align: "center" });
+    document.text(data.guarantor.fullName, left + (width - 200) / 2, guarantorY + 16, { width: 200, align: "center" });
+  }
 
   // ---------- Pagaré ----------
   document.addPage();
@@ -140,6 +153,11 @@ export function renderContractPdf(data: ContractData): Promise<Buffer> {
   document.moveTo(left + width - 230, lineY).lineTo(left + width, lineY).strokeColor("#111").stroke();
   document.font("Helvetica").fontSize(9).text("Firma de EL DEUDOR", left + width - 230, lineY + 4, { width: 230, align: "center" });
   document.text(data.borrower.fullName, left + width - 230, lineY + 16, { width: 230, align: "center" });
+  if (data.guarantor) {
+    document.moveTo(left, lineY).lineTo(left + 230, lineY).strokeColor("#111").stroke();
+    document.text("Aval de EL FIADOR", left, lineY + 4, { width: 230, align: "center" });
+    document.text(`${data.guarantor.fullName} · DNI ${data.guarantor.nationalId}`, left, lineY + 16, { width: 230, align: "center" });
+  }
 
   // Pie de todas las páginas.
   const range = document.bufferedPageRange();

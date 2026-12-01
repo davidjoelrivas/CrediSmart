@@ -115,7 +115,8 @@ export type Permission =
   | "portal:read"
   | "payments:report"
   | "collections:contact"
-  | "data:export";
+  | "data:export"
+  | "accounts:manage";
 
 const PERMISSIONS_BY_ROLE: Record<Role, ReadonlySet<Permission>> = {
   // El dueño decide quién recibe dinero, cuánto y cuándo: aprobar, desembolsar y revertir son solo suyos.
@@ -141,6 +142,7 @@ const PERMISSIONS_BY_ROLE: Record<Role, ReadonlySet<Permission>> = {
     "prescreening:decide",
     "collections:contact",
     "data:export",
+    "accounts:manage",
   ]),
   // El cobrador atiende clientes y cobra, pero no mueve el capital ni corrige pagos.
   COLLECTOR: new Set<Permission>([

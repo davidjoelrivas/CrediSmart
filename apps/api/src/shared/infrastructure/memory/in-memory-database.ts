@@ -1,7 +1,11 @@
 import { Money, type JournalEntry } from "@app/domain";
 import type { BorrowerRepository, BorrowerSearch } from "../../../modules/borrowers/application/ports";
 import type { Borrower } from "../../../modules/borrowers/domain/borrower";
-import type { OrganizationRepository, OrganizationSummary } from "../../../modules/organizations/application/ports";
+import type { ReferenceRepository } from "../../../modules/borrowers/application/ports";
+import type { InterviewChecklistRepository } from "../../../modules/prescreening/application/ports";
+import type { GuarantorRepository } from "../../../modules/lending/application/ports";
+import type { OrganizationRepository, OrganizationSummary, PaymentAccountRepository } from "../../../modules/organizations/application/ports";
+import type { PaymentAccount } from "../../../modules/organizations/domain/payment-account";
 import type { PrescreeningRepository, PublicOrganization, Submission } from "../../../modules/prescreening/application/ports";
 import type { PrescreeningForm } from "@app/domain";
 import type { LedgerRepository } from "../../../modules/accounting/application/ports";
@@ -24,10 +28,16 @@ import type {
   LoanRepository,
 } from "../../../modules/lending/application/ports";
 import type { Loan } from "../../../modules/lending/domain/loan";
+import type { Guarantor } from "../../../modules/lending/domain/guarantor";
+import type { BorrowerReference } from "../../../modules/borrowers/domain/reference";
 import type { Clock, IdGenerator, UnitOfWork } from "../../application/ports";
 import type { Repositories } from "../../application/repositories";
 
 interface State {
+  checklists: Map<string, { checked: string[]; updatedOn: string }>;
+  references: BorrowerReference[];
+  guarantors: Guarantor[];
+  paymentAccounts: PaymentAccount[];
   paymentReports: PaymentReport[];
   contacts: CollectionContact[];
   prescreeningForms: Map<string, PrescreeningForm>;
@@ -44,6 +54,10 @@ interface State {
 
 function emptyState(): State {
   return {
+    checklists: new Map(),
+    references: [],
+    guarantors: [],
+    paymentAccounts: [],
     paymentReports: [],
     contacts: [],
     prescreeningForms: new Map(),
@@ -61,6 +75,10 @@ function emptyState(): State {
 
 function copyOf(state: State): State {
   return {
+    checklists: new Map(state.checklists),
+    references: [...state.references],
+    guarantors: [...state.guarantors],
+    paymentAccounts: state.paymentAccounts.map((account) => ({ ...account })),
     paymentReports: [...state.paymentReports],
     contacts: [...state.contacts],
     prescreeningForms: new Map(state.prescreeningForms),
@@ -88,9 +106,13 @@ export class InMemoryDatabase {
   repositories(): Repositories {
     return {
       organizations: new InMemoryOrganizationRepository(),
+      paymentAccounts: new InMemoryPaymentAccountRepository(this),
       prescreening: new InMemoryPrescreeningRepository(this),
+      interviewChecklists: new InMemoryInterviewChecklistRepository(this),
       borrowers: new InMemoryBorrowerRepository(this),
       loans: new InMemoryLoanRepository(this),
+      references: new InMemoryReferenceRepository(this),
+      guarantors: new InMemoryGuarantorRepository(this),
       loanCodes: new InMemoryLoanCodeSequence(this),
       payments: new InMemoryPaymentRepository(this),
       paymentReports: new InMemoryPaymentReportRepository(this),
@@ -124,6 +146,74 @@ class InMemoryOrganizationRepository implements OrganizationRepository {
 
   async listIds(): Promise<string[]> {
     return [];
+  }
+}
+
+class InMemoryInterviewChecklistRepository implements InterviewChecklistRepository {
+  constructor(private readonly database: InMemoryDatabase) {}
+
+  async find(organizationId: string, submissionId: string): Promise<{ checked: string[]; updatedOn: string } | null> {
+    return this.database.state.checklists.get(`${organizationId}:${submissionId}`) ?? null;
+  }
+
+  async save(organizationId: string, submissionId: string, checked: string[]): Promise<void> {
+    this.database.state.checklists.set(`${organizationId}:${submissionId}`, { checked: [...checked], updatedOn: "2026-12-01" });
+  }
+}
+
+class InMemoryReferenceRepository implements ReferenceRepository {
+  constructor(private readonly database: InMemoryDatabase) {}
+
+  async save(reference: BorrowerReference): Promise<void> {
+    this.database.state.references.push(reference);
+  }
+
+  async listByBorrower(organizationId: string, borrowerId: string): Promise<BorrowerReference[]> {
+    return this.database.state.references.filter((item) => item.organizationId === organizationId && item.borrowerId === borrowerId);
+  }
+
+  async remove(organizationId: string, id: string): Promise<void> {
+    this.database.state.references = this.database.state.references.filter((item) => !(item.organizationId === organizationId && item.id === id));
+  }
+}
+
+class InMemoryGuarantorRepository implements GuarantorRepository {
+  constructor(private readonly database: InMemoryDatabase) {}
+
+  async save(guarantor: Guarantor): Promise<void> {
+    this.database.state.guarantors = this.database.state.guarantors.filter((item) => !(item.organizationId === guarantor.organizationId && item.loanId === guarantor.loanId));
+    this.database.state.guarantors.push(guarantor);
+  }
+
+  async findByLoan(organizationId: string, loanId: string): Promise<Guarantor | null> {
+    return this.database.state.guarantors.find((item) => item.organizationId === organizationId && item.loanId === loanId) ?? null;
+  }
+
+  async remove(organizationId: string, loanId: string): Promise<void> {
+    this.database.state.guarantors = this.database.state.guarantors.filter((item) => !(item.organizationId === organizationId && item.loanId === loanId));
+  }
+}
+
+class InMemoryPaymentAccountRepository implements PaymentAccountRepository {
+  constructor(private readonly database: InMemoryDatabase) {}
+
+  async save(account: PaymentAccount): Promise<void> {
+    this.database.state.paymentAccounts.push({ ...account });
+  }
+
+  async findById(organizationId: string, id: string): Promise<PaymentAccount | null> {
+    return this.database.state.paymentAccounts.find((item) => item.organizationId === organizationId && item.id === id) ?? null;
+  }
+
+  async list(organizationId: string, options: { activeOnly: boolean }): Promise<PaymentAccount[]> {
+    return this.database.state.paymentAccounts.filter((item) => item.organizationId === organizationId && (!options.activeOnly || item.active));
+  }
+
+  async deactivate(organizationId: string, id: string): Promise<void> {
+    const account = this.database.state.paymentAccounts.find((item) => item.organizationId === organizationId && item.id === id);
+    if (account) {
+      account.active = false;
+    }
   }
 }
 

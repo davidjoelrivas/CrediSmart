@@ -1,10 +1,17 @@
 import type { Borrower, BorrowerStatus } from "../domain/borrower";
+import type { BorrowerReference } from "../domain/reference";
 
 export interface BorrowerSearch {
   /** Texto que se busca dentro del nombre o del teléfono. */
   text?: string;
   limit: number;
   offset: number;
+}
+
+export interface ReferenceRepository {
+  save(reference: BorrowerReference): Promise<void>;
+  listByBorrower(organizationId: string, borrowerId: string): Promise<BorrowerReference[]>;
+  remove(organizationId: string, id: string): Promise<void>;
 }
 
 /** Todo acceso recibe la organización: un cliente de otra organización nunca se devuelve. */

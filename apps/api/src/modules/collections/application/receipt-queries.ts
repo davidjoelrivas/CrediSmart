@@ -63,6 +63,17 @@ export class ReceiptQueries {
     };
   }
 
+  /** El recibo de un pago, solo si el préstamo es de ese cliente; para cualquier otro, el recibo "no existe". */
+  async forBorrower(context: RequestContext, borrowerId: string, paymentId: string): Promise<ReceiptView> {
+    const { repositories } = this.deps;
+    const payment = await repositories.payments.findById(context.organizationId, paymentId);
+    const loan = payment ? await repositories.loans.findById(context.organizationId, payment.loanId) : null;
+    if (!payment || !loan || loan.borrowerId !== borrowerId) {
+      throw new NotFoundError("Recibo del pago", paymentId);
+    }
+    return this.forPayment(context, paymentId);
+  }
+
   /** Verificación pública del QR. Devuelve null si el código no existe. */
   async verify(code: string): Promise<ReceiptVerification | null> {
     const { repositories } = this.deps;

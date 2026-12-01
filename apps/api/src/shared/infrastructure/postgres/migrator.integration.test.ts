@@ -57,9 +57,12 @@ describe("runMigrations", () => {
       "0009_tenant_integrity.sql",
       "0010_payment_reports.sql",
       "0011_collection_contacts.sql",
+      "0012_payment_accounts.sql",
+      "0013_references_and_guarantors.sql",
+      "0014_interview_checklists.sql",
     ]);
     expect(second.applied).toEqual([]);
-    expect(second.alreadyApplied).toHaveLength(11);
+    expect(second.alreadyApplied).toHaveLength(14);
   });
 
   it("crea todas las tablas del esquema", async () => {
@@ -67,14 +70,18 @@ describe("runMigrations", () => {
       [
         "audit_chain_heads",
         "audit_log",
+        "borrower_references",
         "borrowers",
         "collection_contacts",
         "installments",
+        "interview_checklists",
         "journal_entries",
         "journal_lines",
         "loan_counters",
+        "loan_guarantors",
         "loans",
         "organizations",
+        "payment_accounts",
         "payment_allocations",
         "payments",
         "prescreening_forms",

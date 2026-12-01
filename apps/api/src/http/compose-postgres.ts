@@ -8,6 +8,10 @@ import { PostgresAuditLog } from "../modules/audit/infrastructure/postgres/postg
 import { AccountingQueries, RecordCapitalMovement } from "../modules/accounting/application/accounting-use-cases";
 import { ReceiptQueries } from "../modules/collections/application/receipt-queries";
 import { EarlySettlement } from "../modules/collections/application/early-settlement";
+import { BorrowerReferences, ReferenceQueries } from "../modules/borrowers/application/references";
+import { GuarantorQueries, GuarantorService } from "../modules/lending/application/guarantor";
+import { InterviewChecklist } from "../modules/prescreening/application/interview-checklist";
+import { PaymentAccountQueries, PaymentAccounts } from "../modules/organizations/application/payment-accounts";
 import { ContactQueries, LogContact } from "../modules/collections/application/contact-log";
 import { ExportData } from "../modules/reporting/application/export-data";
 import { DecidePaymentReport, PaymentReportQueries, ReportPayment } from "../modules/collections/application/payment-reports";
@@ -100,6 +104,13 @@ export function composePostgresServices(
     logContact: new LogContact({ unitOfWork, clock, ids }),
     contactQueries: new ContactQueries({ repositories, clock }),
     exportData: new ExportData({ repositories, clock }),
+    paymentAccounts: new PaymentAccounts({ unitOfWork, clock, ids }),
+    interviewChecklist: new InterviewChecklist({ unitOfWork, clock }),
+    borrowerReferences: new BorrowerReferences({ unitOfWork, clock, ids }),
+    referenceQueries: new ReferenceQueries({ repositories }),
+    guarantorService: new GuarantorService({ unitOfWork, clock, ids }),
+    guarantorQueries: new GuarantorQueries({ repositories }),
+    paymentAccountQueries: new PaymentAccountQueries({ repositories }),
     reportPayment: new ReportPayment({ unitOfWork, clock, ids }),
     paymentReportQueries: new PaymentReportQueries({ repositories }),
     decidePaymentReport: new DecidePaymentReport({ unitOfWork, clock, registerPayment }),

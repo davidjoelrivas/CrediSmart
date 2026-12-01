@@ -1,4 +1,5 @@
 import type { BorrowerView } from "@app/contracts";
+import { normalizePhone } from "../../identity/domain/user";
 import { ValidationError } from "../../../shared/application/errors";
 
 export type { BorrowerView };
@@ -26,6 +27,33 @@ export function normalizeNationalId(value: string): string {
     throw new ValidationError("El DNI debe tener 13 dígitos (por ejemplo 0801-1990-12345)");
   }
   return digits;
+}
+
+export function cleanName(value: string): string {
+  const name = value.trim().replace(/\s+/g, " ");
+  if (name.length < 3 || name.length > 200) {
+    throw new ValidationError("El nombre debe tener entre 3 y 200 caracteres");
+  }
+  return name;
+}
+
+export function cleanPhone(value: string | undefined | null): string | null {
+  if (!value?.trim()) {
+    return null;
+  }
+  try {
+    return normalizePhone(value);
+  } catch {
+    throw new ValidationError("El teléfono debe tener 8 dígitos");
+  }
+}
+
+export function cleanAddress(value: string | undefined | null): string | null {
+  const address = value?.trim() ?? "";
+  if (address.length > 300) {
+    throw new ValidationError("La dirección no puede pasar de 300 caracteres");
+  }
+  return address === "" ? null : address;
 }
 
 /** 0801-1990-12345 → ****-****-12345: solo se ven los últimos 5 dígitos, suficientes para reconocerlo. */

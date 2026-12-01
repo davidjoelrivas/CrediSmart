@@ -12,6 +12,10 @@ import {
   importPortfolioRequest,
   logContactRequest,
   loanListQuery,
+  addPaymentAccountRequest,
+  addReferenceRequest,
+  saveChecklistRequest,
+  setGuarantorRequest,
   portalAccessRequest,
   prescreeningFormRequest,
   publicApplyRequest,
@@ -162,6 +166,42 @@ export function registerBusinessRoutes(app: FastifyInstance, services: Services,
     return { loan: await services.loanQueries.get(context, id) };
   });
 
+  // ---------- Referencias del cliente y fiador del préstamo ----------
+  app.get("/api/v1/borrowers/:id/references", { preHandler: authorize(services, "borrowers:read") }, async (request) => {
+    const { id } = idParams.parse(request.params);
+    return { references: await services.referenceQueries.forBorrower(contextOf(request), id) };
+  });
+
+  app.post("/api/v1/borrowers/:id/references", { preHandler: authorize(services, "borrowers:write") }, async (request, reply) => {
+    const { id } = idParams.parse(request.params);
+    const body = addReferenceRequest.parse(request.body);
+    void reply.status(201);
+    return { reference: await services.borrowerReferences.add(contextOf(request), { borrowerId: id, ...body }) };
+  });
+
+  app.delete("/api/v1/borrowers/:id/references/:referenceId", { preHandler: authorize(services, "borrowers:write") }, async (request, reply) => {
+    const { id, referenceId } = z.object({ id: z.uuid(), referenceId: z.uuid() }).parse(request.params);
+    await services.borrowerReferences.remove(contextOf(request), id, referenceId);
+    return reply.status(204).send();
+  });
+
+  app.get("/api/v1/loans/:id/guarantor", { preHandler: authorize(services, "loans:read") }, async (request) => {
+    const { id } = idParams.parse(request.params);
+    return { guarantor: await services.guarantorQueries.forLoan(contextOf(request), id) };
+  });
+
+  app.put("/api/v1/loans/:id/guarantor", { preHandler: authorize(services, "loans:approve") }, async (request) => {
+    const { id } = idParams.parse(request.params);
+    const body = setGuarantorRequest.parse(request.body);
+    return { guarantor: await services.guarantorService.set(contextOf(request), { loanId: id, ...body }) };
+  });
+
+  app.delete("/api/v1/loans/:id/guarantor", { preHandler: authorize(services, "loans:approve") }, async (request, reply) => {
+    const { id } = idParams.parse(request.params);
+    await services.guarantorService.remove(contextOf(request), id);
+    return reply.status(204).send();
+  });
+
   // ---------- Contactos de cobranza y promesas de pago ----------
   app.get("/api/v1/loans/:id/contacts", { preHandler: authorize(services, "loans:read") }, async (request) => {
     const { id } = idParams.parse(request.params);
@@ -300,6 +340,52 @@ export function registerBusinessRoutes(app: FastifyInstance, services: Services,
     return { loan };
   });
 
+  app.get("/api/v1/portal/payments/:id/receipt.pdf", { preHandler: authorize(services, "portal:read") }, async (request, reply) => {
+    const { id } = idParams.parse(request.params);
+    const receipt = await services.receiptQueries.forBorrower(contextOf(request), request.auth!.borrowerId ?? "", id);
+    const pdf = await renderReceiptPdf(receipt, config.publicBaseUrl);
+    return reply
+      .header("content-type", "application/pdf")
+      .header("content-disposition", `inline; filename="${receipt.folio}.pdf"`)
+      .send(pdf);
+  });
+
+  app.get("/api/v1/portal/loans/:id/contract.pdf", { preHandler: authorize(services, "portal:read") }, async (request, reply) => {
+    const { id } = idParams.parse(request.params);
+    const loan = await services.loanQueries.get(contextOf(request), id);
+    if (loan.borrowerId !== request.auth!.borrowerId) {
+      throw new NotFoundError("Préstamo", id);
+    }
+    const contract = await services.contractQueries.forLoan(contextOf(request), id);
+    const pdf = await renderContractPdf(contract);
+    return reply
+      .header("content-type", "application/pdf")
+      .header("content-disposition", `inline; filename="Contrato-${contract.loanCode}.pdf"`)
+      .send(pdf);
+  });
+
+  // Cuentas del prestamista donde el cliente puede depositar: solo las activas.
+  app.get("/api/v1/portal/payment-accounts", { preHandler: authorize(services, "portal:read") }, async (request) => ({
+    accounts: await services.paymentAccountQueries.list(contextOf(request), { activeOnly: true }),
+  }));
+
+  // ---------- Cuentas para recibir pagos (las administra el dueño) ----------
+  app.get("/api/v1/payment-accounts", { preHandler: authorize(services, "accounts:manage") }, async (request) => ({
+    accounts: await services.paymentAccountQueries.list(contextOf(request), { activeOnly: false }),
+  }));
+
+  app.post("/api/v1/payment-accounts", { preHandler: authorize(services, "accounts:manage") }, async (request, reply) => {
+    const body = addPaymentAccountRequest.parse(request.body);
+    void reply.status(201);
+    return { account: await services.paymentAccounts.add(contextOf(request), body) };
+  });
+
+  app.delete("/api/v1/payment-accounts/:id", { preHandler: authorize(services, "accounts:manage") }, async (request, reply) => {
+    const { id } = idParams.parse(request.params);
+    await services.paymentAccounts.deactivate(contextOf(request), id);
+    return reply.status(204).send();
+  });
+
   // ---------- Precalificación ----------
   app.get("/api/v1/prescreening", { preHandler: authorize(services, "prescreening:read") }, async (request) => {
     const query = z.object({ status: z.enum(["NEW", "DECIDED"]).optional() }).parse(request.query);
@@ -331,6 +417,17 @@ export function registerBusinessRoutes(app: FastifyInstance, services: Services,
   app.get("/api/v1/prescreening/:id", { preHandler: authorize(services, "prescreening:read") }, async (request) => {
     const { id } = idParams.parse(request.params);
     return { submission: await services.prescreeningQueries.get(contextOf(request), id) };
+  });
+
+  app.get("/api/v1/prescreening/:id/checklist", { preHandler: authorize(services, "prescreening:read") }, async (request) => {
+    const { id } = idParams.parse(request.params);
+    return { checklist: await services.interviewChecklist.get(contextOf(request), id) };
+  });
+
+  app.put("/api/v1/prescreening/:id/checklist", { preHandler: authorize(services, "prescreening:read") }, async (request) => {
+    const { id } = idParams.parse(request.params);
+    const body = saveChecklistRequest.parse(request.body);
+    return { checklist: await services.interviewChecklist.save(contextOf(request), id, body.checked) };
   });
 
   app.post("/api/v1/prescreening/:id/decision", { preHandler: authorize(services, "prescreening:decide") }, async (request) => {

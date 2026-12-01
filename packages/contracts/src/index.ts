@@ -234,6 +234,35 @@ export const logContactRequest = z.object({
 });
 export type LogContactRequest = z.infer<typeof logContactRequest>;
 
+export const addPaymentAccountRequest = z.object({
+  bankName: text(80).min(1, "Escribe el nombre del banco o billetera"),
+  holderName: text(120).min(1, "Escribe el nombre del titular"),
+  accountNumber: text(40).min(1, "Escribe el número de cuenta"),
+  accountType: z.enum(["SAVINGS", "CHECKING", "WALLET"]),
+});
+export type AddPaymentAccountRequest = z.infer<typeof addPaymentAccountRequest>;
+
+export const addReferenceRequest = z.object({
+  fullName: text(200).min(3, "Escribe el nombre completo"),
+  phone: text(20).min(8, "El teléfono debe tener 8 dígitos"),
+  relationship: text(60).optional(),
+});
+export type AddReferenceRequest = z.infer<typeof addReferenceRequest>;
+
+export const setGuarantorRequest = z.object({
+  fullName: text(200).min(3, "Escribe el nombre completo"),
+  nationalId: text(20).min(1, "Escribe el DNI del fiador"),
+  phone: text(20).min(8, "El teléfono debe tener 8 dígitos"),
+  address: text(300).optional(),
+  relationship: text(60).optional(),
+});
+export type SetGuarantorRequest = z.infer<typeof setGuarantorRequest>;
+
+export const saveChecklistRequest = z.object({
+  checked: z.array(z.enum(["IDENTITY", "INCOME", "ADDRESS", "REFERENCES", "PURPOSE", "CAPACITY", "PRIVACY"])).max(20),
+});
+export type SaveChecklistRequest = z.infer<typeof saveChecklistRequest>;
+
 export const EXPORT_KINDS = ["clientes", "prestamos", "pagos"] as const;
 export type ExportKindName = (typeof EXPORT_KINDS)[number];
 

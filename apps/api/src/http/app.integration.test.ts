@@ -58,11 +58,17 @@ afterAll(async () => {
 const cookieOf = (response: LightMyRequestResponse) =>
   `${SESSION_COOKIE}=${response.cookies.find((item) => item.name === SESSION_COOKIE)!.value}`;
 
+/** Desembolsar exige dinero en caja: antes de entregar el préstamo se registra capital, como haría el dueño. */
+async function disburse(cookie: string, loanId: string, method: "CASH" | "TRANSFER") {
+  await call(cookie, "POST", "/api/v1/capital", { type: "CONTRIBUTION", amountCents: 5_000_000, method, note: "Capital de prueba" });
+  return call(cookie, "POST", `/api/v1/loans/${loanId}/disburse`, { method });
+}
+
 async function login(email = ownerEmail, password = PASSWORD) {
   return app.inject({ method: "POST", url: "/api/v1/auth/login", payload: { login: email, password } });
 }
 
-const call = (cookie: string, method: "GET" | "POST", url: string, payload?: object) =>
+const call = (cookie: string, method: "GET" | "POST" | "PUT" | "DELETE", url: string, payload?: object) =>
   app.inject({ method, url, payload, headers: { cookie } });
 
 describe("API sobre PostgreSQL", () => {
@@ -94,7 +100,7 @@ describe("API sobre PostgreSQL", () => {
       })
     ).json().loan;
     expect(loan.lateFee.description).toContain("5 %");
-    await call(cookie, "POST", `/api/v1/loans/${loan.id}/disburse`, { method: "TRANSFER" });
+    await disburse(cookie, loan.id, "TRANSFER");
 
     // La política de mora quedó guardada en la base como datos.
     const [policy] = await selectRows(pool, "SELECT late_fee_policy, grace_days FROM loans WHERE id = $1", [loan.id]);
@@ -180,7 +186,7 @@ describe("API sobre PostgreSQL", () => {
       })
     ).json().borrower;
     const loan = (await call(cookie, "POST", "/api/v1/loans", { borrowerId: borrower.id, terms })).json().loan;
-    await call(cookie, "POST", `/api/v1/loans/${loan.id}/disburse`, { method: "CASH" });
+    await disburse(cookie, loan.id, "CASH");
     const body = { loanId: loan.id, amountCents: 50_000, method: "CASH", idempotencyKey: `simultaneo-${loan.id}` };
 
     const [first, second] = await Promise.all([
@@ -275,9 +281,9 @@ describe("API sobre PostgreSQL", () => {
       await call(cookie, "POST", "/api/v1/borrowers", { fullName: "Héctor Manuel Banegas", nationalId: "0401-1988-00233", privacyConsent: true })
     ).json().borrower;
     // Empezó hace poco: la liquidación de hoy perdona casi todo el interés.
-    const start = new Date().toISOString().slice(0, 10);
+    const start = new Date().toLocaleDateString("en-CA", { timeZone: "America/Tegucigalpa" });
     const loan = (await call(cookie, "POST", "/api/v1/loans", { borrowerId: borrower.id, terms: { ...terms, startDate: start } })).json().loan;
-    await call(cookie, "POST", `/api/v1/loans/${loan.id}/disburse`, { method: "CASH" });
+    await disburse(cookie, loan.id, "CASH");
 
     const quote = (await call(cookie, "GET", `/api/v1/loans/${loan.id}/settlement`)).json();
     const settled = await call(cookie, "POST", `/api/v1/loans/${loan.id}/settle`, {
@@ -301,7 +307,7 @@ describe("API sobre PostgreSQL", () => {
       await call(cookie, "POST", "/api/v1/borrowers", { fullName: "Digna Marlene Ávila", nationalId: "0501-1975-00871", privacyConsent: true })
     ).json().borrower;
     const loan = (await call(cookie, "POST", "/api/v1/loans", { borrowerId: borrower.id, terms })).json().loan;
-    await call(cookie, "POST", `/api/v1/loans/${loan.id}/disburse`, { method: "CASH" });
+    await disburse(cookie, loan.id, "CASH");
     const phone = String(Math.floor(Math.random() * 90_000_000) + 10_000_000);
     await services.createUser.execute({ organizationId, role: "CLIENT", fullName: "Digna Ávila", phone, password: PASSWORD, borrowerId: borrower.id });
     const client = cookieOf(await login(phone));
@@ -323,7 +329,7 @@ describe("API sobre PostgreSQL", () => {
       await call(cookie, "POST", "/api/v1/borrowers", { fullName: "Luis Enrique Ordóñez", nationalId: "0601-1982-00345", privacyConsent: true })
     ).json().borrower;
     const loan = (await call(cookie, "POST", "/api/v1/loans", { borrowerId: borrower.id, terms })).json().loan;
-    await call(cookie, "POST", `/api/v1/loans/${loan.id}/disburse`, { method: "CASH" });
+    await disburse(cookie, loan.id, "CASH");
 
     const extended = await call(cookie, "POST", `/api/v1/loans/${loan.id}/extend`, { fromInstallment: 2, days: 21, waiveLateFees: true, reason: "Acuerdo con el cliente" });
 
@@ -339,7 +345,7 @@ describe("contactos de cobranza y exportación sobre PostgreSQL", () => {
   async function loanWithBorrower(cookie: string, name: string, nationalId: string) {
     const borrower = (await call(cookie, "POST", "/api/v1/borrowers", { fullName: name, nationalId, privacyConsent: true })).json().borrower;
     const loan = (await call(cookie, "POST", "/api/v1/loans", { borrowerId: borrower.id, terms })).json().loan;
-    await call(cookie, "POST", `/api/v1/loans/${loan.id}/disburse`, { method: "CASH" });
+    await disburse(cookie, loan.id, "CASH");
     return loan as { id: string };
   }
 
@@ -391,5 +397,35 @@ describe("contactos de cobranza y exportación sobre PostgreSQL", () => {
     expect(loans.body).toContain("ACTIVE");
     expect(payments.body).toContain("1000.00");
     expect(payments.body).toContain("2026-01-06");
+  });
+
+  it("guarda cuentas de cobro, referencias y fiador; el DNI del fiador va cifrado y el contrato lo incluye", async () => {
+    const cookie = cookieOf(await login());
+    const borrower = (
+      await call(cookie, "POST", "/api/v1/borrowers", { fullName: "Cliente Con Fiador", nationalId: "0401-1988-00777", privacyConsent: true })
+    ).json().borrower;
+    const loan = (await call(cookie, "POST", "/api/v1/loans", { borrowerId: borrower.id, terms })).json().loan;
+
+    const account = await call(cookie, "POST", "/api/v1/payment-accounts", { bankName: "Banco Atlántida", holderName: "Mauricio Mejía", accountNumber: "1234-5678", accountType: "SAVINGS" });
+    const reference = await call(cookie, "POST", `/api/v1/borrowers/${borrower.id}/references`, { fullName: "Rosa Elena Pineda", phone: "9911-2233", relationship: "Hermana" });
+    const guarantor = await call(cookie, "PUT", `/api/v1/loans/${loan.id}/guarantor`, { fullName: "Julio César Banegas", nationalId: "0501-1980-00123", phone: "9955-1122" });
+    const replaced = await call(cookie, "PUT", `/api/v1/loans/${loan.id}/guarantor`, { fullName: "Julio C. Banegas", nationalId: "0501-1980-00123", phone: "9955-1122" });
+    const contract = await call(cookie, "GET", `/api/v1/loans/${loan.id}/contract.pdf`);
+
+    expect(account.statusCode).toBe(201);
+    expect(reference.statusCode).toBe(201);
+    expect(guarantor.statusCode).toBe(200);
+    expect(replaced.json().guarantor.id).toBe(guarantor.json().guarantor.id);
+    expect(contract.statusCode).toBe(200);
+    const rows = await selectRows(pool, "SELECT full_name, national_id_enc FROM loan_guarantors WHERE loan_id = $1", [loan.id]);
+    expect(rows).toHaveLength(1);
+    expect(rows[0]!.full_name).toBe("Julio C. Banegas");
+    expect((rows[0]!.national_id_enc as Buffer).toString("utf8")).not.toContain("0501198000123");
+    expect((await call(cookie, "GET", `/api/v1/borrowers/${borrower.id}/references`)).json().references).toHaveLength(1);
+
+    expect((await call(cookie, "DELETE", `/api/v1/payment-accounts/${account.json().account.id}`)).statusCode).toBe(204);
+    expect((await call(cookie, "GET", "/api/v1/payment-accounts")).json().accounts[0].active).toBe(false);
+    expect((await call(cookie, "DELETE", `/api/v1/loans/${loan.id}/guarantor`)).statusCode).toBe(204);
+    expect(await selectRows(pool, "SELECT 1 FROM loan_guarantors WHERE loan_id = $1", [loan.id])).toHaveLength(0);
   });
 });
