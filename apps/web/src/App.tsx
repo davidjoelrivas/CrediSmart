@@ -26,12 +26,17 @@ import { RoutePage } from "./pages/RoutePage";
 import { SettingsPage } from "./pages/SettingsPage";
 import { UsersPage } from "./pages/UsersPage";
 import { VerifyPage } from "./pages/VerifyPage";
+import { PlatformPage } from "./pages/PlatformPage";
+import { CreditDoorPage, LandingPage, LenderApplyPage, LenderEntryPage, LenderInfoPage, PlansPage } from "./pages/PublicPages";
 
 /** Primera pantalla según el rol: el cliente va a su portal; el personal, a su tablero o a lo que sí puede ver. */
 function Home() {
   const { user, can } = useAuth();
   if (user?.role === "CLIENT") {
     return <Navigate to="/portal" replace />;
+  }
+  if (can("platform:manage")) {
+    return <Navigate to="/plataforma" replace />;
   }
   if (can("reports:read")) {
     return <DashboardPage />;
@@ -48,12 +53,20 @@ export function App() {
       <Route path="/verificar/:code" element={<VerifyPage />} />
       <Route path="/aplicar/:slug" element={<ApplyPage />} />
       <Route path="/privacidad" element={<PrivacyPage />} />
+      <Route path="/planes" element={<PlansPage />} />
+      <Route path="/prestamistas" element={<LenderInfoPage />} />
+      <Route path="/prestamistas/solicitar" element={<LenderApplyPage />} />
+      <Route path="/credito" element={<CreditDoorPage />} />
+      <Route path="/l/:slug" element={<LenderEntryPage />} />
       <Route path="/login" element={user === undefined ? <Loading label="Abriendo CrediSmart…" /> : user ? <Navigate to="/" replace /> : <LoginPage />} />
 
       {user === undefined ? (
         <Route path="*" element={<Loading label="Abriendo CrediSmart…" />} />
       ) : user === null ? (
-        <Route path="*" element={<Navigate to="/login" replace />} />
+        <>
+          <Route path="/" element={<LandingPage />} />
+          <Route path="*" element={<Navigate to="/login" replace />} />
+        </>
       ) : user.role === "CLIENT" ? (
         <Route element={<PortalLayout />}>
           <Route path="/portal" element={<PortalPage />} />
@@ -81,6 +94,7 @@ export function App() {
           <Route path="/ruta" element={<RoutePage />} />
           <Route path="/conciliacion" element={<ReconciliationPage />} />
           <Route path="/configuracion" element={<SettingsPage />} />
+          <Route path="/plataforma" element={<PlatformPage />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Route>
       )}

@@ -956,3 +956,177 @@ input[type="checkbox"] {
 :root[data-theme="dark"] .login-card .brand {
   color: var(--text);
 }
+
+/* ---------- Páginas públicas (portada, planes, solicitar acceso) ---------- */
+.public {
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg);
+  color: var(--text);
+}
+.public-header {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  padding: 14px clamp(16px, 4vw, 40px);
+  background: var(--surface);
+  border-bottom: 1px solid var(--line);
+  flex-wrap: wrap;
+}
+.public-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-weight: 800;
+  font-size: 1.15rem;
+  color: var(--text);
+  text-decoration: none;
+}
+.public-brand .brand-mark {
+  width: 32px;
+  height: 32px;
+}
+.public-nav {
+  display: flex;
+  gap: 4px;
+  flex: 1;
+  flex-wrap: wrap;
+}
+.public-nav a {
+  padding: 8px 12px;
+  border-radius: 8px;
+  color: var(--muted);
+  font-weight: 600;
+  text-decoration: none;
+}
+.public-nav a:hover,
+.public-nav a.active {
+  color: var(--text);
+  background: var(--surface-2);
+}
+.public-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.public-main {
+  flex: 1;
+  width: 100%;
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: clamp(20px, 4vw, 48px) clamp(16px, 4vw, 40px);
+  display: flex;
+  flex-direction: column;
+  gap: clamp(28px, 5vw, 56px);
+}
+.public-footer {
+  padding: 20px clamp(16px, 4vw, 40px);
+  border-top: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 0.85rem;
+  text-align: center;
+  display: grid;
+  gap: 6px;
+}
+.hero {
+  display: grid;
+  gap: 16px;
+  max-width: 760px;
+}
+.hero h1 {
+  font-size: clamp(1.9rem, 4.6vw, 3rem);
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+}
+.hero p {
+  font-size: 1.1rem;
+  color: var(--muted);
+}
+.hero-actions {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.doors {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+}
+.door {
+  display: grid;
+  gap: 12px;
+  align-content: start;
+}
+.door h2 {
+  font-size: 1.35rem;
+}
+.door ul,
+.steps {
+  margin: 0;
+  padding-left: 1.1rem;
+  display: grid;
+  gap: 6px;
+}
+.section-title {
+  font-size: 1.4rem;
+  margin-bottom: 4px;
+}
+.grid-3 {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+}
+.plans {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+}
+.plan {
+  display: grid;
+  gap: 10px;
+  align-content: start;
+}
+.plan.highlight {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 30%, transparent);
+}
+.plan h3 {
+  font-size: 1.15rem;
+}
+.plan ul {
+  margin: 0;
+  padding-left: 1.1rem;
+  display: grid;
+  gap: 4px;
+  font-size: 0.92rem;
+}
+.notice.info-box {
+  border: 1px solid var(--line);
+  background: var(--surface-2);
+  color: var(--text);
+}
+.form-narrow {
+  max-width: 680px;
+  width: 100%;
+  margin: 0 auto;
+}
+.trap {
+  position: absolute;
+  left: -9999px;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+}
+@media (max-width: 860px) {
+  .doors,
+  .grid-3,
+  .plans {
+    grid-template-columns: 1fr;
+  }
+  .public-nav {
+    order: 3;
+    flex-basis: 100%;
+  }
+}

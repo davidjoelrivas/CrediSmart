@@ -113,8 +113,33 @@ const api = (page, method, url, body) =>
 let loanId = "";
 let clientPassword = "";
 
-await step("el dueño entra y ve el tablero", async () => {
+await step("la portada pública muestra las dos puertas y la página de planes es honesta", async () => {
   await owner.goto(`${BASE}/`);
+  await owner.waitForSelector("text=Soy prestamista");
+  await owner.waitForSelector("text=Necesito un crédito");
+  await owner.waitForSelector("text=no presta dinero");
+  await shot(owner, "00-portada");
+  await owner.goto(`${BASE}/planes`);
+  await owner.waitForSelector("text=todavía no hay cobro ni límites automáticos");
+  await owner.goto(`${BASE}/ruta-que-no-existe`);
+  await noError(owner);
+});
+
+await step("un prestamista solicita acceso desde la portada pública", async () => {
+  await owner.goto(`${BASE}/prestamistas/solicitar`);
+  await owner.fill("input[autocomplete=\"organization\"]", `Créditos E2E ${stamp}`);
+  await owner.fill("input[autocomplete=\"name\"]", "Persona de Prueba");
+  await owner.fill("input[type=\"email\"]", `e2e-${stamp}@ejemplo.com`);
+  await owner.fill("input[inputmode=\"numeric\"][autocomplete=\"tel-national\"]", `99${stamp.slice(-6)}`);
+  await owner.selectOption("select >> nth=0", "Copán");
+  await owner.check("input[type=\"checkbox\"]");
+  await owner.click("button[type=\"submit\"]");
+  await owner.waitForSelector("text=Recibimos tu solicitud");
+  await shot(owner, "00-solicitud-enviada");
+});
+
+await step("el dueño entra y ve el tablero", async () => {
+  await owner.goto(`${BASE}/login`);
   await owner.fill('input[autocomplete="username"]', OWNER);
   await owner.fill('input[type="password"]', PASSWORD);
   await owner.click('button[type="submit"]');
@@ -237,7 +262,7 @@ client.setDefaultTimeout(8000);
 watch(client, "cliente");
 
 await step("el cliente entra a su portal y ve su préstamo", async () => {
-  await client.goto(`${BASE}/`);
+  await client.goto(`${BASE}/login`);
   await client.fill('input[autocomplete="username"]', CLIENT_PHONE);
   await client.fill('input[type="password"]', clientPassword);
   await client.click('button[type="submit"]');

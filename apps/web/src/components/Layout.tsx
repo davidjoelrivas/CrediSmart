@@ -32,6 +32,7 @@ const NAV: NavItem[] = [
   { to: "/bitacora", label: "Bitácora", icon: "shield", permission: "audit:read" },
   { to: "/usuarios", label: "Equipo", icon: "team", permission: "users:manage" },
   { to: "/configuracion", label: "Configuración", icon: "sliders", permission: "settings:manage" },
+  { to: "/plataforma", label: "Plataforma", icon: "shield", permission: "platform:manage" },
 ];
 
 function BrandMark() {
