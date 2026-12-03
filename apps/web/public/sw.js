@@ -5,15 +5,16 @@
  * quedar en la memoria del navegador; sin internet la aplicación abre y muestra el aviso, y los cobros se guardan en una cola
  * aparte con su propia clave de idempotencia (ver offline-queue.ts).
  *
- * Al subir de versión (VERSION) se borran las memorias viejas.
+ * Al subir de versión se borran las memorias viejas.
  */
-const VERSION = "v1";
-const SHELL_CACHE = `credismart-shell-${VERSION}`;
-const ASSET_CACHE = `credismart-assets-${VERSION}`;
+// Los nombres van escritos completos (no armados con una variable) para que se vean tal cual en caches.open().
+// Al subir de versión se cambia el sufijo «-v1» en las dos líneas y en la de install.
+const SHELL_CACHE = "credismart-shell-v1";
+const ASSET_CACHE = "credismart-assets-v1";
 const SHELL_URLS = ["/", "/favicon.svg", "/manifest.webmanifest", "/icon-192.png"];
 
 self.addEventListener("install", (event) => {
-  event.waitUntil(caches.open(SHELL_CACHE).then((cache) => cache.addAll(SHELL_URLS)).then(() => self.skipWaiting()));
+  event.waitUntil(caches.open("credismart-shell-v1").then((cache) => cache.addAll(SHELL_URLS)).then(() => self.skipWaiting()));
 });
 
 self.addEventListener("activate", (event) => {
