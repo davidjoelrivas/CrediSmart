@@ -59,7 +59,6 @@ export function LoginPage() {
               type="text"
               autoComplete="username"
               autoCapitalize="none"
-              autoFocus
               value={identifier}
               onChange={(event) => setIdentifier(event.target.value)}
             />

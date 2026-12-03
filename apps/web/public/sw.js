@@ -46,7 +46,7 @@ self.addEventListener("fetch", (event) => {
         const cached = await cache.match(request);
         if (cached) return cached;
         const response = await fetch(request);
-        if (response.ok) cache.put(request, response.clone());
+        if (response.ok) cache.put(request, response.clone()).catch(() => undefined);
         return response;
       }),
     );
@@ -60,7 +60,7 @@ self.addEventListener("fetch", (event) => {
         .then((response) => {
           if (response.ok && url.pathname === "/") {
             const copy = response.clone();
-            caches.open(SHELL_CACHE).then((cache) => cache.put("/", copy));
+            caches.open(SHELL_CACHE).then((cache) => cache.put("/", copy)).catch(() => undefined);
           }
           return response;
         })

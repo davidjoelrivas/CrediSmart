@@ -166,7 +166,7 @@
   (function () {
     var slides = Array.prototype.slice.call(document.querySelectorAll("section.slide"));
     var index = 0;
-    try { index = Math.min(Math.max(parseInt(location.hash.slice(1), 10) - 1 || 0, 0), slides.length - 1); } catch (e) {}
+    try { index = Math.min(Math.max(Number.parseInt(location.hash.slice(1), 10) - 1 || 0, 0), slides.length - 1); } catch (e) {}
     function show(n) {
       index = Math.min(Math.max(n, 0), slides.length - 1);
       slides.forEach(function (slide, i) { slide.classList.toggle("active", i === index); });
@@ -182,7 +182,7 @@
       if (event.key === "Home") show(0);
       if (event.key === "End") show(slides.length - 1);
     });
-    window.addEventListener("hashchange", function () { var n = parseInt(location.hash.slice(1), 10); if (n && n - 1 !== index) show(n - 1); });
+    window.addEventListener("hashchange", function () { var n = Number.parseInt(location.hash.slice(1), 10); if (n && n - 1 !== index) show(n - 1); });
     show(index);
   })();
 </script>

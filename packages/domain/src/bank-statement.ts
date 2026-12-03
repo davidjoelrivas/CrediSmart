@@ -311,7 +311,7 @@ export function parseBankStatement(input: string): ParsedBankStatement {
   if (credits.length === 0 && debitsIgnored === 0) {
     throw new InvalidBankStatementError("No encontré movimientos en el archivo. Revisa que sea el estado de cuenta en CSV.");
   }
-  const dates = credits.map((line) => line.date).sort();
+  const dates = credits.map((line) => line.date).sort((first, second) => first.localeCompare(second));
   return { credits, debitsIgnored, skipped, firstDate: dates[0] ?? null, lastDate: dates[dates.length - 1] ?? null };
 }
 

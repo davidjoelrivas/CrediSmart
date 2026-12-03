@@ -17,6 +17,7 @@
     "typecheck": "pnpm -r --if-present typecheck",
     "check:secrets": "node scripts/check-secrets.mjs",
     "test:tools": "node --test \"scripts/*.test.mjs\"",
+    "coverage:report": "node scripts/merge-coverage.mjs",
     "e2e": "node e2e/smoke.mjs",
     "load": "node scripts/load-test.mjs"
   },

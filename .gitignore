@@ -2,7 +2,8 @@
 node_modules/
 dist/
 build/
-coverage/
+/apps/*/coverage/
+/packages/*/coverage/
 .turbo/
 *.tsbuildinfo
 

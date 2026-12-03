@@ -34,9 +34,18 @@ function matchesPrefix(path: string, prefix: string): boolean {
   return path === prefix || path.startsWith(`${prefix}/`);
 }
 
+/** Quita las barras del final («/login//» → «/login»). Un recorrido simple en lugar de una expresión regular, que puede volverse lenta. */
+function withoutTrailingSlashes(path: string): string {
+  let end = path.length;
+  while (end > 0 && path[end - 1] === "/") {
+    end -= 1;
+  }
+  return path.slice(0, end);
+}
+
 /** Clasifica una dirección (solo la ruta, sin los parámetros después del «?»). */
 export function classifySiteRoute(rawUrl: string): SiteRoute {
-  const path = (rawUrl.split("?")[0] ?? "/").replace(/\/+$/, "") || "/";
+  const path = withoutTrailingSlashes(rawUrl.split("?")[0] ?? "/") || "/";
   if (PUBLIC_ROUTES.includes(path) || PUBLIC_PREFIXES.some((prefix) => matchesPrefix(path, prefix))) {
     return "public";
   }
