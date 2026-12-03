@@ -19,6 +19,11 @@ export class DuplicateUserError extends Error {
   }
 }
 
+/** Dice si el negocio de una persona puede usar el sistema (un prestamista suspendido no puede). */
+export interface OrganizationGate {
+  isOrganizationActive(organizationId: string): Promise<boolean>;
+}
+
 export interface UserRepository {
   create(record: UserRecord): Promise<void>;
   findById(id: string): Promise<UserRecord | null>;

@@ -93,7 +93,7 @@ describe("limpiar los datos del negocio y cargar el negocio de ejemplo", () => {
     expect(await cifra("SELECT count(*)::int AS total FROM audit_log")).toBe(0);
     expect(await cifra("SELECT count(*)::int AS total FROM sessions")).toBe(0);
     // El negocio y el personal siguen ahí, y el dueño conserva exactamente su contraseña.
-    expect(await cifra("SELECT count(*)::int AS total FROM organizations")).toBe(1);
+    expect(await cifra("SELECT count(*)::int AS total FROM organizations WHERE kind = 'LENDER'")).toBe(1);
     expect(await cifra("SELECT count(*)::int AS total FROM users WHERE role = 'CLIENT'")).toBe(0);
     const [dueno2] = await selectRows(pool, "SELECT password_hash, email FROM users WHERE id = $1", [ownerId]);
     expect(String(dueno2!.password_hash)).toBe(passwordHashDelDueno);

@@ -2,6 +2,7 @@ import type { Pool } from "pg";
 import type { CreateUser } from "../modules/identity/application/create-user";
 import type { Clock } from "../shared/application/ports";
 import type { FieldCipher } from "../shared/infrastructure/crypto/field-cipher";
+import { ensurePlatformOrganization } from "../shared/infrastructure/postgres/platform-organization";
 import { runStatement, selectRows } from "../shared/infrastructure/postgres/sql";
 import {
   DEMO_ORGANIZATION_ID,
@@ -40,7 +41,7 @@ export async function resetDemo(
   password: string,
   options: { withSampleData: boolean },
 ): Promise<ResetResult> {
-  const others = await selectRows(pool, "SELECT name FROM organizations WHERE id <> $1", [DEMO_ORGANIZATION_ID]);
+  const others = await selectRows(pool, "SELECT name FROM organizations WHERE id <> $1 AND kind = 'LENDER'", [DEMO_ORGANIZATION_ID]);
   if (others.length > 0) {
     throw new DemoResetRefused(
       `Hay ${others.length} organización(es) que no son la demo en esta base de datos: no se borra nada para proteger sus datos.`,
@@ -54,6 +55,8 @@ export async function resetDemo(
   const names = tables.map((row) => `"${String(row.tablename).replace(/"/g, '""')}"`);
   // TRUNCATE no dispara los candados de "no modificar" de pagos, asientos y bitácora, que protegen contra cambios filas por fila.
   await runStatement(pool, `TRUNCATE ${names.join(", ")} RESTART IDENTITY CASCADE`);
+  // La limpieza total también borra al negocio «plataforma»; se vuelve a crear para no dejar a CrediSmart sin su administración.
+  await ensurePlatformOrganization(pool);
 
   if (options.withSampleData) {
     await seedDemo(pool, cipher, clock);

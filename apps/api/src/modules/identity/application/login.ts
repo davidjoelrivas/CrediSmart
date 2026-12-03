@@ -1,8 +1,8 @@
-import { UnauthorizedError } from "../../../shared/application/errors";
+import { ForbiddenError, UnauthorizedError } from "../../../shared/application/errors";
 import type { IdGenerator, InstantClock } from "../../../shared/application/ports";
 import { InvalidUserError, parseLoginIdentifier, type LoginIdentifier, type User } from "../domain/user";
 import { newSessionToken } from "./session-token";
-import type { LockoutPolicy, PasswordHasher, SessionRepository, UserRepository } from "./ports";
+import type { LockoutPolicy, OrganizationGate, PasswordHasher, SessionRepository, UserRepository } from "./ports";
 
 export const DEFAULT_LOCKOUT: LockoutPolicy = { maxAttempts: 5, lockMinutes: 15 };
 export const SESSION_HOURS = 12;
@@ -46,6 +46,8 @@ export class Login {
       ids: IdGenerator;
       lockout?: LockoutPolicy;
       sessionHours?: number;
+      /** Si se indica, un negocio suspendido no deja entrar a nadie de su equipo. */
+      organizationGate?: OrganizationGate;
     },
   ) {}
 
@@ -82,6 +84,9 @@ export class Login {
       throw new UnauthorizedError(INVALID_CREDENTIALS);
     }
 
+    if (this.deps.organizationGate && !(await this.deps.organizationGate.isOrganizationActive(record.organizationId))) {
+      throw new ForbiddenError("Esta cuenta está suspendida. Escribe a CrediSmart para resolverlo.");
+    }
     await this.deps.users.registerSuccessfulLogin(record.id, now);
     const { token, tokenHash } = newSessionToken();
     const expiresAt = new Date(now.getTime() + (this.deps.sessionHours ?? SESSION_HOURS) * 3_600_000);

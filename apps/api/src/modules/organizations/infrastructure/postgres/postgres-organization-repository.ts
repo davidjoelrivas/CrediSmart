@@ -21,7 +21,7 @@ export class PostgresOrganizationRepository implements OrganizationRepository {
   }
 
   async listIds(): Promise<string[]> {
-    const rows = await selectRows(this.db, "SELECT id FROM organizations ORDER BY created_at");
+    const rows = await selectRows(this.db, "SELECT id FROM organizations WHERE kind = 'LENDER' ORDER BY created_at");
     return rows.map((row) => asString(row.id));
   }
 

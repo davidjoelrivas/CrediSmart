@@ -17,7 +17,7 @@ const text = (max: number) => z.string().trim().max(max);
 export const FREQUENCIES = ["WEEKLY", "BIWEEKLY", "MONTHLY"] as const;
 export const INTEREST_METHODS = ["FLAT", "DECLINING", "INTEREST_ONLY"] as const;
 export const PAYMENT_METHODS = ["CASH", "TRANSFER", "DEPOSIT"] as const;
-export const ROLES = ["OWNER", "COLLECTOR", "ACCOUNTANT", "CLIENT"] as const;
+export const ROLES = ["OWNER", "COLLECTOR", "ACCOUNTANT", "CLIENT", "PLATFORM_ADMIN", "APPLICANT"] as const;
 export const LOAN_STATUSES = ["PENDING_SIGNATURE", "ACTIVE", "PAID_OFF", "WRITTEN_OFF", "CANCELLED"] as const;
 
 export type Frequency = (typeof FREQUENCIES)[number];
@@ -410,3 +410,93 @@ export function formatCents(totalCents: number): string {
 }
 
 export * from "./views";
+
+// ---------- Plataforma: prestamistas que piden acceso ----------
+
+/** Los 18 departamentos de Honduras: la «zona» de un prestamista y de quien pide crédito. */
+export const HONDURAS_DEPARTMENTS = [
+  "Atlántida",
+  "Choluteca",
+  "Colón",
+  "Comayagua",
+  "Copán",
+  "Cortés",
+  "El Paraíso",
+  "Francisco Morazán",
+  "Gracias a Dios",
+  "Intibucá",
+  "Islas de la Bahía",
+  "La Paz",
+  "Lempira",
+  "Ocotepeque",
+  "Olancho",
+  "Santa Bárbara",
+  "Valle",
+  "Yoro",
+] as const;
+export type HondurasDepartment = (typeof HONDURAS_DEPARTMENTS)[number];
+
+export const PORTFOLIO_SIZES = ["1 a 10 préstamos", "11 a 50 préstamos", "51 a 200 préstamos", "Más de 200 préstamos"] as const;
+export const LENDER_APPLICATION_STATUSES = ["REQUESTED", "IN_REVIEW", "VERIFIED", "REJECTED"] as const;
+export type LenderApplicationStatus = (typeof LENDER_APPLICATION_STATUSES)[number];
+
+/** Lo que escribe un prestamista en «Solicitar acceso» (público, sin sesión). */
+export const lenderApplicationRequest = z.object({
+  businessName: text(160).min(3, "Escribe el nombre de tu negocio"),
+  ownerName: text(160).min(3, "Escribe tu nombre completo"),
+  email: text(190).min(5, "Escribe tu correo"),
+  phone: text(30).min(8, "Escribe tu teléfono"),
+  rtn: text(20).optional(),
+  permitNumber: text(60).optional(),
+  department: z.enum(HONDURAS_DEPARTMENTS, "Elige tu departamento"),
+  municipality: text(80).optional(),
+  portfolioSize: z.enum(PORTFOLIO_SIZES).optional(),
+  notes: text(1000).optional(),
+  acceptTerms: z.boolean(),
+  /** Campo trampa: las personas no lo ven ni lo llenan; si trae algo, es un programa automático. */
+  website: text(200).optional(),
+});
+export type LenderApplicationRequest = z.infer<typeof lenderApplicationRequest>;
+
+export const rejectLenderApplicationRequest = z.object({ note: text(500).min(3, "Explica el motivo del rechazo") });
+export type RejectLenderApplicationRequest = z.infer<typeof rejectLenderApplicationRequest>;
+
+export interface LenderApplicationView {
+  id: string;
+  businessName: string;
+  ownerName: string;
+  email: string;
+  phone: string;
+  rtn: string | null;
+  permitNumber: string | null;
+  department: string;
+  municipality: string | null;
+  portfolioSize: string | null;
+  notes: string | null;
+  status: LenderApplicationStatus;
+  createdOn: string;
+  reviewedOn: string | null;
+  reviewNote: string | null;
+  organizationId: string | null;
+}
+
+/** Un prestamista en la lista del administrador de plataforma: solo datos del negocio y conteos, nunca datos de sus clientes. */
+export interface PlatformOrganizationView {
+  id: string;
+  name: string;
+  slug: string | null;
+  verificationStatus: "PENDING" | "VERIFIED" | "SUSPENDED";
+  department: string | null;
+  municipality: string | null;
+  createdOn: string;
+  staffUsers: number;
+  borrowers: number;
+  activeLoans: number;
+}
+
+export interface VerifiedLenderView {
+  organizationId: string;
+  slug: string;
+  ownerEmail: string;
+  temporaryPassword: string;
+}

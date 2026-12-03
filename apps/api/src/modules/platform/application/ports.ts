@@ -1,0 +1,49 @@
+import type { PlatformOrganizationView } from "@app/contracts";
+import type { UserRecord } from "../../identity/domain/user";
+import type { LenderApplication, LenderApplicationStatus } from "../domain/lender-application";
+
+/** Lo necesario para crear el negocio de un prestamista que acaba de ser verificado. */
+export interface NewLenderOrganization {
+  id: string;
+  name: string;
+  slug: string;
+  rtn: string | null;
+  permitNumber: string | null;
+  phone: string | null;
+  department: string;
+  municipality: string | null;
+}
+
+export interface OrganizationStatusInfo {
+  id: string;
+  kind: "LENDER" | "PLATFORM";
+  verificationStatus: "PENDING" | "VERIFIED" | "SUSPENDED";
+}
+
+export interface PlatformRepository {
+  saveApplication(application: LenderApplication): Promise<void>;
+  findApplication(id: string): Promise<LenderApplication | null>;
+  /** Más recientes primero. Sin estado, todas. */
+  listApplications(status?: LenderApplicationStatus): Promise<LenderApplication[]>;
+  /** ¿Ya hay una solicitud sin decidir con este correo? */
+  hasOpenApplicationForEmail(email: string): Promise<boolean>;
+  slugExists(slug: string): Promise<boolean>;
+  /**
+   * Verifica la solicitud: crea el negocio, crea la cuenta del dueño y marca la solicitud como verificada,
+   * todo junto (o nada). Lanza `DuplicateUserError` si el correo ya tiene cuenta.
+   */
+  verifyApplication(input: {
+    applicationId: string;
+    reviewerId: string;
+    today: string;
+    organization: NewLenderOrganization;
+    owner: UserRecord;
+  }): Promise<void>;
+  rejectApplication(input: { applicationId: string; reviewerId: string; today: string; note: string }): Promise<void>;
+  /** Los prestamistas con conteos (nunca datos de sus clientes). */
+  listOrganizations(): Promise<PlatformOrganizationView[]>;
+  findOrganization(id: string): Promise<OrganizationStatusInfo | null>;
+  setVerificationStatus(id: string, status: OrganizationStatusInfo["verificationStatus"]): Promise<void>;
+  /** Un negocio suspendido no puede iniciar sesión ni usar el sistema. */
+  isOrganizationActive(id: string): Promise<boolean>;
+}

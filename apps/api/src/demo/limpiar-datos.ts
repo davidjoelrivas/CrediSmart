@@ -21,7 +21,7 @@ export interface DatosAntesDeLimpiar {
 
 /** Lo que hay hoy, para mostrarlo antes de borrar. También valida que sea seguro limpiar. */
 export async function datosAntesDeLimpiar(pool: Pool): Promise<DatosAntesDeLimpiar> {
-  const organizations = await selectRows(pool, "SELECT id, name FROM organizations");
+  const organizations = await selectRows(pool, "SELECT id, name FROM organizations WHERE kind = 'LENDER'");
   if (organizations.length !== 1) {
     throw new LimpiezaRechazada(
       organizations.length === 0
@@ -38,7 +38,7 @@ export async function datosAntesDeLimpiar(pool: Pool): Promise<DatosAntesDeLimpi
     payments: await count("SELECT count(*)::int AS total FROM payments"),
     journalEntries: await count("SELECT count(*)::int AS total FROM journal_entries"),
     portalAccounts: await count("SELECT count(*)::int AS total FROM users WHERE role = 'CLIENT'"),
-    staffAccounts: await count("SELECT count(*)::int AS total FROM users WHERE role <> 'CLIENT'"),
+    staffAccounts: await count("SELECT count(*)::int AS total FROM users WHERE role IN ('OWNER', 'COLLECTOR', 'ACCOUNTANT', 'PLATFORM_ADMIN')"),
   };
 }
 
@@ -67,7 +67,7 @@ export async function limpiarDatosDelNegocio(pool: Pool): Promise<ResultadoLimpi
   try {
     await client.query("BEGIN");
     // Las cuentas del personal se guardan aparte para devolverlas intactas (con su misma contraseña) después de vaciar todo.
-    await client.query("CREATE TEMP TABLE cuentas_a_conservar ON COMMIT DROP AS SELECT * FROM users WHERE role <> 'CLIENT'");
+    await client.query("CREATE TEMP TABLE cuentas_a_conservar ON COMMIT DROP AS SELECT * FROM users WHERE role IN ('OWNER', 'COLLECTOR', 'ACCOUNTANT', 'PLATFORM_ADMIN')");
     const kept = Number((await client.query("SELECT count(*)::int AS total FROM cuentas_a_conservar")).rows[0]?.total ?? 0);
     // TRUNCATE no dispara los candados de «no modificar» de pagos, asientos y bitácora, que protegen contra cambios fila por fila.
     await client.query(`TRUNCATE ${names.join(", ")} RESTART IDENTITY`);
