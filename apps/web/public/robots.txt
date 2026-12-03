@@ -1,0 +1,15 @@
+# CrediSmart: solo el inicio de sesión, la privacidad y el verificador de recibos son públicos.
+# Las pantallas internas y la API no deben indexarse.
+User-agent: *
+Allow: /$
+Allow: /login
+Allow: /privacidad
+Disallow: /api/
+Disallow: /portal
+Disallow: /clientes
+Disallow: /prestamos
+Disallow: /cobranza
+Disallow: /contabilidad
+Disallow: /bitacora
+Disallow: /usuarios
+Disallow: /configuracion

@@ -159,3 +159,27 @@ Registro honesto de cómo se usó un asistente de IA (Claude Code, de Anthropic)
 - **Verificación:** 8 pruebas de integración nuevas (limpia sin tocar al personal, se niega con dos negocios, la contabilidad cuadra, la bitácora verifica, los recibos existen, ningún préstamo excede el capital, las cifras coinciden con lo impreso); recorrido en un navegador real por tablero, préstamos, pedidos, ruta, cobranza, bitácora y contabilidad.
 - **Pruebas nuevas:** 8. Total: 979 (293 dominio, 388 API, 78 integración, 201 web, 14 contratos, 5 herramientas), E2E de 26 pasos.
 - **Sin migraciones.**
+
+## 2026-12-01 (noche, después): manuales para el equipo
+
+- **Pedido de la persona:** documentos sencillos para que su equipo entienda y use el sistema, pensados para que también se los pasen a una IA (ChatGPT o Claude) y esta responda cualquier pregunta.
+- **La IA hizo:** cuatro archivos en `docs/equipo/`: (1) guía de uso en primera persona, pantalla por pantalla y botón por botón, con un ejercicio completo de cero a cobrar; (2) qué significa cada número y término, con los 10 clientes del negocio de ejemplo y sus cifras reales; (3) cómo está construido y por qué (herramientas, GitHub y pull requests, los 18 entregables con su estado real); (4) dónde corre (Render, Supabase), cómo se prueba, preguntas frecuentes y glosario.
+- **Cómo se evitaron errores:** las cifras de los ejemplos se leyeron del sistema corriendo con el negocio de ejemplo (tablero, préstamos, cuotas, guía de riesgo, pagos reportados), no de memoria. Dos cosas que la IA había supuesto se corrigieron al verificar: la liquidez se calcula con los desembolsos de los últimos 90 días, y la guía de riesgo de Pedro sale «Riesgo alto».
+- **Honestidad:** el stack descrito es el real (Fastify, PostgreSQL, scrypt), no el del plan original (NestJS, MySQL); los entregables pendientes (8, 12, 15, 16 y 18) se marcan como pendientes.
+- **Sin cambios de código ni migraciones.**
+
+## 2026-12-01 (noche, después): manual de la base de datos
+
+- **Pedido de la persona:** un archivo que explique todo lo de la base de datos de Supabase: por qué, cómo funciona, cómo son las tablas y qué contienen.
+- **La IA hizo:** `docs/equipo/05-base-de-datos-supabase.md`. Las tablas, columnas, relaciones, candados (triggers y restricciones) y migraciones se leyeron del esquema real de la base local, y el ejemplo del cobro de Luis (pago, reparto, recibo y asiento contable) se tomó de las filas verdaderas.
+- **Correcciones al verificar:** la IA había supuesto qué agregaban las migraciones 0002 y 0003 y las corrigió leyendo sus encabezados; los conteos de filas se hicieron con `count(*)` (las estadísticas de PostgreSQL estaban desactualizadas).
+- **Sin cambios de código ni migraciones.**
+
+## 2026-12-03: verificador del entregable 8 (producto publicado)
+
+- **Pedido de la persona:** revisar qué poner en cada casilla del verificador del ingeniero y dejar el sitio listo para pasarlo.
+- **Qué se encontró (al consultar el sitio publicado):** `/robots.txt`, `/verificacion.txt` y cualquier dirección inventada devolvían la pantalla principal con código 200 (el verificador pide un robots.txt real y un 404 manejado); no había etiquetas Open Graph ni imagen para compartir el enlace; faltaba la cabecera de política de permisos; una pantalla privada se entregaba igual a quien no tenía sesión (sin datos, pero entregada).
+- **La IA hizo:** `robots.txt`, `verificacion.txt` con el código del proyecto, página `404.html`, imagen Open Graph, etiquetas SEO y Open Graph, manifiesto PWA más completo (id, categorías, accesos directos), contenido para buscadores en `index.html`, cabecera `Permissions-Policy`, y en el servidor (`http/site.ts`) el reconocimiento de qué direcciones existen: las inventadas dan 404 con página clara y las pantallas privadas sin sesión redirigen al inicio de sesión. El código de verificación quedó en el README, el sitio y la presentación.
+- **Verificación:** 13 pruebas nuevas (rutas reales vs. inventadas, HEAD, archivos de texto, 404 en HTML y JSON, redirección sin sesión, cabecera de permisos); recorrido E2E completo en navegador real sin errores; prueba contra el servidor local con el sitio compilado.
+- **Pendiente:** las direcciones canónica y de Open Graph apuntan al sitio de Render; cuando exista un dominio propio hay que actualizarlas.
+- **Pruebas nuevas:** 13. Total: 992 (293 dominio, 401 API, 78 integración, 201 web, 14 contratos, 5 herramientas). Sin migraciones.
