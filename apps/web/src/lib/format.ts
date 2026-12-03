@@ -64,6 +64,8 @@ export const ROLE_LABELS: Record<string, string> = {
   COLLECTOR: "Cobrador",
   ACCOUNTANT: "Contador",
   CLIENT: "Cliente",
+  PLATFORM_ADMIN: "Administrador de plataforma",
+  APPLICANT: "Solicitante",
 };
 
 export const BORROWER_STATUS_LABELS: Record<string, string> = {

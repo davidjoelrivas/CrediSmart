@@ -69,7 +69,7 @@ describe("resetDemo", () => {
     for (const table of ["borrowers", "loans", "installments", "payments", "receipts", "journal_entries", "journal_lines", "audit_log"]) {
       expect(await count(table), table).toBe(0);
     }
-    const organizations = await selectRows(pool, "SELECT id, slug FROM organizations");
+    const organizations = await selectRows(pool, "SELECT id, slug FROM organizations WHERE kind = 'LENDER'");
     expect(organizations).toEqual([{ id: DEMO_ORGANIZATION_ID, slug: "credito-inteligente" }]);
     expect(await count("users")).toBe(DEMO_USERS.length);
   });
@@ -93,6 +93,6 @@ describe("resetDemo", () => {
     );
 
     expect(await count("loans")).toBe(loansBefore);
-    expect(await count("organizations")).toBe(2);
+    expect(await count("organizations")).toBe(3);
   });
 });

@@ -2,7 +2,7 @@ import { UnauthorizedError } from "../../../shared/application/errors";
 import type { InstantClock } from "../../../shared/application/ports";
 import type { Role } from "../domain/user";
 import { hashSessionToken } from "./session-token";
-import type { SessionRepository, UserRepository } from "./ports";
+import type { OrganizationGate, SessionRepository, UserRepository } from "./ports";
 
 /** La persona que hace una solicitud, ya verificada. */
 export interface AuthenticatedUser {
@@ -17,7 +17,7 @@ export interface AuthenticatedUser {
 /** Convierte el token de la cookie en la persona autenticada; falla si la sesión venció, se cerró o el usuario se desactivó. */
 export class AuthenticateSession {
   constructor(
-    private readonly deps: { users: UserRepository; sessions: SessionRepository; clock: InstantClock },
+    private readonly deps: { users: UserRepository; sessions: SessionRepository; clock: InstantClock; organizationGate?: OrganizationGate },
   ) {}
 
   async execute(token: string | undefined): Promise<AuthenticatedUser> {
@@ -32,6 +32,9 @@ export class AuthenticateSession {
     const user = await this.deps.users.findById(session.userId);
     if (!user || user.status !== "ACTIVE") {
       throw new UnauthorizedError();
+    }
+    if (this.deps.organizationGate && !(await this.deps.organizationGate.isOrganizationActive(user.organizationId))) {
+      throw new UnauthorizedError("Esta cuenta está suspendida.");
     }
     return {
       userId: user.id,

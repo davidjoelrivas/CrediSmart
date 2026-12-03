@@ -1,0 +1,262 @@
+import { randomBytes } from "node:crypto";
+import type { LenderApplicationRequest, LenderApplicationView, PlatformOrganizationView, VerifiedLenderView } from "@app/contracts";
+import { ConflictError, NotFoundError, ValidationError } from "../../../shared/application/errors";
+import type { Clock, IdGenerator, InstantClock, RequestContext } from "../../../shared/application/ports";
+import type { AuditLog } from "../../audit/application/ports";
+import { InvalidUserError, normalizeEmail, normalizePhone, type UserRecord } from "../../identity/domain/user";
+import { DuplicateUserError, type PasswordHasher } from "../../identity/application/ports";
+import {
+  normalizeRtn,
+  OPEN_STATUSES,
+  RESERVED_SLUGS,
+  slugify,
+  type LenderApplication,
+  type LenderApplicationStatus,
+} from "../domain/lender-application";
+import type { PlatformRepository } from "./ports";
+
+export function applicationView(application: LenderApplication): LenderApplicationView {
+  return {
+    id: application.id,
+    businessName: application.businessName,
+    ownerName: application.ownerName,
+    email: application.email,
+    phone: application.phone,
+    rtn: application.rtn,
+    permitNumber: application.permitNumber,
+    department: application.department,
+    municipality: application.municipality,
+    portfolioSize: application.portfolioSize,
+    notes: application.notes,
+    status: application.status,
+    createdOn: application.createdOn,
+    reviewedOn: application.reviewedOn,
+    reviewNote: application.reviewNote,
+    organizationId: application.organizationId,
+  };
+}
+
+const clean = (value: string | undefined): string | null => {
+  const trimmed = (value ?? "").trim();
+  return trimmed === "" ? null : trimmed;
+};
+
+/**
+ * Un prestamista pide acceso desde la portada pública. No hay sesión: lo único que se guarda es la solicitud, a la espera
+ * de que una persona de la plataforma la revise. No se crea ningún negocio ni ninguna cuenta aquí.
+ */
+export class SubmitLenderApplication {
+  constructor(private readonly deps: { repository: PlatformRepository; clock: Clock; instants: InstantClock; ids: IdGenerator }) {}
+
+  async execute(input: LenderApplicationRequest): Promise<{ id: string }> {
+    // El campo trampa lo llenan los programas automáticos, no las personas: se responde «bien» sin guardar nada.
+    if ((input.website ?? "").trim() !== "") {
+      return { id: this.deps.ids.newId() };
+    }
+    if (!input.acceptTerms) {
+      throw new ValidationError("Debes aceptar las condiciones de uso y el aviso de privacidad para solicitar acceso");
+    }
+    let email: string;
+    let phone: string;
+    try {
+      email = normalizeEmail(input.email);
+      phone = normalizePhone(input.phone);
+    } catch (error) {
+      if (error instanceof InvalidUserError) {
+        throw new ValidationError(error.message);
+      }
+      throw error;
+    }
+    const rtn = normalizeRtn(input.rtn);
+    if (rtn !== null && rtn.length !== 14) {
+      throw new ValidationError("El RTN debe tener 14 dígitos");
+    }
+    if (await this.deps.repository.hasOpenApplicationForEmail(email)) {
+      throw new ConflictError("Ya recibimos una solicitud con ese correo. Te escribiremos cuando la revisemos.");
+    }
+    const application: LenderApplication = {
+      id: this.deps.ids.newId(),
+      businessName: input.businessName.trim(),
+      ownerName: input.ownerName.trim(),
+      email,
+      phone,
+      rtn,
+      permitNumber: clean(input.permitNumber),
+      department: input.department,
+      municipality: clean(input.municipality),
+      portfolioSize: input.portfolioSize ?? null,
+      notes: clean(input.notes),
+      status: "REQUESTED",
+      createdOn: this.deps.clock.today(),
+      acceptedTermsAt: this.deps.instants.now(),
+      reviewedBy: null,
+      reviewedOn: null,
+      reviewNote: null,
+      organizationId: null,
+    };
+    await this.deps.repository.saveApplication(application);
+    return { id: application.id };
+  }
+}
+
+/** Lo que ve el administrador de plataforma: solicitudes y prestamistas. Nunca datos de los clientes de un prestamista. */
+export class PlatformQueries {
+  constructor(private readonly deps: { repository: PlatformRepository }) {}
+
+  async applications(status?: LenderApplicationStatus): Promise<LenderApplicationView[]> {
+    return (await this.deps.repository.listApplications(status)).map(applicationView);
+  }
+
+  async application(id: string): Promise<LenderApplicationView> {
+    const found = await this.deps.repository.findApplication(id);
+    if (!found) {
+      throw new NotFoundError("Solicitud", id);
+    }
+    return applicationView(found);
+  }
+
+  async organizations(): Promise<PlatformOrganizationView[]> {
+    return this.deps.repository.listOrganizations();
+  }
+}
+
+/** Verifica a un prestamista: crea su negocio y la cuenta de su dueño, con una contraseña provisional que se muestra una sola vez. */
+export class VerifyLenderApplication {
+  constructor(
+    private readonly deps: {
+      repository: PlatformRepository;
+      hasher: PasswordHasher;
+      clock: Clock;
+      instants: InstantClock;
+      ids: IdGenerator;
+      audit: AuditLog;
+    },
+  ) {}
+
+  async execute(context: RequestContext, applicationId: string): Promise<VerifiedLenderView> {
+    const application = await this.deps.repository.findApplication(applicationId);
+    if (!application) {
+      throw new NotFoundError("Solicitud", applicationId);
+    }
+    if (!OPEN_STATUSES.includes(application.status)) {
+      throw new ConflictError("Esta solicitud ya fue decidida");
+    }
+    const slug = await this.freeSlug(application.businessName);
+    const today = this.deps.clock.today();
+    const temporaryPassword = randomBytes(9).toString("base64url");
+    const organizationId = this.deps.ids.newId();
+    const owner: UserRecord = {
+      id: this.deps.ids.newId(),
+      organizationId,
+      role: "OWNER",
+      fullName: application.ownerName,
+      email: application.email,
+      phone: null,
+      borrowerId: null,
+      status: "ACTIVE",
+      passwordHash: await this.deps.hasher.hash(temporaryPassword),
+      failedLogins: 0,
+      lockedUntil: null,
+    };
+    try {
+      await this.deps.repository.verifyApplication({
+        applicationId,
+        reviewerId: context.actorId,
+        today,
+        organization: {
+          id: organizationId,
+          name: application.businessName,
+          slug,
+          rtn: application.rtn,
+          permitNumber: application.permitNumber,
+          phone: application.phone,
+          department: application.department,
+          municipality: application.municipality,
+        },
+        owner,
+      });
+    } catch (error) {
+      if (error instanceof DuplicateUserError) {
+        throw new ConflictError("Ese correo ya tiene una cuenta en CrediSmart. Pide otro correo al prestamista.");
+      }
+      throw error;
+    }
+    await this.deps.audit.record({
+      organizationId: context.organizationId,
+      actorId: context.actorId,
+      action: "LENDER_VERIFIED",
+      entity: "lender_application",
+      entityId: applicationId,
+      on: today,
+      details: { businessName: application.businessName, slug },
+    });
+    return { organizationId, slug, ownerEmail: application.email, temporaryPassword };
+  }
+
+  private async freeSlug(name: string): Promise<string> {
+    const base = slugify(name);
+    for (let attempt = 1; attempt < 100; attempt++) {
+      const candidate = attempt === 1 ? base : `${base}-${attempt}`;
+      if (!RESERVED_SLUGS.has(candidate) && !(await this.deps.repository.slugExists(candidate))) {
+        return candidate;
+      }
+    }
+    throw new ConflictError("No se pudo generar una dirección única para este prestamista");
+  }
+}
+
+export class RejectLenderApplication {
+  constructor(private readonly deps: { repository: PlatformRepository; clock: Clock; audit: AuditLog }) {}
+
+  async execute(context: RequestContext, applicationId: string, note: string): Promise<LenderApplicationView> {
+    const reason = note.trim();
+    if (reason.length < 3) {
+      throw new ValidationError("Explica el motivo del rechazo");
+    }
+    const application = await this.deps.repository.findApplication(applicationId);
+    if (!application) {
+      throw new NotFoundError("Solicitud", applicationId);
+    }
+    if (!OPEN_STATUSES.includes(application.status)) {
+      throw new ConflictError("Esta solicitud ya fue decidida");
+    }
+    const today = this.deps.clock.today();
+    await this.deps.repository.rejectApplication({ applicationId, reviewerId: context.actorId, today, note: reason });
+    await this.deps.audit.record({
+      organizationId: context.organizationId,
+      actorId: context.actorId,
+      action: "LENDER_REJECTED",
+      entity: "lender_application",
+      entityId: applicationId,
+      on: today,
+      details: { businessName: application.businessName, note: reason },
+    });
+    return applicationView({ ...application, status: "REJECTED", reviewedBy: context.actorId, reviewedOn: today, reviewNote: reason });
+  }
+}
+
+/** Suspender o reactivar a un prestamista. Un negocio suspendido no puede iniciar sesión; sus datos quedan intactos. */
+export class SetLenderStatus {
+  constructor(private readonly deps: { repository: PlatformRepository; clock: Clock; audit: AuditLog }) {}
+
+  async execute(context: RequestContext, organizationId: string, status: "SUSPENDED" | "VERIFIED"): Promise<void> {
+    const organization = await this.deps.repository.findOrganization(organizationId);
+    // La plataforma misma no se puede suspender: nadie podría volver a entrar.
+    if (!organization || organization.kind !== "LENDER") {
+      throw new NotFoundError("Prestamista", organizationId);
+    }
+    if (organization.verificationStatus === status) {
+      return;
+    }
+    await this.deps.repository.setVerificationStatus(organizationId, status);
+    await this.deps.audit.record({
+      organizationId: context.organizationId,
+      actorId: context.actorId,
+      action: status === "SUSPENDED" ? "LENDER_SUSPENDED" : "LENDER_REACTIVATED",
+      entity: "organization",
+      entityId: organizationId,
+      on: this.deps.clock.today(),
+      details: {},
+    });
+  }
+}

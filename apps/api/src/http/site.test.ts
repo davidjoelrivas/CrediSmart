@@ -10,13 +10,13 @@ import { classifySiteRoute, looksLikeFile } from "./site";
 
 describe("rutas de la aplicación web", () => {
   it("reconoce las pantallas públicas", () => {
-    for (const path of ["/", "/login", "/privacidad", "/verificar/ABC123", "/aplicar/credito-inteligente", "/login?x=1", "/login/"]) {
+    for (const path of ["/", "/login", "/privacidad", "/planes", "/credito", "/prestamistas/solicitar", "/l/mauricio", "/verificar/ABC123", "/aplicar/credito-inteligente", "/login?x=1", "/login/"]) {
       expect(classifySiteRoute(path), path).toBe("public");
     }
   });
 
   it("reconoce las pantallas privadas, con o sin detalle", () => {
-    for (const path of ["/clientes", "/clientes/01900000", "/prestamos/nuevo", "/portal", "/portal/prestamos/1", "/ruta", "/contabilidad", "/configuracion?x=1"]) {
+    for (const path of ["/clientes", "/clientes/01900000", "/prestamos/nuevo", "/portal", "/portal/prestamos/1", "/ruta", "/contabilidad", "/plataforma", "/configuracion?x=1"]) {
       expect(classifySiteRoute(path), path).toBe("private");
     }
   });

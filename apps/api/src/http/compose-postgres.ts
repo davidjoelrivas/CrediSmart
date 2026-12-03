@@ -53,6 +53,14 @@ import {
   SaveFormTemplate,
   SubmitPrescreening,
 } from "../modules/prescreening/application/prescreening-use-cases";
+import {
+  PlatformQueries,
+  RejectLenderApplication,
+  SetLenderStatus,
+  SubmitLenderApplication,
+  VerifyLenderApplication,
+} from "../modules/platform/application/platform-use-cases";
+import { PostgresPlatformRepository } from "../modules/platform/infrastructure/postgres/postgres-platform-repository";
 import { GetDashboard } from "../modules/reporting/application/get-dashboard";
 import type { Clock, InstantClock } from "../shared/application/ports";
 import type { FieldCipher } from "../shared/infrastructure/crypto/field-cipher";
@@ -86,13 +94,14 @@ export function composePostgresServices(
   const sessions = new PostgresSessionRepository(pool);
   const hasher = options.hasher ?? new ScryptPasswordHasher();
   const audit = new PostgresAuditLog(pool);
+  const platform = new PostgresPlatformRepository(pool);
   const registerPayment = new RegisterPayment({ unitOfWork, clock, ids, verificationCodes: new RandomVerificationCodes() });
 
   return {
     clock: instants,
-    login: new Login({ users, sessions, hasher, clock: instants, ids }),
+    login: new Login({ users, sessions, hasher, clock: instants, ids, organizationGate: platform }),
     logout: new Logout({ sessions, clock: instants }),
-    authenticate: new AuthenticateSession({ users, sessions, clock: instants }),
+    authenticate: new AuthenticateSession({ users, sessions, clock: instants, organizationGate: platform }),
     createUser: new CreateUser({ users, hasher, ids }),
     changePassword: new ChangePassword({ users, sessions, hasher, clock: instants }),
     resetUserPassword: new ResetUserPassword({ users, sessions, hasher, unitOfWork, clock, instants }),
@@ -149,6 +158,11 @@ export function composePostgresServices(
       verify: (organizationId) => audit.verifyChain(organizationId),
     },
     organizations: repositories.organizations,
+    submitLenderApplication: new SubmitLenderApplication({ repository: platform, clock, instants, ids }),
+    platformQueries: new PlatformQueries({ repository: platform }),
+    verifyLenderApplication: new VerifyLenderApplication({ repository: platform, hasher, clock, instants, ids, audit }),
+    rejectLenderApplication: new RejectLenderApplication({ repository: platform, clock, audit }),
+    setLenderStatus: new SetLenderStatus({ repository: platform, clock, audit }),
     getPublicForm: new GetPublicForm({ repositories }),
     submitPrescreening: new SubmitPrescreening({ unitOfWork, clock, ids }),
     prescreeningQueries: new PrescreeningQueries({ repositories }),

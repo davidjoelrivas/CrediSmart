@@ -1,5 +1,5 @@
 {
-  "generado_at": "2026-12-03T17:24:44Z",
+  "generado_at": "2026-12-03T19:19:21Z",
   "motor": "postgres",
   "tablas": [
     {
@@ -710,6 +710,138 @@
       ]
     },
     {
+      "nombre": "lender_applications",
+      "filas": 0,
+      "columnas": [
+        {
+          "nombre": "id",
+          "tipo": "uuid",
+          "pk": true,
+          "nulo": false
+        },
+        {
+          "nombre": "business_name",
+          "tipo": "character varying",
+          "pk": false,
+          "nulo": false
+        },
+        {
+          "nombre": "owner_name",
+          "tipo": "character varying",
+          "pk": false,
+          "nulo": false
+        },
+        {
+          "nombre": "email",
+          "tipo": "character varying",
+          "pk": false,
+          "nulo": false
+        },
+        {
+          "nombre": "phone",
+          "tipo": "character varying",
+          "pk": false,
+          "nulo": false
+        },
+        {
+          "nombre": "rtn",
+          "tipo": "character varying",
+          "pk": false,
+          "nulo": true
+        },
+        {
+          "nombre": "permit_number",
+          "tipo": "character varying",
+          "pk": false,
+          "nulo": true
+        },
+        {
+          "nombre": "department",
+          "tipo": "character varying",
+          "pk": false,
+          "nulo": false
+        },
+        {
+          "nombre": "municipality",
+          "tipo": "character varying",
+          "pk": false,
+          "nulo": true
+        },
+        {
+          "nombre": "portfolio_size",
+          "tipo": "character varying",
+          "pk": false,
+          "nulo": true
+        },
+        {
+          "nombre": "notes",
+          "tipo": "character varying",
+          "pk": false,
+          "nulo": true
+        },
+        {
+          "nombre": "status",
+          "tipo": "character varying",
+          "pk": false,
+          "nulo": false
+        },
+        {
+          "nombre": "reviewed_by",
+          "tipo": "uuid",
+          "pk": false,
+          "nulo": true
+        },
+        {
+          "nombre": "reviewed_on",
+          "tipo": "date",
+          "pk": false,
+          "nulo": true
+        },
+        {
+          "nombre": "review_note",
+          "tipo": "character varying",
+          "pk": false,
+          "nulo": true
+        },
+        {
+          "nombre": "organization_id",
+          "tipo": "uuid",
+          "pk": false,
+          "nulo": true
+        },
+        {
+          "nombre": "accepted_terms_at",
+          "tipo": "timestamp with time zone",
+          "pk": false,
+          "nulo": false
+        },
+        {
+          "nombre": "created_at",
+          "tipo": "timestamp with time zone",
+          "pk": false,
+          "nulo": false
+        }
+      ],
+      "indices": [
+        "ix_lender_applications_email",
+        "ix_lender_applications_status",
+        "lender_applications_pkey"
+      ],
+      "relaciones": [
+        {
+          "columna": "organization_id",
+          "referencia": "organizations.id"
+        },
+        {
+          "columna": "reviewed_by",
+          "referencia": "users.id"
+        }
+      ],
+      "politicas_rls": [
+        "lender_applications_sin_acceso_directo"
+      ]
+    },
+    {
       "nombre": "loan_counters",
       "filas": 1,
       "columnas": [
@@ -1092,7 +1224,7 @@
     },
     {
       "nombre": "organizations",
-      "filas": 1,
+      "filas": 2,
       "columnas": [
         {
           "nombre": "id",
@@ -1175,6 +1307,30 @@
         {
           "nombre": "risk_limits",
           "tipo": "jsonb",
+          "pk": false,
+          "nulo": true
+        },
+        {
+          "nombre": "kind",
+          "tipo": "character varying",
+          "pk": false,
+          "nulo": false
+        },
+        {
+          "nombre": "verification_status",
+          "tipo": "character varying",
+          "pk": false,
+          "nulo": false
+        },
+        {
+          "nombre": "department",
+          "tipo": "character varying",
+          "pk": false,
+          "nulo": true
+        },
+        {
+          "nombre": "municipality",
+          "tipo": "character varying",
           "pk": false,
           "nulo": true
         }
@@ -1804,7 +1960,7 @@
     },
     {
       "nombre": "schema_migrations",
-      "filas": 19,
+      "filas": 20,
       "columnas": [
         {
           "nombre": "version",

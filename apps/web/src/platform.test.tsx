@@ -1,0 +1,216 @@
+import type { LenderApplicationView, PlatformOrganizationView, SessionUser } from "@app/contracts";
+import { screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { mockServer, owner, renderAt } from "./test-utils";
+
+beforeEach(() => vi.unstubAllGlobals());
+afterEach(() => vi.unstubAllGlobals());
+
+const admin: SessionUser = {
+  id: "u-admin",
+  fullName: "Admin Plataforma",
+  role: "PLATFORM_ADMIN",
+  email: "admin@plataforma.test",
+  phone: null,
+  permissions: ["platform:manage"],
+};
+
+const application: LenderApplicationView = {
+  id: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+  businessName: "Créditos Hermanos Pérez",
+  ownerName: "Carlos Pérez",
+  email: "carlos@ejemplo.com",
+  phone: "99887766",
+  rtn: "08011985123456",
+  permitNumber: "PM-2026-014",
+  department: "Copán",
+  municipality: "Santa Rita",
+  portfolioSize: "1 a 10 préstamos",
+  notes: null,
+  status: "REQUESTED",
+  createdOn: "2026-12-03",
+  reviewedOn: null,
+  reviewNote: null,
+  organizationId: null,
+};
+
+const lender: PlatformOrganizationView = {
+  id: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
+  name: "Crédito Inteligente",
+  slug: "credito-inteligente",
+  verificationStatus: "VERIFIED",
+  department: "Copán",
+  municipality: "San Nicolás",
+  createdOn: "2026-10-01",
+  staffUsers: 3,
+  borrowers: 10,
+  activeLoans: 6,
+};
+
+describe("portada pública", () => {
+  it("sin sesión muestra las dos puertas, y no manda al inicio de sesión", async () => {
+    mockServer({ "GET /auth/me": { status: 401, body: { error: { code: "UNAUTHORIZED", message: "Inicia sesión" } } } });
+
+    renderAt("/");
+
+    expect(await screen.findByRole("heading", { name: /sistema del prestamista formal/i })).toBeInTheDocument();
+    expect(screen.getAllByRole("link", { name: /Soy prestamista/i }).length).toBeGreaterThan(0);
+    expect(screen.getAllByRole("link", { name: /Necesito un crédito/i }).length).toBeGreaterThan(0);
+    expect(screen.getByText(/no presta dinero/i)).toBeInTheDocument();
+    expect(screen.queryByLabelText(/Contraseña/i)).not.toBeInTheDocument();
+  });
+
+  it("los planes dicen con honestidad que todavía no hay cobro ni límites automáticos", async () => {
+    mockServer({ "GET /auth/me": { status: 401, body: { error: { code: "UNAUTHORIZED", message: "x" } } } });
+
+    renderAt("/planes");
+
+    expect(await screen.findByRole("heading", { name: "Planes para prestamistas" })).toBeInTheDocument();
+    expect(screen.getByText(/todavía no hay cobro ni límites automáticos/i)).toBeInTheDocument();
+    for (const name of ["Prueba", "Básico", "Profesional", "Empresarial"]) {
+      expect(screen.getByRole("heading", { name })).toBeInTheDocument();
+    }
+    expect(screen.getAllByText("Precio: a confirmar")).toHaveLength(4);
+  });
+
+  it("«Necesito un crédito» explica que el mercado todavía no está disponible", async () => {
+    mockServer({ "GET /auth/me": { status: 401, body: { error: { code: "UNAUTHORIZED", message: "x" } } } });
+
+    renderAt("/credito");
+
+    expect(await screen.findByText(/Todavía no está disponible/i)).toBeInTheDocument();
+    expect(screen.getByText("Próximamente")).toBeInTheDocument();
+  });
+});
+
+describe("solicitar acceso como prestamista", () => {
+  it("envía los datos con el teléfono y el RTN sin letras y con su formato, y confirma sin prometer aprobación", async () => {
+    const user = userEvent.setup();
+    const server = mockServer({
+      "GET /auth/me": { status: 401, body: { error: { code: "UNAUTHORIZED", message: "x" } } },
+      "POST /public/lender-applications": { status: 201, body: { id: "x" } },
+    });
+
+    renderAt("/prestamistas/solicitar");
+    await user.type(await screen.findByLabelText("Nombre de tu negocio"), "Créditos Hermanos Pérez");
+    await user.type(screen.getByLabelText("Tu nombre completo"), "Carlos Pérez");
+    await user.type(screen.getByLabelText(/^Correo/), "carlos@ejemplo.com");
+    await user.type(screen.getByLabelText(/^Teléfono/), "9988abc7766");
+    await user.type(screen.getByLabelText(/^RTN/), "0801-1985-123456");
+    await user.selectOptions(screen.getByLabelText("Departamento"), "Copán");
+    await user.click(screen.getByRole("checkbox", { name: /Acepto las condiciones/i }));
+    await user.click(screen.getByRole("button", { name: "Enviar solicitud" }));
+
+    await screen.findByRole("heading", { name: "¡Recibimos tu solicitud!" });
+    expect(screen.getByText(/Esto no es una aprobación/i)).toBeInTheDocument();
+    expect(server.last("POST", "/public/lender-applications")!.body).toMatchObject({
+      businessName: "Créditos Hermanos Pérez",
+      email: "carlos@ejemplo.com",
+      phone: "9988-7766",
+      rtn: "0801-1985-123456",
+      department: "Copán",
+      acceptTerms: true,
+      website: "",
+    });
+  });
+
+  it("muestra el motivo si el servidor rechaza la solicitud", async () => {
+    const user = userEvent.setup();
+    mockServer({
+      "GET /auth/me": { status: 401, body: { error: { code: "UNAUTHORIZED", message: "x" } } },
+      "POST /public/lender-applications": { status: 409, body: { error: { code: "CONFLICT", message: "Ya recibimos una solicitud con ese correo." } } },
+    });
+
+    renderAt("/prestamistas/solicitar");
+    await user.click(await screen.findByRole("button", { name: "Enviar solicitud" }));
+
+    expect(await screen.findByRole("alert")).toHaveTextContent("Ya recibimos una solicitud con ese correo.");
+  });
+});
+
+describe("panel de plataforma", () => {
+  it("el administrador de plataforma entra directo a su panel y ve solo la opción de plataforma", async () => {
+    mockServer({
+      "GET /auth/me": { body: { user: admin } },
+      "GET /platform/applications": { body: { applications: [application] } },
+    });
+
+    renderAt("/");
+
+    expect(await screen.findByRole("heading", { name: "Plataforma" })).toBeInTheDocument();
+    expect(await screen.findByText("Créditos Hermanos Pérez")).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Préstamos" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Clientes" })).not.toBeInTheDocument();
+  });
+
+  it("verifica una solicitud y muestra la contraseña provisional una sola vez", async () => {
+    const user = userEvent.setup();
+    const server = mockServer({
+      "GET /auth/me": { body: { user: admin } },
+      "GET /platform/applications": { body: { applications: [application] } },
+      "POST /platform/applications/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa/verify": {
+        body: { lender: { organizationId: lender.id, slug: "creditos-hermanos-perez", ownerEmail: "carlos@ejemplo.com", temporaryPassword: "ClaveTemporal12" } },
+      },
+    });
+
+    renderAt("/plataforma");
+    await user.click(await screen.findByRole("button", { name: "Revisar" }));
+    const dialog = await screen.findByRole("dialog");
+    expect(within(dialog).getByText("08011985123456")).toBeInTheDocument();
+    await user.click(within(dialog).getByRole("button", { name: "Verificar y crear su espacio" }));
+
+    const done = await screen.findByRole("dialog");
+    expect(within(done).getByText("ClaveTemporal12")).toBeInTheDocument();
+    expect(within(done).getByText(/una sola vez/i)).toBeInTheDocument();
+    expect(within(done).getByText("/l/creditos-hermanos-perez")).toBeInTheDocument();
+    expect(server.calls.filter((call) => call.method === "POST")).toHaveLength(1);
+  });
+
+  it("rechazar exige escribir el motivo", async () => {
+    const user = userEvent.setup();
+    const server = mockServer({
+      "GET /auth/me": { body: { user: admin } },
+      "GET /platform/applications": { body: { applications: [application] } },
+      "POST /platform/applications/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa/reject": { body: { application: { ...application, status: "REJECTED" } } },
+    });
+
+    renderAt("/plataforma");
+    await user.click(await screen.findByRole("button", { name: "Revisar" }));
+    const dialog = await screen.findByRole("dialog");
+    await user.click(within(dialog).getByRole("button", { name: "Rechazar" }));
+    await user.type(within(dialog).getByLabelText("Motivo del rechazo"), "No presentó su permiso municipal");
+    await user.click(within(dialog).getByRole("button", { name: "Confirmar rechazo" }));
+
+    await waitFor(() => expect(server.last("POST", "/platform/applications/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa/reject")).toBeDefined());
+    expect(server.last("POST", "/platform/applications/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa/reject")!.body).toEqual({ note: "No presentó su permiso municipal" });
+  });
+
+  it("la lista de prestamistas trae conteos y permite suspender", async () => {
+    const user = userEvent.setup();
+    const server = mockServer({
+      "GET /auth/me": { body: { user: admin } },
+      "GET /platform/applications": { body: { applications: [] } },
+      "GET /platform/organizations": { body: { organizations: [lender] } },
+      [`POST /platform/organizations/${lender.id}/suspend`]: { body: { ok: true } },
+    });
+
+    renderAt("/plataforma");
+    await user.click(await screen.findByRole("tab", { name: "Prestamistas" }));
+
+    expect(await screen.findByText("Crédito Inteligente")).toBeInTheDocument();
+    expect(screen.getByText("Nunca los datos de sus clientes.", { exact: false })).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Suspender" }));
+
+    await waitFor(() => expect(server.last("POST", `/platform/organizations/${lender.id}/suspend`)).toBeDefined());
+  });
+
+  it("un dueño de prestamista no ve la opción de plataforma en su menú", async () => {
+    mockServer({ "GET /auth/me": { body: { user: owner } }, "GET /dashboard": { status: 404, body: { error: { code: "NOT_FOUND", message: "x" } } } });
+
+    renderAt("/");
+
+    await screen.findByRole("link", { name: "Clientes" });
+    expect(screen.queryByRole("link", { name: "Plataforma" })).not.toBeInTheDocument();
+  });
+});

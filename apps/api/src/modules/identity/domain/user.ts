@@ -1,7 +1,7 @@
-export type Role = "OWNER" | "COLLECTOR" | "ACCOUNTANT" | "CLIENT";
+export type Role = "OWNER" | "COLLECTOR" | "ACCOUNTANT" | "CLIENT" | "PLATFORM_ADMIN" | "APPLICANT";
 export type UserStatus = "ACTIVE" | "DISABLED";
 
-export const ROLES: readonly Role[] = ["OWNER", "COLLECTOR", "ACCOUNTANT", "CLIENT"];
+export const ROLES: readonly Role[] = ["OWNER", "COLLECTOR", "ACCOUNTANT", "CLIENT", "PLATFORM_ADMIN", "APPLICANT"];
 
 /** Persona que usa el sistema, sin datos secretos. */
 export interface User {
@@ -122,7 +122,9 @@ export type Permission =
   | "settings:manage"
   | "loans:writeoff"
   | "reconciliation:read"
-  | "payments:locate";
+  | "payments:locate"
+  | "platform:manage"
+  | "marketplace:request";
 
 const PERMISSIONS_BY_ROLE: Record<Role, ReadonlySet<Permission>> = {
   // El dueño decide quién recibe dinero, cuánto y cuándo: aprobar, desembolsar y revertir son solo suyos.
@@ -170,6 +172,10 @@ const PERMISSIONS_BY_ROLE: Record<Role, ReadonlySet<Permission>> = {
   // El contador solo mira: ve cartera, clientes y reportes.
   ACCOUNTANT: new Set<Permission>(["borrowers:read", "loans:read", "reports:read", "audit:read", "accounting:read", "data:export", "reconciliation:read"]),
   CLIENT: new Set<Permission>(["portal:read", "payments:report", "loans:request"]),
+  // El administrador de plataforma revisa y verifica prestamistas. NO tiene ningún permiso sobre la cartera de un prestamista.
+  PLATFORM_ADMIN: new Set<Permission>(["platform:manage"]),
+  // Quien pide crédito en el mercado: publica y compara, nada más.
+  APPLICANT: new Set<Permission>(["marketplace:request"]),
 };
 
 export function permissionsOf(role: Role): Permission[] {

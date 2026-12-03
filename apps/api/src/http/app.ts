@@ -7,6 +7,7 @@ import { DEFAULT_CONFIG, type AppConfig } from "./config";
 import { errorHandler } from "./errors";
 import { registerAuthRoutes } from "./routes/auth-routes";
 import { registerBusinessRoutes } from "./routes/business-routes";
+import { registerPlatformRoutes } from "./routes/platform-routes";
 import { originGuard, SESSION_COOKIE } from "./security";
 import { classifySiteRoute, looksLikeFile } from "./site";
 import type { Services } from "./services";
@@ -78,6 +79,7 @@ export async function buildApp(services: Services, overrides: Partial<AppConfig>
 
   registerAuthRoutes(app, services, config);
   registerBusinessRoutes(app, services, config);
+  registerPlatformRoutes(app, services);
 
   if (config.webDist) {
     await app.register(fastifyStatic, {

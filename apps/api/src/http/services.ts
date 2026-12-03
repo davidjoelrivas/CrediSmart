@@ -48,6 +48,13 @@ import type {
   SubmitPrescreening,
 } from "../modules/prescreening/application/prescreening-use-cases";
 import type { OrganizationRepository } from "../modules/organizations/application/ports";
+import type {
+  PlatformQueries,
+  RejectLenderApplication,
+  SetLenderStatus,
+  SubmitLenderApplication,
+  VerifyLenderApplication,
+} from "../modules/platform/application/platform-use-cases";
 import type { GetDashboard } from "../modules/reporting/application/get-dashboard";
 import type { InstantClock } from "../shared/application/ports";
 
@@ -117,6 +124,11 @@ export interface Services {
   getDashboard: GetDashboard;
   auditReader: AuditReader;
   organizations: OrganizationRepository;
+  submitLenderApplication: SubmitLenderApplication;
+  platformQueries: PlatformQueries;
+  verifyLenderApplication: VerifyLenderApplication;
+  rejectLenderApplication: RejectLenderApplication;
+  setLenderStatus: SetLenderStatus;
   getPublicForm: GetPublicForm;
   submitPrescreening: SubmitPrescreening;
   prescreeningQueries: PrescreeningQueries;

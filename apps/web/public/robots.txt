@@ -4,6 +4,9 @@ User-agent: *
 Allow: /$
 Allow: /login
 Allow: /privacidad
+Allow: /planes
+Allow: /prestamistas
+Allow: /credito
 Disallow: /api/
 Disallow: /portal
 Disallow: /clientes
@@ -13,3 +16,4 @@ Disallow: /contabilidad
 Disallow: /bitacora
 Disallow: /usuarios
 Disallow: /configuracion
+Disallow: /plataforma
