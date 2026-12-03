@@ -13,14 +13,14 @@ import { ADD_ONS, PLANS } from "../lib/plans";
 export function LandingPage() {
   return (
     <PublicShell>
-      <section className="hero">
+      <section className="pub-hero">
         <Badge tone="info">Hecho en Honduras, para prestamistas formales</Badge>
         <h1>El sistema del prestamista formal. El lugar donde pedir un crédito con costos claros.</h1>
         <p>
           CrediSmart ordena tu cartera, tus cobros y tu contabilidad, con recibos que cualquiera puede verificar. Y quien necesita un crédito ve
           siempre cuánto le va a costar de verdad.
         </p>
-        <div className="hero-actions">
+        <div className="pub-hero-actions">
           <Link className="btn" to="/prestamistas/solicitar">
             Soy prestamista: solicitar acceso
           </Link>
@@ -84,10 +84,10 @@ export function LandingPage() {
 export function LenderInfoPage() {
   return (
     <PublicShell>
-      <section className="hero">
+      <section className="pub-hero">
         <h1>Tu negocio de préstamos, con orden y con pruebas.</h1>
         <p>CrediSmart es el sistema con el que un prestamista lleva su cartera completa, de la solicitud al último pago.</p>
-        <div className="hero-actions">
+        <div className="pub-hero-actions">
           <Link className="btn" to="/prestamistas/solicitar">
             Solicitar acceso
           </Link>
@@ -126,7 +126,7 @@ export function LenderInfoPage() {
 export function CreditDoorPage() {
   return (
     <PublicShell>
-      <section className="hero">
+      <section className="pub-hero">
         <h1>Pide un crédito sabiendo cuánto te va a costar.</h1>
         <p>Con CrediSmart ves las cuotas y el costo total antes de aceptar, y cada pago queda con un recibo que puedes verificar.</p>
       </section>
@@ -156,7 +156,7 @@ export function CreditDoorPage() {
 export function PlansPage() {
   return (
     <PublicShell>
-      <section className="hero">
+      <section className="pub-hero">
         <h1>Planes para prestamistas</h1>
         <p>Elige según el tamaño de tu cartera. Quien pide crédito nunca paga.</p>
       </section>
@@ -371,10 +371,10 @@ export function LenderEntryPage() {
   }
   return (
     <PublicShell>
-      <section className="hero">
+      <section className="pub-hero">
         <h1>{lender.data.organizationName}</h1>
         <p>Pide tu préstamo o entra a tu portal. Verás tus cuotas y el costo total con claridad.</p>
-        <div className="hero-actions">
+        <div className="pub-hero-actions">
           <Link className="btn" to={`/aplicar/${encodeURIComponent(slug)}`}>
             Pedir un préstamo
           </Link>

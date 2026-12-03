@@ -1030,21 +1030,22 @@ input[type="checkbox"] {
   display: grid;
   gap: 6px;
 }
-.hero {
+.pub-hero {
   display: grid;
   gap: 16px;
   max-width: 760px;
+  justify-items: start;
 }
-.hero h1 {
+.pub-hero h1 {
   font-size: clamp(1.9rem, 4.6vw, 3rem);
   line-height: 1.1;
   letter-spacing: -0.02em;
 }
-.hero p {
+.pub-hero p {
   font-size: 1.1rem;
   color: var(--muted);
 }
-.hero-actions {
+.pub-hero-actions {
   display: flex;
   gap: 10px;
   flex-wrap: wrap;
