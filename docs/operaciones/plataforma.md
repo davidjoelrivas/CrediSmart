@@ -34,6 +34,35 @@ Con esa cuenta entras a `/login` y llegas directo a **Plataforma**.
 
 > La verificación es una **revisión previa**, no una garantía: la legalidad de cada prestamista sigue siendo su responsabilidad.
 
+## El mercado de ofertas (migración 0022)
+
+Quien necesita un crédito crea una cuenta gratuita de **solicitante** (vive en el negocio «plataforma», no en el de ningún prestamista), publica qué necesita y los prestamistas verificados **de su mismo departamento** responden con una oferta. Reglas:
+
+- **Una sola solicitud abierta por persona**, con el consentimiento registrado (fecha y versión del texto). Caduca a los **7 días** (se marca al consultarla).
+- Los prestamistas ven **solo un resumen**: monto, cuotas, para qué y la zona. Nunca el nombre, el teléfono ni el DNI.
+- **Solo el dueño** del prestamista ofrece. Una oferta por prestamista y solicitud; se puede retirar. El **costo real al año (TEA)**, la primera cuota y el total los calcula el sistema con el mismo motor para todos; respeta el tope de tasa del prestamista si lo configuró.
+- Al **elegir**, el solicitante entrega DNI y dirección **solo a ese prestamista**: se crea su cliente (o se reutiliza si el DNI ya existe) y su pedido en el negocio del prestamista, y el flujo sigue en **Pedidos de clientes**. Antes se comprueba que el prestamista tenga capital y esté activo, sin revelar cuánto capital tiene.
+- Los **avisos** son dentro del sistema (la campana del menú): no dependen de correo ni WhatsApp.
+- Un prestamista necesita tener su **departamento** (viene de su solicitud). Si no lo tiene, no ve solicitudes.
+
+### Cargar el mercado de ejemplo (demostración)
+
+```powershell
+node "$env:APPDATA\npm\node_modules\pnpm\bin\pnpm.mjs" --filter @app/api db:mercado --yes
+```
+
+Agrega, **sin borrar nada**, dos prestamistas del piloto (Financiera Occidente y Préstamos La Esperanza, en Copán) verificados por los mismos casos de uso del sistema y con capital, una solicitud pendiente de revisión (Inversiones Río Blanco), a «Juan Pérez» con su solicitud de L 15,000 y las dos ofertas. **No elige ninguna oferta ni oferta por Crédito Inteligente**: eso se hace en vivo. Muestra las contraseñas provisionales **una sola vez**. Si ya se cargó, no lo repite. Los nombres son inventados: no los presentes como negocios reales.
+
+> **Orden:** si hace falta `db:reiniciar`, córrelo **antes**; se niega a correr cuando hay más de un prestamista.
+
 ## Lo que todavía NO existe
 
-Documentos adjuntos en la solicitud (por ahora se piden fuera del sistema), avisos automáticos por correo, cobro de suscripciones y límites de plan, y el mercado de ofertas para quien pide crédito. La página «Necesito un crédito» lo dice con claridad.
+Documentos adjuntos en la solicitud (por ahora se piden fuera del sistema), avisos automáticos por correo, cobro de suscripciones y límites de plan, y el contrato entre solicitante y prestamista dentro del sistema (el traspaso crea el pedido; el contrato se hace entre las dos partes). Los textos legales son un borrador pendiente de revisión por un abogado.
+
+## Cómo entra un cliente (desde la migración 0021)
+
+Un mismo teléfono puede ser cliente de **varios prestamistas**: el teléfono es único **por negocio**, no en toda la base. Por eso cada cliente entra por la dirección de **su** prestamista:
+
+- El prestamista comparte `/l/<su-direccion>` (o su código QR). Ahí el cliente toca **Ya soy cliente: entrar**, que lo lleva al inicio de sesión de ese negocio (`/login?negocio=<su-direccion>`) y le dice «Entras a …».
+- Si el cliente usa la dirección general `/login` y su teléfono existe en **un solo** negocio, entra como siempre. Si existe en **más de uno**, el sistema **no adivina** y le pide usar la dirección de su prestamista.
+- El **correo** (personal, dueños y administradores) sigue siendo único en toda la plataforma.

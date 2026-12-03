@@ -20,7 +20,9 @@
     "0017_organization_settings.sql",
     "0018_risk_limits_and_payment_location.sql",
     "0019_explicit_deny_policies.sql",
-    "0020_platform_and_lender_applications.sql"
+    "0020_platform_and_lender_applications.sql",
+    "0021_phone_unique_per_organization.sql",
+    "0022_marketplace.sql"
   ],
   "tables": [
     {
@@ -867,6 +869,452 @@
           "definition": "CREATE TRIGGER trg_collection_contacts_immutable BEFORE DELETE OR UPDATE ON public.collection_contacts FOR EACH ROW EXECUTE FUNCTION prevent_modification()"
         }
       ]
+    },
+    {
+      "name": "credit_offers",
+      "rowSecurity": true,
+      "columns": [
+        {
+          "name": "id",
+          "type": "uuid",
+          "nullable": false,
+          "default": null
+        },
+        {
+          "name": "request_id",
+          "type": "uuid",
+          "nullable": false,
+          "default": null
+        },
+        {
+          "name": "lender_organization_id",
+          "type": "uuid",
+          "nullable": false,
+          "default": null
+        },
+        {
+          "name": "offered_by",
+          "type": "uuid",
+          "nullable": false,
+          "default": null
+        },
+        {
+          "name": "rate_bp",
+          "type": "integer",
+          "nullable": false,
+          "default": null
+        },
+        {
+          "name": "rate_period",
+          "type": "character varying(10)",
+          "nullable": false,
+          "default": null
+        },
+        {
+          "name": "interest_method",
+          "type": "character varying(15)",
+          "nullable": false,
+          "default": null
+        },
+        {
+          "name": "installments",
+          "type": "integer",
+          "nullable": false,
+          "default": null
+        },
+        {
+          "name": "payment_frequency",
+          "type": "character varying(10)",
+          "nullable": false,
+          "default": null
+        },
+        {
+          "name": "apr_bp",
+          "type": "bigint",
+          "nullable": false,
+          "default": null
+        },
+        {
+          "name": "first_installment",
+          "type": "bigint",
+          "nullable": false,
+          "default": null
+        },
+        {
+          "name": "total_to_pay",
+          "type": "bigint",
+          "nullable": false,
+          "default": null
+        },
+        {
+          "name": "requirements",
+          "type": "character varying(300)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "status",
+          "type": "character varying(10)",
+          "nullable": false,
+          "default": "'SENT'::character varying"
+        },
+        {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "nullable": false,
+          "default": "now()"
+        }
+      ],
+      "constraints": [
+        {
+          "name": "ck_credit_offers_frequency",
+          "kind": "CHECK",
+          "definition": "CHECK (((payment_frequency)::text = ANY ((ARRAY['WEEKLY'::character varying, 'BIWEEKLY'::character varying, 'MONTHLY'::character varying])::text[])))"
+        },
+        {
+          "name": "ck_credit_offers_installments",
+          "kind": "CHECK",
+          "definition": "CHECK (((installments >= 1) AND (installments <= 52)))"
+        },
+        {
+          "name": "ck_credit_offers_method",
+          "kind": "CHECK",
+          "definition": "CHECK (((interest_method)::text = ANY ((ARRAY['FLAT'::character varying, 'DECLINING'::character varying, 'INTEREST_ONLY'::character varying])::text[])))"
+        },
+        {
+          "name": "ck_credit_offers_rate",
+          "kind": "CHECK",
+          "definition": "CHECK ((rate_bp > 0))"
+        },
+        {
+          "name": "ck_credit_offers_rate_period",
+          "kind": "CHECK",
+          "definition": "CHECK (((rate_period)::text = ANY ((ARRAY['WEEKLY'::character varying, 'BIWEEKLY'::character varying, 'MONTHLY'::character varying])::text[])))"
+        },
+        {
+          "name": "ck_credit_offers_status",
+          "kind": "CHECK",
+          "definition": "CHECK (((status)::text = ANY ((ARRAY['SENT'::character varying, 'ACCEPTED'::character varying, 'DECLINED'::character varying, 'WITHDRAWN'::character varying])::text[])))"
+        },
+        {
+          "name": "credit_offers_lender_organization_id_fkey",
+          "kind": "FOREIGN KEY",
+          "definition": "FOREIGN KEY (lender_organization_id) REFERENCES organizations(id)"
+        },
+        {
+          "name": "credit_offers_offered_by_fkey",
+          "kind": "FOREIGN KEY",
+          "definition": "FOREIGN KEY (offered_by) REFERENCES users(id)"
+        },
+        {
+          "name": "credit_offers_request_id_fkey",
+          "kind": "FOREIGN KEY",
+          "definition": "FOREIGN KEY (request_id) REFERENCES credit_requests(id)"
+        },
+        {
+          "name": "credit_offers_apr_bp_not_null",
+          "kind": "n",
+          "definition": "NOT NULL apr_bp"
+        },
+        {
+          "name": "credit_offers_created_at_not_null",
+          "kind": "n",
+          "definition": "NOT NULL created_at"
+        },
+        {
+          "name": "credit_offers_first_installment_not_null",
+          "kind": "n",
+          "definition": "NOT NULL first_installment"
+        },
+        {
+          "name": "credit_offers_id_not_null",
+          "kind": "n",
+          "definition": "NOT NULL id"
+        },
+        {
+          "name": "credit_offers_installments_not_null",
+          "kind": "n",
+          "definition": "NOT NULL installments"
+        },
+        {
+          "name": "credit_offers_interest_method_not_null",
+          "kind": "n",
+          "definition": "NOT NULL interest_method"
+        },
+        {
+          "name": "credit_offers_lender_organization_id_not_null",
+          "kind": "n",
+          "definition": "NOT NULL lender_organization_id"
+        },
+        {
+          "name": "credit_offers_offered_by_not_null",
+          "kind": "n",
+          "definition": "NOT NULL offered_by"
+        },
+        {
+          "name": "credit_offers_payment_frequency_not_null",
+          "kind": "n",
+          "definition": "NOT NULL payment_frequency"
+        },
+        {
+          "name": "credit_offers_rate_bp_not_null",
+          "kind": "n",
+          "definition": "NOT NULL rate_bp"
+        },
+        {
+          "name": "credit_offers_rate_period_not_null",
+          "kind": "n",
+          "definition": "NOT NULL rate_period"
+        },
+        {
+          "name": "credit_offers_request_id_not_null",
+          "kind": "n",
+          "definition": "NOT NULL request_id"
+        },
+        {
+          "name": "credit_offers_status_not_null",
+          "kind": "n",
+          "definition": "NOT NULL status"
+        },
+        {
+          "name": "credit_offers_total_to_pay_not_null",
+          "kind": "n",
+          "definition": "NOT NULL total_to_pay"
+        },
+        {
+          "name": "credit_offers_pkey",
+          "kind": "PRIMARY KEY",
+          "definition": "PRIMARY KEY (id)"
+        },
+        {
+          "name": "uq_credit_offers_one_per_lender",
+          "kind": "UNIQUE",
+          "definition": "UNIQUE (request_id, lender_organization_id)"
+        }
+      ],
+      "indexes": [
+        {
+          "name": "credit_offers_pkey",
+          "definition": "CREATE UNIQUE INDEX credit_offers_pkey ON public.credit_offers USING btree (id)"
+        },
+        {
+          "name": "ix_credit_offers_lender",
+          "definition": "CREATE INDEX ix_credit_offers_lender ON public.credit_offers USING btree (lender_organization_id, status)"
+        },
+        {
+          "name": "uq_credit_offers_one_per_lender",
+          "definition": "CREATE UNIQUE INDEX uq_credit_offers_one_per_lender ON public.credit_offers USING btree (request_id, lender_organization_id)"
+        }
+      ],
+      "triggers": []
+    },
+    {
+      "name": "credit_requests",
+      "rowSecurity": true,
+      "columns": [
+        {
+          "name": "id",
+          "type": "uuid",
+          "nullable": false,
+          "default": null
+        },
+        {
+          "name": "applicant_user_id",
+          "type": "uuid",
+          "nullable": false,
+          "default": null
+        },
+        {
+          "name": "amount",
+          "type": "bigint",
+          "nullable": false,
+          "default": null
+        },
+        {
+          "name": "installments",
+          "type": "integer",
+          "nullable": false,
+          "default": null
+        },
+        {
+          "name": "payment_frequency",
+          "type": "character varying(10)",
+          "nullable": false,
+          "default": null
+        },
+        {
+          "name": "purpose",
+          "type": "character varying(300)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "department",
+          "type": "character varying(60)",
+          "nullable": false,
+          "default": null
+        },
+        {
+          "name": "municipality",
+          "type": "character varying(80)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "status",
+          "type": "character varying(10)",
+          "nullable": false,
+          "default": "'OPEN'::character varying"
+        },
+        {
+          "name": "consent_at",
+          "type": "timestamp with time zone",
+          "nullable": false,
+          "default": null
+        },
+        {
+          "name": "consent_version",
+          "type": "character varying(20)",
+          "nullable": false,
+          "default": null
+        },
+        {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "nullable": false,
+          "default": "now()"
+        },
+        {
+          "name": "expires_at",
+          "type": "timestamp with time zone",
+          "nullable": false,
+          "default": null
+        },
+        {
+          "name": "accepted_offer_id",
+          "type": "uuid",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "accepted_on",
+          "type": "date",
+          "nullable": true,
+          "default": null
+        }
+      ],
+      "constraints": [
+        {
+          "name": "ck_credit_requests_accepted",
+          "kind": "CHECK",
+          "definition": "CHECK ((((status)::text = 'ACCEPTED'::text) = (accepted_offer_id IS NOT NULL)))"
+        },
+        {
+          "name": "ck_credit_requests_amount",
+          "kind": "CHECK",
+          "definition": "CHECK ((amount > 0))"
+        },
+        {
+          "name": "ck_credit_requests_frequency",
+          "kind": "CHECK",
+          "definition": "CHECK (((payment_frequency)::text = ANY ((ARRAY['WEEKLY'::character varying, 'BIWEEKLY'::character varying, 'MONTHLY'::character varying])::text[])))"
+        },
+        {
+          "name": "ck_credit_requests_installments",
+          "kind": "CHECK",
+          "definition": "CHECK (((installments >= 1) AND (installments <= 52)))"
+        },
+        {
+          "name": "ck_credit_requests_status",
+          "kind": "CHECK",
+          "definition": "CHECK (((status)::text = ANY ((ARRAY['OPEN'::character varying, 'ACCEPTED'::character varying, 'EXPIRED'::character varying, 'CANCELLED'::character varying])::text[])))"
+        },
+        {
+          "name": "credit_requests_applicant_user_id_fkey",
+          "kind": "FOREIGN KEY",
+          "definition": "FOREIGN KEY (applicant_user_id) REFERENCES users(id)"
+        },
+        {
+          "name": "fk_credit_requests_accepted_offer",
+          "kind": "FOREIGN KEY",
+          "definition": "FOREIGN KEY (accepted_offer_id) REFERENCES credit_offers(id)"
+        },
+        {
+          "name": "credit_requests_amount_not_null",
+          "kind": "n",
+          "definition": "NOT NULL amount"
+        },
+        {
+          "name": "credit_requests_applicant_user_id_not_null",
+          "kind": "n",
+          "definition": "NOT NULL applicant_user_id"
+        },
+        {
+          "name": "credit_requests_consent_at_not_null",
+          "kind": "n",
+          "definition": "NOT NULL consent_at"
+        },
+        {
+          "name": "credit_requests_consent_version_not_null",
+          "kind": "n",
+          "definition": "NOT NULL consent_version"
+        },
+        {
+          "name": "credit_requests_created_at_not_null",
+          "kind": "n",
+          "definition": "NOT NULL created_at"
+        },
+        {
+          "name": "credit_requests_department_not_null",
+          "kind": "n",
+          "definition": "NOT NULL department"
+        },
+        {
+          "name": "credit_requests_expires_at_not_null",
+          "kind": "n",
+          "definition": "NOT NULL expires_at"
+        },
+        {
+          "name": "credit_requests_id_not_null",
+          "kind": "n",
+          "definition": "NOT NULL id"
+        },
+        {
+          "name": "credit_requests_installments_not_null",
+          "kind": "n",
+          "definition": "NOT NULL installments"
+        },
+        {
+          "name": "credit_requests_payment_frequency_not_null",
+          "kind": "n",
+          "definition": "NOT NULL payment_frequency"
+        },
+        {
+          "name": "credit_requests_status_not_null",
+          "kind": "n",
+          "definition": "NOT NULL status"
+        },
+        {
+          "name": "credit_requests_pkey",
+          "kind": "PRIMARY KEY",
+          "definition": "PRIMARY KEY (id)"
+        }
+      ],
+      "indexes": [
+        {
+          "name": "credit_requests_pkey",
+          "definition": "CREATE UNIQUE INDEX credit_requests_pkey ON public.credit_requests USING btree (id)"
+        },
+        {
+          "name": "ix_credit_requests_zone",
+          "definition": "CREATE INDEX ix_credit_requests_zone ON public.credit_requests USING btree (department, status, created_at)"
+        },
+        {
+          "name": "uq_credit_requests_one_open",
+          "definition": "CREATE UNIQUE INDEX uq_credit_requests_one_open ON public.credit_requests USING btree (applicant_user_id) WHERE ((status)::text = 'OPEN'::text)"
+        }
+      ],
+      "triggers": []
     },
     {
       "name": "installments",
@@ -2230,6 +2678,108 @@
           "definition": "CREATE TRIGGER trg_loans_touch BEFORE UPDATE ON public.loans FOR EACH ROW EXECUTE FUNCTION touch_updated_at()"
         }
       ]
+    },
+    {
+      "name": "notifications",
+      "rowSecurity": true,
+      "columns": [
+        {
+          "name": "id",
+          "type": "uuid",
+          "nullable": false,
+          "default": null
+        },
+        {
+          "name": "user_id",
+          "type": "uuid",
+          "nullable": false,
+          "default": null
+        },
+        {
+          "name": "kind",
+          "type": "character varying(30)",
+          "nullable": false,
+          "default": null
+        },
+        {
+          "name": "title",
+          "type": "character varying(160)",
+          "nullable": false,
+          "default": null
+        },
+        {
+          "name": "body",
+          "type": "character varying(400)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "link",
+          "type": "character varying(200)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "read_at",
+          "type": "timestamp with time zone",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "nullable": false,
+          "default": "now()"
+        }
+      ],
+      "constraints": [
+        {
+          "name": "notifications_user_id_fkey",
+          "kind": "FOREIGN KEY",
+          "definition": "FOREIGN KEY (user_id) REFERENCES users(id)"
+        },
+        {
+          "name": "notifications_created_at_not_null",
+          "kind": "n",
+          "definition": "NOT NULL created_at"
+        },
+        {
+          "name": "notifications_id_not_null",
+          "kind": "n",
+          "definition": "NOT NULL id"
+        },
+        {
+          "name": "notifications_kind_not_null",
+          "kind": "n",
+          "definition": "NOT NULL kind"
+        },
+        {
+          "name": "notifications_title_not_null",
+          "kind": "n",
+          "definition": "NOT NULL title"
+        },
+        {
+          "name": "notifications_user_id_not_null",
+          "kind": "n",
+          "definition": "NOT NULL user_id"
+        },
+        {
+          "name": "notifications_pkey",
+          "kind": "PRIMARY KEY",
+          "definition": "PRIMARY KEY (id)"
+        }
+      ],
+      "indexes": [
+        {
+          "name": "ix_notifications_user",
+          "definition": "CREATE INDEX ix_notifications_user ON public.notifications USING btree (user_id, created_at DESC)"
+        },
+        {
+          "name": "notifications_pkey",
+          "definition": "CREATE UNIQUE INDEX notifications_pkey ON public.notifications USING btree (id)"
+        }
+      ],
+      "triggers": []
     },
     {
       "name": "organizations",
@@ -3907,12 +4457,16 @@
           "definition": "CREATE INDEX ix_users_org ON public.users USING btree (organization_id, role)"
         },
         {
+          "name": "ix_users_phone",
+          "definition": "CREATE INDEX ix_users_phone ON public.users USING btree (phone) WHERE (phone IS NOT NULL)"
+        },
+        {
           "name": "uq_users_email",
           "definition": "CREATE UNIQUE INDEX uq_users_email ON public.users USING btree (lower((email)::text)) WHERE (email IS NOT NULL)"
         },
         {
-          "name": "uq_users_phone",
-          "definition": "CREATE UNIQUE INDEX uq_users_phone ON public.users USING btree (phone) WHERE (phone IS NOT NULL)"
+          "name": "uq_users_org_phone",
+          "definition": "CREATE UNIQUE INDEX uq_users_org_phone ON public.users USING btree (organization_id, phone) WHERE (phone IS NOT NULL)"
         },
         {
           "name": "users_pkey",
