@@ -5,8 +5,8 @@
  */
 
 /** Pantallas que cualquiera puede abrir sin iniciar sesión. */
-const PUBLIC_ROUTES = ["/", "/login", "/privacidad", "/planes", "/credito"];
-const PUBLIC_PREFIXES = ["/verificar", "/aplicar", "/prestamistas", "/l"];
+const PUBLIC_ROUTES = ["/", "/login", "/privacidad", "/planes"];
+const PUBLIC_PREFIXES = ["/verificar", "/aplicar", "/prestamistas", "/l", "/credito"];
 
 /** Pantallas que requieren una cuenta (personal o cliente del portal). */
 const PRIVATE_PREFIXES = [
@@ -27,6 +27,7 @@ const PRIVATE_PREFIXES = [
   "/configuracion",
   "/portal",
   "/plataforma",
+  "/mercado",
 ];
 
 export type SiteRoute = "public" | "private" | "unknown";

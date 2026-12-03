@@ -61,6 +61,17 @@ import {
   VerifyLenderApplication,
 } from "../modules/platform/application/platform-use-cases";
 import { PostgresPlatformRepository } from "../modules/platform/infrastructure/postgres/postgres-platform-repository";
+import {
+  AcceptOffer,
+  CancelCreditRequest,
+  MarketplaceQueries,
+  Notifications,
+  PublishCreditRequest,
+  RegisterApplicant,
+  SubmitOffer,
+  WithdrawOffer,
+} from "../modules/marketplace/application/marketplace-use-cases";
+import { PostgresMarketplaceRepository } from "../modules/marketplace/infrastructure/postgres/postgres-marketplace-repository";
 import { GetDashboard } from "../modules/reporting/application/get-dashboard";
 import type { Clock, InstantClock } from "../shared/application/ports";
 import type { FieldCipher } from "../shared/infrastructure/crypto/field-cipher";
@@ -95,11 +106,17 @@ export function composePostgresServices(
   const hasher = options.hasher ?? new ScryptPasswordHasher();
   const audit = new PostgresAuditLog(pool);
   const platform = new PostgresPlatformRepository(pool);
+  const market = new PostgresMarketplaceRepository(pool);
+  const createUser = new CreateUser({ users, hasher, ids });
+  const createBorrower = new CreateBorrower({ unitOfWork, clock, ids });
+  const borrowerQueries = new BorrowerQueries({ repositories });
+  const loanRequests = new LoanRequests({ unitOfWork, clock, ids });
+  const loanQueries = new LoanQueries({ repositories, clock });
   const registerPayment = new RegisterPayment({ unitOfWork, clock, ids, verificationCodes: new RandomVerificationCodes() });
 
   return {
     clock: instants,
-    login: new Login({ users, sessions, hasher, clock: instants, ids, organizationGate: platform }),
+    login: new Login({ users, sessions, hasher, clock: instants, ids, organizationGate: platform, organizationDirectory: platform }),
     logout: new Logout({ sessions, clock: instants }),
     authenticate: new AuthenticateSession({ users, sessions, clock: instants, organizationGate: platform }),
     createUser: new CreateUser({ users, hasher, ids }),
@@ -163,6 +180,14 @@ export function composePostgresServices(
     verifyLenderApplication: new VerifyLenderApplication({ repository: platform, hasher, clock, instants, ids, audit }),
     rejectLenderApplication: new RejectLenderApplication({ repository: platform, clock, audit }),
     setLenderStatus: new SetLenderStatus({ repository: platform, clock, audit }),
+    registerApplicant: new RegisterApplicant({ createUser, ids }),
+    publishCreditRequest: new PublishCreditRequest({ repository: market, instants, ids }),
+    cancelCreditRequest: new CancelCreditRequest({ repository: market }),
+    marketplaceQueries: new MarketplaceQueries({ repository: market, instants }),
+    submitOffer: new SubmitOffer({ repository: market, organizations: repositories.organizations, clock, instants, ids }),
+    withdrawOffer: new WithdrawOffer({ repository: market }),
+    acceptOffer: new AcceptOffer({ repository: market, users, createBorrower, borrowerQueries, loanRequests, loanQueries, clock, instants }),
+    notifications: new Notifications({ repository: market }),
     getPublicForm: new GetPublicForm({ repositories }),
     submitPrescreening: new SubmitPrescreening({ unitOfWork, clock, ids }),
     prescreeningQueries: new PrescreeningQueries({ repositories }),

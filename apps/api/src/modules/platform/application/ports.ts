@@ -28,6 +28,8 @@ export interface PlatformRepository {
   /** ¿Ya hay una solicitud sin decidir con este correo? */
   hasOpenApplicationForEmail(email: string): Promise<boolean>;
   slugExists(slug: string): Promise<boolean>;
+  /** El negocio de un prestamista según su dirección corta (`/l/<slug>`); solo prestamistas. */
+  idBySlug(slug: string): Promise<string | null>;
   /**
    * Verifica la solicitud: crea el negocio, crea la cuenta del dueño y marca la solicitud como verificada,
    * todo junto (o nada). Lanza `DuplicateUserError` si el correo ya tiene cuenta.

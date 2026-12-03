@@ -30,6 +30,8 @@ export type RoleName = (typeof ROLES)[number];
 export const loginRequest = z.object({
   login: text(190).min(1, "Escribe tu correo o teléfono"),
   password: z.string().min(1, "Escribe tu contraseña").max(200),
+  /** La dirección corta del prestamista por donde entra un cliente (`/l/<prestamista>`). */
+  organization: text(60).optional(),
 });
 export type LoginRequest = z.infer<typeof loginRequest>;
 
@@ -499,4 +501,116 @@ export interface VerifiedLenderView {
   slug: string;
   ownerEmail: string;
   temporaryPassword: string;
+}
+
+// ---------- Mercado de ofertas ----------
+
+/** Lo que escribe una persona al crear su cuenta de solicitante (público, sin sesión). */
+export const applicantRegisterRequest = z.object({
+  fullName: text(160).min(3, "Escribe tu nombre completo"),
+  phone: text(30).min(8, "Escribe tu teléfono"),
+  password: z.string().min(10, "La contraseña debe tener al menos 10 caracteres").max(200),
+  acceptTerms: z.boolean(),
+  /** Campo trampa contra programas automáticos. */
+  website: text(200).optional(),
+});
+export type ApplicantRegisterRequest = z.infer<typeof applicantRegisterRequest>;
+
+/** Lo que publica quien pide un crédito. */
+export const creditRequestRequest = z.object({
+  amountCents: positiveCents,
+  installments: z.number().int().min(1).max(52),
+  paymentFrequency: z.enum(FREQUENCIES),
+  purpose: text(300).optional(),
+  department: z.enum(HONDURAS_DEPARTMENTS, "Elige tu departamento"),
+  municipality: text(80).optional(),
+  /** Acepta que un resumen (sin DNI ni nombre completo) lo vean prestamistas verificados de su zona. */
+  consent: z.boolean(),
+});
+export type CreditRequestRequest = z.infer<typeof creditRequestRequest>;
+
+/** La oferta de un prestamista. La tasa efectiva anual y el total los calcula el sistema. */
+export const creditOfferRequest = z.object({
+  rateBp: z.number().int().min(1).max(20_000),
+  ratePeriod: z.enum(FREQUENCIES),
+  interestMethod: z.enum(INTEREST_METHODS),
+  installments: z.number().int().min(1).max(52),
+  paymentFrequency: z.enum(FREQUENCIES),
+  requirements: text(300).optional(),
+});
+export type CreditOfferRequest = z.infer<typeof creditOfferRequest>;
+
+/** Lo que entrega quien acepta una oferta: solo al prestamista elegido. */
+export const acceptOfferRequest = z.object({
+  nationalId: text(20).min(1, "Escribe tu DNI"),
+  address: text(300).min(3, "Escribe tu dirección"),
+  consentShare: z.boolean(),
+});
+export type AcceptOfferRequest = z.infer<typeof acceptOfferRequest>;
+
+export const markNotificationsRequest = z.object({ ids: z.array(z.uuid()).max(100).optional() });
+
+export const OFFER_STATUSES = ["SENT", "ACCEPTED", "DECLINED", "WITHDRAWN"] as const;
+export type OfferStatus = (typeof OFFER_STATUSES)[number];
+export type CreditRequestStatus = "OPEN" | "ACCEPTED" | "EXPIRED" | "CANCELLED";
+
+export interface CreditOfferView {
+  id: string;
+  requestId: string;
+  lenderName: string;
+  lenderDepartment: string | null;
+  rateBp: number;
+  ratePeriod: Frequency;
+  interestMethod: InterestMethod;
+  installments: number;
+  paymentFrequency: Frequency;
+  /** Tasa efectiva anual calculada por el sistema, igual para todas las ofertas. */
+  aprBp: number;
+  firstInstallmentCents: number;
+  totalToPayCents: number;
+  requirements: string | null;
+  status: OfferStatus;
+  createdOn: string;
+}
+
+/** Lo que ve quien pidió el crédito: su solicitud y las ofertas que recibió. */
+export interface MyCreditRequestView {
+  id: string;
+  amountCents: number;
+  installments: number;
+  paymentFrequency: Frequency;
+  purpose: string | null;
+  department: string;
+  municipality: string | null;
+  status: CreditRequestStatus;
+  createdOn: string;
+  expiresOn: string;
+  offers: CreditOfferView[];
+  /** Si ya aceptó una oferta: con qué prestamista siguió. */
+  acceptedLenderName: string | null;
+}
+
+/** Lo que ve un prestamista de una solicitud de su zona: datos mínimos, nunca el nombre, el teléfono ni el DNI. */
+export interface LenderRequestView {
+  id: string;
+  amountCents: number;
+  installments: number;
+  paymentFrequency: Frequency;
+  purpose: string | null;
+  department: string;
+  municipality: string | null;
+  createdOn: string;
+  expiresOn: string;
+  offersCount: number;
+  myOffer: CreditOfferView | null;
+}
+
+export interface NotificationView {
+  id: string;
+  kind: string;
+  title: string;
+  body: string | null;
+  link: string | null;
+  read: boolean;
+  createdAt: string;
 }

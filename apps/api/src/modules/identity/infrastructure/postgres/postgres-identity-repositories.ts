@@ -76,12 +76,21 @@ export class PostgresUserRepository implements UserRepository {
     return row ? userOf(row) : null;
   }
 
-  async findByLogin(login: LoginIdentifier): Promise<UserRecord | null> {
-    const [row] =
-      "email" in login
-        ? await selectRows(this.db, `SELECT ${USER_COLUMNS} FROM users WHERE lower(email) = $1`, [login.email])
-        : await selectRows(this.db, `SELECT ${USER_COLUMNS} FROM users WHERE phone = $1`, [login.phone]);
-    return row ? userOf(row) : null;
+  async findByLogin(login: LoginIdentifier, organizationId?: string): Promise<UserRecord | null> {
+    // Dos filas como máximo: si hay más de una, el teléfono pertenece a varios negocios y no se adivina de quién es.
+    let rows: Row[];
+    if ("email" in login) {
+      rows =
+        organizationId === undefined
+          ? await selectRows(this.db, `SELECT ${USER_COLUMNS} FROM users WHERE lower(email) = $1 LIMIT 2`, [login.email])
+          : await selectRows(this.db, `SELECT ${USER_COLUMNS} FROM users WHERE lower(email) = $1 AND organization_id = $2 LIMIT 2`, [login.email, organizationId]);
+    } else {
+      rows =
+        organizationId === undefined
+          ? await selectRows(this.db, `SELECT ${USER_COLUMNS} FROM users WHERE phone = $1 LIMIT 2`, [login.phone])
+          : await selectRows(this.db, `SELECT ${USER_COLUMNS} FROM users WHERE phone = $1 AND organization_id = $2 LIMIT 2`, [login.phone, organizationId]);
+    }
+    return rows.length === 1 ? userOf(rows[0]!) : null;
   }
 
   async listByOrganization(organizationId: string): Promise<User[]> {

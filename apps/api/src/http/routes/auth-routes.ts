@@ -15,6 +15,7 @@ export function registerAuthRoutes(app: FastifyInstance, services: Services, con
       const result = await services.login.execute({
         login: body.login,
         password: body.password,
+        organizationSlug: body.organization,
         userAgent: request.headers["user-agent"] ?? null,
         ip: request.ip,
       });

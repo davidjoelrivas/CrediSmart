@@ -24,10 +24,19 @@ export interface OrganizationGate {
   isOrganizationActive(organizationId: string): Promise<boolean>;
 }
 
+/** Traduce la dirección corta de un prestamista (`/l/<slug>`) al negocio al que pertenece. */
+export interface OrganizationDirectory {
+  idBySlug(slug: string): Promise<string | null>;
+}
+
 export interface UserRepository {
   create(record: UserRecord): Promise<void>;
   findById(id: string): Promise<UserRecord | null>;
-  findByLogin(login: LoginIdentifier): Promise<UserRecord | null>;
+  /**
+   * Busca por correo o teléfono. Con `organizationId`, solo dentro de ese negocio. Un teléfono sin negocio que existe en
+   * más de un negocio es ambiguo: devuelve null (no se adivina de quién es).
+   */
+  findByLogin(login: LoginIdentifier, organizationId?: string): Promise<UserRecord | null>;
   listByOrganization(organizationId: string): Promise<User[]>;
   /** Suma un intento fallido; al llegar al máximo bloquea la cuenta y devuelve hasta cuándo (null si no se bloqueó). */
   registerFailedLogin(userId: string, policy: LockoutPolicy, now: Date): Promise<Date | null>;

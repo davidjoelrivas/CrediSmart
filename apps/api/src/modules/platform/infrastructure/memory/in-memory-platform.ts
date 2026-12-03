@@ -1,4 +1,5 @@
 import type { PlatformOrganizationView } from "@app/contracts";
+import { PLATFORM_ORGANIZATION_ID } from "../../../../shared/application/platform";
 import { DuplicateUserError } from "../../../identity/application/ports";
 import type { UserRecord } from "../../../identity/domain/user";
 import type { LenderApplication, LenderApplicationStatus } from "../../domain/lender-application";
@@ -39,6 +40,14 @@ export class InMemoryPlatformRepository implements PlatformRepository {
 
   async slugExists(slug: string): Promise<boolean> {
     return [...this.organizations.values()].some((organization) => organization.slug === slug);
+  }
+
+  async idBySlug(slug: string): Promise<string | null> {
+    // El negocio «plataforma» (donde viven los solicitantes) existe siempre.
+    if (slug === "plataforma") {
+      return PLATFORM_ORGANIZATION_ID;
+    }
+    return [...this.organizations.values()].find((organization) => organization.slug === slug && organization.kind === "LENDER")?.id ?? null;
   }
 
   async verifyApplication(input: Parameters<PlatformRepository["verifyApplication"]>[0]): Promise<void> {
