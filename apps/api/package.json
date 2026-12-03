@@ -12,6 +12,7 @@
     "db:migrate": "tsx --env-file-if-exists=../../.env src/cli/migrate.ts",
     "db:check": "tsx --env-file-if-exists=../../.env src/cli/db-check.ts",
     "db:export-model": "tsx --env-file-if-exists=../../.env src/cli/export-model.ts",
+    "db:export-esquema": "tsx --env-file-if-exists=../../.env src/cli/export-esquema.ts",
     "db:backup": "tsx --env-file-if-exists=../../.env src/cli/backup.ts",
     "db:seed:demo": "tsx --env-file-if-exists=../../.env src/cli/seed-demo.ts",
     "db:reset:demo": "tsx --env-file-if-exists=../../.env src/cli/reset-demo.ts",

@@ -55,11 +55,11 @@
 |---|---|---|
 | Reglas del negocio | 293 | Cuotas, intereses, mora, TEA, pagos, contabilidad. Incluye pruebas de propiedades (miles de casos al azar). |
 | Servidor (API) | 401 | Cada acción del servidor y sus permisos; que nadie vea datos que no le tocan; que la arquitectura no se rompa. |
-| Integración | 78 | El servidor con una **base de datos PostgreSQL real**: candados, concurrencia, que lo inmutable no se pueda editar. |
+| Integración | 80 | El servidor con una **base de datos PostgreSQL real**: candados, concurrencia, que lo inmutable no se pueda editar. |
 | Pantallas (web) | 201 | Que cada pantalla y cada formulario se comporten bien. Incluye una prueba de **legibilidad de los colores**. |
 | Contratos | 14 | Que las solicitudes al servidor se validen bien. |
 | Herramientas | 5 | El buscador de secretos. |
-| **Total** | **992** | |
+| **Total** | **994** | |
 | E2E (punta a punta) | 1 recorrido de 26 pasos | Un robot abre el sistema en un navegador real y hace todo el recorrido. |
 | Carga | 1 prueba | Tiempos de respuesta con muchos usuarios. |
 
