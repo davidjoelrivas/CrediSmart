@@ -25,6 +25,13 @@ export async function buildApp(services: Services, overrides: Partial<AppConfig>
     requestIdHeader: false,
   });
 
+  // Cabeceras de seguridad que envía cada respuesta (las pone @fastify/helmet según esta configuración):
+  //   Content-Security-Policy: default-src 'self'; script-src 'self'; script-src-attr 'none'; object-src 'none';
+  //                            frame-ancestors 'none'; form-action 'self'; base-uri 'self'; connect-src 'self'; ...
+  //     -> el navegador solo ejecuta scripts de este mismo sitio y no deja enviar datos a otros dominios (frena XSS y fugas).
+  //   Strict-Transport-Security: max-age=15552000; includeSubDomains   -> solo HTTPS.
+  //   X-Content-Type-Options: nosniff, X-Frame-Options: SAMEORIGIN, Referrer-Policy: no-referrer.
+  //   Permissions-Policy: se agrega más abajo (hook onSend).
   await app.register(helmet, {
     contentSecurityPolicy: {
       directives: {

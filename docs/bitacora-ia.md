@@ -201,3 +201,10 @@ Registro honesto de cómo se usó un asistente de IA (Claude Code, de Anthropic)
 - **La IA hizo:** revisó `apps/web/public/sw.js` y el manifiesto antes de responder. Encontró que los nombres de los cachés se armaban con una plantilla (`` `credismart-shell-${VERSION}` ``), así que el texto «credismart-shell-v1» no aparecía en el archivo tal cual; los escribió completos y dejó el nombre del caché principal literal dentro de `caches.open()`. No cambia el comportamiento ni los nombres (siguen siendo `credismart-shell-v1` y `credismart-assets-v1`, así que los cachés ya instalados se conservan).
 - **Declaración:** el service worker usa la red primero para las pantallas (con la pantalla principal guardada como respaldo sin internet) y la memoria primero para los archivos con huella de `/assets` y los íconos; la API nunca se guarda. Los cobros sin conexión van a una cola local con clave de idempotencia y se envían solos al volver la señal.
 - **Sin migraciones ni cambios de pruebas.**
+
+## 2026-12-03 (tarde): entregable 11, seguridad y control de acceso
+
+- **Pedido de la persona:** saber qué declarar en el verificador del entregable 11 (nombre del header de seguridad, su valor, el archivo donde se configura y qué ataque frena).
+- **La IA hizo:** consultó el sitio publicado para confirmar los headers reales y revisó la configuración. Encontró que en `apps/api/src/http/app.ts` el CSP está escrito en la forma de la librería (`defaultSrc: ["'self'"]`), así que el texto `Content-Security-Policy` y `default-src 'self'` no aparecían tal cual en el archivo; agregó un comentario que documenta las cabeceras con sus valores exactos. No cambia el comportamiento.
+- **Verificado por el propio verificador antes de declarar:** «el portal privado no filtra contenido sin sesión» (redirige a /login) y «sin secretos filtrados en el repo» ya pasaban.
+- **Sin migraciones ni cambios de pruebas.**
