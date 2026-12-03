@@ -501,7 +501,7 @@ await step("el solicitante se lleva una copia de sus datos y elimina su cuenta c
   if (entered.status !== 200) throw new Error("no entró: " + entered.status);
   const copy = await api(persona, "GET", "/api/v1/marketplace/account/export");
   if (copy.status !== 200 || copy.json.profile.fullName !== `Eliminar E2E ${stamp}` || JSON.stringify(copy.json).includes("password")) throw new Error("la copia no es la esperada");
-  const wrong = await api(persona, "POST", "/api/v1/marketplace/account/delete", { password: "equivocada-1234" });
+  const wrong = await api(persona, "POST", "/api/v1/marketplace/account/delete", { password: `${clave}-incorrecta` });
   if (wrong.status !== 422) throw new Error("con una contraseña equivocada debía rechazar: " + wrong.status);
   const removed = await api(persona, "POST", "/api/v1/marketplace/account/delete", { password: clave });
   if (removed.status !== 200) throw new Error("no se eliminó: " + removed.status);
