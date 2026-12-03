@@ -229,3 +229,64 @@ describe("el prestamista", () => {
     expect(server.last("POST", "/notifications/read")!.body).toEqual({ ids: ["nnnnnnnn-nnnn-4nnn-8nnn-nnnnnnnnnnn1"] });
   });
 });
+
+describe("mis datos del solicitante", () => {
+  it("descarga la copia de sus datos", async () => {
+    const user = userEvent.setup();
+    const created: Blob[] = [];
+    vi.stubGlobal("URL", { ...URL, createObjectURL: (blob: Blob) => (created.push(blob), "blob:copia"), revokeObjectURL: () => undefined });
+    const server = mockServer({
+      "GET /auth/me": { body: { user: applicant } },
+      "GET /marketplace/requests/mine": { body: { requests: [] } },
+      "GET /marketplace/account/export": { body: { generatedAt: "2026-12-05T10:00:00Z", profile: { id: "u-juan", fullName: "Juan Pérez", phone: "99887766", email: null }, requests: [], notifications: [] } },
+      ...noNotifications,
+    });
+
+    renderAt("/mercado");
+    await user.click(await screen.findByRole("button", { name: "Descargar mis datos" }));
+
+    await screen.findByText("Copia descargada.");
+    expect(server.last("GET", "/marketplace/account/export")).toBeDefined();
+    expect(created).toHaveLength(1);
+    expect(JSON.parse(await created[0]!.text()).profile.fullName).toBe("Juan Pérez");
+  });
+
+  it("para eliminar la cuenta pide la contraseña, la envía y cierra la sesión", async () => {
+    const user = userEvent.setup();
+    const server = mockServer({
+      "GET /auth/me": { body: { user: applicant } },
+      "GET /marketplace/requests/mine": { body: { requests: [] } },
+      "POST /marketplace/account/delete": { body: { ok: true } },
+      "POST /auth/logout": { body: { ok: true } },
+      ...noNotifications,
+    });
+
+    renderAt("/mercado");
+    await user.click(await screen.findByRole("button", { name: "Eliminar mi cuenta" }));
+    expect(screen.getAllByRole("button", { name: "Eliminar mi cuenta" }).at(-1)).toBeDisabled();
+    await user.type(screen.getByLabelText("Escribe tu contraseña para confirmar"), "una-clave-larga-1");
+    await user.click(screen.getAllByRole("button", { name: "Eliminar mi cuenta" }).at(-1)!);
+
+    expect(await screen.findByRole("heading", { name: "Inicia sesión" })).toBeInTheDocument();
+    expect(screen.getByText("Tu cuenta fue eliminada.")).toBeInTheDocument();
+    expect(server.last("POST", "/marketplace/account/delete")!.body).toEqual({ password: "una-clave-larga-1" });
+  });
+
+  it("si la contraseña es incorrecta muestra el motivo y no cierra la sesión", async () => {
+    const user = userEvent.setup();
+    mockServer({
+      "GET /auth/me": { body: { user: applicant } },
+      "GET /marketplace/requests/mine": { body: { requests: [] } },
+      "POST /marketplace/account/delete": { status: 422, body: { error: { code: "VALIDATION", message: "La contraseña no es correcta" } } },
+      ...noNotifications,
+    });
+
+    renderAt("/mercado");
+    await user.click(await screen.findByRole("button", { name: "Eliminar mi cuenta" }));
+    await user.type(screen.getByLabelText("Escribe tu contraseña para confirmar"), "mala-contraseña");
+    await user.click(screen.getAllByRole("button", { name: "Eliminar mi cuenta" }).at(-1)!);
+
+    expect(await screen.findByText("La contraseña no es correcta")).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Mi solicitud de crédito" })).toBeInTheDocument();
+  });
+});
