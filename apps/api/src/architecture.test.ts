@@ -144,9 +144,9 @@ describe("arquitectura: el dominio financiero es puro", () => {
 
 describe("arquitectura: SQL seguro", () => {
   it("las consultas nunca se arman concatenando valores: solo parámetros ($1, $2…)", () => {
-    // Excepciones explícitas: el migrador ejecuta SQL de archivos versionados, y la exportación del modelo cita
-    // como identificador un nombre de tabla que sale del catálogo de PostgreSQL (nunca de una persona).
-    const EXCEPTIONS = ["migrator.ts", "schema-export.ts"];
+    // Excepciones explícitas: el migrador ejecuta SQL de archivos versionados, y las exportaciones del modelo
+    // (completa y resumida) citan como identificador un nombre de tabla que sale del catálogo de PostgreSQL (nunca de una persona).
+    const EXCEPTIONS = ["migrator.ts", "schema-export.ts", "verifier-export.ts"];
     const repositories = sourceFiles.filter(
       (file) => file.includes(`${sep}postgres${sep}`) && !EXCEPTIONS.some((name) => file.endsWith(name)),
     );

@@ -1,0 +1,1972 @@
+{
+  "generado_at": "2026-12-03T17:17:57Z",
+  "motor": "postgres",
+  "tablas": [
+    {
+      "nombre": "attachments",
+      "filas": 0,
+      "columnas": [
+        {
+          "nombre": "id",
+          "tipo": "uuid",
+          "pk": true,
+          "nulo": false
+        },
+        {
+          "nombre": "organization_id",
+          "tipo": "uuid",
+          "pk": false,
+          "nulo": false
+        },
+        {
+          "nombre": "owner_type",
+          "tipo": "character varying",
+          "pk": false,
+          "nulo": false
+        },
+        {
+          "nombre": "owner_id",
+          "tipo": "uuid",
+          "pk": false,
+          "nulo": false
+        },
+        {
+          "nombre": "kind",
+          "tipo": "character varying",
+          "pk": false,
+          "nulo": false
+        },
+        {
+          "nombre": "filename",
+          "tipo": "character varying",
+          "pk": false,
+          "nulo": false
+        },
+        {
+          "nombre": "content_type",
+          "tipo": "character varying",
+          "pk": false,
+          "nulo": false
+        },
+        {
+          "nombre": "size_bytes",
+          "tipo": "integer",
+          "pk": false,
+          "nulo": false
+        },
+        {
+          "nombre": "content",
+          "tipo": "bytea",
+          "pk": false,
+          "nulo": false
+        },
+        {
+          "nombre": "uploaded_by",
+          "tipo": "uuid",
+          "pk": false,
+          "nulo": false
+        },
+        {
+          "nombre": "created_at",
+          "tipo": "timestamp with time zone",
+          "pk": false,
+          "nulo": false
+        }
+      ],
+      "indices": [
+        "attachments_pkey",
+        "ix_attachments_owner"
+      ],
+      "relaciones": [
+        {
+          "columna": "organization_id",
+          "referencia": "organizations.id"
+        },
+        {
+          "columna": "uploaded_by",
+          "referencia": "users.id"
+        }
+      ],
+      "politicas_rls": []
+    },
+    {
+      "nombre": "audit_chain_heads",
+      "filas": 1,
+      "columnas": [
+        {
+          "nombre": "organization_id",
+          "tipo": "uuid",
+          "pk": true,
+          "nulo": false
+        },
+        {
+          "nombre": "last_seq",
+          "tipo": "bigint",
+          "pk": false,
+          "nulo": false
+        },
+        {
+          "nombre": "last_hash",
+          "tipo": "character",
+          "pk": false,
+          "nulo": false
+        }
+      ],
+      "indices": [
+        "audit_chain_heads_pkey"
+      ],
+      "relaciones": [
+        {
+          "columna": "organization_id",
+          "referencia": "organizations.id"
+        }
+      ],
+      "politicas_rls": []
+    },
+    {
+      "nombre": "audit_log",
+      "filas": 86,
+      "columnas": [
+        {
+          "nombre": "id",
+          "tipo": "bigint",
+          "pk": true,
+          "nulo": false
+        },
+        {
+          "nombre": "organization_id",
+          "tipo": "uuid",
+          "pk": false,
+          "nulo": false
+        },
+        {
+          "nombre": "seq",
+          "tipo": "bigint",
+          "pk": false,
+          "nulo": false
+        },
+        {
+          "nombre": "actor_id",
+          "tipo": "character varying",
+          "pk": false,
+          "nulo": false
+        },
+        {
+          "nombre": "action",
+          "tipo": "character varying",
+          "pk": false,
+          "nulo": false
+        },
+        {
+          "nombre": "entity",
+          "tipo": "character varying",
+          "pk": false,
+          "nulo": false
+        },
+        {
+          "nombre": "entity_id",
+          "tipo": "character varying",
+          "pk": false,
+          "nulo": false
+        },
+        {
+          "nombre": "event_on",
+          "tipo": "date",
+          "pk": false,
+          "nulo": false
+        },
+        {
+          "nombre": "details",
+          "tipo": "jsonb",
+          "pk": false,
+          "nulo": false
+        },
+        {
+          "nombre": "prev_hash",
+          "tipo": "character",
+          "pk": false,
+          "nulo": false
+        },
+        {
+          "nombre": "row_hash",
+          "tipo": "character",
+          "pk": false,
+          "nulo": false
+        },
+        {
+          "nombre": "created_at",
+          "tipo": "timestamp with time zone",
+          "pk": false,
+          "nulo": false
+        }
+      ],
+      "indices": [
+        "audit_log_pkey",
+        "ix_audit_entity",
+        "uq_audit_org_seq"
+      ],
+      "relaciones": [
+        {
+          "columna": "organization_id",
+          "referencia": "organizations.id"
+        }
+      ],
+      "politicas_rls": []
+    },
+    {
+      "nombre": "borrower_references",
+      "filas": 9,
+      "columnas": [
+        {
+          "nombre": "id",
+          "tipo": "uuid",
+          "pk": true,
+          "nulo": false
+        },
+        {
+          "nombre": "organization_id",
+          "tipo": "uuid",
+          "pk": false,
+          "nulo": false
+        },
+        {
+          "nombre": "borrower_id",
+          "tipo": "uuid",
+          "pk": false,
+          "nulo": false
+        },
+        {
+          "nombre": "full_name",
+          "tipo": "character varying",
+          "pk": false,
+          "nulo": false
+        },
+        {
+          "nombre": "phone",
+          "tipo": "character varying",
+          "pk": false,
+          "nulo": false
+        },
+        {
+          "nombre": "relationship",
+          "tipo": "character varying",
+          "pk": false,
+          "nulo": true
+        },
+        {
+          "nombre": "created_at",
+          "tipo": "timestamp with time zone",
+          "pk": false,
+          "nulo": false
+        }
+      ],
+      "indices": [
+        "borrower_references_pkey",
+        "ix_borrower_references_borrower"
+      ],
+      "relaciones": [
+        {
+          "columna": "borrower_id",
+          "referencia": "borrowers.id"
+        },
+        {
+          "columna": "organization_id",
+          "referencia": "borrowers.organization_id"
+        },
+        {
+          "columna": "organization_id",
+          "referencia": "organizations.id"
+        }
+      ],
+      "politicas_rls": []
+    },
+    {
+      "nombre": "borrowers",
+      "filas": 10,
+      "columnas": [
+        {
+          "nombre": "id",
+          "tipo": "uuid",
+          "pk": true,
+          "nulo": false
+        },
+        {
+          "nombre": "organization_id",
+          "tipo": "uuid",
+          "pk": false,
+          "nulo": false
+        },
+        {
+          "nombre": "full_name",
+          "tipo": "character varying",
+          "pk": false,
+          "nulo": false
+        },
+        {
+          "nombre": "national_id_enc",
+          "tipo": "bytea",
+          "pk": false,
+          "nulo": false
+        },
+        {
+          "nombre": "national_id_hash",
+          "tipo": "character",
+          "pk": false,
+          "nulo": false
+        },
+        {
+          "nombre": "phone",
+          "tipo": "character varying",
+          "pk": false,
+          "nulo": true
+        },
+        {
+          "nombre": "address",
+          "tipo": "character varying",
+          "pk": false,
+          "nulo": true
+        },
+        {
+          "nombre": "status",
+          "tipo": "character varying",
+          "pk": false,
+          "nulo": false
+        },
+        {
+          "nombre": "privacy_consent_at",
+          "tipo": "timestamp with time zone",
+          "pk": false,
+          "nulo": true
+        },
+        {
+          "nombre": "created_at",
+          "tipo": "timestamp with time zone",
+          "pk": false,
+          "nulo": false
+        },
+        {
+          "nombre": "updated_at",
+          "tipo": "timestamp with time zone",
+          "pk": false,
+          "nulo": false
+        }
+      ],
+      "indices": [
+        "borrowers_pkey",
+        "ix_borrowers_org_name",
+        "uq_borrowers_org_id",
+        "uq_borrowers_org_idhash"
+      ],
+      "relaciones": [
+        {
+          "columna": "organization_id",
+          "referencia": "organizations.id"
+        }
+      ],
+      "politicas_rls": []
+    },
+    {
+      "nombre": "collection_contacts",
+      "filas": 4,
+      "columnas": [
+        {
+          "nombre": "id",
+          "tipo": "uuid",
+          "pk": true,
+          "nulo": false
+        },
+        {
+          "nombre": "organization_id",
+          "tipo": "uuid",
+          "pk": false,
+          "nulo": false
+        },
+        {
+          "nombre": "loan_id",
+          "tipo": "uuid",
+          "pk": false,
+          "nulo": false
+        },
+        {
+          "nombre": "contacted_by",
+          "tipo": "uuid",
+          "pk": false,
+          "nulo": false
+        },
+        {
+          "nombre": "channel",
+          "tipo": "character varying",
+          "pk": false,
+          "nulo": false
+        },
+        {
+          "nombre": "outcome",
+          "tipo": "character varying",
+          "pk": false,
+          "nulo": false
+        },
+        {
+          "nombre": "note",
+          "tipo": "character varying",
+          "pk": false,
+          "nulo": true
+        },
+        {
+          "nombre": "promised_on",
+          "tipo": "date",
+          "pk": false,
+          "nulo": true
+        },
+        {
+          "nombre": "promised_amount",
+          "tipo": "bigint",
+          "pk": false,
+          "nulo": true
+        },
+        {
+          "nombre": "created_at",
+          "tipo": "timestamp with time zone",
+          "pk": false,
+          "nulo": false
+        }
+      ],
+      "indices": [
+        "collection_contacts_pkey",
+        "ix_collection_contacts_loan",
+        "ix_collection_contacts_org_recent"
+      ],
+      "relaciones": [
+        {
+          "columna": "contacted_by",
+          "referencia": "users.id"
+        },
+        {
+          "columna": "loan_id",
+          "referencia": "loans.id"
+        },
+        {
+          "columna": "organization_id",
+          "referencia": "loans.organization_id"
+        },
+        {
+          "columna": "organization_id",
+          "referencia": "organizations.id"
+        }
+      ],
+      "politicas_rls": []
+    },
+    {
+      "nombre": "installments",
+      "filas": 42,
+      "columnas": [
+        {
+          "nombre": "loan_id",
+          "tipo": "uuid",
+          "pk": true,
+          "nulo": false
+        },
+        {
+          "nombre": "number",
+          "tipo": "integer",
+          "pk": true,
+          "nulo": false
+        },
+        {
+          "nombre": "organization_id",
+          "tipo": "uuid",
+          "pk": false,
+          "nulo": false
+        },
+        {
+          "nombre": "due_date",
+          "tipo": "date",
+          "pk": false,
+          "nulo": false
+        },
+        {
+          "nombre": "principal_due",
+          "tipo": "bigint",
+          "pk": false,
+          "nulo": false
+        },
+        {
+          "nombre": "interest_due",
+          "tipo": "bigint",
+          "pk": false,
+          "nulo": false
+        },
+        {
+          "nombre": "late_fee_due",
+          "tipo": "bigint",
+          "pk": false,
+          "nulo": false
+        },
+        {
+          "nombre": "principal_paid",
+          "tipo": "bigint",
+          "pk": false,
+          "nulo": false
+        },
+        {
+          "nombre": "interest_paid",
+          "tipo": "bigint",
+          "pk": false,
+          "nulo": false
+        },
+        {
+          "nombre": "late_fee_paid",
+          "tipo": "bigint",
+          "pk": false,
+          "nulo": false
+        }
+      ],
+      "indices": [
+        "installments_pkey",
+        "ix_installments_org_due"
+      ],
+      "relaciones": [
+        {
+          "columna": "loan_id",
+          "referencia": "loans.id"
+        }
+      ],
+      "politicas_rls": []
+    },
+    {
+      "nombre": "interview_checklists",
+      "filas": 0,
+      "columnas": [
+        {
+          "nombre": "submission_id",
+          "tipo": "uuid",
+          "pk": true,
+          "nulo": false
+        },
+        {
+          "nombre": "organization_id",
+          "tipo": "uuid",
+          "pk": false,
+          "nulo": false
+        },
+        {
+          "nombre": "checked",
+          "tipo": "jsonb",
+          "pk": false,
+          "nulo": false
+        },
+        {
+          "nombre": "updated_by",
+          "tipo": "uuid",
+          "pk": false,
+          "nulo": false
+        },
+        {
+          "nombre": "updated_at",
+          "tipo": "timestamp with time zone",
+          "pk": false,
+          "nulo": false
+        }
+      ],
+      "indices": [
+        "interview_checklists_pkey",
+        "ix_interview_checklists_org"
+      ],
+      "relaciones": [
+        {
+          "columna": "organization_id",
+          "referencia": "organizations.id"
+        },
+        {
+          "columna": "submission_id",
+          "referencia": "prescreening_submissions.id"
+        },
+        {
+          "columna": "updated_by",
+          "referencia": "users.id"
+        }
+      ],
+      "politicas_rls": []
+    },
+    {
+      "nombre": "journal_entries",
+      "filas": 22,
+      "columnas": [
+        {
+          "nombre": "id",
+          "tipo": "bigint",
+          "pk": true,
+          "nulo": false
+        },
+        {
+          "nombre": "organization_id",
+          "tipo": "uuid",
+          "pk": false,
+          "nulo": false
+        },
+        {
+          "nombre": "entry_date",
+          "tipo": "date",
+          "pk": false,
+          "nulo": false
+        },
+        {
+          "nombre": "description",
+          "tipo": "character varying",
+          "pk": false,
+          "nulo": false
+        },
+        {
+          "nombre": "created_at",
+          "tipo": "timestamp with time zone",
+          "pk": false,
+          "nulo": false
+        }
+      ],
+      "indices": [
+        "ix_journal_entries_org",
+        "ix_journal_entries_org_date",
+        "journal_entries_pkey"
+      ],
+      "relaciones": [
+        {
+          "columna": "organization_id",
+          "referencia": "organizations.id"
+        }
+      ],
+      "politicas_rls": []
+    },
+    {
+      "nombre": "journal_lines",
+      "filas": 57,
+      "columnas": [
+        {
+          "nombre": "entry_id",
+          "tipo": "bigint",
+          "pk": true,
+          "nulo": false
+        },
+        {
+          "nombre": "line_number",
+          "tipo": "integer",
+          "pk": true,
+          "nulo": false
+        },
+        {
+          "nombre": "account_code",
+          "tipo": "character varying",
+          "pk": false,
+          "nulo": false
+        },
+        {
+          "nombre": "debit",
+          "tipo": "bigint",
+          "pk": false,
+          "nulo": false
+        },
+        {
+          "nombre": "credit",
+          "tipo": "bigint",
+          "pk": false,
+          "nulo": false
+        },
+        {
+          "nombre": "loan_id",
+          "tipo": "uuid",
+          "pk": false,
+          "nulo": true
+        }
+      ],
+      "indices": [
+        "ix_journal_lines_account",
+        "ix_journal_lines_loan",
+        "journal_lines_pkey"
+      ],
+      "relaciones": [
+        {
+          "columna": "entry_id",
+          "referencia": "journal_entries.id"
+        }
+      ],
+      "politicas_rls": []
+    },
+    {
+      "nombre": "loan_counters",
+      "filas": 1,
+      "columnas": [
+        {
+          "nombre": "organization_id",
+          "tipo": "uuid",
+          "pk": true,
+          "nulo": false
+        },
+        {
+          "nombre": "last_number",
+          "tipo": "integer",
+          "pk": false,
+          "nulo": false
+        }
+      ],
+      "indices": [
+        "loan_counters_pkey"
+      ],
+      "relaciones": [
+        {
+          "columna": "organization_id",
+          "referencia": "organizations.id"
+        }
+      ],
+      "politicas_rls": []
+    },
+    {
+      "nombre": "loan_guarantors",
+      "filas": 0,
+      "columnas": [
+        {
+          "nombre": "id",
+          "tipo": "uuid",
+          "pk": true,
+          "nulo": false
+        },
+        {
+          "nombre": "organization_id",
+          "tipo": "uuid",
+          "pk": false,
+          "nulo": false
+        },
+        {
+          "nombre": "loan_id",
+          "tipo": "uuid",
+          "pk": false,
+          "nulo": false
+        },
+        {
+          "nombre": "full_name",
+          "tipo": "character varying",
+          "pk": false,
+          "nulo": false
+        },
+        {
+          "nombre": "national_id_enc",
+          "tipo": "bytea",
+          "pk": false,
+          "nulo": false
+        },
+        {
+          "nombre": "phone",
+          "tipo": "character varying",
+          "pk": false,
+          "nulo": false
+        },
+        {
+          "nombre": "address",
+          "tipo": "character varying",
+          "pk": false,
+          "nulo": true
+        },
+        {
+          "nombre": "relationship",
+          "tipo": "character varying",
+          "pk": false,
+          "nulo": true
+        },
+        {
+          "nombre": "created_at",
+          "tipo": "timestamp with time zone",
+          "pk": false,
+          "nulo": false
+        }
+      ],
+      "indices": [
+        "loan_guarantors_pkey",
+        "uq_loan_guarantors_loan"
+      ],
+      "relaciones": [
+        {
+          "columna": "loan_id",
+          "referencia": "loans.id"
+        },
+        {
+          "columna": "organization_id",
+          "referencia": "loans.organization_id"
+        },
+        {
+          "columna": "organization_id",
+          "referencia": "organizations.id"
+        }
+      ],
+      "politicas_rls": []
+    },
+    {
+      "nombre": "loan_requests",
+      "filas": 10,
+      "columnas": [
+        {
+          "nombre": "id",
+          "tipo": "uuid",
+          "pk": true,
+          "nulo": false
+        },
+        {
+          "nombre": "organization_id",
+          "tipo": "uuid",
+          "pk": false,
+          "nulo": false
+        },
+        {
+          "nombre": "borrower_id",
+          "tipo": "uuid",
+          "pk": false,
+          "nulo": false
+        },
+        {
+          "nombre": "requested_by",
+          "tipo": "uuid",
+          "pk": false,
+          "nulo": false
+        },
+        {
+          "nombre": "amount",
+          "tipo": "bigint",
+          "pk": false,
+          "nulo": false
+        },
+        {
+          "nombre": "installments",
+          "tipo": "integer",
+          "pk": false,
+          "nulo": false
+        },
+        {
+          "nombre": "payment_frequency",
+          "tipo": "character varying",
+          "pk": false,
+          "nulo": false
+        },
+        {
+          "nombre": "purpose",
+          "tipo": "character varying",
+          "pk": false,
+          "nulo": true
+        },
+        {
+          "nombre": "status",
+          "tipo": "character varying",
+          "pk": false,
+          "nulo": false
+        },
+        {
+          "nombre": "decided_by",
+          "tipo": "uuid",
+          "pk": false,
+          "nulo": true
+        },
+        {
+          "nombre": "decided_on",
+          "tipo": "date",
+          "pk": false,
+          "nulo": true
+        },
+        {
+          "nombre": "decision_note",
+          "tipo": "character varying",
+          "pk": false,
+          "nulo": true
+        },
+        {
+          "nombre": "created_at",
+          "tipo": "timestamp with time zone",
+          "pk": false,
+          "nulo": false
+        }
+      ],
+      "indices": [
+        "ix_loan_requests_org_status",
+        "ix_loan_requests_requester",
+        "loan_requests_pkey"
+      ],
+      "relaciones": [
+        {
+          "columna": "borrower_id",
+          "referencia": "borrowers.id"
+        },
+        {
+          "columna": "decided_by",
+          "referencia": "users.id"
+        },
+        {
+          "columna": "organization_id",
+          "referencia": "borrowers.organization_id"
+        },
+        {
+          "columna": "organization_id",
+          "referencia": "organizations.id"
+        },
+        {
+          "columna": "requested_by",
+          "referencia": "users.id"
+        }
+      ],
+      "politicas_rls": []
+    },
+    {
+      "nombre": "loans",
+      "filas": 8,
+      "columnas": [
+        {
+          "nombre": "id",
+          "tipo": "uuid",
+          "pk": true,
+          "nulo": false
+        },
+        {
+          "nombre": "organization_id",
+          "tipo": "uuid",
+          "pk": false,
+          "nulo": false
+        },
+        {
+          "nombre": "borrower_id",
+          "tipo": "uuid",
+          "pk": false,
+          "nulo": false
+        },
+        {
+          "nombre": "code",
+          "tipo": "character varying",
+          "pk": false,
+          "nulo": false
+        },
+        {
+          "nombre": "principal",
+          "tipo": "bigint",
+          "pk": false,
+          "nulo": false
+        },
+        {
+          "nombre": "rate_bp",
+          "tipo": "integer",
+          "pk": false,
+          "nulo": false
+        },
+        {
+          "nombre": "rate_period",
+          "tipo": "character varying",
+          "pk": false,
+          "nulo": false
+        },
+        {
+          "nombre": "payment_frequency",
+          "tipo": "character varying",
+          "pk": false,
+          "nulo": false
+        },
+        {
+          "nombre": "installments_count",
+          "tipo": "integer",
+          "pk": false,
+          "nulo": false
+        },
+        {
+          "nombre": "interest_method",
+          "tipo": "character varying",
+          "pk": false,
+          "nulo": false
+        },
+        {
+          "nombre": "start_date",
+          "tipo": "date",
+          "pk": false,
+          "nulo": false
+        },
+        {
+          "nombre": "apr_bp",
+          "tipo": "bigint",
+          "pk": false,
+          "nulo": false
+        },
+        {
+          "nombre": "apr_cap_override_reason",
+          "tipo": "character varying",
+          "pk": false,
+          "nulo": true
+        },
+        {
+          "nombre": "status",
+          "tipo": "character varying",
+          "pk": false,
+          "nulo": false
+        },
+        {
+          "nombre": "approved_on",
+          "tipo": "date",
+          "pk": false,
+          "nulo": false
+        },
+        {
+          "nombre": "disbursed_on",
+          "tipo": "date",
+          "pk": false,
+          "nulo": true
+        },
+        {
+          "nombre": "closed_on",
+          "tipo": "date",
+          "pk": false,
+          "nulo": true
+        },
+        {
+          "nombre": "created_at",
+          "tipo": "timestamp with time zone",
+          "pk": false,
+          "nulo": false
+        },
+        {
+          "nombre": "updated_at",
+          "tipo": "timestamp with time zone",
+          "pk": false,
+          "nulo": false
+        },
+        {
+          "nombre": "late_fee_policy",
+          "tipo": "jsonb",
+          "pk": false,
+          "nulo": false
+        },
+        {
+          "nombre": "grace_days",
+          "tipo": "integer",
+          "pk": false,
+          "nulo": false
+        }
+      ],
+      "indices": [
+        "ix_loans_org_borrower",
+        "ix_loans_org_status",
+        "loans_pkey",
+        "uq_loans_org_code",
+        "uq_loans_org_id"
+      ],
+      "relaciones": [
+        {
+          "columna": "borrower_id",
+          "referencia": "borrowers.id"
+        },
+        {
+          "columna": "organization_id",
+          "referencia": "borrowers.organization_id"
+        },
+        {
+          "columna": "organization_id",
+          "referencia": "organizations.id"
+        }
+      ],
+      "politicas_rls": []
+    },
+    {
+      "nombre": "organizations",
+      "filas": 1,
+      "columnas": [
+        {
+          "nombre": "id",
+          "tipo": "uuid",
+          "pk": true,
+          "nulo": false
+        },
+        {
+          "nombre": "name",
+          "tipo": "character varying",
+          "pk": false,
+          "nulo": false
+        },
+        {
+          "nombre": "currency",
+          "tipo": "character",
+          "pk": false,
+          "nulo": false
+        },
+        {
+          "nombre": "timezone",
+          "tipo": "character varying",
+          "pk": false,
+          "nulo": false
+        },
+        {
+          "nombre": "legal_apr_cap_bp",
+          "tipo": "bigint",
+          "pk": false,
+          "nulo": true
+        },
+        {
+          "nombre": "created_at",
+          "tipo": "timestamp with time zone",
+          "pk": false,
+          "nulo": false
+        },
+        {
+          "nombre": "updated_at",
+          "tipo": "timestamp with time zone",
+          "pk": false,
+          "nulo": false
+        },
+        {
+          "nombre": "slug",
+          "tipo": "character varying",
+          "pk": false,
+          "nulo": true
+        },
+        {
+          "nombre": "rtn",
+          "tipo": "character varying",
+          "pk": false,
+          "nulo": true
+        },
+        {
+          "nombre": "permit_number",
+          "tipo": "character varying",
+          "pk": false,
+          "nulo": true
+        },
+        {
+          "nombre": "address",
+          "tipo": "character varying",
+          "pk": false,
+          "nulo": true
+        },
+        {
+          "nombre": "phone",
+          "tipo": "character varying",
+          "pk": false,
+          "nulo": true
+        },
+        {
+          "nombre": "loan_defaults",
+          "tipo": "jsonb",
+          "pk": false,
+          "nulo": true
+        },
+        {
+          "nombre": "risk_limits",
+          "tipo": "jsonb",
+          "pk": false,
+          "nulo": true
+        }
+      ],
+      "indices": [
+        "organizations_pkey",
+        "uq_organizations_slug"
+      ],
+      "relaciones": [],
+      "politicas_rls": []
+    },
+    {
+      "nombre": "payment_accounts",
+      "filas": 0,
+      "columnas": [
+        {
+          "nombre": "id",
+          "tipo": "uuid",
+          "pk": true,
+          "nulo": false
+        },
+        {
+          "nombre": "organization_id",
+          "tipo": "uuid",
+          "pk": false,
+          "nulo": false
+        },
+        {
+          "nombre": "bank_name",
+          "tipo": "character varying",
+          "pk": false,
+          "nulo": false
+        },
+        {
+          "nombre": "holder_name",
+          "tipo": "character varying",
+          "pk": false,
+          "nulo": false
+        },
+        {
+          "nombre": "account_number",
+          "tipo": "character varying",
+          "pk": false,
+          "nulo": false
+        },
+        {
+          "nombre": "account_type",
+          "tipo": "character varying",
+          "pk": false,
+          "nulo": false
+        },
+        {
+          "nombre": "active",
+          "tipo": "boolean",
+          "pk": false,
+          "nulo": false
+        },
+        {
+          "nombre": "created_at",
+          "tipo": "timestamp with time zone",
+          "pk": false,
+          "nulo": false
+        }
+      ],
+      "indices": [
+        "ix_payment_accounts_org",
+        "payment_accounts_pkey"
+      ],
+      "relaciones": [
+        {
+          "columna": "organization_id",
+          "referencia": "organizations.id"
+        }
+      ],
+      "politicas_rls": []
+    },
+    {
+      "nombre": "payment_allocations",
+      "filas": 13,
+      "columnas": [
+        {
+          "nombre": "payment_id",
+          "tipo": "uuid",
+          "pk": true,
+          "nulo": false
+        },
+        {
+          "nombre": "installment_number",
+          "tipo": "integer",
+          "pk": true,
+          "nulo": false
+        },
+        {
+          "nombre": "late_fee",
+          "tipo": "bigint",
+          "pk": false,
+          "nulo": false
+        },
+        {
+          "nombre": "interest",
+          "tipo": "bigint",
+          "pk": false,
+          "nulo": false
+        },
+        {
+          "nombre": "principal",
+          "tipo": "bigint",
+          "pk": false,
+          "nulo": false
+        }
+      ],
+      "indices": [
+        "payment_allocations_pkey"
+      ],
+      "relaciones": [
+        {
+          "columna": "payment_id",
+          "referencia": "payments.id"
+        }
+      ],
+      "politicas_rls": []
+    },
+    {
+      "nombre": "payments",
+      "filas": 13,
+      "columnas": [
+        {
+          "nombre": "id",
+          "tipo": "uuid",
+          "pk": true,
+          "nulo": false
+        },
+        {
+          "nombre": "organization_id",
+          "tipo": "uuid",
+          "pk": false,
+          "nulo": false
+        },
+        {
+          "nombre": "loan_id",
+          "tipo": "uuid",
+          "pk": false,
+          "nulo": false
+        },
+        {
+          "nombre": "amount",
+          "tipo": "bigint",
+          "pk": false,
+          "nulo": false
+        },
+        {
+          "nombre": "method",
+          "tipo": "character varying",
+          "pk": false,
+          "nulo": false
+        },
+        {
+          "nombre": "reference",
+          "tipo": "character varying",
+          "pk": false,
+          "nulo": true
+        },
+        {
+          "nombre": "received_on",
+          "tipo": "date",
+          "pk": false,
+          "nulo": false
+        },
+        {
+          "nombre": "received_by",
+          "tipo": "uuid",
+          "pk": false,
+          "nulo": false
+        },
+        {
+          "nombre": "idempotency_key",
+          "tipo": "character varying",
+          "pk": false,
+          "nulo": false
+        },
+        {
+          "nombre": "reverses_payment_id",
+          "tipo": "uuid",
+          "pk": false,
+          "nulo": true
+        },
+        {
+          "nombre": "reversal_reason",
+          "tipo": "character varying",
+          "pk": false,
+          "nulo": true
+        },
+        {
+          "nombre": "created_at",
+          "tipo": "timestamp with time zone",
+          "pk": false,
+          "nulo": false
+        },
+        {
+          "nombre": "latitude",
+          "tipo": "numeric",
+          "pk": false,
+          "nulo": true
+        },
+        {
+          "nombre": "longitude",
+          "tipo": "numeric",
+          "pk": false,
+          "nulo": true
+        },
+        {
+          "nombre": "location_accuracy_m",
+          "tipo": "integer",
+          "pk": false,
+          "nulo": true
+        }
+      ],
+      "indices": [
+        "ix_payments_loan",
+        "payments_pkey",
+        "uq_payments_idempotency",
+        "uq_payments_reverses"
+      ],
+      "relaciones": [
+        {
+          "columna": "loan_id",
+          "referencia": "loans.id"
+        },
+        {
+          "columna": "organization_id",
+          "referencia": "organizations.id"
+        },
+        {
+          "columna": "reverses_payment_id",
+          "referencia": "payments.id"
+        }
+      ],
+      "politicas_rls": []
+    },
+    {
+      "nombre": "prescreening_forms",
+      "filas": 0,
+      "columnas": [
+        {
+          "nombre": "organization_id",
+          "tipo": "uuid",
+          "pk": true,
+          "nulo": false
+        },
+        {
+          "nombre": "version",
+          "tipo": "integer",
+          "pk": false,
+          "nulo": false
+        },
+        {
+          "nombre": "definition",
+          "tipo": "jsonb",
+          "pk": false,
+          "nulo": false
+        },
+        {
+          "nombre": "updated_at",
+          "tipo": "timestamp with time zone",
+          "pk": false,
+          "nulo": false
+        }
+      ],
+      "indices": [
+        "prescreening_forms_pkey"
+      ],
+      "relaciones": [
+        {
+          "columna": "organization_id",
+          "referencia": "organizations.id"
+        }
+      ],
+      "politicas_rls": []
+    },
+    {
+      "nombre": "prescreening_submissions",
+      "filas": 0,
+      "columnas": [
+        {
+          "nombre": "id",
+          "tipo": "uuid",
+          "pk": true,
+          "nulo": false
+        },
+        {
+          "nombre": "organization_id",
+          "tipo": "uuid",
+          "pk": false,
+          "nulo": false
+        },
+        {
+          "nombre": "form_version",
+          "tipo": "integer",
+          "pk": false,
+          "nulo": false
+        },
+        {
+          "nombre": "applicant_name",
+          "tipo": "character varying",
+          "pk": false,
+          "nulo": false
+        },
+        {
+          "nombre": "phone",
+          "tipo": "character varying",
+          "pk": false,
+          "nulo": false
+        },
+        {
+          "nombre": "answers",
+          "tipo": "jsonb",
+          "pk": false,
+          "nulo": false
+        },
+        {
+          "nombre": "outcome",
+          "tipo": "character varying",
+          "pk": false,
+          "nulo": false
+        },
+        {
+          "nombre": "score",
+          "tipo": "integer",
+          "pk": false,
+          "nulo": false
+        },
+        {
+          "nombre": "reasons",
+          "tipo": "jsonb",
+          "pk": false,
+          "nulo": false
+        },
+        {
+          "nombre": "status",
+          "tipo": "character varying",
+          "pk": false,
+          "nulo": false
+        },
+        {
+          "nombre": "decision",
+          "tipo": "character varying",
+          "pk": false,
+          "nulo": true
+        },
+        {
+          "nombre": "decision_note",
+          "tipo": "character varying",
+          "pk": false,
+          "nulo": true
+        },
+        {
+          "nombre": "decided_by",
+          "tipo": "character varying",
+          "pk": false,
+          "nulo": true
+        },
+        {
+          "nombre": "decided_on",
+          "tipo": "date",
+          "pk": false,
+          "nulo": true
+        },
+        {
+          "nombre": "contradicts_outcome",
+          "tipo": "boolean",
+          "pk": false,
+          "nulo": true
+        },
+        {
+          "nombre": "created_at",
+          "tipo": "timestamp with time zone",
+          "pk": false,
+          "nulo": false
+        }
+      ],
+      "indices": [
+        "ix_prescreening_org_status",
+        "prescreening_submissions_pkey"
+      ],
+      "relaciones": [
+        {
+          "columna": "organization_id",
+          "referencia": "organizations.id"
+        }
+      ],
+      "politicas_rls": []
+    },
+    {
+      "nombre": "receipt_counters",
+      "filas": 1,
+      "columnas": [
+        {
+          "nombre": "organization_id",
+          "tipo": "uuid",
+          "pk": true,
+          "nulo": false
+        },
+        {
+          "nombre": "last_number",
+          "tipo": "integer",
+          "pk": false,
+          "nulo": false
+        }
+      ],
+      "indices": [
+        "receipt_counters_pkey"
+      ],
+      "relaciones": [
+        {
+          "columna": "organization_id",
+          "referencia": "organizations.id"
+        }
+      ],
+      "politicas_rls": []
+    },
+    {
+      "nombre": "receipts",
+      "filas": 13,
+      "columnas": [
+        {
+          "nombre": "id",
+          "tipo": "uuid",
+          "pk": true,
+          "nulo": false
+        },
+        {
+          "nombre": "organization_id",
+          "tipo": "uuid",
+          "pk": false,
+          "nulo": false
+        },
+        {
+          "nombre": "payment_id",
+          "tipo": "uuid",
+          "pk": false,
+          "nulo": false
+        },
+        {
+          "nombre": "folio",
+          "tipo": "integer",
+          "pk": false,
+          "nulo": false
+        },
+        {
+          "nombre": "verification_code",
+          "tipo": "character varying",
+          "pk": false,
+          "nulo": false
+        },
+        {
+          "nombre": "issued_on",
+          "tipo": "date",
+          "pk": false,
+          "nulo": false
+        },
+        {
+          "nombre": "created_at",
+          "tipo": "timestamp with time zone",
+          "pk": false,
+          "nulo": false
+        }
+      ],
+      "indices": [
+        "receipts_pkey",
+        "uq_receipts_code",
+        "uq_receipts_org_folio",
+        "uq_receipts_payment"
+      ],
+      "relaciones": [
+        {
+          "columna": "organization_id",
+          "referencia": "organizations.id"
+        },
+        {
+          "columna": "payment_id",
+          "referencia": "payments.id"
+        }
+      ],
+      "politicas_rls": []
+    },
+    {
+      "nombre": "reported_payments",
+      "filas": 1,
+      "columnas": [
+        {
+          "nombre": "id",
+          "tipo": "uuid",
+          "pk": true,
+          "nulo": false
+        },
+        {
+          "nombre": "organization_id",
+          "tipo": "uuid",
+          "pk": false,
+          "nulo": false
+        },
+        {
+          "nombre": "loan_id",
+          "tipo": "uuid",
+          "pk": false,
+          "nulo": false
+        },
+        {
+          "nombre": "reported_by",
+          "tipo": "uuid",
+          "pk": false,
+          "nulo": false
+        },
+        {
+          "nombre": "amount",
+          "tipo": "bigint",
+          "pk": false,
+          "nulo": false
+        },
+        {
+          "nombre": "method",
+          "tipo": "character varying",
+          "pk": false,
+          "nulo": false
+        },
+        {
+          "nombre": "reference",
+          "tipo": "character varying",
+          "pk": false,
+          "nulo": true
+        },
+        {
+          "nombre": "paid_on",
+          "tipo": "date",
+          "pk": false,
+          "nulo": false
+        },
+        {
+          "nombre": "note",
+          "tipo": "character varying",
+          "pk": false,
+          "nulo": true
+        },
+        {
+          "nombre": "status",
+          "tipo": "character varying",
+          "pk": false,
+          "nulo": false
+        },
+        {
+          "nombre": "decided_by",
+          "tipo": "character varying",
+          "pk": false,
+          "nulo": true
+        },
+        {
+          "nombre": "decided_on",
+          "tipo": "date",
+          "pk": false,
+          "nulo": true
+        },
+        {
+          "nombre": "decision_note",
+          "tipo": "character varying",
+          "pk": false,
+          "nulo": true
+        },
+        {
+          "nombre": "payment_id",
+          "tipo": "uuid",
+          "pk": false,
+          "nulo": true
+        },
+        {
+          "nombre": "created_at",
+          "tipo": "timestamp with time zone",
+          "pk": false,
+          "nulo": false
+        }
+      ],
+      "indices": [
+        "ix_reported_payments_loan",
+        "ix_reported_payments_org_status",
+        "reported_payments_pkey"
+      ],
+      "relaciones": [
+        {
+          "columna": "loan_id",
+          "referencia": "loans.id"
+        },
+        {
+          "columna": "organization_id",
+          "referencia": "loans.organization_id"
+        },
+        {
+          "columna": "organization_id",
+          "referencia": "organizations.id"
+        },
+        {
+          "columna": "payment_id",
+          "referencia": "payments.id"
+        },
+        {
+          "columna": "reported_by",
+          "referencia": "users.id"
+        }
+      ],
+      "politicas_rls": []
+    },
+    {
+      "nombre": "schema_migrations",
+      "filas": 18,
+      "columnas": [
+        {
+          "nombre": "version",
+          "tipo": "character varying",
+          "pk": true,
+          "nulo": false
+        },
+        {
+          "nombre": "name",
+          "tipo": "character varying",
+          "pk": false,
+          "nulo": false
+        },
+        {
+          "nombre": "checksum",
+          "tipo": "character",
+          "pk": false,
+          "nulo": false
+        },
+        {
+          "nombre": "applied_at",
+          "tipo": "timestamp with time zone",
+          "pk": false,
+          "nulo": false
+        }
+      ],
+      "indices": [
+        "schema_migrations_pkey"
+      ],
+      "relaciones": [],
+      "politicas_rls": []
+    },
+    {
+      "nombre": "sessions",
+      "filas": 0,
+      "columnas": [
+        {
+          "nombre": "id",
+          "tipo": "uuid",
+          "pk": true,
+          "nulo": false
+        },
+        {
+          "nombre": "user_id",
+          "tipo": "uuid",
+          "pk": false,
+          "nulo": false
+        },
+        {
+          "nombre": "token_hash",
+          "tipo": "character",
+          "pk": false,
+          "nulo": false
+        },
+        {
+          "nombre": "expires_at",
+          "tipo": "timestamp with time zone",
+          "pk": false,
+          "nulo": false
+        },
+        {
+          "nombre": "revoked_at",
+          "tipo": "timestamp with time zone",
+          "pk": false,
+          "nulo": true
+        },
+        {
+          "nombre": "user_agent",
+          "tipo": "character varying",
+          "pk": false,
+          "nulo": true
+        },
+        {
+          "nombre": "ip",
+          "tipo": "character varying",
+          "pk": false,
+          "nulo": true
+        },
+        {
+          "nombre": "created_at",
+          "tipo": "timestamp with time zone",
+          "pk": false,
+          "nulo": false
+        }
+      ],
+      "indices": [
+        "ix_sessions_user",
+        "sessions_pkey",
+        "uq_sessions_token"
+      ],
+      "relaciones": [
+        {
+          "columna": "user_id",
+          "referencia": "users.id"
+        }
+      ],
+      "politicas_rls": []
+    },
+    {
+      "nombre": "users",
+      "filas": 14,
+      "columnas": [
+        {
+          "nombre": "id",
+          "tipo": "uuid",
+          "pk": true,
+          "nulo": false
+        },
+        {
+          "nombre": "organization_id",
+          "tipo": "uuid",
+          "pk": false,
+          "nulo": false
+        },
+        {
+          "nombre": "role",
+          "tipo": "character varying",
+          "pk": false,
+          "nulo": false
+        },
+        {
+          "nombre": "full_name",
+          "tipo": "character varying",
+          "pk": false,
+          "nulo": false
+        },
+        {
+          "nombre": "email",
+          "tipo": "character varying",
+          "pk": false,
+          "nulo": true
+        },
+        {
+          "nombre": "phone",
+          "tipo": "character varying",
+          "pk": false,
+          "nulo": true
+        },
+        {
+          "nombre": "password_hash",
+          "tipo": "text",
+          "pk": false,
+          "nulo": false
+        },
+        {
+          "nombre": "borrower_id",
+          "tipo": "uuid",
+          "pk": false,
+          "nulo": true
+        },
+        {
+          "nombre": "status",
+          "tipo": "character varying",
+          "pk": false,
+          "nulo": false
+        },
+        {
+          "nombre": "failed_logins",
+          "tipo": "integer",
+          "pk": false,
+          "nulo": false
+        },
+        {
+          "nombre": "locked_until",
+          "tipo": "timestamp with time zone",
+          "pk": false,
+          "nulo": true
+        },
+        {
+          "nombre": "last_login_at",
+          "tipo": "timestamp with time zone",
+          "pk": false,
+          "nulo": true
+        },
+        {
+          "nombre": "created_at",
+          "tipo": "timestamp with time zone",
+          "pk": false,
+          "nulo": false
+        },
+        {
+          "nombre": "updated_at",
+          "tipo": "timestamp with time zone",
+          "pk": false,
+          "nulo": false
+        }
+      ],
+      "indices": [
+        "ix_users_org",
+        "uq_users_email",
+        "uq_users_phone",
+        "users_pkey"
+      ],
+      "relaciones": [
+        {
+          "columna": "borrower_id",
+          "referencia": "borrowers.id"
+        },
+        {
+          "columna": "organization_id",
+          "referencia": "borrowers.organization_id"
+        },
+        {
+          "columna": "organization_id",
+          "referencia": "organizations.id"
+        }
+      ],
+      "politicas_rls": []
+    }
+  ]
+}
