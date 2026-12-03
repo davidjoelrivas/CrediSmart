@@ -83,7 +83,8 @@ describe("quoteEarlySettlement", () => {
   });
 
   it("propiedad: liquidar nunca cuesta más que pagar todas las cuotas ni menos que el capital pendiente", () => {
-    fc.assert(
+    expect(() =>
+      fc.assert(
       fc.property(fc.integer({ min: 0, max: 80 }), fc.integer({ min: 0, max: 3 }), (day, paidInstallments) => {
         let balances = fresh();
         for (let index = 0; index < paidInstallments; index++) {
@@ -98,6 +99,7 @@ describe("quoteEarlySettlement", () => {
         const closes = allocatePayment(quote.adjustedBalances, quote.total).unallocated.isZero();
         return quote.total.compareTo(fullCost) <= 0 && quote.total.compareTo(principal) >= 0 && closes;
       }),
-    );
+      ),
+    ).not.toThrow();
   });
 });

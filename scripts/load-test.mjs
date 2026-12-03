@@ -40,6 +40,17 @@ const concurrency = Number(values.concurrency ?? 10);
 const maxP95 = Number(values["max-p95"] ?? 1500);
 const maxErrorPercent = Number(values["max-errors"] ?? 1);
 
+// La dirección la pone quien corre la prueba; aun así se exige que sea una dirección http o https válida.
+let target;
+try {
+  target = new URL(base);
+} catch {
+  target = null;
+}
+if (!target || !["http:", "https:"].includes(target.protocol)) {
+  console.error("La dirección (--url o LOAD_URL) debe ser una URL http o https válida.");
+  process.exit(2);
+}
 if (!password) {
   console.error("Falta la contraseña: usa --password o LOAD_PASSWORD.");
   process.exit(2);

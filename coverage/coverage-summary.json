@@ -1,22 +1,22 @@
 {
   "total": {
     "lines": {
-      "total": 5444,
-      "covered": 5049,
+      "total": 5448,
+      "covered": 5051,
       "skipped": 0,
-      "pct": 92.74
+      "pct": 92.71
     },
     "functions": {
-      "total": 1857,
-      "covered": 1681,
+      "total": 1859,
+      "covered": 1683,
       "skipped": 0,
-      "pct": 90.52
+      "pct": 90.53
     },
     "branches": {
-      "total": 4297,
-      "covered": 3510,
+      "total": 4299,
+      "covered": 3511,
       "skipped": 0,
-      "pct": 81.68
+      "pct": 81.67
     }
   },
   "apps/api/src/http/app.ts": {
@@ -161,22 +161,22 @@
   },
   "apps/api/src/http/site.ts": {
     "lines": {
-      "total": 13,
-      "covered": 13,
+      "total": 17,
+      "covered": 17,
       "skipped": 0,
       "pct": 100
     },
     "functions": {
-      "total": 5,
-      "covered": 5,
+      "total": 6,
+      "covered": 6,
       "skipped": 0,
       "pct": 100
     },
     "branches": {
-      "total": 16,
-      "covered": 13,
+      "total": 18,
+      "covered": 15,
       "skipped": 0,
-      "pct": 81.25
+      "pct": 83.33
     }
   },
   "apps/api/src/modules/accounting/application/accounting-use-cases.ts": {
@@ -2702,21 +2702,21 @@
   "packages/domain/src/bank-statement.ts": {
     "lines": {
       "total": 263,
-      "covered": 262,
+      "covered": 260,
       "skipped": 0,
-      "pct": 99.62
+      "pct": 98.86
     },
     "functions": {
-      "total": 31,
-      "covered": 31,
+      "total": 32,
+      "covered": 32,
       "skipped": 0,
       "pct": 100
     },
     "branches": {
       "total": 222,
-      "covered": 212,
+      "covered": 211,
       "skipped": 0,
-      "pct": 95.5
+      "pct": 95.05
     }
   },
   "packages/domain/src/chart-of-accounts.ts": {

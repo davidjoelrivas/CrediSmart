@@ -78,7 +78,8 @@ describe("accrueLateFees", () => {
   });
 
   it("propiedad: la mora nunca baja con el paso de los días", () => {
-    fc.assert(
+    expect(() =>
+      fc.assert(
       fc.property(fc.integer({ min: 1, max: 200 }), fc.integer({ min: 1, max: 200 }), (a, b) => {
         const policy: LateFeeConfig = { type: "PERCENT_PER_DAY", rateBp: 10 };
         const [early, late] = a <= b ? [a, b] : [b, a];
@@ -88,7 +89,8 @@ describe("accrueLateFees", () => {
         const second = accrueLateFees(first.balances, policy, 0, addDays(late));
         return second.balances[0]!.lateFeeDue.toCents() >= first.balances[0]!.lateFeeDue.toCents();
       }),
-    );
+      ),
+    ).not.toThrow();
   });
 });
 

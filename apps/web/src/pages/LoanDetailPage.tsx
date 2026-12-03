@@ -288,6 +288,12 @@ function SettlementModal({ loan, onClose }: { loan: LoanDetailView; onClose: () 
             </p>
             <div className="table-wrap compact">
               <table>
+                <thead className="sr-only">
+                  <tr>
+                    <th>Concepto</th>
+                    <th className="num">Monto</th>
+                  </tr>
+                </thead>
                 <tbody>
                   <tr>
                     <td>Capital pendiente</td>
