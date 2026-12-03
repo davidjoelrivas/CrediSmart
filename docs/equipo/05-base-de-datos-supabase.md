@@ -57,7 +57,7 @@ Es el programa que guarda y organiza los datos. Lo elegimos porque:
 
 ## 4. Las migraciones: cómo se construye y se cambia la base
 
-Una **migración** es un archivo `.sql` que hace **un cambio** en la estructura de la base (crear una tabla, agregar una columna). Están en `db/migrations/`, numeradas, y se aplican **en orden**. Hoy hay **18**.
+Una **migración** es un archivo `.sql` que hace **un cambio** en la estructura de la base (crear una tabla, agregar una columna). Están en `db/migrations/`, numeradas, y se aplican **en orden**. Hoy hay **19**.
 
 - Una tabla especial, **`schema_migrations`**, anota cuáles ya se aplicaron (con una huella para detectar si alguien modificó una migración vieja).
 - Así **cualquier base nueva** (la de Supabase, la de un compañero, la de las pruebas automáticas) se construye **idéntica** corriendo las migraciones en orden.
@@ -84,6 +84,7 @@ Una **migración** es un archivo `.sql` que hace **un cambio** en la estructura 
 | 0016 | Pedidos de préstamo de los clientes. |
 | 0017 | Configuración del negocio (RTN, tope legal, valores iniciales). |
 | 0018 | Límites de riesgo y ubicación al cobrar. |
+| 0019 | Políticas escritas de «sin acceso directo» en cada tabla (la seguridad por fila ya negaba todo; ahora la regla se ve). |
 
 ---
 
@@ -225,7 +226,7 @@ La base misma impide cosas, **aunque el código se equivoque**:
 | **Valores válidos** | Montos negativos o cero, estados inventados, cuotas fuera de rango (1 a 52), archivos de más de 2 MB o de otro tipo, latitudes imposibles. | `CHECK` en cada tabla |
 | **Rechazo con motivo** | Un pedido rechazado sin explicación; un pago reportado decidido sin fecha. | `loan_requests`, `reported_payments` |
 | **No mezclar negocios** | Un préstamo de un negocio apuntando a un cliente de otro. Las llaves compuestas (`organization_id` + id) lo impiden. | `loans`, `users`, etc. |
-| **Seguridad por fila (RLS)** | Que alguien de internet lea las tablas directo desde Supabase. Está activada en **todas** las tablas sin políticas públicas: para cualquier rol de internet, la respuesta es "negar todo". Solo el servidor (que se conecta como dueño) entra. | Las 26 tablas |
+| **Seguridad por fila (RLS)** | Que alguien de internet lea las tablas directo desde Supabase. Está activada en **todas** las tablas, cada una con su política escrita de «sin acceso directo»: para cualquier rol de internet, la respuesta es "negar todo". Solo el servidor (que se conecta como dueño) entra. | Las 26 tablas |
 
 **Por qué importa:** en un Excel, quien quiere "arreglar" un pago lo edita y nadie se entera. Aquí **no se puede**: el error se corrige con un reverso, y todo queda en la bitácora.
 
@@ -323,9 +324,9 @@ El comando `db:reiniciar` **borra todos los datos** del negocio y recarga el eje
 
 **¿Qué pasa si se borra una fila a mano?** En las tablas inmutables, la base lo rechaza. En las demás se puede, y por eso **no se debe editar a mano**.
 
-**¿Qué es `schema_migrations`?** La tabla que anota qué migraciones ya se aplicaron. Hoy dice 18 de 18.
+**¿Qué es `schema_migrations`?** La tabla que anota qué migraciones ya se aplicaron. Hoy dice 19 de 19.
 
-**¿Cómo sabemos que la base está bien?** El comando `db:check` comprueba la conexión cifrada, que las 18 migraciones estén aplicadas y que la seguridad por fila esté activa en todas las tablas; debe terminar con «Todo en orden».
+**¿Cómo sabemos que la base está bien?** El comando `db:check` comprueba la conexión cifrada, que las 19 migraciones estén aplicadas y que la seguridad por fila esté activa en todas las tablas; debe terminar con «Todo en orden».
 
 ---
 

@@ -29,9 +29,18 @@ describe("seguridad de la base de datos", () => {
     expect(rows.map((row) => row.relname)).toEqual([]);
   });
 
-  it("no define políticas: para los roles expuestos el resultado es negar todo", async () => {
-    const { rows } = await client.query("SELECT tablename FROM pg_policies WHERE schemaname = 'public'");
-    expect(rows).toEqual([]);
+  it("cada tabla tiene escrita su política de «sin acceso directo» y ninguna política permite nada", async () => {
+    // Esta prueba también falla si una migración futura crea una tabla y olvida su política.
+    const { rows } = await client.query(
+      "SELECT tablename, policyname, cmd, qual, with_check, roles FROM pg_policies WHERE schemaname = 'public' ORDER BY tablename",
+    );
+    expect(rows.map((row) => row.tablename)).toEqual(await publicTables());
+    for (const row of rows) {
+      expect(row.policyname, row.tablename).toBe(`${row.tablename}_sin_acceso_directo`);
+      expect(row.cmd, row.tablename).toBe("ALL");
+      expect(row.qual, row.tablename).toBe("false");
+      expect(row.with_check, row.tablename).toBe("false");
+    }
   });
 
   it("los roles anon y authenticated no tienen ningún permiso sobre las tablas", async () => {
