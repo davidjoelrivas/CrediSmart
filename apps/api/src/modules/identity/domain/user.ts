@@ -124,7 +124,8 @@ export type Permission =
   | "reconciliation:read"
   | "payments:locate"
   | "platform:manage"
-  | "marketplace:request";
+  | "marketplace:request"
+  | "marketplace:offer";
 
 const PERMISSIONS_BY_ROLE: Record<Role, ReadonlySet<Permission>> = {
   // El dueño decide quién recibe dinero, cuánto y cuándo: aprobar, desembolsar y revertir son solo suyos.
@@ -156,6 +157,7 @@ const PERMISSIONS_BY_ROLE: Record<Role, ReadonlySet<Permission>> = {
     "loans:writeoff",
     "reconciliation:read",
     "payments:locate",
+    "marketplace:offer",
   ]),
   // El cobrador atiende clientes y cobra, pero no mueve el capital ni corrige pagos.
   COLLECTOR: new Set<Permission>([

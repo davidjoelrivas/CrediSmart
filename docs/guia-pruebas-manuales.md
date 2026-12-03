@@ -242,7 +242,7 @@ Entra como **dueño**.
 
 1. **Portada.** Cierra sesión y abre la dirección del sistema. Debe verse la **portada con dos puertas**: «Soy prestamista» y «Necesito un crédito», con el aviso de que CrediSmart no presta dinero. Ya no te manda directo al inicio de sesión; ese está en **Iniciar sesión** (arriba a la derecha).
 2. **Planes.** Menú **Planes**: cuatro planes (Prueba, Básico, Profesional, Empresarial) y un aviso que dice que hoy no hay cobro ni límites automáticos y que los precios están «a confirmar».
-3. **Necesito un crédito.** Debe decir con claridad que comparar ofertas **todavía no está disponible** («Próximamente») y ofrecer entrar al portal.
+3. **Necesito un crédito.** Ofrece **Crear mi cuenta** y **Ya tengo cuenta** para comparar ofertas, y dice que hoy está en piloto con pocos prestamistas. También ofrece entrar al portal si ya tienes un prestamista.
 4. **Solicitar acceso.** **Soy prestamista → Solicitar acceso**: llena el negocio, tu nombre, un correo, un teléfono (solo números), el departamento y acepta las condiciones. Al enviar dice «¡Recibimos tu solicitud!» y aclara que no es una aprobación. Si envías la misma solicitud con el mismo correo, el sistema lo rechaza.
 5. **Administrador de plataforma.** Entra con la cuenta de administrador (ver `docs/operaciones/plataforma.md`): llegas directo a **Plataforma** y solo ves esa opción en el menú. Abre **Revisar** en la solicitud: aparecen los datos del negocio.
 6. **Verificar.** Pulsa **Verificar y crear su espacio**: aparece el correo de acceso, una **contraseña provisional (se muestra una sola vez)** y la dirección `/l/<negocio>`. Cópialo.
@@ -251,6 +251,31 @@ Entra como **dueño**.
 9. **Rechazar.** Con otra solicitud, **Rechazar** exige escribir el motivo.
 10. **Suspender.** **Plataforma → Prestamistas → Suspender** a un prestamista: ya no puede iniciar sesión ni usar su sesión abierta. **Reactivar** lo devuelve.
 11. **Dirección del prestamista.** Abre `/l/<negocio>` sin sesión: muestra el nombre del negocio, «Pedir un préstamo» y «Ya soy cliente: entrar».
+
+## 24. Un cliente de dos prestamistas (4 de diciembre)
+
+1. Con dos prestamistas verificados (ver sección 23), registra un cliente en cada uno con **el mismo teléfono** (por ejemplo `99887766`) y dale acceso al portal a ambos. Antes esto daba error; ahora funciona.
+2. Abre `/l/<primer-prestamista>` sin sesión: muestra el nombre del negocio. Toca **Ya soy cliente: entrar**: el inicio de sesión dice «Entras a …».
+3. Entra con el teléfono y la contraseña provisional de **ese** cliente: ves solo lo de ese prestamista.
+4. Cierra sesión y haz lo mismo con `/l/<segundo-prestamista>`: entras a la cuenta del otro prestamista, no a la anterior.
+5. En el inicio de sesión general (`/login`), escribe ese teléfono repetido: el sistema **no te deja entrar** (no adivina de qué negocio eres) y debes usar la dirección de tu prestamista. Un teléfono que existe en un solo negocio entra igual que siempre.
+6. Dentro del mismo prestamista, registrar dos cuentas con el mismo teléfono sigue rechazándose.
+
+## 25. El mercado de ofertas (5 de diciembre)
+
+Necesitas al menos dos prestamistas verificados **del mismo departamento** (ver sección 23; el departamento sale de su solicitud) y capital registrado en cada uno. El comando `db:mercado --yes` los deja armados en una base de pruebas (ver `docs/operaciones/plataforma.md`).
+
+1. **Crear cuenta de solicitante.** En la portada, **Necesito un crédito → Crear mi cuenta** (`/credito/registro`): nombre, teléfono (solo números), contraseña de 10 o más caracteres y aceptar las condiciones. Al terminar dice «¡Tu cuenta está lista!».
+2. **Entrar.** **Entrar** lleva a `/login?negocio=plataforma` y dice «Entras como solicitante de crédito». Con tu teléfono y contraseña llegas a **Mi solicitud de crédito**. No hay menú de gestión: solo lo tuyo.
+3. **Publicar.** Escribe cuánto necesitas (por ejemplo 15,000), cuotas, cada cuánto pagarías, tu departamento y marca el consentimiento. Al publicar aparece «Todavía no hay ofertas». No puedes tener dos solicitudes abiertas a la vez.
+4. **Aviso al prestamista.** Entra como dueño de un prestamista del **mismo departamento**: la campana del menú muestra un aviso. Uno de **otro** departamento no recibe nada.
+5. **Ver la solicitud.** Menú **Mercado**: ves monto, cuotas, para qué y la zona. **No** ves el nombre, el teléfono ni el DNI de la persona.
+6. **Hacer una oferta.** **Hacer una oferta**: elige tasa, si es sobre el monto o sobre saldo, cuotas y requisitos. Al enviar, la persona recibe un aviso. Solo puedes ofertar una vez por solicitud; **Retirar oferta** la quita.
+7. **Comparar.** Como solicitante verás una tarjeta por oferta, ordenada por **costo real al año (TEA)**, con la primera cuota y el total a pagar. La etiqueta «La más baja» marca la de menor TEA: una tasa mensual más baja **no** siempre es la más barata.
+8. **Elegir.** **Elegir esta oferta** pide tu DNI, tu dirección y aceptar entregarlos a **ese** prestamista. Si el prestamista ya no tiene capital o fue suspendido, el sistema lo explica sin revelar su capital.
+9. **Traspaso.** El prestamista elegido recibe un aviso y ve el pedido en **Pedidos de clientes** con los datos de la persona; las otras ofertas quedan como «No elegida». El solicitante ve «Elegiste a …».
+10. **Cancelar y caducar.** **Cancelar mi solicitud** la cierra y permite publicar otra. Una solicitud sin respuesta caduca a los 7 días.
+11. **Teléfono.** En el teléfono, la barra de arriba del solicitante muestra la campana, **Contraseña** y **Salir**.
 
 ## Qué mirar para saber que todo está bien
 

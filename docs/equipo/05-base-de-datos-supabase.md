@@ -57,7 +57,7 @@ Es el programa que guarda y organiza los datos. Lo elegimos porque:
 
 ## 4. Las migraciones: cómo se construye y se cambia la base
 
-Una **migración** es un archivo `.sql` que hace **un cambio** en la estructura de la base (crear una tabla, agregar una columna). Están en `db/migrations/`, numeradas, y se aplican **en orden**. Hoy hay **20**.
+Una **migración** es un archivo `.sql` que hace **un cambio** en la estructura de la base (crear una tabla, agregar una columna). Están en `db/migrations/`, numeradas, y se aplican **en orden**. Hoy hay **21**.
 
 - Una tabla especial, **`schema_migrations`**, anota cuáles ya se aplicaron (con una huella para detectar si alguien modificó una migración vieja).
 - Así **cualquier base nueva** (la de Supabase, la de un compañero, la de las pruebas automáticas) se construye **idéntica** corriendo las migraciones en orden.
@@ -86,12 +86,14 @@ Una **migración** es un archivo `.sql` que hace **un cambio** en la estructura 
 | 0018 | Límites de riesgo y ubicación al cobrar. |
 | 0019 | Políticas escritas de «sin acceso directo» en cada tabla (la seguridad por fila ya negaba todo; ahora la regla se ve). |
 | 0020 | Plataforma y prestamistas: tipo de negocio (prestamista o plataforma), estado de verificación, roles nuevos (administrador de plataforma y solicitante) y la tabla de **solicitudes de acceso de prestamistas**. |
+| 0021 | El teléfono pasa a ser único **por negocio** (un mismo teléfono puede ser cliente de dos prestamistas); el correo sigue único en toda la base. |
+| 0022 | **Mercado de ofertas**: las solicitudes de crédito de quienes lo necesitan, las ofertas de los prestamistas y los avisos (la campana). Además le pone departamento «Copán» a Crédito Inteligente. |
 
 ---
 
 ## 5. Las tablas: qué hay y qué guarda cada una
 
-Son **26 tablas de datos** (más `schema_migrations`). Las agrupo por tema. Una **`*`** al lado de un dato significa que es obligatorio.
+Son **29 tablas de datos** (más `schema_migrations`). Las agrupo por tema. Una **`*`** al lado de un dato significa que es obligatorio.
 
 ### 5.1 El negocio y las personas
 
@@ -140,6 +142,14 @@ Son **26 tablas de datos** (más `schema_migrations`). Las agrupo por tema. Una 
 | **`journal_lines`** | **Las líneas de cada asiento**: de dónde salió y a dónde fue el dinero. **Inalterables.** | `entry_id`, `account_code`, `debit` (débito), `credit` (crédito), `loan_id`. |
 | **`audit_log`** | **La bitácora**: quién hizo qué y cuándo, **encadenada**. **Inalterable.** | `seq` (número de orden), `actor_id`, `action`, `entity`, `entity_id`, `event_on`, `details`, `prev_hash` y `row_hash` (los eslabones de la cadena). |
 | **`audit_chain_heads`** | **El último eslabón** de la cadena de cada negocio (para poder encadenar el siguiente sin choques). | `last_seq`, `last_hash`. |
+
+### 5.5b El mercado de ofertas (migración 0022)
+
+| Tabla | Qué guarda | Datos principales |
+|---|---|---|
+| **`credit_requests`** | **Lo que publica quien necesita un crédito**: cuánto, en cuántas cuotas, para qué y en qué departamento. Sin DNI. Una sola abierta por persona. | `applicant_user_id`, `amount_cents`, `installments`, `department`, `status` (`OPEN`, `ACCEPTED`, `EXPIRED`, `CANCELLED`), `consent_at`, `consent_version`, `expires_at`, `accepted_offer_id`. |
+| **`credit_offers`** | **La oferta de un prestamista** a una solicitud, con el costo real al año y el total calculados por el sistema. Una por prestamista y solicitud. | `request_id`, `lender_organization_id`, `rate_bp`, `interest_method`, `apr_bp`, `first_installment_cents`, `total_to_pay_cents`, `status` (`SENT`, `ACCEPTED`, `DECLINED`, `WITHDRAWN`). |
+| **`notifications`** | **Los avisos de la campana** de cada persona. | `user_id`, `kind`, `title`, `link`, `read_at`. |
 
 ### 5.6 Archivos y contadores
 
@@ -308,7 +318,7 @@ La contraseña de la base de datos y las llaves **nunca** se ponen en el código
 - Los cambios de datos se hacen desde el sistema (o con los comandos del proyecto), no desde el panel.
 
 ### Reiniciar los datos
-El comando `db:reiniciar` **borra todos los datos** del negocio y recarga el ejemplo (conserva la organización y las cuentas del personal). Lo corre solo David, guarda antes una copia en `backups/` y se niega a correr si en la base hay más de un negocio.
+El comando `db:reiniciar` **borra todos los datos** del negocio y recarga el ejemplo (conserva la organización y las cuentas del personal). Lo corre solo David, guarda antes una copia en `backups/` y se niega a correr si en la base hay más de un prestamista (la plataforma no cuenta). Por eso, si se necesita, se corre **antes** de `db:mercado`, el comando que **agrega** (no borra) los prestamistas de ejemplo, a Juan y sus ofertas para la demostración.
 
 ---
 
@@ -326,9 +336,9 @@ El comando `db:reiniciar` **borra todos los datos** del negocio y recarga el eje
 
 **¿Qué pasa si se borra una fila a mano?** En las tablas inmutables, la base lo rechaza. En las demás se puede, y por eso **no se debe editar a mano**.
 
-**¿Qué es `schema_migrations`?** La tabla que anota qué migraciones ya se aplicaron. Hoy dice 20 de 20.
+**¿Qué es `schema_migrations`?** La tabla que anota qué migraciones ya se aplicaron. Hoy dice 22 de 22.
 
-**¿Cómo sabemos que la base está bien?** El comando `db:check` comprueba la conexión cifrada, que las 20 migraciones estén aplicadas y que la seguridad por fila esté activa en todas las tablas; debe terminar con «Todo en orden».
+**¿Cómo sabemos que la base está bien?** El comando `db:check` comprueba la conexión cifrada, que las 22 migraciones estén aplicadas y que la seguridad por fila esté activa en todas las tablas; debe terminar con «Todo en orden».
 
 ---
 

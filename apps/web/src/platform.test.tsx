@@ -74,13 +74,15 @@ describe("portada pública", () => {
     expect(screen.getAllByText("Precio: a confirmar")).toHaveLength(4);
   });
 
-  it("«Necesito un crédito» explica que el mercado todavía no está disponible", async () => {
+  it("«Necesito un crédito» ofrece crear la cuenta y entrar, y dice que es un piloto", async () => {
     mockServer({ "GET /auth/me": { status: 401, body: { error: { code: "UNAUTHORIZED", message: "x" } } } });
 
     renderAt("/credito");
 
-    expect(await screen.findByText(/Todavía no está disponible/i)).toBeInTheDocument();
-    expect(screen.getByText("Próximamente")).toBeInTheDocument();
+    expect(await screen.findByRole("link", { name: "Crear mi cuenta" })).toHaveAttribute("href", "/credito/registro");
+    expect(screen.getByRole("link", { name: "Ya tengo cuenta" })).toHaveAttribute("href", "/login?negocio=plataforma");
+    expect(screen.getByText(/en piloto con pocos prestamistas/i)).toBeInTheDocument();
+    expect(screen.queryByText("Próximamente")).not.toBeInTheDocument();
   });
 });
 
@@ -212,5 +214,53 @@ describe("panel de plataforma", () => {
 
     await screen.findByRole("link", { name: "Clientes" });
     expect(screen.queryByRole("link", { name: "Plataforma" })).not.toBeInTheDocument();
+  });
+});
+
+describe("entrar por la dirección de un prestamista", () => {
+  it("manda el prestamista al iniciar sesión y muestra a qué negocio entra el cliente", async () => {
+    const user = userEvent.setup();
+    const server = mockServer({
+      "GET /auth/me": { status: 401, body: { error: { code: "UNAUTHORIZED", message: "x" } } },
+      "GET /public/apply/credito-inteligente": { body: { organizationName: "Crédito Inteligente", version: 1, questions: [] } },
+      "POST /auth/login": { body: { user: { id: "u-client", fullName: "María", role: "CLIENT", email: null, phone: "99887766", permissions: ["portal:read"] } } },
+      "GET /portal/loans": { body: { loans: [] } },
+    });
+
+    renderAt("/login?negocio=credito-inteligente");
+    expect(await screen.findByText("Entras a Crédito Inteligente.")).toBeInTheDocument();
+    await user.type(screen.getByLabelText("Correo o teléfono"), "99887766");
+    await user.type(screen.getByLabelText("Contraseña"), "una-clave-larga-123");
+    await user.click(screen.getByRole("button", { name: "Entrar" }));
+
+    await waitFor(() => expect(server.last("POST", "/auth/login")).toBeDefined());
+    expect(server.last("POST", "/auth/login")!.body).toEqual({ login: "99887766", password: "una-clave-larga-123", organization: "credito-inteligente" });
+  });
+
+  it("sin dirección de prestamista, el inicio de sesión no envía ningún negocio", async () => {
+    const user = userEvent.setup();
+    const server = mockServer({
+      "GET /auth/me": { status: 401, body: { error: { code: "UNAUTHORIZED", message: "x" } } },
+      "POST /auth/login": { status: 401, body: { error: { code: "UNAUTHORIZED", message: "Credenciales incorrectas" } } },
+    });
+
+    renderAt("/login");
+    await user.type(await screen.findByLabelText("Correo o teléfono"), "dueno@credismart.app");
+    await user.type(screen.getByLabelText("Contraseña"), "una-clave-larga-123");
+    await user.click(screen.getByRole("button", { name: "Entrar" }));
+
+    await screen.findByRole("alert");
+    expect(server.last("POST", "/auth/login")!.body).toEqual({ login: "dueno@credismart.app", password: "una-clave-larga-123" });
+  });
+
+  it("una dirección de prestamista que no existe avisa y deja intentar con el acceso normal", async () => {
+    mockServer({
+      "GET /auth/me": { status: 401, body: { error: { code: "UNAUTHORIZED", message: "x" } } },
+      "GET /public/apply/nada": { status: 404, body: { error: { code: "NOT_FOUND", message: "x" } } },
+    });
+
+    renderAt("/login?negocio=nada");
+
+    expect(await screen.findByText(/Esta dirección de prestamista no existe/i)).toBeInTheDocument();
   });
 });

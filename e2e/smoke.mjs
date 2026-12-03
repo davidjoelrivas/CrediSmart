@@ -444,6 +444,51 @@ await step("en el teléfono el menú es un cajón con todo adentro, y el modo os
   await owner.setViewportSize({ width: 1280, height: 900 });
 });
 
+await step("una persona crea su cuenta de solicitante, entra y publica lo que necesita", async () => {
+  const juan = await (await browser.newContext({ viewport: { width: 1280, height: 900 }, locale: "es-HN" })).newPage();
+  juan.setDefaultTimeout(8000);
+  watch(juan, "solicitante");
+  const phone = `97${stamp.slice(-6)}`;
+  await juan.goto(`${BASE}/credito/registro`);
+  await juan.getByLabel("Tu nombre completo").fill(`Solicitante E2E ${stamp}`);
+  await juan.getByLabel(/^Teléfono/).fill(phone);
+  await juan.getByLabel(/^Contraseña/).fill("una-clave-larga-e2e-1");
+  await juan.getByRole("checkbox", { name: /Acepto las condiciones/ }).check();
+  await juan.getByRole("button", { name: "Crear cuenta" }).click();
+  await juan.waitForSelector("text=Tu cuenta está lista");
+  await juan.goto(`${BASE}/login?negocio=plataforma`);
+  await juan.waitForSelector("text=Entras como solicitante de crédito");
+  await juan.fill('input[autocomplete="username"]', phone);
+  await juan.fill('input[type="password"]', "una-clave-larga-e2e-1");
+  await juan.click('button[type="submit"]');
+  await juan.waitForSelector("text=Mi solicitud de crédito");
+  await juan.getByLabel("¿Cuánto necesitas?").fill("15000");
+  await juan.getByLabel("Departamento donde vives").selectOption("Copán");
+  await juan.getByRole("checkbox", { name: /Acepto que un resumen/ }).check();
+  await juan.getByRole("button", { name: "Publicar mi solicitud" }).click();
+  await juan.waitForSelector("text=Todavía no hay ofertas");
+  await noError(juan);
+  await shot(juan, "02-solicitante-publicada");
+  // El solicitante no entra a las pantallas del prestamista ni a la plataforma.
+  const alien = await api(juan, "GET", "/api/v1/borrowers");
+  if (alien.status !== 403 && alien.status !== 401) throw new Error("el solicitante pudo pedir clientes: " + alien.status);
+  const lenderSide = await api(juan, "GET", "/api/v1/marketplace/lender/requests");
+  if (lenderSide.status !== 403) throw new Error("el solicitante entró al lado del prestamista: " + lenderSide.status);
+  // Puede cancelar y vuelve a poder publicar.
+  await juan.getByRole("button", { name: "Cancelar mi solicitud" }).click();
+  await juan.waitForSelector("text=¿Qué necesitas?");
+  await juan.context().close();
+});
+
+await step("el prestamista abre el mercado de ofertas y ve que nunca muestra datos personales", async () => {
+  await go("Mercado");
+  await owner.waitForSelector("text=Mercado de ofertas");
+  await noError(owner);
+  const text = await owner.locator("main").innerText();
+  if (/Solicitante E2E/.test(text)) throw new Error("el mercado muestra el nombre de quien pide");
+  await shot(owner, "03-mercado-prestamista");
+});
+
 await step("la copia completa en JSON se descarga y no trae documentos completos", async () => {
   const backup = await owner.evaluate(async () => {
     const response = await fetch("/api/v1/backup");

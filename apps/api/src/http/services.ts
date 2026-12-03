@@ -49,6 +49,16 @@ import type {
 } from "../modules/prescreening/application/prescreening-use-cases";
 import type { OrganizationRepository } from "../modules/organizations/application/ports";
 import type {
+  AcceptOffer,
+  CancelCreditRequest,
+  MarketplaceQueries,
+  Notifications,
+  PublishCreditRequest,
+  RegisterApplicant,
+  SubmitOffer,
+  WithdrawOffer,
+} from "../modules/marketplace/application/marketplace-use-cases";
+import type {
   PlatformQueries,
   RejectLenderApplication,
   SetLenderStatus,
@@ -129,6 +139,14 @@ export interface Services {
   verifyLenderApplication: VerifyLenderApplication;
   rejectLenderApplication: RejectLenderApplication;
   setLenderStatus: SetLenderStatus;
+  registerApplicant: RegisterApplicant;
+  publishCreditRequest: PublishCreditRequest;
+  cancelCreditRequest: CancelCreditRequest;
+  marketplaceQueries: MarketplaceQueries;
+  submitOffer: SubmitOffer;
+  withdrawOffer: WithdrawOffer;
+  acceptOffer: AcceptOffer;
+  notifications: Notifications;
   getPublicForm: GetPublicForm;
   submitPrescreening: SubmitPrescreening;
   prescreeningQueries: PrescreeningQueries;

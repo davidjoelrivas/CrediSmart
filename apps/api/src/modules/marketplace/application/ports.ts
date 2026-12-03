@@ -1,0 +1,65 @@
+import type { CreditOffer, CreditRequest, OfferStatus } from "../domain/credit-request";
+
+/** Un prestamista verificado de una zona y las personas de su negocio que reciben los avisos. */
+export interface LenderTarget {
+  organizationId: string;
+  name: string;
+  ownerUserIds: string[];
+}
+
+export interface LenderInfo {
+  name: string;
+  department: string | null;
+  municipality: string | null;
+  /** Falso si está suspendido. */
+  active: boolean;
+}
+
+export interface NewNotification {
+  userId: string;
+  kind: string;
+  title: string;
+  body?: string | null;
+  link?: string | null;
+}
+
+export interface NotificationRecord {
+  id: string;
+  kind: string;
+  title: string;
+  body: string | null;
+  link: string | null;
+  readAt: Date | null;
+  createdAt: Date;
+}
+
+export interface MarketplaceRepository {
+  saveRequest(request: CreditRequest): Promise<void>;
+  findRequest(id: string): Promise<CreditRequest | null>;
+  openRequestOfApplicant(userId: string): Promise<CreditRequest | null>;
+  /** Más recientes primero. */
+  requestsOfApplicant(userId: string): Promise<CreditRequest[]>;
+  /** Solicitudes abiertas y vigentes de un departamento. */
+  openRequestsInDepartment(department: string, now: Date): Promise<CreditRequest[]>;
+  /** Marca como caducadas las solicitudes abiertas que ya vencieron. */
+  expireOverdue(now: Date): Promise<void>;
+  /** Cancela la solicitud y deja sin efecto sus ofertas pendientes. */
+  cancelRequest(id: string): Promise<void>;
+
+  saveOffer(offer: CreditOffer): Promise<void>;
+  findOffer(id: string): Promise<CreditOffer | null>;
+  offersOfRequest(requestId: string): Promise<CreditOffer[]>;
+  offerOfLender(requestId: string, organizationId: string): Promise<CreditOffer | null>;
+  setOfferStatus(id: string, status: OfferStatus): Promise<void>;
+  /** Acepta una oferta de forma atómica: la solicitud queda aceptada, la oferta aceptada y las demás rechazadas. */
+  acceptOffer(input: { requestId: string; offerId: string; today: string }): Promise<void>;
+
+  lendersInDepartment(department: string): Promise<LenderTarget[]>;
+  lenderInfo(organizationId: string): Promise<LenderInfo | null>;
+
+  addNotifications(notifications: NewNotification[], at: Date): Promise<void>;
+  notificationsOf(userId: string, limit: number): Promise<NotificationRecord[]>;
+  unreadCount(userId: string): Promise<number>;
+  /** Sin ids, marca todas las de la persona. */
+  markRead(userId: string, ids: string[] | undefined, at: Date): Promise<void>;
+}

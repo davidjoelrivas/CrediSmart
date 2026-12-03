@@ -30,6 +30,17 @@ import {
   VerifyLenderApplication,
 } from "../modules/platform/application/platform-use-cases";
 import { InMemoryPlatformRepository } from "../modules/platform/infrastructure/memory/in-memory-platform";
+import {
+  AcceptOffer,
+  CancelCreditRequest,
+  MarketplaceQueries,
+  Notifications,
+  PublishCreditRequest,
+  RegisterApplicant,
+  SubmitOffer,
+  WithdrawOffer,
+} from "../modules/marketplace/application/marketplace-use-cases";
+import { InMemoryMarketplaceRepository } from "../modules/marketplace/infrastructure/memory/in-memory-marketplace";
 import type { Services } from "../http/services";
 import { UuidV7Generator } from "../shared/infrastructure/postgres/uuid";
 import { createHarness } from "./harness";
@@ -43,10 +54,12 @@ export function createMemoryServices(options: { today?: string; aprCapBp?: numbe
   const instants = new ManualInstantClock();
   const hasher = new PlainPasswordHasher();
   const platform = new InMemoryPlatformRepository(users);
+  const market = new InMemoryMarketplaceRepository(platform, users);
+  const createUser = new CreateUser({ users, hasher, ids });
 
   const services: Services = {
     clock: instants,
-    login: new Login({ users, sessions, hasher, clock: instants, ids, organizationGate: platform }),
+    login: new Login({ users, sessions, hasher, clock: instants, ids, organizationGate: platform, organizationDirectory: platform }),
     logout: new Logout({ sessions, clock: instants }),
     authenticate: new AuthenticateSession({ users, sessions, clock: instants, organizationGate: platform }),
     createUser: new CreateUser({ users, hasher, ids }),
@@ -109,6 +122,14 @@ export function createMemoryServices(options: { today?: string; aprCapBp?: numbe
     verifyLenderApplication: new VerifyLenderApplication({ repository: platform, hasher, clock: harness.clock, instants, ids, audit: harness.repositories.audit }),
     rejectLenderApplication: new RejectLenderApplication({ repository: platform, clock: harness.clock, audit: harness.repositories.audit }),
     setLenderStatus: new SetLenderStatus({ repository: platform, clock: harness.clock, audit: harness.repositories.audit }),
+    registerApplicant: new RegisterApplicant({ createUser, ids }),
+    publishCreditRequest: new PublishCreditRequest({ repository: market, instants, ids }),
+    cancelCreditRequest: new CancelCreditRequest({ repository: market }),
+    marketplaceQueries: new MarketplaceQueries({ repository: market, instants }),
+    submitOffer: new SubmitOffer({ repository: market, organizations: harness.repositories.organizations, clock: harness.clock, instants, ids }),
+    withdrawOffer: new WithdrawOffer({ repository: market }),
+    acceptOffer: new AcceptOffer({ repository: market, users, createBorrower: harness.createBorrower, borrowerQueries: harness.borrowerQueries, loanRequests: harness.loanRequests, loanQueries: harness.loanQueries, clock: harness.clock, instants }),
+    notifications: new Notifications({ repository: market }),
     getPublicForm: new GetPublicForm({ repositories: harness.repositories }),
     submitPrescreening: new SubmitPrescreening({ unitOfWork: harness.unitOfWork, clock: harness.clock, ids }),
     prescreeningQueries: new PrescreeningQueries({ repositories: harness.repositories }),
@@ -116,5 +137,5 @@ export function createMemoryServices(options: { today?: string; aprCapBp?: numbe
     saveFormTemplate: new SaveFormTemplate({ unitOfWork: harness.unitOfWork, clock: harness.clock }),
     checkHealth: async () => undefined,
   };
-  return { services, harness, users, sessions, instants, platform };
+  return { services, harness, users, sessions, instants, platform, market };
 }

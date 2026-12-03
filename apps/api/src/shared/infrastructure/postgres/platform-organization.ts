@@ -1,7 +1,8 @@
 import { runStatement, type Executor } from "./sql";
 
-/** El negocio «plataforma» (lo crea la migración 0020): ahí viven los administradores de CrediSmart. */
-export const PLATFORM_ORGANIZATION_ID = "01900000-0000-7000-8000-0000000000a1";
+import { PLATFORM_ORGANIZATION_ID } from "../../application/platform";
+
+export { PLATFORM_ORGANIZATION_ID };
 
 /** Lo vuelve a crear si una limpieza total de la base lo borró. No hace nada si ya existe. */
 export async function ensurePlatformOrganization(db: Executor): Promise<void> {

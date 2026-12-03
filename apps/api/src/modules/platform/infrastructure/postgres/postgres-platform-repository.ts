@@ -85,6 +85,11 @@ export class PostgresPlatformRepository implements PlatformRepository {
     return (await selectRows(this.pool, "SELECT 1 FROM organizations WHERE slug = $1 LIMIT 1", [slug])).length > 0;
   }
 
+  async idBySlug(slug: string): Promise<string | null> {
+    const [row] = await selectRows(this.pool, "SELECT id FROM organizations WHERE slug = $1", [slug]);
+    return row ? asString(row.id) : null;
+  }
+
   async verifyApplication(input: Parameters<PlatformRepository["verifyApplication"]>[0]): Promise<void> {
     const client = await this.pool.connect();
     try {

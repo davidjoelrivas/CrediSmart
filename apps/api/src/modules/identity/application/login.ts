@@ -2,7 +2,7 @@ import { ForbiddenError, UnauthorizedError } from "../../../shared/application/e
 import type { IdGenerator, InstantClock } from "../../../shared/application/ports";
 import { InvalidUserError, parseLoginIdentifier, type LoginIdentifier, type User } from "../domain/user";
 import { newSessionToken } from "./session-token";
-import type { LockoutPolicy, OrganizationGate, PasswordHasher, SessionRepository, UserRepository } from "./ports";
+import type { LockoutPolicy, OrganizationDirectory, OrganizationGate, PasswordHasher, SessionRepository, UserRepository } from "./ports";
 
 export const DEFAULT_LOCKOUT: LockoutPolicy = { maxAttempts: 5, lockMinutes: 15 };
 export const SESSION_HOURS = 12;
@@ -21,6 +21,8 @@ export interface LoginInput {
   /** Correo o teléfono. */
   login: string;
   password: string;
+  /** La dirección corta del prestamista por donde entra (por ejemplo, «credito-inteligente»). Opcional. */
+  organizationSlug?: string;
   userAgent?: string | null;
   ip?: string | null;
 }
@@ -48,6 +50,8 @@ export class Login {
       sessionHours?: number;
       /** Si se indica, un negocio suspendido no deja entrar a nadie de su equipo. */
       organizationGate?: OrganizationGate;
+      /** Para entrar por la dirección de un prestamista. */
+      organizationDirectory?: OrganizationDirectory;
     },
   ) {}
 
@@ -66,7 +70,17 @@ export class Login {
       throw error;
     }
 
-    const record = await this.deps.users.findByLogin(identifier);
+    let organizationId: string | undefined;
+    if (input.organizationSlug) {
+      const found = await this.deps.organizationDirectory?.idBySlug(input.organizationSlug.trim().toLowerCase());
+      if (!found) {
+        // Una dirección que no existe se trata igual que una contraseña incorrecta: no se delata nada.
+        await this.deps.hasher.burn(input.password);
+        throw new UnauthorizedError(INVALID_CREDENTIALS);
+      }
+      organizationId = found;
+    }
+    const record = await this.deps.users.findByLogin(identifier, organizationId);
     if (!record || record.status !== "ACTIVE") {
       await this.deps.hasher.burn(input.password);
       throw new UnauthorizedError(INVALID_CREDENTIALS);

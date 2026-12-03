@@ -27,6 +27,7 @@ import { SettingsPage } from "./pages/SettingsPage";
 import { UsersPage } from "./pages/UsersPage";
 import { VerifyPage } from "./pages/VerifyPage";
 import { PlatformPage } from "./pages/PlatformPage";
+import { ApplicantRegisterPage, MarketApplicantPage, MarketplacePage } from "./pages/MarketPages";
 import { CreditDoorPage, LandingPage, LenderApplyPage, LenderEntryPage, LenderInfoPage, PlansPage } from "./pages/PublicPages";
 
 /** Primera pantalla según el rol: el cliente va a su portal; el personal, a su tablero o a lo que sí puede ver. */
@@ -57,6 +58,7 @@ export function App() {
       <Route path="/prestamistas" element={<LenderInfoPage />} />
       <Route path="/prestamistas/solicitar" element={<LenderApplyPage />} />
       <Route path="/credito" element={<CreditDoorPage />} />
+      <Route path="/credito/registro" element={<ApplicantRegisterPage />} />
       <Route path="/l/:slug" element={<LenderEntryPage />} />
       <Route path="/login" element={user === undefined ? <Loading label="Abriendo CrediSmart…" /> : user ? <Navigate to="/" replace /> : <LoginPage />} />
 
@@ -72,6 +74,11 @@ export function App() {
           <Route path="/portal" element={<PortalPage />} />
           <Route path="/portal/prestamos/:id" element={<PortalLoanPage />} />
           <Route path="*" element={<Navigate to="/portal" replace />} />
+        </Route>
+      ) : user.role === "APPLICANT" ? (
+        <Route element={<PortalLayout />}>
+          <Route path="/mercado" element={<MarketApplicantPage />} />
+          <Route path="*" element={<Navigate to="/mercado" replace />} />
         </Route>
       ) : (
         <Route element={<Layout />}>
@@ -95,6 +102,7 @@ export function App() {
           <Route path="/conciliacion" element={<ReconciliationPage />} />
           <Route path="/configuracion" element={<SettingsPage />} />
           <Route path="/plataforma" element={<PlatformPage />} />
+          <Route path="/mercado" element={<MarketplacePage />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Route>
       )}

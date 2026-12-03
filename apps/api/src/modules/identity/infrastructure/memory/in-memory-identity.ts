@@ -17,7 +17,7 @@ export class InMemoryUserRepository implements UserRepository {
       if (record.email && other.email === record.email) {
         throw new DuplicateUserError("Ya existe una cuenta con ese correo");
       }
-      if (record.phone && other.phone === record.phone) {
+      if (record.phone && other.phone === record.phone && other.organizationId === record.organizationId) {
         throw new DuplicateUserError("Ya existe una cuenta con ese teléfono");
       }
     }
@@ -28,13 +28,12 @@ export class InMemoryUserRepository implements UserRepository {
     return this.records.get(id) ?? null;
   }
 
-  async findByLogin(login: LoginIdentifier): Promise<UserRecord | null> {
-    for (const record of this.records.values()) {
-      if ("email" in login ? record.email === login.email : record.phone === login.phone) {
-        return record;
-      }
-    }
-    return null;
+  async findByLogin(login: LoginIdentifier, organizationId?: string): Promise<UserRecord | null> {
+    const matches = [...this.records.values()].filter(
+      (record) => ("email" in login ? record.email === login.email : record.phone === login.phone) && (organizationId === undefined || record.organizationId === organizationId),
+    );
+    // Un teléfono que existe en más de un negocio, sin saber cuál, es ambiguo.
+    return matches.length === 1 ? matches[0]! : null;
   }
 
   async listByOrganization(organizationId: string): Promise<User[]> {
