@@ -197,6 +197,10 @@ export class PostgresMarketplaceRepository implements MarketplaceRepository {
     return asNumber(row?.total ?? 0);
   }
 
+  async deleteNotificationsOf(userId: string): Promise<void> {
+    await runStatement(this.pool, "DELETE FROM notifications WHERE user_id = $1", [userId]);
+  }
+
   async markRead(userId: string, ids: string[] | undefined, at: Date): Promise<void> {
     if (ids === undefined) {
       await runStatement(this.pool, "UPDATE notifications SET read_at = $2 WHERE user_id = $1 AND read_at IS NULL", [userId, at]);

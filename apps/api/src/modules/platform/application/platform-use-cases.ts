@@ -1,10 +1,10 @@
 import { randomBytes } from "node:crypto";
-import type { LenderApplicationRequest, LenderApplicationView, PlatformOrganizationView, VerifiedLenderView } from "@app/contracts";
+import type { AccountView, LenderApplicationRequest, LenderApplicationView, PasswordResetView, PlatformOrganizationView, VerifiedLenderView } from "@app/contracts";
 import { ConflictError, NotFoundError, ValidationError } from "../../../shared/application/errors";
 import type { Clock, IdGenerator, InstantClock, RequestContext } from "../../../shared/application/ports";
 import type { AuditLog } from "../../audit/application/ports";
 import { InvalidUserError, normalizeEmail, normalizePhone, type UserRecord } from "../../identity/domain/user";
-import { DuplicateUserError, type PasswordHasher } from "../../identity/application/ports";
+import { DuplicateUserError, type PasswordHasher, type SessionRepository, type UserRepository } from "../../identity/application/ports";
 import {
   normalizeRtn,
   OPEN_STATUSES,
@@ -117,6 +117,20 @@ export class PlatformQueries {
 
   async organizations(): Promise<PlatformOrganizationView[]> {
     return this.deps.repository.listOrganizations();
+  }
+
+  /** Busca solicitantes y dueños de prestamistas para atenderlos. Los datos que se ven son los de contacto, nunca su cartera. */
+  async accounts(term: string): Promise<AccountView[]> {
+    const found = await this.deps.repository.searchAccounts(term, 25);
+    return found.map((account) => ({
+      id: account.id,
+      fullName: account.fullName,
+      role: account.role,
+      organizationName: account.organizationName,
+      email: account.email,
+      phone: account.phone,
+      status: account.status,
+    }));
   }
 }
 
@@ -232,6 +246,40 @@ export class RejectLenderApplication {
       details: { businessName: application.businessName, note: reason },
     });
     return applicationView({ ...application, status: "REJECTED", reviewedBy: context.actorId, reviewedOn: today, reviewNote: reason });
+  }
+}
+
+/**
+ * Soporte: restablece la contraseña de un solicitante o del dueño de un prestamista que la olvidó. Mientras el sistema no envía
+ * correos, es la forma de recuperar una cuenta: se genera una provisional que se muestra UNA vez, se cierran todas sus sesiones
+ * y se desbloquea la cuenta. Queda constancia en la bitácora (sin la contraseña). Nunca aplica a otros administradores.
+ */
+export class ResetAccountPassword {
+  constructor(
+    private readonly deps: { users: UserRepository; sessions: SessionRepository; hasher: PasswordHasher; clock: Clock; instants: InstantClock; audit: AuditLog },
+  ) {}
+
+  async execute(context: RequestContext, userId: string): Promise<PasswordResetView> {
+    const user = await this.deps.users.findById(userId);
+    if (!user || (user.role !== "APPLICANT" && user.role !== "OWNER")) {
+      throw new NotFoundError("Cuenta", userId);
+    }
+    if (user.status !== "ACTIVE") {
+      throw new ConflictError("Esta cuenta está inactiva: no se puede restablecer su contraseña");
+    }
+    const temporaryPassword = randomBytes(9).toString("base64url");
+    await this.deps.users.setPasswordHash(user.id, await this.deps.hasher.hash(temporaryPassword));
+    await this.deps.sessions.revokeAllOfUser(user.id, this.deps.instants.now());
+    await this.deps.audit.record({
+      organizationId: context.organizationId,
+      actorId: context.actorId,
+      action: "ACCOUNT_PASSWORD_RESET",
+      entity: "user",
+      entityId: user.id,
+      on: this.deps.clock.today(),
+      details: { role: user.role },
+    });
+    return { userId: user.id, fullName: user.fullName, temporaryPassword };
   }
 }
 

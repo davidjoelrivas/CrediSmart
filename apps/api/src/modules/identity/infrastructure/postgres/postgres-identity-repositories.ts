@@ -140,6 +140,10 @@ export class PostgresUserRepository implements UserRepository {
   async setStatus(userId: string, status: UserStatus): Promise<void> {
     await runStatement(this.db, "UPDATE users SET status = $2 WHERE id = $1", [userId, status]);
   }
+
+  async anonymize(userId: string, placeholderEmail: string): Promise<void> {
+    await runStatement(this.db, "UPDATE users SET full_name = 'Cuenta eliminada', email = $2, phone = NULL, status = 'DISABLED' WHERE id = $1", [userId, placeholderEmail]);
+  }
 }
 
 export class PostgresSessionRepository implements SessionRepository {
