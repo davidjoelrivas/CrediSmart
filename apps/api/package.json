@@ -17,6 +17,7 @@
     "db:seed:demo": "tsx --env-file-if-exists=../../.env src/cli/seed-demo.ts",
     "db:reset:demo": "tsx --env-file-if-exists=../../.env src/cli/reset-demo.ts",
     "db:reiniciar": "tsx --env-file-if-exists=../../.env src/cli/reiniciar-datos.ts",
+    "db:mercado": "tsx --env-file-if-exists=../../.env src/cli/mercado-ejemplo.ts",
     "users:create": "tsx --env-file-if-exists=../../.env src/cli/create-owner.ts",
     "platform:create-admin": "tsx --env-file-if-exists=../../.env src/cli/create-platform-admin.ts",
     "users:reset-password": "tsx --env-file-if-exists=../../.env src/cli/reset-password.ts",
