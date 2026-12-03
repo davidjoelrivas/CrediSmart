@@ -57,7 +57,7 @@ Es el programa que guarda y organiza los datos. Lo elegimos porque:
 
 ## 4. Las migraciones: cómo se construye y se cambia la base
 
-Una **migración** es un archivo `.sql` que hace **un cambio** en la estructura de la base (crear una tabla, agregar una columna). Están en `db/migrations/`, numeradas, y se aplican **en orden**. Hoy hay **19**.
+Una **migración** es un archivo `.sql` que hace **un cambio** en la estructura de la base (crear una tabla, agregar una columna). Están en `db/migrations/`, numeradas, y se aplican **en orden**. Hoy hay **20**.
 
 - Una tabla especial, **`schema_migrations`**, anota cuáles ya se aplicaron (con una huella para detectar si alguien modificó una migración vieja).
 - Así **cualquier base nueva** (la de Supabase, la de un compañero, la de las pruebas automáticas) se construye **idéntica** corriendo las migraciones en orden.
@@ -85,22 +85,24 @@ Una **migración** es un archivo `.sql` que hace **un cambio** en la estructura 
 | 0017 | Configuración del negocio (RTN, tope legal, valores iniciales). |
 | 0018 | Límites de riesgo y ubicación al cobrar. |
 | 0019 | Políticas escritas de «sin acceso directo» en cada tabla (la seguridad por fila ya negaba todo; ahora la regla se ve). |
+| 0020 | Plataforma y prestamistas: tipo de negocio (prestamista o plataforma), estado de verificación, roles nuevos (administrador de plataforma y solicitante) y la tabla de **solicitudes de acceso de prestamistas**. |
 
 ---
 
 ## 5. Las tablas: qué hay y qué guarda cada una
 
-Son **25 tablas de datos** (más `schema_migrations`). Las agrupo por tema. Una **`*`** al lado de un dato significa que es obligatorio.
+Son **26 tablas de datos** (más `schema_migrations`). Las agrupo por tema. Una **`*`** al lado de un dato significa que es obligatorio.
 
 ### 5.1 El negocio y las personas
 
 | Tabla | Qué guarda | Datos principales |
 |---|---|---|
-| **`organizations`** | **El negocio** (Crédito Inteligente). Casi todo lo demás cuelga de aquí. | `name`, `currency` (moneda), `timezone`, `rtn`, `permit_number`, `address`, `phone`, `legal_apr_cap_bp` (tope legal de la tasa), `loan_defaults` (valores iniciales de un préstamo), `risk_limits` (límites de alerta). |
-| **`users`** | **Las cuentas** que entran al sistema: dueño, cobrador, contador **y los clientes del portal**. | `role` (`OWNER`, `COLLECTOR`, `ACCOUNTANT`, `CLIENT`), `full_name`, `email`, `phone`, `password_hash` (la contraseña **cifrada**, nunca en texto), `status`, `failed_logins`, `locked_until` (bloqueo), `borrower_id` (si es un cliente, a quién corresponde). |
+| **`organizations`** | **El negocio** (Crédito Inteligente). Casi todo lo demás cuelga de aquí. | `name`, `kind` (`LENDER` o `PLATFORM`), `verification_status` (`PENDING`, `VERIFIED`, `SUSPENDED`), `department`, `municipality`, `currency` (moneda), `timezone`, `rtn`, `permit_number`, `address`, `phone`, `legal_apr_cap_bp` (tope legal de la tasa), `loan_defaults` (valores iniciales de un préstamo), `risk_limits` (límites de alerta). |
+| **`users`** | **Las cuentas** que entran al sistema: dueño, cobrador, contador, **administrador de plataforma, solicitante** y los clientes del portal. | `role` (`OWNER`, `COLLECTOR`, `ACCOUNTANT`, `CLIENT`, `PLATFORM_ADMIN`, `APPLICANT`), `full_name`, `email`, `phone`, `password_hash` (la contraseña **cifrada**, nunca en texto), `status`, `failed_logins`, `locked_until` (bloqueo), `borrower_id` (si es un cliente, a quién corresponde). |
 | **`sessions`** | **Las sesiones abiertas** (quién está dentro ahora). | `user_id`, `token_hash` (se guarda solo la huella del token), `expires_at`, `revoked_at`. |
 | **`borrowers`** | **Los clientes** (a quienes se presta). | `full_name`, `national_id_enc` (el **DNI cifrado**), `national_id_hash` (una huella para buscar sin descifrar), `phone`, `address`, `status`, `privacy_consent_at` (cuándo aceptó el aviso de privacidad). |
 | **`borrower_references`** | Las **referencias** de cada cliente (máximo 5). | `borrower_id`, `full_name`, `phone`, `relationship`. |
+| **`lender_applications`** | **Las solicitudes de acceso** que mandan los prestamistas desde la portada pública. No pertenecen a ningún negocio hasta que se verifican. | `business_name`, `owner_name`, `email`, `phone`, `rtn`, `permit_number`, `department`, `status` (`REQUESTED`, `IN_REVIEW`, `VERIFIED`, `REJECTED`), `reviewed_by`, `review_note`, `organization_id` (el negocio que nació al verificar). |
 
 ### 5.2 Préstamos y pagos
 
@@ -324,9 +326,9 @@ El comando `db:reiniciar` **borra todos los datos** del negocio y recarga el eje
 
 **¿Qué pasa si se borra una fila a mano?** En las tablas inmutables, la base lo rechaza. En las demás se puede, y por eso **no se debe editar a mano**.
 
-**¿Qué es `schema_migrations`?** La tabla que anota qué migraciones ya se aplicaron. Hoy dice 19 de 19.
+**¿Qué es `schema_migrations`?** La tabla que anota qué migraciones ya se aplicaron. Hoy dice 20 de 20.
 
-**¿Cómo sabemos que la base está bien?** El comando `db:check` comprueba la conexión cifrada, que las 19 migraciones estén aplicadas y que la seguridad por fila esté activa en todas las tablas; debe terminar con «Todo en orden».
+**¿Cómo sabemos que la base está bien?** El comando `db:check` comprueba la conexión cifrada, que las 20 migraciones estén aplicadas y que la seguridad por fila esté activa en todas las tablas; debe terminar con «Todo en orden».
 
 ---
 

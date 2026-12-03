@@ -238,6 +238,20 @@ Entra como **dueño**.
 3. Cambia entre claro y oscuro varias veces y recarga la página: se mantiene lo que elegiste.
 4. La paleta y su explicación están en `docs/paleta-de-colores.md`.
 
+## 23. Portada pública, solicitar acceso y administrador de plataforma (3 de diciembre)
+
+1. **Portada.** Cierra sesión y abre la dirección del sistema. Debe verse la **portada con dos puertas**: «Soy prestamista» y «Necesito un crédito», con el aviso de que CrediSmart no presta dinero. Ya no te manda directo al inicio de sesión; ese está en **Iniciar sesión** (arriba a la derecha).
+2. **Planes.** Menú **Planes**: cuatro planes (Prueba, Básico, Profesional, Empresarial) y un aviso que dice que hoy no hay cobro ni límites automáticos y que los precios están «a confirmar».
+3. **Necesito un crédito.** Debe decir con claridad que comparar ofertas **todavía no está disponible** («Próximamente») y ofrecer entrar al portal.
+4. **Solicitar acceso.** **Soy prestamista → Solicitar acceso**: llena el negocio, tu nombre, un correo, un teléfono (solo números), el departamento y acepta las condiciones. Al enviar dice «¡Recibimos tu solicitud!» y aclara que no es una aprobación. Si envías la misma solicitud con el mismo correo, el sistema lo rechaza.
+5. **Administrador de plataforma.** Entra con la cuenta de administrador (ver `docs/operaciones/plataforma.md`): llegas directo a **Plataforma** y solo ves esa opción en el menú. Abre **Revisar** en la solicitud: aparecen los datos del negocio.
+6. **Verificar.** Pulsa **Verificar y crear su espacio**: aparece el correo de acceso, una **contraseña provisional (se muestra una sola vez)** y la dirección `/l/<negocio>`. Cópialo.
+7. **Primer ingreso del prestamista.** Cierra sesión y entra con ese correo y esa contraseña: ves un tablero vacío, solo suyo. En su menú **no** aparece Plataforma.
+8. **El administrador no ve la cartera.** Como administrador, intenta abrir `/clientes` o `/prestamos`: el sistema no te deja (no tiene esos permisos).
+9. **Rechazar.** Con otra solicitud, **Rechazar** exige escribir el motivo.
+10. **Suspender.** **Plataforma → Prestamistas → Suspender** a un prestamista: ya no puede iniciar sesión ni usar su sesión abierta. **Reactivar** lo devuelve.
+11. **Dirección del prestamista.** Abre `/l/<negocio>` sin sesión: muestra el nombre del negocio, «Pedir un préstamo» y «Ya soy cliente: entrar».
+
 ## Qué mirar para saber que todo está bien
 
 - El **Tablero** siempre cuadra: *Capital total = caja y bancos + prestado*.

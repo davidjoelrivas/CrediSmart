@@ -1,30 +1,30 @@
 {
   "total": {
     "lines": {
-      "total": 5448,
-      "covered": 5051,
+      "total": 5709,
+      "covered": 5287,
       "skipped": 0,
-      "pct": 92.71
+      "pct": 92.61
     },
     "functions": {
-      "total": 1859,
-      "covered": 1683,
+      "total": 1979,
+      "covered": 1788,
       "skipped": 0,
-      "pct": 90.53
+      "pct": 90.35
     },
     "branches": {
-      "total": 4299,
-      "covered": 3511,
+      "total": 4476,
+      "covered": 3638,
       "skipped": 0,
-      "pct": 81.67
+      "pct": 81.28
     }
   },
   "apps/api/src/http/app.ts": {
     "lines": {
-      "total": 38,
-      "covered": 35,
+      "total": 39,
+      "covered": 36,
       "skipped": 0,
-      "pct": 92.11
+      "pct": 92.31
     },
     "functions": {
       "total": 5,
@@ -137,6 +137,26 @@
       "covered": 30,
       "skipped": 0,
       "pct": 83.33
+    }
+  },
+  "apps/api/src/http/routes/platform-routes.ts": {
+    "lines": {
+      "total": 29,
+      "covered": 29,
+      "skipped": 0,
+      "pct": 100
+    },
+    "functions": {
+      "total": 9,
+      "covered": 9,
+      "skipped": 0,
+      "pct": 100
+    },
+    "branches": {
+      "total": 0,
+      "covered": 0,
+      "skipped": 0,
+      "pct": 100
     }
   },
   "apps/api/src/http/security.ts": {
@@ -561,8 +581,8 @@
   },
   "apps/api/src/modules/identity/application/authenticate-session.ts": {
     "lines": {
-      "total": 11,
-      "covered": 11,
+      "total": 13,
+      "covered": 13,
       "skipped": 0,
       "pct": 100
     },
@@ -573,8 +593,8 @@
       "pct": 100
     },
     "branches": {
-      "total": 11,
-      "covered": 11,
+      "total": 15,
+      "covered": 15,
       "skipped": 0,
       "pct": 100
     }
@@ -601,10 +621,10 @@
   },
   "apps/api/src/modules/identity/application/login.ts": {
     "lines": {
-      "total": 32,
-      "covered": 28,
+      "total": 34,
+      "covered": 30,
       "skipped": 0,
-      "pct": 87.5
+      "pct": 88.24
     },
     "functions": {
       "total": 3,
@@ -613,10 +633,10 @@
       "pct": 100
     },
     "branches": {
-      "total": 22,
-      "covered": 20,
+      "total": 26,
+      "covered": 24,
       "skipped": 0,
-      "pct": 90.91
+      "pct": 92.31
     }
   },
   "apps/api/src/modules/identity/application/logout.ts": {
@@ -682,9 +702,9 @@
   "apps/api/src/modules/identity/domain/user.ts": {
     "lines": {
       "total": 28,
-      "covered": 26,
+      "covered": 27,
       "skipped": 0,
-      "pct": 92.86
+      "pct": 96.43
     },
     "functions": {
       "total": 7,
@@ -694,9 +714,9 @@
     },
     "branches": {
       "total": 25,
-      "covered": 23,
+      "covered": 24,
       "skipped": 0,
-      "pct": 92
+      "pct": 96
     }
   },
   "apps/api/src/modules/identity/infrastructure/memory/in-memory-identity.ts": {
@@ -1159,6 +1179,66 @@
       "pct": 100
     }
   },
+  "apps/api/src/modules/platform/application/platform-use-cases.ts": {
+    "lines": {
+      "total": 75,
+      "covered": 66,
+      "skipped": 0,
+      "pct": 88
+    },
+    "functions": {
+      "total": 15,
+      "covered": 15,
+      "skipped": 0,
+      "pct": 100
+    },
+    "branches": {
+      "total": 48,
+      "covered": 39,
+      "skipped": 0,
+      "pct": 81.25
+    }
+  },
+  "apps/api/src/modules/platform/domain/lender-application.ts": {
+    "lines": {
+      "total": 8,
+      "covered": 7,
+      "skipped": 0,
+      "pct": 87.5
+    },
+    "functions": {
+      "total": 2,
+      "covered": 2,
+      "skipped": 0,
+      "pct": 100
+    },
+    "branches": {
+      "total": 6,
+      "covered": 3,
+      "skipped": 0,
+      "pct": 50
+    }
+  },
+  "apps/api/src/modules/platform/infrastructure/memory/in-memory-platform.ts": {
+    "lines": {
+      "total": 28,
+      "covered": 28,
+      "skipped": 0,
+      "pct": 100
+    },
+    "functions": {
+      "total": 19,
+      "covered": 19,
+      "skipped": 0,
+      "pct": 100
+    },
+    "branches": {
+      "total": 15,
+      "covered": 12,
+      "skipped": 0,
+      "pct": 80
+    }
+  },
   "apps/api/src/modules/prescreening/application/interview-checklist.ts": {
     "lines": {
       "total": 19,
@@ -1501,8 +1581,8 @@
   },
   "apps/api/src/testing/memory-services.ts": {
     "lines": {
-      "total": 11,
-      "covered": 11,
+      "total": 12,
+      "covered": 12,
       "skipped": 0,
       "pct": 100
     },
@@ -1541,10 +1621,10 @@
   },
   "apps/web/src/App.tsx": {
     "lines": {
-      "total": 8,
-      "covered": 6,
+      "total": 10,
+      "covered": 8,
       "skipped": 0,
-      "pct": 75
+      "pct": 80
     },
     "functions": {
       "total": 2,
@@ -1553,10 +1633,10 @@
       "pct": 100
     },
     "branches": {
-      "total": 14,
-      "covered": 12,
+      "total": 16,
+      "covered": 14,
       "skipped": 0,
-      "pct": 85.71
+      "pct": 87.5
     }
   },
   "apps/web/src/components/account-modals.tsx": {
@@ -1777,6 +1857,26 @@
       "covered": 7,
       "skipped": 0,
       "pct": 58.33
+    }
+  },
+  "apps/web/src/components/PublicShell.tsx": {
+    "lines": {
+      "total": 2,
+      "covered": 2,
+      "skipped": 0,
+      "pct": 100
+    },
+    "functions": {
+      "total": 2,
+      "covered": 2,
+      "skipped": 0,
+      "pct": 100
+    },
+    "branches": {
+      "total": 0,
+      "covered": 0,
+      "skipped": 0,
+      "pct": 100
     }
   },
   "apps/web/src/components/risk-guide.tsx": {
@@ -2077,6 +2177,26 @@
       "covered": 16,
       "skipped": 0,
       "pct": 57.14
+    }
+  },
+  "apps/web/src/lib/plans.ts": {
+    "lines": {
+      "total": 3,
+      "covered": 3,
+      "skipped": 0,
+      "pct": 100
+    },
+    "functions": {
+      "total": 0,
+      "covered": 0,
+      "skipped": 0,
+      "pct": 100
+    },
+    "branches": {
+      "total": 0,
+      "covered": 0,
+      "skipped": 0,
+      "pct": 100
     }
   },
   "apps/web/src/lib/portfolio-file.ts": {
@@ -2439,6 +2559,26 @@
       "pct": 73.53
     }
   },
+  "apps/web/src/pages/PlatformPage.tsx": {
+    "lines": {
+      "total": 62,
+      "covered": 57,
+      "skipped": 0,
+      "pct": 91.94
+    },
+    "functions": {
+      "total": 34,
+      "covered": 27,
+      "skipped": 0,
+      "pct": 79.41
+    },
+    "branches": {
+      "total": 73,
+      "covered": 47,
+      "skipped": 0,
+      "pct": 64.38
+    }
+  },
   "apps/web/src/pages/PortalPage.tsx": {
     "lines": {
       "total": 70,
@@ -2497,6 +2637,26 @@
       "covered": 0,
       "skipped": 0,
       "pct": 100
+    }
+  },
+  "apps/web/src/pages/PublicPages.tsx": {
+    "lines": {
+      "total": 41,
+      "covered": 30,
+      "skipped": 0,
+      "pct": 73.17
+    },
+    "functions": {
+      "total": 39,
+      "covered": 31,
+      "skipped": 0,
+      "pct": 79.49
+    },
+    "branches": {
+      "total": 25,
+      "covered": 16,
+      "skipped": 0,
+      "pct": 64
     }
   },
   "apps/web/src/pages/ReconciliationPage.tsx": {
@@ -2641,10 +2801,10 @@
   },
   "packages/contracts/src/index.ts": {
     "lines": {
-      "total": 60,
-      "covered": 59,
+      "total": 65,
+      "covered": 64,
       "skipped": 0,
-      "pct": 98.33
+      "pct": 98.46
     },
     "functions": {
       "total": 3,
@@ -2814,9 +2974,9 @@
     },
     "branches": {
       "total": 8,
-      "covered": 7,
+      "covered": 6,
       "skipped": 0,
-      "pct": 87.5
+      "pct": 75
     }
   },
   "packages/domain/src/journal-entry.ts": {

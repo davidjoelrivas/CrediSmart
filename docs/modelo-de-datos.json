@@ -19,7 +19,8 @@
     "0016_loan_requests.sql",
     "0017_organization_settings.sql",
     "0018_risk_limits_and_payment_location.sql",
-    "0019_explicit_deny_policies.sql"
+    "0019_explicit_deny_policies.sql",
+    "0020_platform_and_lender_applications.sql"
   ],
   "tables": [
     {
@@ -1317,6 +1318,207 @@
       ]
     },
     {
+      "name": "lender_applications",
+      "rowSecurity": true,
+      "columns": [
+        {
+          "name": "id",
+          "type": "uuid",
+          "nullable": false,
+          "default": null
+        },
+        {
+          "name": "business_name",
+          "type": "character varying(160)",
+          "nullable": false,
+          "default": null
+        },
+        {
+          "name": "owner_name",
+          "type": "character varying(160)",
+          "nullable": false,
+          "default": null
+        },
+        {
+          "name": "email",
+          "type": "character varying(190)",
+          "nullable": false,
+          "default": null
+        },
+        {
+          "name": "phone",
+          "type": "character varying(30)",
+          "nullable": false,
+          "default": null
+        },
+        {
+          "name": "rtn",
+          "type": "character varying(20)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "permit_number",
+          "type": "character varying(60)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "department",
+          "type": "character varying(60)",
+          "nullable": false,
+          "default": null
+        },
+        {
+          "name": "municipality",
+          "type": "character varying(80)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "portfolio_size",
+          "type": "character varying(30)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "notes",
+          "type": "character varying(1000)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "status",
+          "type": "character varying(12)",
+          "nullable": false,
+          "default": "'REQUESTED'::character varying"
+        },
+        {
+          "name": "reviewed_by",
+          "type": "uuid",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "reviewed_on",
+          "type": "date",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "review_note",
+          "type": "character varying(500)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "organization_id",
+          "type": "uuid",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "accepted_terms_at",
+          "type": "timestamp with time zone",
+          "nullable": false,
+          "default": null
+        },
+        {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "nullable": false,
+          "default": "now()"
+        }
+      ],
+      "constraints": [
+        {
+          "name": "ck_lender_applications_decided",
+          "kind": "CHECK",
+          "definition": "CHECK (((((status)::text = ANY ((ARRAY['REQUESTED'::character varying, 'IN_REVIEW'::character varying])::text[])) AND (reviewed_by IS NULL) AND (organization_id IS NULL)) OR (((status)::text = 'VERIFIED'::text) AND (reviewed_by IS NOT NULL) AND (reviewed_on IS NOT NULL) AND (organization_id IS NOT NULL)) OR (((status)::text = 'REJECTED'::text) AND (reviewed_by IS NOT NULL) AND (reviewed_on IS NOT NULL) AND (review_note IS NOT NULL))))"
+        },
+        {
+          "name": "ck_lender_applications_status",
+          "kind": "CHECK",
+          "definition": "CHECK (((status)::text = ANY ((ARRAY['REQUESTED'::character varying, 'IN_REVIEW'::character varying, 'VERIFIED'::character varying, 'REJECTED'::character varying])::text[])))"
+        },
+        {
+          "name": "lender_applications_organization_id_fkey",
+          "kind": "FOREIGN KEY",
+          "definition": "FOREIGN KEY (organization_id) REFERENCES organizations(id)"
+        },
+        {
+          "name": "lender_applications_reviewed_by_fkey",
+          "kind": "FOREIGN KEY",
+          "definition": "FOREIGN KEY (reviewed_by) REFERENCES users(id)"
+        },
+        {
+          "name": "lender_applications_accepted_terms_at_not_null",
+          "kind": "n",
+          "definition": "NOT NULL accepted_terms_at"
+        },
+        {
+          "name": "lender_applications_business_name_not_null",
+          "kind": "n",
+          "definition": "NOT NULL business_name"
+        },
+        {
+          "name": "lender_applications_created_at_not_null",
+          "kind": "n",
+          "definition": "NOT NULL created_at"
+        },
+        {
+          "name": "lender_applications_department_not_null",
+          "kind": "n",
+          "definition": "NOT NULL department"
+        },
+        {
+          "name": "lender_applications_email_not_null",
+          "kind": "n",
+          "definition": "NOT NULL email"
+        },
+        {
+          "name": "lender_applications_id_not_null",
+          "kind": "n",
+          "definition": "NOT NULL id"
+        },
+        {
+          "name": "lender_applications_owner_name_not_null",
+          "kind": "n",
+          "definition": "NOT NULL owner_name"
+        },
+        {
+          "name": "lender_applications_phone_not_null",
+          "kind": "n",
+          "definition": "NOT NULL phone"
+        },
+        {
+          "name": "lender_applications_status_not_null",
+          "kind": "n",
+          "definition": "NOT NULL status"
+        },
+        {
+          "name": "lender_applications_pkey",
+          "kind": "PRIMARY KEY",
+          "definition": "PRIMARY KEY (id)"
+        }
+      ],
+      "indexes": [
+        {
+          "name": "ix_lender_applications_email",
+          "definition": "CREATE INDEX ix_lender_applications_email ON public.lender_applications USING btree (lower((email)::text))"
+        },
+        {
+          "name": "ix_lender_applications_status",
+          "definition": "CREATE INDEX ix_lender_applications_status ON public.lender_applications USING btree (status, created_at)"
+        },
+        {
+          "name": "lender_applications_pkey",
+          "definition": "CREATE UNIQUE INDEX lender_applications_pkey ON public.lender_applications USING btree (id)"
+        }
+      ],
+      "triggers": []
+    },
+    {
       "name": "loan_counters",
       "rowSecurity": true,
       "columns": [
@@ -2116,6 +2318,30 @@
           "type": "jsonb",
           "nullable": true,
           "default": null
+        },
+        {
+          "name": "kind",
+          "type": "character varying(10)",
+          "nullable": false,
+          "default": "'LENDER'::character varying"
+        },
+        {
+          "name": "verification_status",
+          "type": "character varying(12)",
+          "nullable": false,
+          "default": "'VERIFIED'::character varying"
+        },
+        {
+          "name": "department",
+          "type": "character varying(60)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "municipality",
+          "type": "character varying(80)",
+          "nullable": true,
+          "default": null
         }
       ],
       "constraints": [
@@ -2123,6 +2349,11 @@
           "name": "ck_organizations_cap",
           "kind": "CHECK",
           "definition": "CHECK (((legal_apr_cap_bp IS NULL) OR (legal_apr_cap_bp >= 0)))"
+        },
+        {
+          "name": "ck_organizations_kind",
+          "kind": "CHECK",
+          "definition": "CHECK (((kind)::text = ANY ((ARRAY['LENDER'::character varying, 'PLATFORM'::character varying])::text[])))"
         },
         {
           "name": "ck_organizations_loan_defaults",
@@ -2133,6 +2364,11 @@
           "name": "ck_organizations_slug",
           "kind": "CHECK",
           "definition": "CHECK (((slug)::text ~ '^[a-z0-9]+(-[a-z0-9]+)*$'::text))"
+        },
+        {
+          "name": "ck_organizations_verification",
+          "kind": "CHECK",
+          "definition": "CHECK (((verification_status)::text = ANY ((ARRAY['PENDING'::character varying, 'VERIFIED'::character varying, 'SUSPENDED'::character varying])::text[])))"
         },
         {
           "name": "organizations_created_at_not_null",
@@ -2150,6 +2386,11 @@
           "definition": "NOT NULL id"
         },
         {
+          "name": "organizations_kind_not_null",
+          "kind": "n",
+          "definition": "NOT NULL kind"
+        },
+        {
           "name": "organizations_name_not_null",
           "kind": "n",
           "definition": "NOT NULL name"
@@ -2163,6 +2404,11 @@
           "name": "organizations_updated_at_not_null",
           "kind": "n",
           "definition": "NOT NULL updated_at"
+        },
+        {
+          "name": "organizations_verification_status_not_null",
+          "kind": "n",
+          "definition": "NOT NULL verification_status"
         },
         {
           "name": "organizations_pkey",
@@ -3582,7 +3828,7 @@
         {
           "name": "ck_users_role",
           "kind": "CHECK",
-          "definition": "CHECK (((role)::text = ANY ((ARRAY['OWNER'::character varying, 'COLLECTOR'::character varying, 'ACCOUNTANT'::character varying, 'CLIENT'::character varying])::text[])))"
+          "definition": "CHECK (((role)::text = ANY ((ARRAY['OWNER'::character varying, 'COLLECTOR'::character varying, 'ACCOUNTANT'::character varying, 'CLIENT'::character varying, 'PLATFORM_ADMIN'::character varying, 'APPLICANT'::character varying])::text[])))"
         },
         {
           "name": "ck_users_status",
