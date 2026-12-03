@@ -66,9 +66,11 @@ describe("runMigrations", () => {
       "0018_risk_limits_and_payment_location.sql",
       "0019_explicit_deny_policies.sql",
       "0020_platform_and_lender_applications.sql",
+      "0021_phone_unique_per_organization.sql",
+      "0022_marketplace.sql",
     ]);
     expect(second.applied).toEqual([]);
-    expect(second.alreadyApplied).toHaveLength(20);
+    expect(second.alreadyApplied).toHaveLength(22);
   });
 
   it("crea todas las tablas del esquema", async () => {
@@ -80,6 +82,8 @@ describe("runMigrations", () => {
         "borrower_references",
         "borrowers",
         "collection_contacts",
+        "credit_offers",
+        "credit_requests",
         "installments",
         "interview_checklists",
         "lender_applications",
@@ -89,6 +93,7 @@ describe("runMigrations", () => {
         "loan_guarantors",
         "loan_requests",
         "loans",
+        "notifications",
         "organizations",
         "payment_accounts",
         "payment_allocations",
