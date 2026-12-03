@@ -64,9 +64,10 @@ describe("runMigrations", () => {
       "0016_loan_requests.sql",
       "0017_organization_settings.sql",
       "0018_risk_limits_and_payment_location.sql",
+      "0019_explicit_deny_policies.sql",
     ]);
     expect(second.applied).toEqual([]);
-    expect(second.alreadyApplied).toHaveLength(18);
+    expect(second.alreadyApplied).toHaveLength(19);
   });
 
   it("crea todas las tablas del esquema", async () => {

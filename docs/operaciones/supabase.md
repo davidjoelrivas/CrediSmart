@@ -18,14 +18,14 @@ Hay una única base real (producción). Las pruebas automáticas **nunca** se co
    pnpm --filter @app/api db:migrate
    pnpm --filter @app/api db:check
    ```
-   `db:check` debe terminar con **"Todo en orden"**: conexión cifrada, 18 de 18 migraciones y seguridad por fila activa en todas las tablas.
+   `db:check` debe terminar con **"Todo en orden"**: conexión cifrada, 19 de 19 migraciones y seguridad por fila activa en todas las tablas.
 6. (Opcional, para demostraciones) crear la organización demo con datos **ficticios**:
    ```bash
    pnpm --filter @app/api db:seed:demo
    ```
 
 ## Seguridad
-- **Las tablas no son públicas.** Supabase expone por internet las tablas del esquema `public` a los roles `anon` y `authenticated`. La migración `0005_security.sql` activa la seguridad por fila (RLS) sin políticas y les quita todos los permisos: para esos roles el resultado es "negar todo". El servidor se conecta como dueño de las tablas y no se ve afectado. Una prueba automática falla si una migración futura crea una tabla sin RLS.
+- **Las tablas no son públicas.** Supabase expone por internet las tablas del esquema `public` a los roles `anon` y `authenticated`. La migración `0005_security.sql` activa la seguridad por fila (RLS) y les quita todos los permisos; la migración `0019_explicit_deny_policies.sql` deja escrita en cada tabla una política de «sin acceso directo» (`USING false`): para esos roles el resultado es "negar todo". El servidor se conecta como dueño de las tablas y no se ve afectado. Una prueba automática falla si una migración futura crea una tabla sin RLS o sin su política.
 - **Conexión cifrada (SSL)** obligatoria con cualquier servidor que no sea local.
 - **Datos sensibles cifrados** a nivel de campo (AES-256-GCM): el DNI de los clientes se guarda cifrado y se busca por una huella (HMAC) con una llave distinta.
 - **Nunca** poner en el código ni en el repositorio: la contraseña de la base, la llave `service_role` de Supabase ni las llaves de cifrado. Solo van en `.env` (ignorado por Git) y en las variables de entorno del hosting.
