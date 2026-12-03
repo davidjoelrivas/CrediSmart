@@ -15,6 +15,7 @@
  * IMPORTANTE: crea datos (un cliente, préstamos, pagos). Úsala solo contra una base de pruebas o la demo; nunca contra datos reales.
  * Cada corrida usa nombres y documentos únicos, así que se puede repetir sin limpiar.
  */
+import { randomBytes } from "node:crypto";
 import { existsSync, mkdirSync } from "node:fs";
 import { chromium } from "playwright-core";
 
@@ -51,6 +52,9 @@ if (SHOTS) {
 }
 
 const stamp = String(Date.now()).slice(-6);
+// Las cuentas de la prueba usan una contraseña distinta en cada corrida (nunca una escrita en el código).
+const freshPassword = () => `E2e-${randomBytes(9).toString("base64url")}`;
+const APPLICANT_PASSWORD = freshPassword();
 const CLIENT_NAME = `Cliente E2E ${stamp}`;
 const CLIENT_DNI = `0801-2000-${stamp.slice(-5).padStart(6, "0")}`.slice(0, 15);
 const CLIENT_PHONE = `99${stamp.slice(-6)}`;
@@ -456,14 +460,14 @@ await step("una persona crea su cuenta de solicitante, entra y publica lo que ne
   await juan.goto(`${BASE}/credito/registro`);
   await juan.getByLabel("Tu nombre completo").fill(`Solicitante E2E ${stamp}`);
   await juan.getByLabel(/^Teléfono/).fill(phone);
-  await juan.getByLabel(/^Contraseña/).fill("una-clave-larga-e2e-1");
+  await juan.getByLabel(/^Contraseña/).fill(APPLICANT_PASSWORD);
   await juan.getByRole("checkbox", { name: /Acepto las condiciones/ }).check();
   await juan.getByRole("button", { name: "Crear cuenta" }).click();
   await juan.waitForSelector("text=Tu cuenta está lista");
   await juan.goto(`${BASE}/login?negocio=plataforma`);
   await juan.waitForSelector("text=Entras como solicitante de crédito");
   await juan.fill('input[autocomplete="username"]', phone);
-  await juan.fill('input[type="password"]', "una-clave-larga-e2e-1");
+  await juan.fill('input[type="password"]', APPLICANT_PASSWORD);
   await juan.click('button[type="submit"]');
   await juan.waitForSelector("text=Mi solicitud de crédito");
   await juan.getByLabel("¿Cuánto necesitas?").fill("15000");
@@ -490,7 +494,7 @@ await step("el solicitante se lleva una copia de sus datos y elimina su cuenta c
   watch(persona, "solicitante-2");
   await persona.goto(`${BASE}/`);
   const phone = `96${stamp.slice(-6)}`;
-  const clave = "una-clave-larga-e2e-2";
+  const clave = freshPassword();
   const created = await api(persona, "POST", "/api/v1/public/applicants", { fullName: `Eliminar E2E ${stamp}`, phone, password: clave, acceptTerms: true });
   if (created.status !== 201) throw new Error("no se creó la cuenta: " + created.status);
   const entered = await api(persona, "POST", "/api/v1/auth/login", { login: phone, password: clave, organization: "plataforma" });
@@ -513,7 +517,7 @@ if (PLATFORM_ADMIN && PLATFORM_PASSWORD) {
     watch(admin, "plataforma");
     const phone = `95${stamp.slice(-6)}`;
     await admin.goto(`${BASE}/`);
-    const created = await api(admin, "POST", "/api/v1/public/applicants", { fullName: `Soporte E2E ${stamp}`, phone, password: "una-clave-larga-e2e-3", acceptTerms: true });
+    const created = await api(admin, "POST", "/api/v1/public/applicants", { fullName: `Soporte E2E ${stamp}`, phone, password: freshPassword(), acceptTerms: true });
     if (created.status !== 201) throw new Error("no se creó el solicitante: " + created.status);
     await admin.goto(`${BASE}/login`);
     await admin.fill('input[autocomplete="username"]', PLATFORM_ADMIN);
