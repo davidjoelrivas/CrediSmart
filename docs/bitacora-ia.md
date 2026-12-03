@@ -252,3 +252,12 @@ Registro honesto de cómo se usó un asistente de IA (Claude Code, de Anthropic)
 - **Errores de la IA durante la sesión:** (1) la expresión `\D` se perdió al pasar por la terminal y el comando buscaba la letra D; se reemplazó por una forma que no depende de escapes; (2) tras reconstruir la web, el servidor local seguía sirviendo la versión anterior y las capturas no cambiaban: había que reiniciarlo.
 - **Pruebas nuevas:** 40 (API 23 + web 9 + 8 más en el E2E y la plataforma). Total: 1,087 (293 dominio, 446 API, 103 integración, 223 web, 14 contratos, 8 herramientas), E2E de 30 pasos, cobertura 92.9 %.
 - **Migración nueva:** 0022 (junto con la 0021). Las aplica la persona en Supabase **antes** de fusionar.
+
+## 2026-12-05 (tarde): cuentas y datos personales (Bloque 1 del endurecimiento)
+
+- **Pedido de la persona:** que el producto se sostenga como uno de mercado; se revisó el código en busca de huecos y el más serio era que quien olvidaba su contraseña (un solicitante, que no tiene dueño) no podía volver a entrar.
+- **La IA hizo:** soporte de cuentas para el administrador de plataforma (buscar solicitantes y dueños, restablecer su contraseña con una provisional de una sola vez, cerrar sus sesiones y desbloquearlos, con constancia en la bitácora sin la contraseña; nunca aplica a otros administradores, personal ni clientes); suspender y reactivar solicitantes (cancela su solicitud abierta); descargar la copia de los datos propios y eliminar la cuenta con contraseña (anonimiza: nombre, teléfono y avisos se borran, la fila queda inactiva porque la historia apunta a ella). Sin migración nueva.
+- **Corrección a mi propio análisis:** había dicho que no existía prueba de carga; sí existe (`pnpm load`). Se dejó dicho para no repetirlo como pendiente.
+- **Errores de la IA durante la sesión:** (1) una expresión regular perdió su barra invertida al pasar por la terminal y la búsqueda por teléfono no encontraba nada hasta que la prueba lo mostró; (2) una herramienta de reemplazo interpretó `$&` dentro de mi código SQL y dejó el archivo roto, se reescribió con la herramienta de edición; (3) el nombre del negocio plataforma en memoria no coincidía con el de la base y lo detectó la prueba de integración.
+- **Pruebas nuevas:** 23 (API 12 + integración 5 + web 6 + el E2E suma 2 pasos). Total: 1,110 (293 dominio, 458 API, 108 integración, 229 web, 14 contratos, 8 herramientas), E2E de 32 pasos, cobertura 93.07 %.
+- **Migración nueva:** ninguna.

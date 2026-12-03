@@ -34,6 +34,17 @@ Con esa cuenta entras a `/login` y llegas directo a **Plataforma**.
 
 > La verificación es una **revisión previa**, no una garantía: la legalidad de cada prestamista sigue siendo su responsabilidad.
 
+## Soporte de cuentas
+
+Mientras el sistema no envíe correos, **nadie puede recuperar su contraseña por su cuenta**; lo hace el administrador de plataforma en **Plataforma → Cuentas**:
+
+- Busca por nombre, teléfono, correo o nombre del negocio. Solo muestra **solicitantes y dueños de prestamistas**, nunca a otros administradores, ni al personal ni a los clientes de nadie, y ningún dato de cartera.
+- **Restablecer contraseña** genera una provisional que se muestra **una sola vez**, cierra todas las sesiones de esa cuenta y la desbloquea. Queda en la bitácora de la plataforma sin la contraseña. Antes de entregarla, confirma por otro medio que quien la pide es la persona.
+- **Suspender / Reactivar** (solo solicitantes): suspender cierra sus sesiones y cancela su solicitud abierta. Sus datos no se borran.
+- El **dueño** de un prestamista sigue restableciendo la contraseña de su propio equipo y clientes desde **Equipo**.
+
+El solicitante, por su parte, puede **descargar una copia de sus datos** y **eliminar su cuenta** (con su contraseña) desde su pantalla. Eliminar borra su nombre, teléfono y avisos y cancela su solicitud abierta; la fila queda inactiva y anónima porque la historia (solicitudes, ofertas, bitácora) apunta a ella. Lo que ya entregó a un prestamista al elegir su oferta es de ese prestamista.
+
 ## El mercado de ofertas (migración 0022)
 
 Quien necesita un crédito crea una cuenta gratuita de **solicitante** (vive en el negocio «plataforma», no en el de ningún prestamista), publica qué necesita y los prestamistas verificados **de su mismo departamento** responden con una oferta. Reglas:

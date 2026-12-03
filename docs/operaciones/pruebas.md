@@ -7,12 +7,12 @@ Todas las pruebas se corren desde la carpeta del proyecto. En Windows, si `pnpm`
 | Tipo | Cantidad | Qué comprueba | Cómo se corre |
 |---|---|---|---|
 | Dominio | 293 | Cuotas, intereses, mora, pagos, contabilidad, TEA y precalificación, incluidas pruebas de propiedades (fast-check) | `pnpm --filter @app/domain test` |
-| API (unitarias) | 446 | Casos de uso y rutas con adaptadores en memoria; acceso indebido entre roles y organizaciones; arquitectura hexagonal | `pnpm --filter @app/api test` |
-| Integración | 103 | La API y la base con **PostgreSQL real**: migraciones, restricciones, concurrencia, inmutabilidad y la carga del negocio de ejemplo | `pnpm --filter @app/api test:integration` |
-| Web | 223 | Pantallas y flujos con un servidor simulado | `pnpm --filter @app/web test` |
+| API (unitarias) | 458 | Casos de uso y rutas con adaptadores en memoria; acceso indebido entre roles y organizaciones; arquitectura hexagonal | `pnpm --filter @app/api test` |
+| Integración | 108 | La API y la base con **PostgreSQL real**: migraciones, restricciones, concurrencia, inmutabilidad y la carga del negocio de ejemplo | `pnpm --filter @app/api test:integration` |
+| Web | 229 | Pantallas y flujos con un servidor simulado | `pnpm --filter @app/web test` |
 | Contratos | 14 | Validación de las solicitudes de la API | `pnpm --filter @app/contracts test` |
 | Herramientas | 8 | El buscador de secretos y la unión de los reportes de cobertura | `pnpm test:tools` |
-| **Total** | **1087** | | |
+| **Total** | **1110** | | |
 | E2E | 1 recorrido | Todo el sistema en un navegador real | `pnpm e2e` |
 | Carga | 1 prueba | Tiempo de respuesta con muchos usuarios | `pnpm load` |
 
@@ -28,7 +28,7 @@ $env:E2E_PASSWORD = "la-clave-de-la-demo"
 node e2e/smoke.mjs
 ```
 
-Variables opcionales: `E2E_BASE_URL` (por defecto `http://localhost:3200`), `E2E_OWNER`, `E2E_BROWSER` (ruta de Chrome o Edge) y `E2E_SHOTS` (carpeta para guardar capturas).
+Variables opcionales: `E2E_BASE_URL` (por defecto `http://localhost:3200`), `E2E_OWNER`, `E2E_BROWSER` (ruta de Chrome o Edge) y `E2E_SHOTS` (carpeta para guardar capturas). Con `E2E_PLATFORM_ADMIN` y `E2E_PLATFORM_PASSWORD` (una cuenta de administrador de plataforma de la base de pruebas) también recorre el soporte de cuentas.
 
 > **Crea datos** (un cliente nuevo, préstamos y pagos con nombres únicos). Úsalo solo contra una base de pruebas o la demo, **nunca contra datos reales**. Se puede repetir sin limpiar.
 
