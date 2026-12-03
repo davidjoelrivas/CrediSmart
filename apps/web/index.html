@@ -4,14 +4,63 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="theme-color" content="#0f3d3e" />
+    <title>CrediSmart · Control de préstamos, cobros y mora</title>
     <meta name="description" content="CrediSmart: control de préstamos, cobros, mora y capital para prestamistas." />
+    <meta name="robots" content="index, follow" />
+    <meta name="author" content="CrediSmart" />
+    <link rel="canonical" href="https://credismart-98y5.onrender.com/" />
+
+    <!-- Open Graph y tarjetas al compartir el enlace -->
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="CrediSmart" />
+    <meta property="og:locale" content="es_HN" />
+    <meta property="og:title" content="CrediSmart · Control de préstamos, cobros y mora" />
+    <meta property="og:description" content="Lleva tus préstamos, cobros, mora y capital en un solo lugar, con recibos verificables y contabilidad que cuadra." />
+    <meta property="og:url" content="https://credismart-98y5.onrender.com/" />
+    <meta property="og:image" content="https://credismart-98y5.onrender.com/og-image.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="CrediSmart: control de préstamos, cobros, mora y capital" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="CrediSmart · Control de préstamos, cobros y mora" />
+    <meta name="twitter:description" content="Lleva tus préstamos, cobros, mora y capital en un solo lugar, con recibos verificables y contabilidad que cuadra." />
+    <meta name="twitter:image" content="https://credismart-98y5.onrender.com/og-image.png" />
+
+    <!-- App instalable (PWA) -->
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png" />
     <link rel="manifest" href="/manifest.webmanifest" />
     <link rel="apple-touch-icon" href="/icon-192.png" />
-    <title>CrediSmart</title>
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="CrediSmart" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+
+    <!-- Código de verificación del proyecto (también en /verificacion.txt y en el README) -->
+    <meta name="verification" content="LEARN-CAP-00A9235F" />
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root">
+      <!-- Contenido para buscadores y lectores sin JavaScript; React lo reemplaza al abrir la aplicación. -->
+      <div hidden>
+        <h1>CrediSmart</h1>
+        <p>Sistema de control de préstamos para prestamistas: clientes, préstamos, cobros, recibos con código QR, mora, cobranza, contabilidad y bitácora inalterable.</p>
+        <h2>Iniciar sesión</h2>
+        <!-- Vista previa del inicio de sesión para buscadores y lectores sin JavaScript; el inicio de sesión real lo dibuja la aplicación. -->
+        <form action="/login" method="post">
+          <label for="login">Correo o teléfono</label>
+          <input id="login" name="login" type="text" autocomplete="username" />
+          <label for="password">Contraseña</label>
+          <input id="password" name="password" type="password" autocomplete="current-password" />
+          <button type="submit">Entrar</button>
+        </form>
+        <nav>
+          <a href="/login">Iniciar sesión</a>
+          <a href="/privacidad">Aviso de privacidad</a>
+        </nav>
+      </div>
+    </div>
+    <noscript>CrediSmart necesita JavaScript para funcionar. Actívalo en tu navegador e inténtalo de nuevo.</noscript>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

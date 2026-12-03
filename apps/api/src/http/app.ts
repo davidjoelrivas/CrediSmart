@@ -7,7 +7,8 @@ import { DEFAULT_CONFIG, type AppConfig } from "./config";
 import { errorHandler } from "./errors";
 import { registerAuthRoutes } from "./routes/auth-routes";
 import { registerBusinessRoutes } from "./routes/business-routes";
-import { originGuard } from "./security";
+import { originGuard, SESSION_COOKIE } from "./security";
+import { classifySiteRoute, looksLikeFile } from "./site";
 import type { Services } from "./services";
 
 /**
@@ -49,6 +50,8 @@ export async function buildApp(services: Services, overrides: Partial<AppConfig>
   app.setErrorHandler(errorHandler);
   app.addHook("onRequest", originGuard(config));
   app.addHook("onSend", async (request, reply) => {
+    // El navegador solo puede usar la ubicación (opcional al cobrar) desde este mismo sitio; cámara, micrófono y pagos no se usan.
+    void reply.header("permissions-policy", "geolocation=(self), camera=(), microphone=(), payment=(), usb=()");
     // Nada de la API (datos de clientes, recibos) debe quedar guardado en cachés del navegador o de intermediarios.
     if (request.url.startsWith("/api/")) {
       void reply.header("cache-control", "no-store");
@@ -82,9 +85,21 @@ export async function buildApp(services: Services, overrides: Partial<AppConfig>
     });
   }
   app.setNotFoundHandler(async (request, reply) => {
-    if (config.webDist && request.method === "GET" && !request.url.startsWith("/api/")) {
-      // Aplicación de una sola página: cualquier ruta del navegador carga la misma pantalla.
-      return reply.sendFile("index.html");
+    const isPageRequest = (request.method === "GET" || request.method === "HEAD") && !request.url.startsWith("/api/");
+    if (config.webDist && isPageRequest && !looksLikeFile(request.url)) {
+      // Aplicación de una sola página: las pantallas reales cargan la misma página; las inventadas dan 404.
+      const route = classifySiteRoute(request.url);
+      if (route === "private" && !request.cookies[SESSION_COOKIE]) {
+        // Sin sesión no se entrega la pantalla privada: se manda al inicio de sesión.
+        return reply.redirect("/login", 302);
+      }
+      if (route !== "unknown") {
+        return reply.sendFile("index.html");
+      }
+      void reply.status(404);
+      if (String(request.headers.accept ?? "").includes("text/html")) {
+        return reply.type("text/html; charset=utf-8").sendFile("404.html");
+      }
     }
     void reply.status(404);
     return { error: { code: "NOT_FOUND", message: "Ruta no encontrada" } };

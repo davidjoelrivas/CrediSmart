@@ -147,3 +147,40 @@ Registro honesto de cómo se usó un asistente de IA (Claude Code, de Anthropic)
   - Midió en un navegador real el contraste de lo que se pinta (el botón pasó de ilegible a 8.6 a 1 en oscuro) y ajustó el tamaño de la cifra grande del tablero.
 - **Pruebas nuevas:** 33 (legibilidad de la paleta). Total: 971 (293 dominio, 388 API, 70 integración, 201 web, 14 contratos, 5 herramientas), E2E de 26 pasos.
 - **Sin migraciones.**
+
+## 2026-12-01 (noche, después): limpiar los datos y cargar un negocio de ejemplo
+
+- **Pedido de la persona:** dejar el sistema en cero y cargar un negocio realista para que el equipo pruebe: L 500,000 de capital, 10 clientes que piden desde el portal, la gestión de un mes completo (diciembre como mes de corte) con clientes que ya pagaron, que van al día, con atrasos y con pedidos por revisar, sin prestar nunca más que el capital.
+- **La IA hizo:**
+  - Un comando de operaciones (`db:reiniciar`) que muestra lo que hay, guarda una copia en `backups/`, borra todo en una sola transacción conservando el negocio y las cuentas del personal con sus contraseñas, y carga el ejemplo. Exige `--yes` y se niega a correr si la base tiene más de un negocio.
+  - El ejemplo se carga **con los mismos casos de uso que usa el sistema** (alta de clientes, pedidos desde el portal, aprobación, entrega, cobros, contactos), con un reloj manual que recorre octubre y noviembre; por eso la contabilidad cuadra y la bitácora queda encadenada sin trucos.
+  - Documentación en `docs/operaciones/reiniciar-datos.md`.
+- **Decisión de la IA:** el comando **no se corrió contra producción**. Borrar los datos reales es irreversible y la regla del proyecto es que la IA no toca la base de producción; lo corre la persona. Sí se corrió en la base local de desarrollo y en una base de pruebas aparte.
+- **Verificación:** 8 pruebas de integración nuevas (limpia sin tocar al personal, se niega con dos negocios, la contabilidad cuadra, la bitácora verifica, los recibos existen, ningún préstamo excede el capital, las cifras coinciden con lo impreso); recorrido en un navegador real por tablero, préstamos, pedidos, ruta, cobranza, bitácora y contabilidad.
+- **Pruebas nuevas:** 8. Total: 979 (293 dominio, 388 API, 78 integración, 201 web, 14 contratos, 5 herramientas), E2E de 26 pasos.
+- **Sin migraciones.**
+
+## 2026-12-01 (noche, después): manuales para el equipo
+
+- **Pedido de la persona:** documentos sencillos para que su equipo entienda y use el sistema, pensados para que también se los pasen a una IA (ChatGPT o Claude) y esta responda cualquier pregunta.
+- **La IA hizo:** cuatro archivos en `docs/equipo/`: (1) guía de uso en primera persona, pantalla por pantalla y botón por botón, con un ejercicio completo de cero a cobrar; (2) qué significa cada número y término, con los 10 clientes del negocio de ejemplo y sus cifras reales; (3) cómo está construido y por qué (herramientas, GitHub y pull requests, los 18 entregables con su estado real); (4) dónde corre (Render, Supabase), cómo se prueba, preguntas frecuentes y glosario.
+- **Cómo se evitaron errores:** las cifras de los ejemplos se leyeron del sistema corriendo con el negocio de ejemplo (tablero, préstamos, cuotas, guía de riesgo, pagos reportados), no de memoria. Dos cosas que la IA había supuesto se corrigieron al verificar: la liquidez se calcula con los desembolsos de los últimos 90 días, y la guía de riesgo de Pedro sale «Riesgo alto».
+- **Honestidad:** el stack descrito es el real (Fastify, PostgreSQL, scrypt), no el del plan original (NestJS, MySQL); los entregables pendientes (8, 12, 15, 16 y 18) se marcan como pendientes.
+- **Sin cambios de código ni migraciones.**
+
+## 2026-12-01 (noche, después): manual de la base de datos
+
+- **Pedido de la persona:** un archivo que explique todo lo de la base de datos de Supabase: por qué, cómo funciona, cómo son las tablas y qué contienen.
+- **La IA hizo:** `docs/equipo/05-base-de-datos-supabase.md`. Las tablas, columnas, relaciones, candados (triggers y restricciones) y migraciones se leyeron del esquema real de la base local, y el ejemplo del cobro de Luis (pago, reparto, recibo y asiento contable) se tomó de las filas verdaderas.
+- **Correcciones al verificar:** la IA había supuesto qué agregaban las migraciones 0002 y 0003 y las corrigió leyendo sus encabezados; los conteos de filas se hicieron con `count(*)` (las estadísticas de PostgreSQL estaban desactualizadas).
+- **Sin cambios de código ni migraciones.**
+
+## 2026-12-03: verificador del entregable 8 (producto publicado)
+
+- **Pedido de la persona:** revisar qué poner en cada casilla del verificador del ingeniero y dejar el sitio listo para pasarlo.
+- **Qué se encontró (al consultar el sitio publicado):** `/robots.txt`, `/verificacion.txt` y cualquier dirección inventada devolvían la pantalla principal con código 200 (el verificador pide un robots.txt real y un 404 manejado); no había etiquetas Open Graph ni imagen para compartir el enlace; faltaba la cabecera de política de permisos; una pantalla privada se entregaba igual a quien no tenía sesión (sin datos, pero entregada).
+- **La IA hizo:** `robots.txt`, `verificacion.txt` con el código del proyecto, página `404.html`, imagen Open Graph, etiquetas SEO y Open Graph, manifiesto PWA más completo (id, categorías, accesos directos), contenido para buscadores en `index.html`, cabecera `Permissions-Policy`, y en el servidor (`http/site.ts`) el reconocimiento de qué direcciones existen: las inventadas dan 404 con página clara y las pantallas privadas sin sesión redirigen al inicio de sesión. El código de verificación quedó en el README, el sitio y la presentación.
+- **Verificación:** 13 pruebas nuevas (rutas reales vs. inventadas, HEAD, archivos de texto, 404 en HTML y JSON, redirección sin sesión, cabecera de permisos); recorrido E2E completo en navegador real sin errores; prueba contra el servidor local con el sitio compilado.
+- **Pendiente:** las direcciones canónica y de Open Graph apuntan al sitio de Render; cuando exista un dominio propio hay que actualizarlas.
+- **Pruebas nuevas:** 13. Total: 992 (293 dominio, 401 API, 78 integración, 201 web, 14 contratos, 5 herramientas). Sin migraciones.
+- **Primera corrida del verificador (antes de publicar los cambios):** 15 de 20 comprobaciones. Fallaban: Open Graph, ruta inexistente, código en el sitio (los tres, por no estar publicado aún), y dos con causa propia que la IA encontró al revisar el resultado: (1) el compilador de la web reescribía `@media (max-width: 860px)` como `@media (width<=860px)` y el verificador no lo reconocía como diseño adaptable; se fijó el objetivo de compilación para conservar la forma clásica; (2) el formulario de inicio de sesión solo existe cuando corre JavaScript, así que el verificador no lo veía; se agregó una vista previa del inicio de sesión en el HTML base (la aplicación la reemplaza al abrir).
