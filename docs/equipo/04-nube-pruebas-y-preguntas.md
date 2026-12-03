@@ -58,8 +58,8 @@
 | Integración | 80 | El servidor con una **base de datos PostgreSQL real**: candados, concurrencia, que lo inmutable no se pueda editar. |
 | Pantallas (web) | 201 | Que cada pantalla y cada formulario se comporten bien. Incluye una prueba de **legibilidad de los colores**. |
 | Contratos | 14 | Que las solicitudes al servidor se validen bien. |
-| Herramientas | 5 | El buscador de secretos. |
-| **Total** | **994** | |
+| Herramientas | 8 | El buscador de secretos y la unión de los reportes de cobertura. |
+| **Total** | **997** | |
 | E2E (punta a punta) | 1 recorrido de 26 pasos | Un robot abre el sistema en un navegador real y hace todo el recorrido. |
 | Carga | 1 prueba | Tiempos de respuesta con muchos usuarios. |
 

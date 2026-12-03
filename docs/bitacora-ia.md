@@ -208,3 +208,11 @@ Registro honesto de cómo se usó un asistente de IA (Claude Code, de Anthropic)
 - **La IA hizo:** consultó el sitio publicado para confirmar los headers reales y revisó la configuración. Encontró que en `apps/api/src/http/app.ts` el CSP está escrito en la forma de la librería (`defaultSrc: ["'self'"]`), así que el texto `Content-Security-Policy` y `default-src 'self'` no aparecían tal cual en el archivo; agregó un comentario que documenta las cabeceras con sus valores exactos. No cambia el comportamiento.
 - **Verificado por el propio verificador antes de declarar:** «el portal privado no filtra contenido sin sesión» (redirige a /login) y «sin secretos filtrados en el repo» ya pasaban.
 - **Sin migraciones ni cambios de pruebas.**
+
+## 2026-12-03 (tarde): entregable 12, calidad de código (cobertura y SonarCloud)
+
+- **Pedido de la persona:** saber qué poner en el verificador del entregable 12, que lee un reporte de cobertura del repositorio (≥ 60 % de líneas) y consulta en vivo un proyecto público de SonarCloud (puerta de calidad en OK, 0 bugs, 0 vulnerabilidades, ≤ 50 code smells, ≤ 5 % de duplicación, ≥ 400 líneas) y un commit que corrija un code smell.
+- **Qué se encontró:** la cobertura se generaba por paquete y estaba excluida del repositorio (`coverage/` en `.gitignore`), así que el verificador no la encontraba; y SonarCloud tenía la configuración preparada (`sonar-project.properties` y el paso del CI) pero ninguna cuenta ni token conectados.
+- **La IA hizo:** `scripts/merge-coverage.mjs` une los cuatro reportes en `coverage/lcov.info` y `coverage/coverage-summary.json` (formato Istanbul), con 3 pruebas nuevas y el comando `pnpm coverage:report`; ajustó `.gitignore` para versionar solo el reporte de la raíz; y dejó el CI con el historial completo (`fetch-depth: 0`) que pide SonarCloud. Resultado real: **92.74 % de líneas** (5,049 de 5,444 en 154 archivos), 90.52 % de funciones y 81.68 % de ramas.
+- **Honestidad:** los números de SonarCloud (code smells, bugs, duplicación) y el commit que corrige un smell dependen del primer análisis, que necesita que la persona conecte su cuenta y el secreto `SONAR_TOKEN`; no se inventan antes de que existan.
+- **Pruebas nuevas:** 3 (herramientas). Total: 997 (293 dominio, 401 API, 80 integración, 201 web, 14 contratos, 8 herramientas). Sin migraciones.

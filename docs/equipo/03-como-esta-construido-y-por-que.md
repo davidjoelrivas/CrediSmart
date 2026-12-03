@@ -71,7 +71,7 @@ Generan el **contrato y pagaré**, los **recibos** y los **códigos QR** directa
 - **Aislamiento entre negocios:** hay una prueba que intenta entrar a datos de otro negocio y debe fallar. Una vez encontró un fallo real y se corrigió.
 
 ### Pruebas: Vitest, fast-check, Playwright
-- **Vitest:** corre las pruebas automáticas. Hoy son **994** (reglas del negocio, servidor, base de datos real, pantallas, contratos y herramientas).
+- **Vitest:** corre las pruebas automáticas. Hoy son **997** (reglas del negocio, servidor, base de datos real, pantallas, contratos y herramientas).
 - **fast-check (pruebas de propiedades):** en vez de probar unos pocos ejemplos, inventa **miles de casos al azar** para comprobar reglas como "la suma de las cuotas siempre da el total".
 - **Playwright (prueba de punta a punta):** un robot que abre el sistema en un navegador real y recorre 26 pasos: entra, crea un cliente, un préstamo, cobra, etc.
 - **Prueba de carga:** simula muchos usuarios a la vez para medir tiempos de respuesta.
@@ -132,7 +132,7 @@ Estado **real** al día de hoy.
 | 3 | **Refactor con Clean Code** | Se mejoró el código del motor de cuotas (PR #1) sin cambiar lo que hace: nombres claros, funciones pequeñas, con pruebas que prueban que nada se rompió. | ✅ |
 | 4 | **Flujo Git profesional** | Ramas cortas, Conventional Commits, una pull request por cambio, CI en verde antes de fusionar. 27 PR fusionadas (sección 5). | ✅ |
 | 5 | **SOLID aplicado** | El principio **abierto/cerrado**: la mora se calcula con "estrategias" intercambiables (porcentaje diario, porcentaje del vencido, monto fijo). Se agregan formas nuevas **sin tocar** las existentes. Igual con los métodos de interés. (PR #4) | ✅ |
-| 6 | **Tests unitarios** | `packages/domain` con pruebas de propiedades (fast-check). En total 994 pruebas automáticas. | ✅ |
+| 6 | **Tests unitarios** | `packages/domain` con pruebas de propiedades (fast-check). En total 997 pruebas automáticas. | ✅ |
 | 7 | **Arquitectura: C4 + 2 ADRs** | Diagramas C4 en `docs/architecture/arquitectura.md` y ADRs (hoy hay 4: 0003 dinero en centavos, 0006 pagos inmutables, 0010 Fastify y sesiones, 0011 cobros sin conexión). Un **ADR** es un documento corto que anota una decisión importante y por qué se tomó. | ✅ |
 | 8 | **Producto publicado en dominio real** | Está **publicado y funcionando en Render** (con dirección `onrender.com`). Lo que no está es un **dominio propio** (`.com`, `.hn`): se pausó por decisión del equipo. Hoy corre en planes gratuitos. | ⏸ En pausa |
 | 9 | **Modelo de datos exportado (JSON)** | Un comando exporta el esquema de la base a `docs/modelo-de-datos.json`, y el sistema exporta datos en CSV y una copia completa en JSON. | ✅ |

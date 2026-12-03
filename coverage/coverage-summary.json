@@ -1,0 +1,3102 @@
+{
+  "total": {
+    "lines": {
+      "total": 5444,
+      "covered": 5049,
+      "skipped": 0,
+      "pct": 92.74
+    },
+    "functions": {
+      "total": 1857,
+      "covered": 1681,
+      "skipped": 0,
+      "pct": 90.52
+    },
+    "branches": {
+      "total": 4297,
+      "covered": 3510,
+      "skipped": 0,
+      "pct": 81.68
+    }
+  },
+  "apps/api/src/http/app.ts": {
+    "lines": {
+      "total": 38,
+      "covered": 35,
+      "skipped": 0,
+      "pct": 92.11
+    },
+    "functions": {
+      "total": 5,
+      "covered": 5,
+      "skipped": 0,
+      "pct": 100
+    },
+    "branches": {
+      "total": 31,
+      "covered": 25,
+      "skipped": 0,
+      "pct": 80.65
+    }
+  },
+  "apps/api/src/http/config.ts": {
+    "lines": {
+      "total": 8,
+      "covered": 1,
+      "skipped": 0,
+      "pct": 12.5
+    },
+    "functions": {
+      "total": 2,
+      "covered": 0,
+      "skipped": 0,
+      "pct": 0
+    },
+    "branches": {
+      "total": 22,
+      "covered": 0,
+      "skipped": 0,
+      "pct": 0
+    }
+  },
+  "apps/api/src/http/errors.ts": {
+    "lines": {
+      "total": 33,
+      "covered": 27,
+      "skipped": 0,
+      "pct": 81.82
+    },
+    "functions": {
+      "total": 4,
+      "covered": 4,
+      "skipped": 0,
+      "pct": 100
+    },
+    "branches": {
+      "total": 37,
+      "covered": 27,
+      "skipped": 0,
+      "pct": 72.97
+    }
+  },
+  "apps/api/src/http/presenters.ts": {
+    "lines": {
+      "total": 5,
+      "covered": 5,
+      "skipped": 0,
+      "pct": 100
+    },
+    "functions": {
+      "total": 5,
+      "covered": 5,
+      "skipped": 0,
+      "pct": 100
+    },
+    "branches": {
+      "total": 0,
+      "covered": 0,
+      "skipped": 0,
+      "pct": 100
+    }
+  },
+  "apps/api/src/http/routes/auth-routes.ts": {
+    "lines": {
+      "total": 29,
+      "covered": 29,
+      "skipped": 0,
+      "pct": 100
+    },
+    "functions": {
+      "total": 8,
+      "covered": 8,
+      "skipped": 0,
+      "pct": 100
+    },
+    "branches": {
+      "total": 2,
+      "covered": 1,
+      "skipped": 0,
+      "pct": 50
+    }
+  },
+  "apps/api/src/http/routes/business-routes.ts": {
+    "lines": {
+      "total": 337,
+      "covered": 334,
+      "skipped": 0,
+      "pct": 99.11
+    },
+    "functions": {
+      "total": 85,
+      "covered": 85,
+      "skipped": 0,
+      "pct": 100
+    },
+    "branches": {
+      "total": 36,
+      "covered": 30,
+      "skipped": 0,
+      "pct": 83.33
+    }
+  },
+  "apps/api/src/http/security.ts": {
+    "lines": {
+      "total": 26,
+      "covered": 24,
+      "skipped": 0,
+      "pct": 92.31
+    },
+    "functions": {
+      "total": 8,
+      "covered": 8,
+      "skipped": 0,
+      "pct": 100
+    },
+    "branches": {
+      "total": 24,
+      "covered": 19,
+      "skipped": 0,
+      "pct": 79.17
+    }
+  },
+  "apps/api/src/http/site.ts": {
+    "lines": {
+      "total": 13,
+      "covered": 13,
+      "skipped": 0,
+      "pct": 100
+    },
+    "functions": {
+      "total": 5,
+      "covered": 5,
+      "skipped": 0,
+      "pct": 100
+    },
+    "branches": {
+      "total": 16,
+      "covered": 13,
+      "skipped": 0,
+      "pct": 81.25
+    }
+  },
+  "apps/api/src/modules/accounting/application/accounting-use-cases.ts": {
+    "lines": {
+      "total": 48,
+      "covered": 48,
+      "skipped": 0,
+      "pct": 100
+    },
+    "functions": {
+      "total": 15,
+      "covered": 15,
+      "skipped": 0,
+      "pct": 100
+    },
+    "branches": {
+      "total": 39,
+      "covered": 39,
+      "skipped": 0,
+      "pct": 100
+    }
+  },
+  "apps/api/src/modules/audit/infrastructure/audit-chain.ts": {
+    "lines": {
+      "total": 20,
+      "covered": 20,
+      "skipped": 0,
+      "pct": 100
+    },
+    "functions": {
+      "total": 5,
+      "covered": 5,
+      "skipped": 0,
+      "pct": 100
+    },
+    "branches": {
+      "total": 15,
+      "covered": 14,
+      "skipped": 0,
+      "pct": 93.33
+    }
+  },
+  "apps/api/src/modules/borrowers/application/borrower-use-cases.ts": {
+    "lines": {
+      "total": 35,
+      "covered": 35,
+      "skipped": 0,
+      "pct": 100
+    },
+    "functions": {
+      "total": 9,
+      "covered": 9,
+      "skipped": 0,
+      "pct": 100
+    },
+    "branches": {
+      "total": 30,
+      "covered": 27,
+      "skipped": 0,
+      "pct": 90
+    }
+  },
+  "apps/api/src/modules/borrowers/application/references.ts": {
+    "lines": {
+      "total": 33,
+      "covered": 29,
+      "skipped": 0,
+      "pct": 87.88
+    },
+    "functions": {
+      "total": 10,
+      "covered": 10,
+      "skipped": 0,
+      "pct": 100
+    },
+    "branches": {
+      "total": 18,
+      "covered": 14,
+      "skipped": 0,
+      "pct": 77.78
+    }
+  },
+  "apps/api/src/modules/borrowers/domain/borrower.ts": {
+    "lines": {
+      "total": 19,
+      "covered": 18,
+      "skipped": 0,
+      "pct": 94.74
+    },
+    "functions": {
+      "total": 6,
+      "covered": 6,
+      "skipped": 0,
+      "pct": 100
+    },
+    "branches": {
+      "total": 14,
+      "covered": 13,
+      "skipped": 0,
+      "pct": 92.86
+    }
+  },
+  "apps/api/src/modules/collections/application/contact-log.ts": {
+    "lines": {
+      "total": 52,
+      "covered": 51,
+      "skipped": 0,
+      "pct": 98.08
+    },
+    "functions": {
+      "total": 15,
+      "covered": 15,
+      "skipped": 0,
+      "pct": 100
+    },
+    "branches": {
+      "total": 56,
+      "covered": 52,
+      "skipped": 0,
+      "pct": 92.86
+    }
+  },
+  "apps/api/src/modules/collections/application/early-settlement.ts": {
+    "lines": {
+      "total": 46,
+      "covered": 41,
+      "skipped": 0,
+      "pct": 89.13
+    },
+    "functions": {
+      "total": 8,
+      "covered": 8,
+      "skipped": 0,
+      "pct": 100
+    },
+    "branches": {
+      "total": 22,
+      "covered": 16,
+      "skipped": 0,
+      "pct": 72.73
+    }
+  },
+  "apps/api/src/modules/collections/application/payment-reports.ts": {
+    "lines": {
+      "total": 61,
+      "covered": 61,
+      "skipped": 0,
+      "pct": 100
+    },
+    "functions": {
+      "total": 17,
+      "covered": 17,
+      "skipped": 0,
+      "pct": 100
+    },
+    "branches": {
+      "total": 53,
+      "covered": 49,
+      "skipped": 0,
+      "pct": 92.45
+    }
+  },
+  "apps/api/src/modules/collections/application/receipt-queries.ts": {
+    "lines": {
+      "total": 42,
+      "covered": 39,
+      "skipped": 0,
+      "pct": 92.86
+    },
+    "functions": {
+      "total": 13,
+      "covered": 13,
+      "skipped": 0,
+      "pct": 100
+    },
+    "branches": {
+      "total": 46,
+      "covered": 36,
+      "skipped": 0,
+      "pct": 78.26
+    }
+  },
+  "apps/api/src/modules/collections/application/reconciliation.ts": {
+    "lines": {
+      "total": 41,
+      "covered": 34,
+      "skipped": 0,
+      "pct": 82.93
+    },
+    "functions": {
+      "total": 19,
+      "covered": 19,
+      "skipped": 0,
+      "pct": 100
+    },
+    "branches": {
+      "total": 33,
+      "covered": 22,
+      "skipped": 0,
+      "pct": 66.67
+    }
+  },
+  "apps/api/src/modules/collections/application/register-payment.ts": {
+    "lines": {
+      "total": 41,
+      "covered": 39,
+      "skipped": 0,
+      "pct": 95.12
+    },
+    "functions": {
+      "total": 4,
+      "covered": 4,
+      "skipped": 0,
+      "pct": 100
+    },
+    "branches": {
+      "total": 39,
+      "covered": 36,
+      "skipped": 0,
+      "pct": 92.31
+    }
+  },
+  "apps/api/src/modules/collections/application/reverse-payment.ts": {
+    "lines": {
+      "total": 25,
+      "covered": 24,
+      "skipped": 0,
+      "pct": 96
+    },
+    "functions": {
+      "total": 3,
+      "covered": 3,
+      "skipped": 0,
+      "pct": 100
+    },
+    "branches": {
+      "total": 12,
+      "covered": 11,
+      "skipped": 0,
+      "pct": 91.67
+    }
+  },
+  "apps/api/src/modules/collections/application/route-and-locations.ts": {
+    "lines": {
+      "total": 39,
+      "covered": 38,
+      "skipped": 0,
+      "pct": 97.44
+    },
+    "functions": {
+      "total": 12,
+      "covered": 11,
+      "skipped": 0,
+      "pct": 91.67
+    },
+    "branches": {
+      "total": 34,
+      "covered": 28,
+      "skipped": 0,
+      "pct": 82.35
+    }
+  },
+  "apps/api/src/modules/collections/domain/payment.ts": {
+    "lines": {
+      "total": 1,
+      "covered": 1,
+      "skipped": 0,
+      "pct": 100
+    },
+    "functions": {
+      "total": 1,
+      "covered": 1,
+      "skipped": 0,
+      "pct": 100
+    },
+    "branches": {
+      "total": 0,
+      "covered": 0,
+      "skipped": 0,
+      "pct": 100
+    }
+  },
+  "apps/api/src/modules/collections/domain/receipt.ts": {
+    "lines": {
+      "total": 1,
+      "covered": 1,
+      "skipped": 0,
+      "pct": 100
+    },
+    "functions": {
+      "total": 1,
+      "covered": 1,
+      "skipped": 0,
+      "pct": 100
+    },
+    "branches": {
+      "total": 0,
+      "covered": 0,
+      "skipped": 0,
+      "pct": 100
+    }
+  },
+  "apps/api/src/modules/collections/infrastructure/receipt-pdf.ts": {
+    "lines": {
+      "total": 55,
+      "covered": 54,
+      "skipped": 0,
+      "pct": 98.18
+    },
+    "functions": {
+      "total": 6,
+      "covered": 6,
+      "skipped": 0,
+      "pct": 100
+    },
+    "branches": {
+      "total": 10,
+      "covered": 7,
+      "skipped": 0,
+      "pct": 70
+    }
+  },
+  "apps/api/src/modules/documents/application/attachments.ts": {
+    "lines": {
+      "total": 63,
+      "covered": 57,
+      "skipped": 0,
+      "pct": 90.48
+    },
+    "functions": {
+      "total": 16,
+      "covered": 16,
+      "skipped": 0,
+      "pct": 100
+    },
+    "branches": {
+      "total": 42,
+      "covered": 35,
+      "skipped": 0,
+      "pct": 83.33
+    }
+  },
+  "apps/api/src/modules/documents/domain/attachment.ts": {
+    "lines": {
+      "total": 15,
+      "covered": 15,
+      "skipped": 0,
+      "pct": 100
+    },
+    "functions": {
+      "total": 4,
+      "covered": 4,
+      "skipped": 0,
+      "pct": 100
+    },
+    "branches": {
+      "total": 8,
+      "covered": 8,
+      "skipped": 0,
+      "pct": 100
+    }
+  },
+  "apps/api/src/modules/identity/application/account-use-cases.ts": {
+    "lines": {
+      "total": 48,
+      "covered": 45,
+      "skipped": 0,
+      "pct": 93.75
+    },
+    "functions": {
+      "total": 10,
+      "covered": 10,
+      "skipped": 0,
+      "pct": 100
+    },
+    "branches": {
+      "total": 37,
+      "covered": 34,
+      "skipped": 0,
+      "pct": 91.89
+    }
+  },
+  "apps/api/src/modules/identity/application/authenticate-session.ts": {
+    "lines": {
+      "total": 11,
+      "covered": 11,
+      "skipped": 0,
+      "pct": 100
+    },
+    "functions": {
+      "total": 2,
+      "covered": 2,
+      "skipped": 0,
+      "pct": 100
+    },
+    "branches": {
+      "total": 11,
+      "covered": 11,
+      "skipped": 0,
+      "pct": 100
+    }
+  },
+  "apps/api/src/modules/identity/application/create-user.ts": {
+    "lines": {
+      "total": 14,
+      "covered": 13,
+      "skipped": 0,
+      "pct": 92.86
+    },
+    "functions": {
+      "total": 2,
+      "covered": 2,
+      "skipped": 0,
+      "pct": 100
+    },
+    "branches": {
+      "total": 16,
+      "covered": 15,
+      "skipped": 0,
+      "pct": 93.75
+    }
+  },
+  "apps/api/src/modules/identity/application/login.ts": {
+    "lines": {
+      "total": 32,
+      "covered": 28,
+      "skipped": 0,
+      "pct": 87.5
+    },
+    "functions": {
+      "total": 3,
+      "covered": 3,
+      "skipped": 0,
+      "pct": 100
+    },
+    "branches": {
+      "total": 22,
+      "covered": 20,
+      "skipped": 0,
+      "pct": 90.91
+    }
+  },
+  "apps/api/src/modules/identity/application/logout.ts": {
+    "lines": {
+      "total": 6,
+      "covered": 5,
+      "skipped": 0,
+      "pct": 83.33
+    },
+    "functions": {
+      "total": 2,
+      "covered": 2,
+      "skipped": 0,
+      "pct": 100
+    },
+    "branches": {
+      "total": 6,
+      "covered": 4,
+      "skipped": 0,
+      "pct": 66.67
+    }
+  },
+  "apps/api/src/modules/identity/application/ports.ts": {
+    "lines": {
+      "total": 2,
+      "covered": 2,
+      "skipped": 0,
+      "pct": 100
+    },
+    "functions": {
+      "total": 1,
+      "covered": 1,
+      "skipped": 0,
+      "pct": 100
+    },
+    "branches": {
+      "total": 0,
+      "covered": 0,
+      "skipped": 0,
+      "pct": 100
+    }
+  },
+  "apps/api/src/modules/identity/application/session-token.ts": {
+    "lines": {
+      "total": 3,
+      "covered": 3,
+      "skipped": 0,
+      "pct": 100
+    },
+    "functions": {
+      "total": 2,
+      "covered": 2,
+      "skipped": 0,
+      "pct": 100
+    },
+    "branches": {
+      "total": 0,
+      "covered": 0,
+      "skipped": 0,
+      "pct": 100
+    }
+  },
+  "apps/api/src/modules/identity/domain/user.ts": {
+    "lines": {
+      "total": 28,
+      "covered": 26,
+      "skipped": 0,
+      "pct": 92.86
+    },
+    "functions": {
+      "total": 7,
+      "covered": 7,
+      "skipped": 0,
+      "pct": 100
+    },
+    "branches": {
+      "total": 25,
+      "covered": 23,
+      "skipped": 0,
+      "pct": 92
+    }
+  },
+  "apps/api/src/modules/identity/infrastructure/memory/in-memory-identity.ts": {
+    "lines": {
+      "total": 45,
+      "covered": 44,
+      "skipped": 0,
+      "pct": 97.78
+    },
+    "functions": {
+      "total": 22,
+      "covered": 22,
+      "skipped": 0,
+      "pct": 100
+    },
+    "branches": {
+      "total": 32,
+      "covered": 29,
+      "skipped": 0,
+      "pct": 90.63
+    }
+  },
+  "apps/api/src/modules/identity/infrastructure/scrypt-password-hasher.ts": {
+    "lines": {
+      "total": 20,
+      "covered": 19,
+      "skipped": 0,
+      "pct": 95
+    },
+    "functions": {
+      "total": 7,
+      "covered": 6,
+      "skipped": 0,
+      "pct": 85.71
+    },
+    "branches": {
+      "total": 9,
+      "covered": 8,
+      "skipped": 0,
+      "pct": 88.89
+    }
+  },
+  "apps/api/src/modules/lending/application/accrue-late-fees.ts": {
+    "lines": {
+      "total": 23,
+      "covered": 22,
+      "skipped": 0,
+      "pct": 95.65
+    },
+    "functions": {
+      "total": 6,
+      "covered": 6,
+      "skipped": 0,
+      "pct": 100
+    },
+    "branches": {
+      "total": 8,
+      "covered": 7,
+      "skipped": 0,
+      "pct": 87.5
+    }
+  },
+  "apps/api/src/modules/lending/application/approve-loan.ts": {
+    "lines": {
+      "total": 21,
+      "covered": 20,
+      "skipped": 0,
+      "pct": 95.24
+    },
+    "functions": {
+      "total": 3,
+      "covered": 3,
+      "skipped": 0,
+      "pct": 100
+    },
+    "branches": {
+      "total": 19,
+      "covered": 17,
+      "skipped": 0,
+      "pct": 89.47
+    }
+  },
+  "apps/api/src/modules/lending/application/cancellation-queries.ts": {
+    "lines": {
+      "total": 14,
+      "covered": 12,
+      "skipped": 0,
+      "pct": 85.71
+    },
+    "functions": {
+      "total": 4,
+      "covered": 4,
+      "skipped": 0,
+      "pct": 100
+    },
+    "branches": {
+      "total": 18,
+      "covered": 15,
+      "skipped": 0,
+      "pct": 83.33
+    }
+  },
+  "apps/api/src/modules/lending/application/contract-queries.ts": {
+    "lines": {
+      "total": 14,
+      "covered": 13,
+      "skipped": 0,
+      "pct": 92.86
+    },
+    "functions": {
+      "total": 5,
+      "covered": 5,
+      "skipped": 0,
+      "pct": 100
+    },
+    "branches": {
+      "total": 18,
+      "covered": 15,
+      "skipped": 0,
+      "pct": 83.33
+    }
+  },
+  "apps/api/src/modules/lending/application/disburse-loan.ts": {
+    "lines": {
+      "total": 19,
+      "covered": 18,
+      "skipped": 0,
+      "pct": 94.74
+    },
+    "functions": {
+      "total": 3,
+      "covered": 3,
+      "skipped": 0,
+      "pct": 100
+    },
+    "branches": {
+      "total": 10,
+      "covered": 8,
+      "skipped": 0,
+      "pct": 80
+    }
+  },
+  "apps/api/src/modules/lending/application/extend-loan.ts": {
+    "lines": {
+      "total": 20,
+      "covered": 19,
+      "skipped": 0,
+      "pct": 95
+    },
+    "functions": {
+      "total": 3,
+      "covered": 3,
+      "skipped": 0,
+      "pct": 100
+    },
+    "branches": {
+      "total": 8,
+      "covered": 7,
+      "skipped": 0,
+      "pct": 87.5
+    }
+  },
+  "apps/api/src/modules/lending/application/guarantor.ts": {
+    "lines": {
+      "total": 42,
+      "covered": 35,
+      "skipped": 0,
+      "pct": 83.33
+    },
+    "functions": {
+      "total": 8,
+      "covered": 8,
+      "skipped": 0,
+      "pct": 100
+    },
+    "branches": {
+      "total": 34,
+      "covered": 27,
+      "skipped": 0,
+      "pct": 79.41
+    }
+  },
+  "apps/api/src/modules/lending/application/import-portfolio.ts": {
+    "lines": {
+      "total": 118,
+      "covered": 112,
+      "skipped": 0,
+      "pct": 94.92
+    },
+    "functions": {
+      "total": 22,
+      "covered": 22,
+      "skipped": 0,
+      "pct": 100
+    },
+    "branches": {
+      "total": 77,
+      "covered": 70,
+      "skipped": 0,
+      "pct": 90.91
+    }
+  },
+  "apps/api/src/modules/lending/application/lending-capacity.ts": {
+    "lines": {
+      "total": 13,
+      "covered": 13,
+      "skipped": 0,
+      "pct": 100
+    },
+    "functions": {
+      "total": 4,
+      "covered": 4,
+      "skipped": 0,
+      "pct": 100
+    },
+    "branches": {
+      "total": 10,
+      "covered": 10,
+      "skipped": 0,
+      "pct": 100
+    }
+  },
+  "apps/api/src/modules/lending/application/loan-queries.ts": {
+    "lines": {
+      "total": 31,
+      "covered": 31,
+      "skipped": 0,
+      "pct": 100
+    },
+    "functions": {
+      "total": 14,
+      "covered": 13,
+      "skipped": 0,
+      "pct": 92.86
+    },
+    "branches": {
+      "total": 34,
+      "covered": 29,
+      "skipped": 0,
+      "pct": 85.29
+    }
+  },
+  "apps/api/src/modules/lending/application/loan-requests.ts": {
+    "lines": {
+      "total": 63,
+      "covered": 60,
+      "skipped": 0,
+      "pct": 95.24
+    },
+    "functions": {
+      "total": 17,
+      "covered": 17,
+      "skipped": 0,
+      "pct": 100
+    },
+    "branches": {
+      "total": 60,
+      "covered": 52,
+      "skipped": 0,
+      "pct": 86.67
+    }
+  },
+  "apps/api/src/modules/lending/application/risk-queries.ts": {
+    "lines": {
+      "total": 18,
+      "covered": 18,
+      "skipped": 0,
+      "pct": 100
+    },
+    "functions": {
+      "total": 6,
+      "covered": 6,
+      "skipped": 0,
+      "pct": 100
+    },
+    "branches": {
+      "total": 2,
+      "covered": 2,
+      "skipped": 0,
+      "pct": 100
+    }
+  },
+  "apps/api/src/modules/lending/application/simulate-loan.ts": {
+    "lines": {
+      "total": 8,
+      "covered": 8,
+      "skipped": 0,
+      "pct": 100
+    },
+    "functions": {
+      "total": 4,
+      "covered": 4,
+      "skipped": 0,
+      "pct": 100
+    },
+    "branches": {
+      "total": 0,
+      "covered": 0,
+      "skipped": 0,
+      "pct": 100
+    }
+  },
+  "apps/api/src/modules/lending/application/write-off-loan.ts": {
+    "lines": {
+      "total": 21,
+      "covered": 19,
+      "skipped": 0,
+      "pct": 90.48
+    },
+    "functions": {
+      "total": 4,
+      "covered": 4,
+      "skipped": 0,
+      "pct": 100
+    },
+    "branches": {
+      "total": 10,
+      "covered": 8,
+      "skipped": 0,
+      "pct": 80
+    }
+  },
+  "apps/api/src/modules/lending/domain/loan-request.ts": {
+    "lines": {
+      "total": 4,
+      "covered": 4,
+      "skipped": 0,
+      "pct": 100
+    },
+    "functions": {
+      "total": 0,
+      "covered": 0,
+      "skipped": 0,
+      "pct": 100
+    },
+    "branches": {
+      "total": 0,
+      "covered": 0,
+      "skipped": 0,
+      "pct": 100
+    }
+  },
+  "apps/api/src/modules/lending/domain/loan.ts": {
+    "lines": {
+      "total": 19,
+      "covered": 18,
+      "skipped": 0,
+      "pct": 94.74
+    },
+    "functions": {
+      "total": 8,
+      "covered": 8,
+      "skipped": 0,
+      "pct": 100
+    },
+    "branches": {
+      "total": 20,
+      "covered": 19,
+      "skipped": 0,
+      "pct": 95
+    }
+  },
+  "apps/api/src/modules/lending/infrastructure/cancellation-pdf.ts": {
+    "lines": {
+      "total": 26,
+      "covered": 25,
+      "skipped": 0,
+      "pct": 96.15
+    },
+    "functions": {
+      "total": 6,
+      "covered": 6,
+      "skipped": 0,
+      "pct": 100
+    },
+    "branches": {
+      "total": 10,
+      "covered": 5,
+      "skipped": 0,
+      "pct": 50
+    }
+  },
+  "apps/api/src/modules/lending/infrastructure/contract-pdf.ts": {
+    "lines": {
+      "total": 93,
+      "covered": 92,
+      "skipped": 0,
+      "pct": 98.92
+    },
+    "functions": {
+      "total": 12,
+      "covered": 12,
+      "skipped": 0,
+      "pct": 100
+    },
+    "branches": {
+      "total": 39,
+      "covered": 30,
+      "skipped": 0,
+      "pct": 76.92
+    }
+  },
+  "apps/api/src/modules/organizations/application/payment-accounts.ts": {
+    "lines": {
+      "total": 29,
+      "covered": 25,
+      "skipped": 0,
+      "pct": 86.21
+    },
+    "functions": {
+      "total": 9,
+      "covered": 9,
+      "skipped": 0,
+      "pct": 100
+    },
+    "branches": {
+      "total": 15,
+      "covered": 11,
+      "skipped": 0,
+      "pct": 73.33
+    }
+  },
+  "apps/api/src/modules/organizations/application/settings.ts": {
+    "lines": {
+      "total": 33,
+      "covered": 30,
+      "skipped": 0,
+      "pct": 90.91
+    },
+    "functions": {
+      "total": 7,
+      "covered": 7,
+      "skipped": 0,
+      "pct": 100
+    },
+    "branches": {
+      "total": 37,
+      "covered": 34,
+      "skipped": 0,
+      "pct": 91.89
+    }
+  },
+  "apps/api/src/modules/organizations/domain/settings.ts": {
+    "lines": {
+      "total": 4,
+      "covered": 4,
+      "skipped": 0,
+      "pct": 100
+    },
+    "functions": {
+      "total": 1,
+      "covered": 1,
+      "skipped": 0,
+      "pct": 100
+    },
+    "branches": {
+      "total": 2,
+      "covered": 2,
+      "skipped": 0,
+      "pct": 100
+    }
+  },
+  "apps/api/src/modules/prescreening/application/interview-checklist.ts": {
+    "lines": {
+      "total": 19,
+      "covered": 18,
+      "skipped": 0,
+      "pct": 94.74
+    },
+    "functions": {
+      "total": 11,
+      "covered": 11,
+      "skipped": 0,
+      "pct": 100
+    },
+    "branches": {
+      "total": 8,
+      "covered": 7,
+      "skipped": 0,
+      "pct": 87.5
+    }
+  },
+  "apps/api/src/modules/prescreening/application/prescreening-use-cases.ts": {
+    "lines": {
+      "total": 83,
+      "covered": 78,
+      "skipped": 0,
+      "pct": 93.98
+    },
+    "functions": {
+      "total": 26,
+      "covered": 26,
+      "skipped": 0,
+      "pct": 100
+    },
+    "branches": {
+      "total": 43,
+      "covered": 32,
+      "skipped": 0,
+      "pct": 74.42
+    }
+  },
+  "apps/api/src/modules/reporting/application/backup-data.ts": {
+    "lines": {
+      "total": 36,
+      "covered": 34,
+      "skipped": 0,
+      "pct": 94.44
+    },
+    "functions": {
+      "total": 6,
+      "covered": 4,
+      "skipped": 0,
+      "pct": 66.67
+    },
+    "branches": {
+      "total": 10,
+      "covered": 7,
+      "skipped": 0,
+      "pct": 70
+    }
+  },
+  "apps/api/src/modules/reporting/application/export-data.ts": {
+    "lines": {
+      "total": 42,
+      "covered": 41,
+      "skipped": 0,
+      "pct": 97.62
+    },
+    "functions": {
+      "total": 15,
+      "covered": 14,
+      "skipped": 0,
+      "pct": 93.33
+    },
+    "branches": {
+      "total": 32,
+      "covered": 23,
+      "skipped": 0,
+      "pct": 71.88
+    }
+  },
+  "apps/api/src/modules/reporting/application/get-dashboard.ts": {
+    "lines": {
+      "total": 78,
+      "covered": 78,
+      "skipped": 0,
+      "pct": 100
+    },
+    "functions": {
+      "total": 21,
+      "covered": 20,
+      "skipped": 0,
+      "pct": 95.24
+    },
+    "branches": {
+      "total": 53,
+      "covered": 44,
+      "skipped": 0,
+      "pct": 83.02
+    }
+  },
+  "apps/api/src/shared/application/errors.ts": {
+    "lines": {
+      "total": 10,
+      "covered": 10,
+      "skipped": 0,
+      "pct": 100
+    },
+    "functions": {
+      "total": 5,
+      "covered": 5,
+      "skipped": 0,
+      "pct": 100
+    },
+    "branches": {
+      "total": 2,
+      "covered": 2,
+      "skipped": 0,
+      "pct": 100
+    }
+  },
+  "apps/api/src/shared/infrastructure/backup.ts": {
+    "lines": {
+      "total": 3,
+      "covered": 3,
+      "skipped": 0,
+      "pct": 100
+    },
+    "functions": {
+      "total": 3,
+      "covered": 3,
+      "skipped": 0,
+      "pct": 100
+    },
+    "branches": {
+      "total": 0,
+      "covered": 0,
+      "skipped": 0,
+      "pct": 100
+    }
+  },
+  "apps/api/src/shared/infrastructure/crypto/field-cipher.ts": {
+    "lines": {
+      "total": 36,
+      "covered": 35,
+      "skipped": 0,
+      "pct": 97.22
+    },
+    "functions": {
+      "total": 8,
+      "covered": 8,
+      "skipped": 0,
+      "pct": 100
+    },
+    "branches": {
+      "total": 15,
+      "covered": 14,
+      "skipped": 0,
+      "pct": 93.33
+    }
+  },
+  "apps/api/src/shared/infrastructure/crypto/random-verification-codes.ts": {
+    "lines": {
+      "total": 6,
+      "covered": 6,
+      "skipped": 0,
+      "pct": 100
+    },
+    "functions": {
+      "total": 1,
+      "covered": 1,
+      "skipped": 0,
+      "pct": 100
+    },
+    "branches": {
+      "total": 0,
+      "covered": 0,
+      "skipped": 0,
+      "pct": 100
+    }
+  },
+  "apps/api/src/shared/infrastructure/memory/in-memory-database.ts": {
+    "lines": {
+      "total": 164,
+      "covered": 162,
+      "skipped": 0,
+      "pct": 98.78
+    },
+    "functions": {
+      "total": 148,
+      "covered": 147,
+      "skipped": 0,
+      "pct": 99.32
+    },
+    "branches": {
+      "total": 144,
+      "covered": 134,
+      "skipped": 0,
+      "pct": 93.06
+    }
+  },
+  "apps/api/src/shared/infrastructure/postgres/connection.ts": {
+    "lines": {
+      "total": 46,
+      "covered": 41,
+      "skipped": 0,
+      "pct": 89.13
+    },
+    "functions": {
+      "total": 11,
+      "covered": 6,
+      "skipped": 0,
+      "pct": 54.55
+    },
+    "branches": {
+      "total": 52,
+      "covered": 47,
+      "skipped": 0,
+      "pct": 90.38
+    }
+  },
+  "apps/api/src/shared/infrastructure/postgres/migrator.ts": {
+    "lines": {
+      "total": 35,
+      "covered": 3,
+      "skipped": 0,
+      "pct": 8.57
+    },
+    "functions": {
+      "total": 7,
+      "covered": 1,
+      "skipped": 0,
+      "pct": 14.29
+    },
+    "branches": {
+      "total": 4,
+      "covered": 0,
+      "skipped": 0,
+      "pct": 0
+    }
+  },
+  "apps/api/src/shared/infrastructure/postgres/sql.ts": {
+    "lines": {
+      "total": 8,
+      "covered": 3,
+      "skipped": 0,
+      "pct": 37.5
+    },
+    "functions": {
+      "total": 5,
+      "covered": 0,
+      "skipped": 0,
+      "pct": 0
+    },
+    "branches": {
+      "total": 8,
+      "covered": 0,
+      "skipped": 0,
+      "pct": 0
+    }
+  },
+  "apps/api/src/shared/infrastructure/postgres/uuid.ts": {
+    "lines": {
+      "total": 11,
+      "covered": 11,
+      "skipped": 0,
+      "pct": 100
+    },
+    "functions": {
+      "total": 3,
+      "covered": 3,
+      "skipped": 0,
+      "pct": 100
+    },
+    "branches": {
+      "total": 1,
+      "covered": 1,
+      "skipped": 0,
+      "pct": 100
+    }
+  },
+  "apps/api/src/shared/infrastructure/spanish-dates.ts": {
+    "lines": {
+      "total": 3,
+      "covered": 3,
+      "skipped": 0,
+      "pct": 100
+    },
+    "functions": {
+      "total": 1,
+      "covered": 1,
+      "skipped": 0,
+      "pct": 100
+    },
+    "branches": {
+      "total": 2,
+      "covered": 1,
+      "skipped": 0,
+      "pct": 50
+    }
+  },
+  "apps/api/src/shared/infrastructure/system-clock.ts": {
+    "lines": {
+      "total": 3,
+      "covered": 3,
+      "skipped": 0,
+      "pct": 100
+    },
+    "functions": {
+      "total": 3,
+      "covered": 3,
+      "skipped": 0,
+      "pct": 100
+    },
+    "branches": {
+      "total": 2,
+      "covered": 2,
+      "skipped": 0,
+      "pct": 100
+    }
+  },
+  "apps/api/src/testing/harness.ts": {
+    "lines": {
+      "total": 13,
+      "covered": 13,
+      "skipped": 0,
+      "pct": 100
+    },
+    "functions": {
+      "total": 3,
+      "covered": 3,
+      "skipped": 0,
+      "pct": 100
+    },
+    "branches": {
+      "total": 22,
+      "covered": 22,
+      "skipped": 0,
+      "pct": 100
+    }
+  },
+  "apps/api/src/testing/memory-services.ts": {
+    "lines": {
+      "total": 11,
+      "covered": 11,
+      "skipped": 0,
+      "pct": 100
+    },
+    "functions": {
+      "total": 4,
+      "covered": 4,
+      "skipped": 0,
+      "pct": 100
+    },
+    "branches": {
+      "total": 1,
+      "covered": 1,
+      "skipped": 0,
+      "pct": 100
+    }
+  },
+  "apps/api/src/testing/postgres/test-database.ts": {
+    "lines": {
+      "total": 14,
+      "covered": 8,
+      "skipped": 0,
+      "pct": 57.14
+    },
+    "functions": {
+      "total": 3,
+      "covered": 1,
+      "skipped": 0,
+      "pct": 33.33
+    },
+    "branches": {
+      "total": 8,
+      "covered": 5,
+      "skipped": 0,
+      "pct": 62.5
+    }
+  },
+  "apps/web/src/App.tsx": {
+    "lines": {
+      "total": 8,
+      "covered": 6,
+      "skipped": 0,
+      "pct": 75
+    },
+    "functions": {
+      "total": 2,
+      "covered": 2,
+      "skipped": 0,
+      "pct": 100
+    },
+    "branches": {
+      "total": 14,
+      "covered": 12,
+      "skipped": 0,
+      "pct": 85.71
+    }
+  },
+  "apps/web/src/components/account-modals.tsx": {
+    "lines": {
+      "total": 26,
+      "covered": 24,
+      "skipped": 0,
+      "pct": 92.31
+    },
+    "functions": {
+      "total": 18,
+      "covered": 13,
+      "skipped": 0,
+      "pct": 72.22
+    },
+    "branches": {
+      "total": 21,
+      "covered": 16,
+      "skipped": 0,
+      "pct": 76.19
+    }
+  },
+  "apps/web/src/components/ApplicationForm.tsx": {
+    "lines": {
+      "total": 32,
+      "covered": 29,
+      "skipped": 0,
+      "pct": 90.63
+    },
+    "functions": {
+      "total": 14,
+      "covered": 13,
+      "skipped": 0,
+      "pct": 92.86
+    },
+    "branches": {
+      "total": 34,
+      "covered": 22,
+      "skipped": 0,
+      "pct": 64.71
+    }
+  },
+  "apps/web/src/components/contact-log.tsx": {
+    "lines": {
+      "total": 44,
+      "covered": 41,
+      "skipped": 0,
+      "pct": 93.18
+    },
+    "functions": {
+      "total": 24,
+      "covered": 21,
+      "skipped": 0,
+      "pct": 87.5
+    },
+    "branches": {
+      "total": 41,
+      "covered": 31,
+      "skipped": 0,
+      "pct": 75.61
+    }
+  },
+  "apps/web/src/components/documents.tsx": {
+    "lines": {
+      "total": 38,
+      "covered": 33,
+      "skipped": 0,
+      "pct": 86.84
+    },
+    "functions": {
+      "total": 19,
+      "covered": 16,
+      "skipped": 0,
+      "pct": 84.21
+    },
+    "branches": {
+      "total": 34,
+      "covered": 30,
+      "skipped": 0,
+      "pct": 88.24
+    }
+  },
+  "apps/web/src/components/interview-checklist.tsx": {
+    "lines": {
+      "total": 24,
+      "covered": 24,
+      "skipped": 0,
+      "pct": 100
+    },
+    "functions": {
+      "total": 12,
+      "covered": 12,
+      "skipped": 0,
+      "pct": 100
+    },
+    "branches": {
+      "total": 16,
+      "covered": 11,
+      "skipped": 0,
+      "pct": 68.75
+    }
+  },
+  "apps/web/src/components/Layout.tsx": {
+    "lines": {
+      "total": 31,
+      "covered": 27,
+      "skipped": 0,
+      "pct": 87.1
+    },
+    "functions": {
+      "total": 18,
+      "covered": 14,
+      "skipped": 0,
+      "pct": 77.78
+    },
+    "branches": {
+      "total": 14,
+      "covered": 11,
+      "skipped": 0,
+      "pct": 78.57
+    }
+  },
+  "apps/web/src/components/loan-parts.tsx": {
+    "lines": {
+      "total": 8,
+      "covered": 8,
+      "skipped": 0,
+      "pct": 100
+    },
+    "functions": {
+      "total": 3,
+      "covered": 3,
+      "skipped": 0,
+      "pct": 100
+    },
+    "branches": {
+      "total": 17,
+      "covered": 15,
+      "skipped": 0,
+      "pct": 88.24
+    }
+  },
+  "apps/web/src/components/loan-request-client.tsx": {
+    "lines": {
+      "total": 38,
+      "covered": 36,
+      "skipped": 0,
+      "pct": 94.74
+    },
+    "functions": {
+      "total": 19,
+      "covered": 18,
+      "skipped": 0,
+      "pct": 94.74
+    },
+    "branches": {
+      "total": 33,
+      "covered": 28,
+      "skipped": 0,
+      "pct": 84.85
+    }
+  },
+  "apps/web/src/components/payment-accounts.tsx": {
+    "lines": {
+      "total": 47,
+      "covered": 40,
+      "skipped": 0,
+      "pct": 85.11
+    },
+    "functions": {
+      "total": 28,
+      "covered": 25,
+      "skipped": 0,
+      "pct": 89.29
+    },
+    "branches": {
+      "total": 28,
+      "covered": 22,
+      "skipped": 0,
+      "pct": 78.57
+    }
+  },
+  "apps/web/src/components/people-cards.tsx": {
+    "lines": {
+      "total": 69,
+      "covered": 60,
+      "skipped": 0,
+      "pct": 86.96
+    },
+    "functions": {
+      "total": 41,
+      "covered": 32,
+      "skipped": 0,
+      "pct": 78.05
+    },
+    "branches": {
+      "total": 71,
+      "covered": 58,
+      "skipped": 0,
+      "pct": 81.69
+    }
+  },
+  "apps/web/src/components/portfolio-health.tsx": {
+    "lines": {
+      "total": 11,
+      "covered": 10,
+      "skipped": 0,
+      "pct": 90.91
+    },
+    "functions": {
+      "total": 3,
+      "covered": 3,
+      "skipped": 0,
+      "pct": 100
+    },
+    "branches": {
+      "total": 12,
+      "covered": 7,
+      "skipped": 0,
+      "pct": 58.33
+    }
+  },
+  "apps/web/src/components/risk-guide.tsx": {
+    "lines": {
+      "total": 11,
+      "covered": 11,
+      "skipped": 0,
+      "pct": 100
+    },
+    "functions": {
+      "total": 7,
+      "covered": 7,
+      "skipped": 0,
+      "pct": 100
+    },
+    "branches": {
+      "total": 6,
+      "covered": 6,
+      "skipped": 0,
+      "pct": 100
+    }
+  },
+  "apps/web/src/components/TermsForm.tsx": {
+    "lines": {
+      "total": 51,
+      "covered": 46,
+      "skipped": 0,
+      "pct": 90.2
+    },
+    "functions": {
+      "total": 37,
+      "covered": 28,
+      "skipped": 0,
+      "pct": 75.68
+    },
+    "branches": {
+      "total": 47,
+      "covered": 35,
+      "skipped": 0,
+      "pct": 74.47
+    }
+  },
+  "apps/web/src/components/theme-toggle.tsx": {
+    "lines": {
+      "total": 5,
+      "covered": 5,
+      "skipped": 0,
+      "pct": 100
+    },
+    "functions": {
+      "total": 2,
+      "covered": 2,
+      "skipped": 0,
+      "pct": 100
+    },
+    "branches": {
+      "total": 12,
+      "covered": 12,
+      "skipped": 0,
+      "pct": 100
+    }
+  },
+  "apps/web/src/components/ui.tsx": {
+    "lines": {
+      "total": 40,
+      "covered": 39,
+      "skipped": 0,
+      "pct": 97.5
+    },
+    "functions": {
+      "total": 26,
+      "covered": 25,
+      "skipped": 0,
+      "pct": 96.15
+    },
+    "branches": {
+      "total": 50,
+      "covered": 48,
+      "skipped": 0,
+      "pct": 96
+    }
+  },
+  "apps/web/src/lib/api.ts": {
+    "lines": {
+      "total": 34,
+      "covered": 33,
+      "skipped": 0,
+      "pct": 97.06
+    },
+    "functions": {
+      "total": 9,
+      "covered": 9,
+      "skipped": 0,
+      "pct": 100
+    },
+    "branches": {
+      "total": 33,
+      "covered": 31,
+      "skipped": 0,
+      "pct": 93.94
+    }
+  },
+  "apps/web/src/lib/audit-text.ts": {
+    "lines": {
+      "total": 72,
+      "covered": 42,
+      "skipped": 0,
+      "pct": 58.33
+    },
+    "functions": {
+      "total": 12,
+      "covered": 12,
+      "skipped": 0,
+      "pct": 100
+    },
+    "branches": {
+      "total": 168,
+      "covered": 59,
+      "skipped": 0,
+      "pct": 35.12
+    }
+  },
+  "apps/web/src/lib/auth.tsx": {
+    "lines": {
+      "total": 49,
+      "covered": 33,
+      "skipped": 0,
+      "pct": 67.35
+    },
+    "functions": {
+      "total": 14,
+      "covered": 12,
+      "skipped": 0,
+      "pct": 85.71
+    },
+    "branches": {
+      "total": 20,
+      "covered": 12,
+      "skipped": 0,
+      "pct": 60
+    }
+  },
+  "apps/web/src/lib/file-upload.ts": {
+    "lines": {
+      "total": 41,
+      "covered": 25,
+      "skipped": 0,
+      "pct": 60.98
+    },
+    "functions": {
+      "total": 6,
+      "covered": 5,
+      "skipped": 0,
+      "pct": 83.33
+    },
+    "branches": {
+      "total": 20,
+      "covered": 12,
+      "skipped": 0,
+      "pct": 60
+    }
+  },
+  "apps/web/src/lib/format.ts": {
+    "lines": {
+      "total": 26,
+      "covered": 26,
+      "skipped": 0,
+      "pct": 100
+    },
+    "functions": {
+      "total": 6,
+      "covered": 6,
+      "skipped": 0,
+      "pct": 100
+    },
+    "branches": {
+      "total": 14,
+      "covered": 11,
+      "skipped": 0,
+      "pct": 78.57
+    }
+  },
+  "apps/web/src/lib/geolocation.ts": {
+    "lines": {
+      "total": 8,
+      "covered": 6,
+      "skipped": 0,
+      "pct": 75
+    },
+    "functions": {
+      "total": 5,
+      "covered": 5,
+      "skipped": 0,
+      "pct": 100
+    },
+    "branches": {
+      "total": 7,
+      "covered": 5,
+      "skipped": 0,
+      "pct": 71.43
+    }
+  },
+  "apps/web/src/lib/input-filters.ts": {
+    "lines": {
+      "total": 22,
+      "covered": 22,
+      "skipped": 0,
+      "pct": 100
+    },
+    "functions": {
+      "total": 8,
+      "covered": 8,
+      "skipped": 0,
+      "pct": 100
+    },
+    "branches": {
+      "total": 12,
+      "covered": 12,
+      "skipped": 0,
+      "pct": 100
+    }
+  },
+  "apps/web/src/lib/loan-defaults.ts": {
+    "lines": {
+      "total": 16,
+      "covered": 16,
+      "skipped": 0,
+      "pct": 100
+    },
+    "functions": {
+      "total": 8,
+      "covered": 8,
+      "skipped": 0,
+      "pct": 100
+    },
+    "branches": {
+      "total": 11,
+      "covered": 11,
+      "skipped": 0,
+      "pct": 100
+    }
+  },
+  "apps/web/src/lib/money-input.ts": {
+    "lines": {
+      "total": 14,
+      "covered": 14,
+      "skipped": 0,
+      "pct": 100
+    },
+    "functions": {
+      "total": 4,
+      "covered": 4,
+      "skipped": 0,
+      "pct": 100
+    },
+    "branches": {
+      "total": 10,
+      "covered": 8,
+      "skipped": 0,
+      "pct": 80
+    }
+  },
+  "apps/web/src/lib/offline-queue.ts": {
+    "lines": {
+      "total": 53,
+      "covered": 51,
+      "skipped": 0,
+      "pct": 96.23
+    },
+    "functions": {
+      "total": 21,
+      "covered": 21,
+      "skipped": 0,
+      "pct": 100
+    },
+    "branches": {
+      "total": 20,
+      "covered": 19,
+      "skipped": 0,
+      "pct": 95
+    }
+  },
+  "apps/web/src/lib/offline.tsx": {
+    "lines": {
+      "total": 54,
+      "covered": 40,
+      "skipped": 0,
+      "pct": 74.07
+    },
+    "functions": {
+      "total": 23,
+      "covered": 15,
+      "skipped": 0,
+      "pct": 65.22
+    },
+    "branches": {
+      "total": 28,
+      "covered": 16,
+      "skipped": 0,
+      "pct": 57.14
+    }
+  },
+  "apps/web/src/lib/portfolio-file.ts": {
+    "lines": {
+      "total": 98,
+      "covered": 92,
+      "skipped": 0,
+      "pct": 93.88
+    },
+    "functions": {
+      "total": 20,
+      "covered": 19,
+      "skipped": 0,
+      "pct": 95
+    },
+    "branches": {
+      "total": 75,
+      "covered": 64,
+      "skipped": 0,
+      "pct": 85.33
+    }
+  },
+  "apps/web/src/lib/queries.ts": {
+    "lines": {
+      "total": 35,
+      "covered": 35,
+      "skipped": 0,
+      "pct": 100
+    },
+    "functions": {
+      "total": 24,
+      "covered": 24,
+      "skipped": 0,
+      "pct": 100
+    },
+    "branches": {
+      "total": 8,
+      "covered": 7,
+      "skipped": 0,
+      "pct": 87.5
+    }
+  },
+  "apps/web/src/lib/theme.ts": {
+    "lines": {
+      "total": 17,
+      "covered": 16,
+      "skipped": 0,
+      "pct": 94.12
+    },
+    "functions": {
+      "total": 6,
+      "covered": 6,
+      "skipped": 0,
+      "pct": 100
+    },
+    "branches": {
+      "total": 10,
+      "covered": 9,
+      "skipped": 0,
+      "pct": 90
+    }
+  },
+  "apps/web/src/pages/AccountingPage.tsx": {
+    "lines": {
+      "total": 52,
+      "covered": 48,
+      "skipped": 0,
+      "pct": 92.31
+    },
+    "functions": {
+      "total": 36,
+      "covered": 24,
+      "skipped": 0,
+      "pct": 66.67
+    },
+    "branches": {
+      "total": 67,
+      "covered": 52,
+      "skipped": 0,
+      "pct": 77.61
+    }
+  },
+  "apps/web/src/pages/ApplyPage.tsx": {
+    "lines": {
+      "total": 17,
+      "covered": 15,
+      "skipped": 0,
+      "pct": 88.24
+    },
+    "functions": {
+      "total": 5,
+      "covered": 5,
+      "skipped": 0,
+      "pct": 100
+    },
+    "branches": {
+      "total": 11,
+      "covered": 6,
+      "skipped": 0,
+      "pct": 54.55
+    }
+  },
+  "apps/web/src/pages/AuditPage.tsx": {
+    "lines": {
+      "total": 3,
+      "covered": 3,
+      "skipped": 0,
+      "pct": 100
+    },
+    "functions": {
+      "total": 2,
+      "covered": 2,
+      "skipped": 0,
+      "pct": 100
+    },
+    "branches": {
+      "total": 8,
+      "covered": 7,
+      "skipped": 0,
+      "pct": 87.5
+    }
+  },
+  "apps/web/src/pages/BorrowerDetailPage.tsx": {
+    "lines": {
+      "total": 33,
+      "covered": 13,
+      "skipped": 0,
+      "pct": 39.39
+    },
+    "functions": {
+      "total": 18,
+      "covered": 2,
+      "skipped": 0,
+      "pct": 11.11
+    },
+    "branches": {
+      "total": 41,
+      "covered": 24,
+      "skipped": 0,
+      "pct": 58.54
+    }
+  },
+  "apps/web/src/pages/BorrowersPage.tsx": {
+    "lines": {
+      "total": 33,
+      "covered": 32,
+      "skipped": 0,
+      "pct": 96.97
+    },
+    "functions": {
+      "total": 21,
+      "covered": 20,
+      "skipped": 0,
+      "pct": 95.24
+    },
+    "branches": {
+      "total": 37,
+      "covered": 28,
+      "skipped": 0,
+      "pct": 75.68
+    }
+  },
+  "apps/web/src/pages/CollectionsPage.tsx": {
+    "lines": {
+      "total": 25,
+      "covered": 24,
+      "skipped": 0,
+      "pct": 96
+    },
+    "functions": {
+      "total": 11,
+      "covered": 10,
+      "skipped": 0,
+      "pct": 90.91
+    },
+    "branches": {
+      "total": 26,
+      "covered": 16,
+      "skipped": 0,
+      "pct": 61.54
+    }
+  },
+  "apps/web/src/pages/DashboardPage.tsx": {
+    "lines": {
+      "total": 20,
+      "covered": 12,
+      "skipped": 0,
+      "pct": 60
+    },
+    "functions": {
+      "total": 9,
+      "covered": 3,
+      "skipped": 0,
+      "pct": 33.33
+    },
+    "branches": {
+      "total": 36,
+      "covered": 24,
+      "skipped": 0,
+      "pct": 66.67
+    }
+  },
+  "apps/web/src/pages/ExportPage.tsx": {
+    "lines": {
+      "total": 3,
+      "covered": 3,
+      "skipped": 0,
+      "pct": 100
+    },
+    "functions": {
+      "total": 2,
+      "covered": 2,
+      "skipped": 0,
+      "pct": 100
+    },
+    "branches": {
+      "total": 0,
+      "covered": 0,
+      "skipped": 0,
+      "pct": 100
+    }
+  },
+  "apps/web/src/pages/ImportPage.tsx": {
+    "lines": {
+      "total": 44,
+      "covered": 43,
+      "skipped": 0,
+      "pct": 97.73
+    },
+    "functions": {
+      "total": 21,
+      "covered": 18,
+      "skipped": 0,
+      "pct": 85.71
+    },
+    "branches": {
+      "total": 78,
+      "covered": 62,
+      "skipped": 0,
+      "pct": 79.49
+    }
+  },
+  "apps/web/src/pages/LoanDetailPage.tsx": {
+    "lines": {
+      "total": 133,
+      "covered": 129,
+      "skipped": 0,
+      "pct": 96.99
+    },
+    "functions": {
+      "total": 71,
+      "covered": 64,
+      "skipped": 0,
+      "pct": 90.14
+    },
+    "branches": {
+      "total": 190,
+      "covered": 154,
+      "skipped": 0,
+      "pct": 81.05
+    }
+  },
+  "apps/web/src/pages/LoanNewPage.tsx": {
+    "lines": {
+      "total": 45,
+      "covered": 44,
+      "skipped": 0,
+      "pct": 97.78
+    },
+    "functions": {
+      "total": 13,
+      "covered": 13,
+      "skipped": 0,
+      "pct": 100
+    },
+    "branches": {
+      "total": 82,
+      "covered": 72,
+      "skipped": 0,
+      "pct": 87.8
+    }
+  },
+  "apps/web/src/pages/LoanRequestsPage.tsx": {
+    "lines": {
+      "total": 34,
+      "covered": 32,
+      "skipped": 0,
+      "pct": 94.12
+    },
+    "functions": {
+      "total": 18,
+      "covered": 16,
+      "skipped": 0,
+      "pct": 88.89
+    },
+    "branches": {
+      "total": 56,
+      "covered": 41,
+      "skipped": 0,
+      "pct": 73.21
+    }
+  },
+  "apps/web/src/pages/LoansPage.tsx": {
+    "lines": {
+      "total": 7,
+      "covered": 7,
+      "skipped": 0,
+      "pct": 100
+    },
+    "functions": {
+      "total": 3,
+      "covered": 3,
+      "skipped": 0,
+      "pct": 100
+    },
+    "branches": {
+      "total": 10,
+      "covered": 7,
+      "skipped": 0,
+      "pct": 70
+    }
+  },
+  "apps/web/src/pages/LoginPage.tsx": {
+    "lines": {
+      "total": 20,
+      "covered": 19,
+      "skipped": 0,
+      "pct": 95
+    },
+    "functions": {
+      "total": 6,
+      "covered": 6,
+      "skipped": 0,
+      "pct": 100
+    },
+    "branches": {
+      "total": 4,
+      "covered": 4,
+      "skipped": 0,
+      "pct": 100
+    }
+  },
+  "apps/web/src/pages/PaymentReportsPage.tsx": {
+    "lines": {
+      "total": 23,
+      "covered": 23,
+      "skipped": 0,
+      "pct": 100
+    },
+    "functions": {
+      "total": 15,
+      "covered": 13,
+      "skipped": 0,
+      "pct": 86.67
+    },
+    "branches": {
+      "total": 34,
+      "covered": 25,
+      "skipped": 0,
+      "pct": 73.53
+    }
+  },
+  "apps/web/src/pages/PortalPage.tsx": {
+    "lines": {
+      "total": 70,
+      "covered": 67,
+      "skipped": 0,
+      "pct": 95.71
+    },
+    "functions": {
+      "total": 38,
+      "covered": 34,
+      "skipped": 0,
+      "pct": 89.47
+    },
+    "branches": {
+      "total": 83,
+      "covered": 62,
+      "skipped": 0,
+      "pct": 74.7
+    }
+  },
+  "apps/web/src/pages/PrescreeningPage.tsx": {
+    "lines": {
+      "total": 75,
+      "covered": 44,
+      "skipped": 0,
+      "pct": 58.67
+    },
+    "functions": {
+      "total": 40,
+      "covered": 18,
+      "skipped": 0,
+      "pct": 45
+    },
+    "branches": {
+      "total": 68,
+      "covered": 43,
+      "skipped": 0,
+      "pct": 63.24
+    }
+  },
+  "apps/web/src/pages/PrivacyPage.tsx": {
+    "lines": {
+      "total": 1,
+      "covered": 1,
+      "skipped": 0,
+      "pct": 100
+    },
+    "functions": {
+      "total": 1,
+      "covered": 1,
+      "skipped": 0,
+      "pct": 100
+    },
+    "branches": {
+      "total": 0,
+      "covered": 0,
+      "skipped": 0,
+      "pct": 100
+    }
+  },
+  "apps/web/src/pages/ReconciliationPage.tsx": {
+    "lines": {
+      "total": 41,
+      "covered": 38,
+      "skipped": 0,
+      "pct": 92.68
+    },
+    "functions": {
+      "total": 12,
+      "covered": 11,
+      "skipped": 0,
+      "pct": 91.67
+    },
+    "branches": {
+      "total": 52,
+      "covered": 37,
+      "skipped": 0,
+      "pct": 71.15
+    }
+  },
+  "apps/web/src/pages/RoutePage.tsx": {
+    "lines": {
+      "total": 16,
+      "covered": 15,
+      "skipped": 0,
+      "pct": 93.75
+    },
+    "functions": {
+      "total": 7,
+      "covered": 7,
+      "skipped": 0,
+      "pct": 100
+    },
+    "branches": {
+      "total": 22,
+      "covered": 19,
+      "skipped": 0,
+      "pct": 86.36
+    }
+  },
+  "apps/web/src/pages/SettingsPage.tsx": {
+    "lines": {
+      "total": 85,
+      "covered": 83,
+      "skipped": 0,
+      "pct": 97.65
+    },
+    "functions": {
+      "total": 48,
+      "covered": 37,
+      "skipped": 0,
+      "pct": 77.08
+    },
+    "branches": {
+      "total": 108,
+      "covered": 92,
+      "skipped": 0,
+      "pct": 85.19
+    }
+  },
+  "apps/web/src/pages/SimulatorPage.tsx": {
+    "lines": {
+      "total": 6,
+      "covered": 6,
+      "skipped": 0,
+      "pct": 100
+    },
+    "functions": {
+      "total": 2,
+      "covered": 2,
+      "skipped": 0,
+      "pct": 100
+    },
+    "branches": {
+      "total": 2,
+      "covered": 1,
+      "skipped": 0,
+      "pct": 50
+    }
+  },
+  "apps/web/src/pages/UsersPage.tsx": {
+    "lines": {
+      "total": 36,
+      "covered": 35,
+      "skipped": 0,
+      "pct": 97.22
+    },
+    "functions": {
+      "total": 27,
+      "covered": 22,
+      "skipped": 0,
+      "pct": 81.48
+    },
+    "branches": {
+      "total": 28,
+      "covered": 23,
+      "skipped": 0,
+      "pct": 82.14
+    }
+  },
+  "apps/web/src/pages/VerifyPage.tsx": {
+    "lines": {
+      "total": 11,
+      "covered": 10,
+      "skipped": 0,
+      "pct": 90.91
+    },
+    "functions": {
+      "total": 2,
+      "covered": 2,
+      "skipped": 0,
+      "pct": 100
+    },
+    "branches": {
+      "total": 24,
+      "covered": 23,
+      "skipped": 0,
+      "pct": 95.83
+    }
+  },
+  "apps/web/src/test-utils.tsx": {
+    "lines": {
+      "total": 21,
+      "covered": 21,
+      "skipped": 0,
+      "pct": 100
+    },
+    "functions": {
+      "total": 6,
+      "covered": 6,
+      "skipped": 0,
+      "pct": 100
+    },
+    "branches": {
+      "total": 18,
+      "covered": 17,
+      "skipped": 0,
+      "pct": 94.44
+    }
+  },
+  "packages/contracts/src/index.ts": {
+    "lines": {
+      "total": 60,
+      "covered": 59,
+      "skipped": 0,
+      "pct": 98.33
+    },
+    "functions": {
+      "total": 3,
+      "covered": 2,
+      "skipped": 0,
+      "pct": 66.67
+    },
+    "branches": {
+      "total": 2,
+      "covered": 2,
+      "skipped": 0,
+      "pct": 100
+    }
+  },
+  "packages/contracts/src/views.ts": {
+    "lines": {
+      "total": 3,
+      "covered": 3,
+      "skipped": 0,
+      "pct": 100
+    },
+    "functions": {
+      "total": 0,
+      "covered": 0,
+      "skipped": 0,
+      "pct": 100
+    },
+    "branches": {
+      "total": 0,
+      "covered": 0,
+      "skipped": 0,
+      "pct": 100
+    }
+  },
+  "packages/domain/src/apr.ts": {
+    "lines": {
+      "total": 50,
+      "covered": 49,
+      "skipped": 0,
+      "pct": 98
+    },
+    "functions": {
+      "total": 12,
+      "covered": 12,
+      "skipped": 0,
+      "pct": 100
+    },
+    "branches": {
+      "total": 30,
+      "covered": 29,
+      "skipped": 0,
+      "pct": 96.67
+    }
+  },
+  "packages/domain/src/bank-statement.ts": {
+    "lines": {
+      "total": 263,
+      "covered": 262,
+      "skipped": 0,
+      "pct": 99.62
+    },
+    "functions": {
+      "total": 31,
+      "covered": 31,
+      "skipped": 0,
+      "pct": 100
+    },
+    "branches": {
+      "total": 222,
+      "covered": 212,
+      "skipped": 0,
+      "pct": 95.5
+    }
+  },
+  "packages/domain/src/chart-of-accounts.ts": {
+    "lines": {
+      "total": 9,
+      "covered": 9,
+      "skipped": 0,
+      "pct": 100
+    },
+    "functions": {
+      "total": 4,
+      "covered": 4,
+      "skipped": 0,
+      "pct": 100
+    },
+    "branches": {
+      "total": 4,
+      "covered": 4,
+      "skipped": 0,
+      "pct": 100
+    }
+  },
+  "packages/domain/src/dates.ts": {
+    "lines": {
+      "total": 11,
+      "covered": 11,
+      "skipped": 0,
+      "pct": 100
+    },
+    "functions": {
+      "total": 4,
+      "covered": 4,
+      "skipped": 0,
+      "pct": 100
+    },
+    "branches": {
+      "total": 2,
+      "covered": 2,
+      "skipped": 0,
+      "pct": 100
+    }
+  },
+  "packages/domain/src/early-settlement.ts": {
+    "lines": {
+      "total": 31,
+      "covered": 31,
+      "skipped": 0,
+      "pct": 100
+    },
+    "functions": {
+      "total": 4,
+      "covered": 4,
+      "skipped": 0,
+      "pct": 100
+    },
+    "branches": {
+      "total": 16,
+      "covered": 15,
+      "skipped": 0,
+      "pct": 93.75
+    }
+  },
+  "packages/domain/src/installment-balance.ts": {
+    "lines": {
+      "total": 18,
+      "covered": 18,
+      "skipped": 0,
+      "pct": 100
+    },
+    "functions": {
+      "total": 6,
+      "covered": 6,
+      "skipped": 0,
+      "pct": 100
+    },
+    "branches": {
+      "total": 10,
+      "covered": 10,
+      "skipped": 0,
+      "pct": 100
+    }
+  },
+  "packages/domain/src/interest-methods.ts": {
+    "lines": {
+      "total": 25,
+      "covered": 25,
+      "skipped": 0,
+      "pct": 100
+    },
+    "functions": {
+      "total": 6,
+      "covered": 6,
+      "skipped": 0,
+      "pct": 100
+    },
+    "branches": {
+      "total": 8,
+      "covered": 7,
+      "skipped": 0,
+      "pct": 87.5
+    }
+  },
+  "packages/domain/src/journal-entry.ts": {
+    "lines": {
+      "total": 42,
+      "covered": 42,
+      "skipped": 0,
+      "pct": 100
+    },
+    "functions": {
+      "total": 25,
+      "covered": 25,
+      "skipped": 0,
+      "pct": 100
+    },
+    "branches": {
+      "total": 23,
+      "covered": 23,
+      "skipped": 0,
+      "pct": 100
+    }
+  },
+  "packages/domain/src/late-fee-accrual.ts": {
+    "lines": {
+      "total": 19,
+      "covered": 19,
+      "skipped": 0,
+      "pct": 100
+    },
+    "functions": {
+      "total": 3,
+      "covered": 3,
+      "skipped": 0,
+      "pct": 100
+    },
+    "branches": {
+      "total": 8,
+      "covered": 8,
+      "skipped": 0,
+      "pct": 100
+    }
+  },
+  "packages/domain/src/late-fee-config.ts": {
+    "lines": {
+      "total": 26,
+      "covered": 25,
+      "skipped": 0,
+      "pct": 96.15
+    },
+    "functions": {
+      "total": 4,
+      "covered": 4,
+      "skipped": 0,
+      "pct": 100
+    },
+    "branches": {
+      "total": 32,
+      "covered": 31,
+      "skipped": 0,
+      "pct": 96.88
+    }
+  },
+  "packages/domain/src/late-fee.ts": {
+    "lines": {
+      "total": 26,
+      "covered": 26,
+      "skipped": 0,
+      "pct": 100
+    },
+    "functions": {
+      "total": 11,
+      "covered": 11,
+      "skipped": 0,
+      "pct": 100
+    },
+    "branches": {
+      "total": 20,
+      "covered": 20,
+      "skipped": 0,
+      "pct": 100
+    }
+  },
+  "packages/domain/src/ledger.ts": {
+    "lines": {
+      "total": 28,
+      "covered": 28,
+      "skipped": 0,
+      "pct": 100
+    },
+    "functions": {
+      "total": 13,
+      "covered": 13,
+      "skipped": 0,
+      "pct": 100
+    },
+    "branches": {
+      "total": 10,
+      "covered": 10,
+      "skipped": 0,
+      "pct": 100
+    }
+  },
+  "packages/domain/src/money-words.ts": {
+    "lines": {
+      "total": 41,
+      "covered": 40,
+      "skipped": 0,
+      "pct": 97.56
+    },
+    "functions": {
+      "total": 4,
+      "covered": 4,
+      "skipped": 0,
+      "pct": 100
+    },
+    "branches": {
+      "total": 35,
+      "covered": 34,
+      "skipped": 0,
+      "pct": 97.14
+    }
+  },
+  "packages/domain/src/money.ts": {
+    "lines": {
+      "total": 54,
+      "covered": 53,
+      "skipped": 0,
+      "pct": 98.15
+    },
+    "functions": {
+      "total": 20,
+      "covered": 20,
+      "skipped": 0,
+      "pct": 100
+    },
+    "branches": {
+      "total": 33,
+      "covered": 31,
+      "skipped": 0,
+      "pct": 93.94
+    }
+  },
+  "packages/domain/src/payment-allocation.ts": {
+    "lines": {
+      "total": 40,
+      "covered": 39,
+      "skipped": 0,
+      "pct": 97.5
+    },
+    "functions": {
+      "total": 9,
+      "covered": 9,
+      "skipped": 0,
+      "pct": 100
+    },
+    "branches": {
+      "total": 18,
+      "covered": 17,
+      "skipped": 0,
+      "pct": 94.44
+    }
+  },
+  "packages/domain/src/prescreening-fixtures.ts": {
+    "lines": {
+      "total": 1,
+      "covered": 1,
+      "skipped": 0,
+      "pct": 100
+    },
+    "functions": {
+      "total": 1,
+      "covered": 1,
+      "skipped": 0,
+      "pct": 100
+    },
+    "branches": {
+      "total": 1,
+      "covered": 1,
+      "skipped": 0,
+      "pct": 100
+    }
+  },
+  "packages/domain/src/prescreening-form.ts": {
+    "lines": {
+      "total": 49,
+      "covered": 48,
+      "skipped": 0,
+      "pct": 97.96
+    },
+    "functions": {
+      "total": 9,
+      "covered": 9,
+      "skipped": 0,
+      "pct": 100
+    },
+    "branches": {
+      "total": 61,
+      "covered": 57,
+      "skipped": 0,
+      "pct": 93.44
+    }
+  },
+  "packages/domain/src/prescreening.ts": {
+    "lines": {
+      "total": 46,
+      "covered": 41,
+      "skipped": 0,
+      "pct": 89.13
+    },
+    "functions": {
+      "total": 15,
+      "covered": 12,
+      "skipped": 0,
+      "pct": 80
+    },
+    "branches": {
+      "total": 40,
+      "covered": 30,
+      "skipped": 0,
+      "pct": 75
+    }
+  },
+  "packages/domain/src/reschedule.ts": {
+    "lines": {
+      "total": 22,
+      "covered": 21,
+      "skipped": 0,
+      "pct": 95.45
+    },
+    "functions": {
+      "total": 4,
+      "covered": 4,
+      "skipped": 0,
+      "pct": 100
+    },
+    "branches": {
+      "total": 19,
+      "covered": 18,
+      "skipped": 0,
+      "pct": 94.74
+    }
+  },
+  "packages/domain/src/risk-assessment.ts": {
+    "lines": {
+      "total": 81,
+      "covered": 80,
+      "skipped": 0,
+      "pct": 98.77
+    },
+    "functions": {
+      "total": 12,
+      "covered": 12,
+      "skipped": 0,
+      "pct": 100
+    },
+    "branches": {
+      "total": 77,
+      "covered": 74,
+      "skipped": 0,
+      "pct": 96.1
+    }
+  },
+  "packages/domain/src/schedule.ts": {
+    "lines": {
+      "total": 34,
+      "covered": 34,
+      "skipped": 0,
+      "pct": 100
+    },
+    "functions": {
+      "total": 10,
+      "covered": 10,
+      "skipped": 0,
+      "pct": 100
+    },
+    "branches": {
+      "total": 20,
+      "covered": 20,
+      "skipped": 0,
+      "pct": 100
+    }
+  }
+}

@@ -11,8 +11,8 @@ Todas las pruebas se corren desde la carpeta del proyecto. En Windows, si `pnpm`
 | Integración | 80 | La API y la base con **PostgreSQL real**: migraciones, restricciones, concurrencia, inmutabilidad y la carga del negocio de ejemplo | `pnpm --filter @app/api test:integration` |
 | Web | 201 | Pantallas y flujos con un servidor simulado | `pnpm --filter @app/web test` |
 | Contratos | 14 | Validación de las solicitudes de la API | `pnpm --filter @app/contracts test` |
-| Herramientas | 5 | El buscador de secretos | `pnpm test:tools` |
-| **Total** | **994** | | |
+| Herramientas | 8 | El buscador de secretos y la unión de los reportes de cobertura | `pnpm test:tools` |
+| **Total** | **997** | | |
 | E2E | 1 recorrido | Todo el sistema en un navegador real | `pnpm e2e` |
 | Carga | 1 prueba | Tiempo de respuesta con muchos usuarios | `pnpm load` |
 
