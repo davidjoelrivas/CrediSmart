@@ -1,7 +1,9 @@
+import type { PublicFormView } from "@app/contracts";
+import { useQuery } from "@tanstack/react-query";
 import { useState, type FormEvent } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { Button, Field } from "../components/ui";
-import { messageOf } from "../lib/api";
+import { api, messageOf } from "../lib/api";
 import { useAuth } from "../lib/auth";
 
 import { ThemeToggle } from "../components/theme-toggle";
@@ -9,6 +11,16 @@ import { ThemeToggle } from "../components/theme-toggle";
 export function LoginPage() {
   const { login } = useAuth();
   const navigate = useNavigate();
+  // Un cliente entra por la dirección de su prestamista: /l/<prestamista> lo trae aquí con ?negocio=<prestamista>.
+  const [params] = useSearchParams();
+  const lenderSlug = params.get("negocio")?.trim().toLowerCase() || undefined;
+  const isPlatform = lenderSlug === "plataforma";
+  const lender = useQuery({
+    queryKey: ["apply", lenderSlug],
+    queryFn: () => api<PublicFormView>(`/public/apply/${encodeURIComponent(lenderSlug!)}`),
+    enabled: Boolean(lenderSlug) && !isPlatform,
+    retry: false,
+  });
   const [identifier, setIdentifier] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -19,7 +31,7 @@ export function LoginPage() {
     setError(null);
     setBusy(true);
     try {
-      await login({ login: identifier, password });
+      await login({ login: identifier, password, organization: lenderSlug });
       navigate("/", { replace: true });
     } catch (caught) {
       setError(messageOf(caught));
@@ -45,7 +57,12 @@ export function LoginPage() {
         </div>
         <div>
           <h1 style={{ fontSize: "1.35rem" }}>Inicia sesión</h1>
-          <p className="muted">Control de préstamos, cobros y capital.</p>
+          <p className="muted">{isPlatform ? "Entras como solicitante de crédito." : lender.data ? `Entras a ${lender.data.organizationName}.` : "Control de préstamos, cobros y capital."}</p>
+          {lender.isError ? (
+            <div className="notice warn" role="status">
+              Esta dirección de prestamista no existe. Pídele a tu prestamista su enlace correcto.
+            </div>
+          ) : null}
         </div>
         {error ? (
           <div className="notice danger" role="alert">

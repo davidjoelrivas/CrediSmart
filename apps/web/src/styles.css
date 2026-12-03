@@ -824,7 +824,7 @@ input[type="checkbox"] {
 
 /* En pantallas angostas el nombre de la persona se omite del encabezado: los botones tienen prioridad. */
 @media (max-width: 520px) {
-  .mobile-bar .small {
+  .mobile-bar span.small {
     display: none;
   }
   .mobile-bar .row {
@@ -1129,5 +1129,125 @@ input[type="checkbox"] {
   .public-nav {
     order: 3;
     flex-basis: 100%;
+  }
+}
+
+/* ---------- Campana de avisos ---------- */
+.bell {
+  position: relative;
+}
+.bell-count {
+  margin-left: 4px;
+  min-width: 18px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: var(--danger);
+  color: var(--on-danger, #fff);
+  font-size: 0.72rem;
+  font-weight: 700;
+  line-height: 18px;
+  display: inline-block;
+  text-align: center;
+}
+.bell-panel {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 6px);
+  z-index: 40;
+  width: min(340px, 86vw);
+  max-height: 70vh;
+  overflow: auto;
+  padding: 12px;
+  border-radius: 12px;
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--line);
+  box-shadow: 0 12px 32px rgb(0 0 0 / 0.25);
+  display: grid;
+  gap: 8px;
+}
+.bell-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+}
+.bell-list li button {
+  width: 100%;
+  text-align: left;
+  display: grid;
+  gap: 2px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  background: var(--surface-2);
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.bell-list li.unread button {
+  border-color: var(--accent);
+}
+.bell-list li button span {
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.mobile-bar .bell button {
+  color: #fff;
+}
+
+/* ---------- Ofertas del mercado: una tarjeta por oferta, legible también en el teléfono ---------- */
+.offers {
+  list-style: none;
+  margin: 12px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 12px;
+}
+.offer {
+  display: grid;
+  gap: 12px;
+  padding: 14px 16px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+}
+.offer.best {
+  border-color: var(--accent);
+}
+.offer-head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  justify-content: space-between;
+  align-items: flex-start;
+}
+.offer-apr {
+  display: grid;
+  gap: 2px;
+  justify-items: start;
+}
+.offer-apr strong {
+  font-size: 1.5rem;
+  line-height: 1.1;
+}
+.offer-facts {
+  margin: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  gap: 10px 16px;
+}
+.offer-facts dt {
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+.offer-facts dd {
+  margin: 0;
+}
+@media (max-width: 600px) {
+  .portal-name {
+    display: none;
   }
 }

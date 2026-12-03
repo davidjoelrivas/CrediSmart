@@ -5,6 +5,7 @@ import { useAuth } from "../lib/auth";
 import { OfflineBanner, SyncManager } from "../lib/offline";
 import { ROLE_LABELS, labelOf } from "../lib/format";
 import { Button, Icon } from "./ui";
+import { NotificationBell } from "./NotificationBell";
 import { ThemeToggle } from "./theme-toggle";
 
 interface NavItem {
@@ -32,6 +33,7 @@ const NAV: NavItem[] = [
   { to: "/bitacora", label: "Bitácora", icon: "shield", permission: "audit:read" },
   { to: "/usuarios", label: "Equipo", icon: "team", permission: "users:manage" },
   { to: "/configuracion", label: "Configuración", icon: "sliders", permission: "settings:manage" },
+  { to: "/mercado", label: "Mercado", icon: "inbox", permission: "marketplace:offer" },
   { to: "/plataforma", label: "Plataforma", icon: "shield", permission: "platform:manage" },
 ];
 
@@ -93,6 +95,7 @@ export function Layout() {
           <strong>{user?.fullName}</strong>
           <span>{user ? labelOf(ROLE_LABELS, user.role) : ""}</span>
           <div className="sidebar-actions">
+            <NotificationBell />
             <ThemeToggle />
             <Button variant="ghost" small onClick={() => setChanging(true)}>
               Cambiar contraseña
@@ -111,6 +114,7 @@ export function Layout() {
             <Icon name="menu" />
           </button>
           <strong>CrediSmart</strong>
+          <NotificationBell />
           <ThemeToggle className="icon-only" />
         </div>
         <main className="main">
@@ -133,6 +137,7 @@ export function PortalLayout() {
         <strong>CrediSmart</strong>
         <span className="row portal-actions">
           <span className="small portal-name">{user?.fullName}</span>
+          <NotificationBell />
           <ThemeToggle className="icon-only" />
           <Button variant="ghost" small onClick={() => setChanging(true)} style={{ color: "#fff" }}>
             Contraseña

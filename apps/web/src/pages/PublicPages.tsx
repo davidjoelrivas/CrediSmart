@@ -141,10 +141,17 @@ export function CreditDoorPage() {
         <Card className="door">
           <h2>Quiero comparar ofertas</h2>
           <p>
-            Estamos preparando un espacio donde publicarás qué necesitas y prestamistas verificados te responderán con su oferta, todas calculadas igual para que puedas
-            compararlas. <strong>Todavía no está disponible.</strong>
+            Publica qué necesitas y los prestamistas verificados de tu departamento te responden con su oferta, todas calculadas igual para que puedas compararlas. Solo le
+            entregas tu DNI y tu dirección al prestamista que elijas. Hoy está en piloto con pocos prestamistas.
           </p>
-          <Badge tone="warn">Próximamente</Badge>
+          <div className="row">
+            <Link className="btn" to="/credito/registro">
+              Crear mi cuenta
+            </Link>
+            <Link className="btn secondary" to="/login?negocio=plataforma">
+              Ya tengo cuenta
+            </Link>
+          </div>
         </Card>
       </section>
       <p className="notice info-box">Quien pide un crédito nunca paga nada a CrediSmart.</p>
@@ -378,7 +385,7 @@ export function LenderEntryPage() {
           <Link className="btn" to={`/aplicar/${encodeURIComponent(slug)}`}>
             Pedir un préstamo
           </Link>
-          <Link className="btn secondary" to="/login">
+          <Link className="btn secondary" to={`/login?negocio=${encodeURIComponent(slug)}`}>
             Ya soy cliente: entrar
           </Link>
         </div>
