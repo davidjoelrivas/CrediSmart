@@ -9,7 +9,9 @@ export default defineConfig({
     port: 5173,
     proxy: { "/api": { target: "http://localhost:3000", changeOrigin: false } },
   },
-  build: { outDir: "dist", sourcemap: false },
+  // cssTarget: sin esto el compilador reescribe «@media (max-width: 860px)» como «(width<=860px)», sintaxis nueva que
+  // herramientas de revisión y navegadores algo antiguos no reconocen. Con este objetivo se conserva la forma clásica.
+  build: { outDir: "dist", sourcemap: false, cssTarget: ["chrome90", "safari14", "firefox90"] },
   test: {
     environment: "jsdom",
     setupFiles: ["./src/test-setup.ts"],
