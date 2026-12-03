@@ -73,7 +73,7 @@ Generan el **contrato y pagaré**, los **recibos** y los **códigos QR** directa
 ### Pruebas: Vitest, fast-check, Playwright
 - **Vitest:** corre las pruebas automáticas. Hoy son **1047** (reglas del negocio, servidor, base de datos real, pantallas, contratos y herramientas).
 - **fast-check (pruebas de propiedades):** en vez de probar unos pocos ejemplos, inventa **miles de casos al azar** para comprobar reglas como "la suma de las cuotas siempre da el total".
-- **Playwright (prueba de punta a punta):** un robot que abre el sistema en un navegador real y recorre 30 pasos: entra, crea un cliente, un préstamo, cobra, etc.
+- **Playwright (prueba de punta a punta):** un robot que abre el sistema en un navegador real y recorre 32 pasos: entra, crea un cliente, un préstamo, cobra, etc.
 - **Prueba de carga:** simula muchos usuarios a la vez para medir tiempos de respuesta.
 
 ### Despliegue: Docker + Render, y GitHub Actions

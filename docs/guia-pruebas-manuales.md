@@ -277,6 +277,16 @@ Necesitas al menos dos prestamistas verificados **del mismo departamento** (ver 
 10. **Cancelar y caducar.** **Cancelar mi solicitud** la cierra y permite publicar otra. Una solicitud sin respuesta caduca a los 7 días.
 11. **Teléfono.** En el teléfono, la barra de arriba del solicitante muestra la campana, **Contraseña** y **Salir**.
 
+## 26. Cuentas: recuperar contraseña, copia y eliminación (5 de diciembre)
+
+1. **Olvidó su contraseña (solicitante o dueño de prestamista).** Entra como administrador de plataforma → **Plataforma → Cuentas**, escribe el nombre, teléfono, correo o negocio y pulsa **Buscar**. Solo aparecen solicitantes y dueños (nunca otros administradores, personal ni clientes).
+2. **Restablecer.** **Restablecer contraseña** muestra una provisional **una sola vez**: cópiala y entrégala por un medio seguro después de confirmar que es la persona. Con ella la persona entra y debe cambiarla desde **Contraseña**. Lo que tenía abierto se cierra y, si estaba bloqueada por intentos fallidos, queda libre.
+3. **Constancia.** En la bitácora de la plataforma queda «ACCOUNT_PASSWORD_RESET» sin la contraseña.
+4. **Suspender a un solicitante.** **Suspender** cierra sus sesiones, cancela su solicitud abierta (los prestamistas dejan de verla) y no lo deja entrar; **Reactivar** lo devuelve. Un dueño de prestamista no tiene este botón: a un prestamista se le suspende en la pestaña **Prestamistas**.
+5. **Descargar mis datos.** Entra como solicitante: abajo, **Mi cuenta y mis datos → Descargar mis datos** baja un archivo con tu perfil, tus solicitudes con las ofertas que recibiste y tus avisos. No trae contraseñas.
+6. **Eliminar mi cuenta.** **Eliminar mi cuenta** pide tu contraseña. Con una equivocada no pasa nada. Con la correcta: se cancela tu solicitud, se borran tu nombre, teléfono y avisos, se cierra la sesión y ya no se puede entrar. El mismo teléfono se puede usar para crear una cuenta nueva.
+7. **Lo que ya entregaste.** Si habías elegido una oferta, tu ficha de cliente **sigue** en el prestamista: es de él.
+
 ## Qué mirar para saber que todo está bien
 
 - El **Tablero** siempre cuadra: *Capital total = caja y bancos + prestado*.

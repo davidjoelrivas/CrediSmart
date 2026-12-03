@@ -1,6 +1,6 @@
-import type { LenderApplicationStatus, LenderApplicationView, PlatformOrganizationView, VerifiedLenderView } from "@app/contracts";
+import type { AccountView, LenderApplicationStatus, LenderApplicationView, PasswordResetView, PlatformOrganizationView, VerifiedLenderView } from "@app/contracts";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
+import { useState, type FormEvent } from "react";
 import { Badge, Button, Card, EmptyState, ErrorNotice, Field, Loading, Modal, PageHead, useToast, type Tone } from "../components/ui";
 import { api, messageOf } from "../lib/api";
 import { formatDate } from "../lib/format";
@@ -14,7 +14,7 @@ const STATUS_LABELS: Record<LenderApplicationStatus, string> = {
 const STATUS_TONES: Record<LenderApplicationStatus, Tone> = { REQUESTED: "warn", IN_REVIEW: "info", VERIFIED: "ok", REJECTED: "danger" };
 const ORG_LABELS: Record<PlatformOrganizationView["verificationStatus"], string> = { PENDING: "Pendiente", VERIFIED: "Activo", SUSPENDED: "Suspendido" };
 
-type Tab = "applications" | "lenders";
+type Tab = "applications" | "lenders" | "accounts";
 
 /** Panel del administrador de plataforma: revisa y verifica prestamistas. Nunca muestra datos de los clientes de un prestamista. */
 export function PlatformPage() {
@@ -29,8 +29,11 @@ export function PlatformPage() {
         <button role="tab" aria-selected={tab === "lenders"} className={`btn small ${tab === "lenders" ? "" : "secondary"}`} onClick={() => setTab("lenders")}>
           Prestamistas
         </button>
+        <button role="tab" aria-selected={tab === "accounts"} className={`btn small ${tab === "accounts" ? "" : "secondary"}`} onClick={() => setTab("accounts")}>
+          Cuentas
+        </button>
       </div>
-      {tab === "applications" ? <Applications /> : <Lenders />}
+      {tab === "applications" ? <Applications /> : tab === "lenders" ? <Lenders /> : <Accounts />}
     </>
   );
 }
@@ -311,5 +314,130 @@ function Lenders() {
         </div>
       )}
     </Card>
+  );
+}
+
+const ACCOUNT_ROLES: Record<AccountView["role"], string> = { APPLICANT: "Solicitante", OWNER: "Dueño de prestamista" };
+
+/** Soporte: encontrar a quien olvidó su contraseña o abusa del mercado. Solo datos de contacto, nunca la cartera. */
+function Accounts() {
+  const [term, setTerm] = useState("");
+  const [search, setSearch] = useState("");
+  const [reset, setReset] = useState<PasswordResetView | null>(null);
+  const client = useQueryClient();
+  const toast = useToast();
+  const accounts = useQuery({
+    queryKey: ["platform", "accounts", search],
+    queryFn: () => api<{ accounts: AccountView[] }>(`/platform/accounts?q=${encodeURIComponent(search)}`),
+    select: (data) => data.accounts,
+    enabled: search.length >= 2,
+  });
+  const refresh = () => void client.invalidateQueries({ queryKey: ["platform", "accounts"] });
+  const resetPassword = useMutation({
+    mutationFn: (id: string) => api<{ reset: PasswordResetView }>(`/platform/accounts/${id}/reset-password`, { method: "POST" }),
+    onSuccess: (data) => setReset(data.reset),
+  });
+  const setStatus = useMutation({
+    mutationFn: ({ id, suspend }: { id: string; suspend: boolean }) => api(`/platform/accounts/${id}/${suspend ? "suspend" : "reactivate"}`, { method: "POST" }),
+    onSuccess: (_data, variables) => {
+      refresh();
+      toast(variables.suspend ? "Solicitante suspendido." : "Solicitante reactivado.");
+    },
+  });
+
+  return (
+    <Card title="Buscar una cuenta">
+      <form
+        className="row"
+        onSubmit={(event: FormEvent) => {
+          event.preventDefault();
+          setSearch(term.trim());
+        }}
+      >
+        <Field label="Nombre, teléfono, correo o negocio">{(props) => <input {...props} value={term} maxLength={80} onChange={(event) => setTerm(event.target.value)} />}</Field>
+        <Button type="submit" disabled={term.trim().length < 2}>
+          Buscar
+        </Button>
+      </form>
+      <p className="muted">Aquí se restablece la contraseña de un solicitante o de un dueño que la olvidó, y se suspende a un solicitante que abusa del mercado. No se ve ninguna cartera.</p>
+      {resetPassword.isError || setStatus.isError ? (
+        <div className="notice danger" role="alert">
+          {messageOf(resetPassword.error ?? setStatus.error)}
+        </div>
+      ) : null}
+      {search.length < 2 ? null : accounts.isPending ? (
+        <Loading />
+      ) : accounts.isError ? (
+        <ErrorNotice error={accounts.error} />
+      ) : accounts.data.length === 0 ? (
+        <EmptyState title="No encontré ninguna cuenta con eso" />
+      ) : (
+        <div className="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Nombre</th>
+                <th>Tipo</th>
+                <th>Contacto</th>
+                <th>Negocio</th>
+                <th>Estado</th>
+                <th />
+              </tr>
+            </thead>
+            <tbody>
+              {accounts.data.map((account) => (
+                <tr key={account.id}>
+                  <td>{account.fullName}</td>
+                  <td>{ACCOUNT_ROLES[account.role]}</td>
+                  <td>{account.email ?? account.phone ?? "—"}</td>
+                  <td>{account.organizationName}</td>
+                  <td>
+                    <Badge tone={account.status === "ACTIVE" ? "ok" : "danger"}>{account.status === "ACTIVE" ? "Activa" : "Suspendida"}</Badge>
+                  </td>
+                  <td>
+                    <div className="row">
+                      {account.status === "ACTIVE" ? (
+                        <Button small variant="secondary" loading={resetPassword.isPending && resetPassword.variables === account.id} onClick={() => resetPassword.mutate(account.id)}>
+                          Restablecer contraseña
+                        </Button>
+                      ) : null}
+                      {account.role === "APPLICANT" ? (
+                        <Button small variant="secondary" onClick={() => setStatus.mutate({ id: account.id, suspend: account.status === "ACTIVE" })}>
+                          {account.status === "ACTIVE" ? "Suspender" : "Reactivar"}
+                        </Button>
+                      ) : null}
+                    </div>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+      {reset ? <ResetResult reset={reset} onClose={() => setReset(null)} /> : null}
+    </Card>
+  );
+}
+
+function ResetResult({ reset, onClose }: { reset: PasswordResetView; onClose: () => void }) {
+  const toast = useToast();
+  const text = `Tu contraseña provisional de CrediSmart es: ${reset.temporaryPassword}\nEntra y cámbiala enseguida desde «Contraseña».`;
+  return (
+    <Modal title="Contraseña restablecida" onClose={onClose}>
+      <div className="stack">
+        <p>
+          La cuenta de <strong>{reset.fullName}</strong> tiene una contraseña provisional. Se muestra <strong>una sola vez</strong>: cópiala y entrégasela por un medio seguro, después de confirmar que es la persona. Sus sesiones abiertas se cerraron.
+        </p>
+        <p>
+          <code>{reset.temporaryPassword}</code>
+        </p>
+        <div className="row">
+          <Button variant="secondary" onClick={() => navigator.clipboard.writeText(text).then(() => toast("Copiado."), () => toast("No se pudo copiar.", "danger"))}>
+            Copiar
+          </Button>
+          <Button onClick={onClose}>Listo</Button>
+        </div>
+      </div>
+    </Modal>
   );
 }

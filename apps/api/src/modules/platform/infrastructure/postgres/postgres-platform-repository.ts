@@ -3,7 +3,7 @@ import type { Pool } from "pg";
 import { asNullableString, asNumber, asString, runStatement, selectRows, type Row } from "../../../../shared/infrastructure/postgres/sql";
 import { DuplicateUserError } from "../../../identity/application/ports";
 import type { LenderApplication, LenderApplicationStatus } from "../../domain/lender-application";
-import type { OrganizationStatusInfo, PlatformRepository } from "../../application/ports";
+import type { OrganizationStatusInfo, PlatformAccount, PlatformRepository } from "../../application/ports";
 
 const UNIQUE_VIOLATION = "23505";
 
@@ -195,5 +195,32 @@ export class PostgresPlatformRepository implements PlatformRepository {
   async isOrganizationActive(id: string): Promise<boolean> {
     const [row] = await selectRows(this.pool, "SELECT verification_status FROM organizations WHERE id = $1", [id]);
     return row !== undefined && asString(row.verification_status) !== "SUSPENDED";
+  }
+
+  async searchAccounts(term: string, limit: number): Promise<PlatformAccount[]> {
+    // Los comodines de LIKE que escriba la persona se tratan como texto normal.
+    const pattern = `%${term.trim().replace(/[\\%_]/g, (character) => `\\${character}`)}%`;
+    const digits = term.replace(/\D/g, "");
+    const phonePattern = digits.length >= 2 ? `%${digits}%` : null;
+    const rows = await selectRows(
+      this.pool,
+      `SELECT u.id, u.organization_id, o.name AS organization_name, u.role, u.full_name, u.email, u.phone, u.status
+         FROM users u JOIN organizations o ON o.id = u.organization_id
+        WHERE u.role IN ('APPLICANT', 'OWNER')
+          AND (u.full_name ILIKE $1 ESCAPE '\\' OR u.email ILIKE $1 ESCAPE '\\' OR o.name ILIKE $1 ESCAPE '\\' OR ($2::text IS NOT NULL AND u.phone LIKE $2))
+        ORDER BY u.full_name, u.id
+        LIMIT $3`,
+      [pattern, phonePattern, limit],
+    );
+    return rows.map((row) => ({
+      id: asString(row.id),
+      organizationId: asString(row.organization_id),
+      organizationName: asString(row.organization_name),
+      role: asString(row.role) as PlatformAccount["role"],
+      fullName: asString(row.full_name),
+      email: asNullableString(row.email),
+      phone: asNullableString(row.phone),
+      status: asString(row.status) as PlatformAccount["status"],
+    }));
   }
 }

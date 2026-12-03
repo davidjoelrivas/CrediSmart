@@ -10,10 +10,12 @@
  *   E2E_PASSWORD   su contraseña (obligatoria)
  *   E2E_BROWSER    ruta de Chrome o Edge si no se encuentra solo
  *   E2E_SHOTS      carpeta donde guardar capturas (opcional)
+ *   E2E_PLATFORM_ADMIN / E2E_PLATFORM_PASSWORD   cuenta de administrador de plataforma (opcional: activa el paso de soporte de cuentas)
  *
  * IMPORTANTE: crea datos (un cliente, préstamos, pagos). Úsala solo contra una base de pruebas o la demo; nunca contra datos reales.
  * Cada corrida usa nombres y documentos únicos, así que se puede repetir sin limpiar.
  */
+import { randomBytes } from "node:crypto";
 import { existsSync, mkdirSync } from "node:fs";
 import { chromium } from "playwright-core";
 
@@ -21,6 +23,9 @@ const BASE = (process.env.E2E_BASE_URL ?? "http://localhost:3200").replace(/\/+$
 const OWNER = process.env.E2E_OWNER ?? "admin@credismart.app";
 const PASSWORD = process.env.E2E_PASSWORD;
 const SHOTS = process.env.E2E_SHOTS;
+// Opcional: una cuenta de administrador de plataforma para recorrer el soporte de cuentas.
+const PLATFORM_ADMIN = process.env.E2E_PLATFORM_ADMIN;
+const PLATFORM_PASSWORD = process.env.E2E_PLATFORM_PASSWORD;
 
 if (!PASSWORD) {
   console.error("Falta E2E_PASSWORD (la contraseña del usuario dueño).");
@@ -47,6 +52,9 @@ if (SHOTS) {
 }
 
 const stamp = String(Date.now()).slice(-6);
+// Las cuentas de la prueba usan una contraseña distinta en cada corrida (nunca una escrita en el código).
+const freshPassword = () => `E2e-${randomBytes(9).toString("base64url")}`;
+const APPLICANT_PASSWORD = freshPassword();
 const CLIENT_NAME = `Cliente E2E ${stamp}`;
 const CLIENT_DNI = `0801-2000-${stamp.slice(-5).padStart(6, "0")}`.slice(0, 15);
 const CLIENT_PHONE = `99${stamp.slice(-6)}`;
@@ -452,14 +460,14 @@ await step("una persona crea su cuenta de solicitante, entra y publica lo que ne
   await juan.goto(`${BASE}/credito/registro`);
   await juan.getByLabel("Tu nombre completo").fill(`Solicitante E2E ${stamp}`);
   await juan.getByLabel(/^Teléfono/).fill(phone);
-  await juan.getByLabel(/^Contraseña/).fill("una-clave-larga-e2e-1");
+  await juan.getByLabel(/^Contraseña/).fill(APPLICANT_PASSWORD);
   await juan.getByRole("checkbox", { name: /Acepto las condiciones/ }).check();
   await juan.getByRole("button", { name: "Crear cuenta" }).click();
   await juan.waitForSelector("text=Tu cuenta está lista");
   await juan.goto(`${BASE}/login?negocio=plataforma`);
   await juan.waitForSelector("text=Entras como solicitante de crédito");
   await juan.fill('input[autocomplete="username"]', phone);
-  await juan.fill('input[type="password"]', "una-clave-larga-e2e-1");
+  await juan.fill('input[type="password"]', APPLICANT_PASSWORD);
   await juan.click('button[type="submit"]');
   await juan.waitForSelector("text=Mi solicitud de crédito");
   await juan.getByLabel("¿Cuánto necesitas?").fill("15000");
@@ -479,6 +487,60 @@ await step("una persona crea su cuenta de solicitante, entra y publica lo que ne
   await juan.waitForSelector("text=¿Qué necesitas?");
   await juan.context().close();
 });
+
+await step("el solicitante se lleva una copia de sus datos y elimina su cuenta con su contraseña", async () => {
+  const persona = await (await browser.newContext({ viewport: { width: 1280, height: 900 }, locale: "es-HN" })).newPage();
+  persona.setDefaultTimeout(8000);
+  watch(persona, "solicitante-2");
+  await persona.goto(`${BASE}/`);
+  const phone = `96${stamp.slice(-6)}`;
+  const clave = freshPassword();
+  const created = await api(persona, "POST", "/api/v1/public/applicants", { fullName: `Eliminar E2E ${stamp}`, phone, password: clave, acceptTerms: true });
+  if (created.status !== 201) throw new Error("no se creó la cuenta: " + created.status);
+  const entered = await api(persona, "POST", "/api/v1/auth/login", { login: phone, password: clave, organization: "plataforma" });
+  if (entered.status !== 200) throw new Error("no entró: " + entered.status);
+  const copy = await api(persona, "GET", "/api/v1/marketplace/account/export");
+  if (copy.status !== 200 || copy.json.profile.fullName !== `Eliminar E2E ${stamp}` || JSON.stringify(copy.json).includes("password")) throw new Error("la copia no es la esperada");
+  const wrong = await api(persona, "POST", "/api/v1/marketplace/account/delete", { password: `${clave}-incorrecta` });
+  if (wrong.status !== 422) throw new Error("con una contraseña equivocada debía rechazar: " + wrong.status);
+  const removed = await api(persona, "POST", "/api/v1/marketplace/account/delete", { password: clave });
+  if (removed.status !== 200) throw new Error("no se eliminó: " + removed.status);
+  const after = await api(persona, "POST", "/api/v1/auth/login", { login: phone, password: clave, organization: "plataforma" });
+  if (after.status !== 401) throw new Error("una cuenta eliminada no debe entrar: " + after.status);
+  await persona.context().close();
+});
+
+if (PLATFORM_ADMIN && PLATFORM_PASSWORD) {
+  await step("el administrador de plataforma encuentra a un solicitante, restablece su contraseña y lo suspende", async () => {
+    const admin = await (await browser.newContext({ viewport: { width: 1280, height: 900 }, locale: "es-HN" })).newPage();
+    admin.setDefaultTimeout(8000);
+    watch(admin, "plataforma");
+    const phone = `95${stamp.slice(-6)}`;
+    await admin.goto(`${BASE}/`);
+    const created = await api(admin, "POST", "/api/v1/public/applicants", { fullName: `Soporte E2E ${stamp}`, phone, password: freshPassword(), acceptTerms: true });
+    if (created.status !== 201) throw new Error("no se creó el solicitante: " + created.status);
+    await admin.goto(`${BASE}/login`);
+    await admin.fill('input[autocomplete="username"]', PLATFORM_ADMIN);
+    await admin.fill('input[type="password"]', PLATFORM_PASSWORD);
+    await admin.click('button[type="submit"]');
+    await admin.waitForSelector("text=Plataforma");
+    await admin.getByRole("tab", { name: "Cuentas" }).click();
+    await admin.getByLabel("Nombre, teléfono, correo o negocio").fill(`Soporte E2E ${stamp}`);
+    await admin.getByRole("button", { name: "Buscar" }).click();
+    const row = admin.locator("tr", { hasText: `Soporte E2E ${stamp}` });
+    await row.waitFor();
+    await row.getByRole("button", { name: "Restablecer contraseña" }).click();
+    await admin.waitForSelector("text=una sola vez");
+    await shot(admin, "04-soporte-contraseña");
+    await admin.getByRole("button", { name: "Listo" }).click();
+    await row.getByRole("button", { name: "Suspender" }).click();
+    await row.getByText("Suspendida").waitFor();
+    await row.getByRole("button", { name: "Reactivar" }).click();
+    await row.getByText("Activa").waitFor();
+    await noError(admin);
+    await admin.context().close();
+  });
+}
 
 await step("el prestamista abre el mercado de ofertas y ve que nunca muestra datos personales", async () => {
   await go("Mercado");

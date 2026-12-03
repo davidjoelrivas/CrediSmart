@@ -1,4 +1,4 @@
-import type { LenderApplicationView, PlatformOrganizationView, SessionUser } from "@app/contracts";
+import type { AccountView, LenderApplicationView, PlatformOrganizationView, SessionUser } from "@app/contracts";
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -262,5 +262,58 @@ describe("entrar por la dirección de un prestamista", () => {
     renderAt("/login?negocio=nada");
 
     expect(await screen.findByText(/Esta dirección de prestamista no existe/i)).toBeInTheDocument();
+  });
+});
+
+describe("cuentas: soporte de la plataforma", () => {
+  const juan: AccountView = { id: "11111111-1111-4111-8111-111111111111", fullName: "Juan Pérez", role: "APPLICANT", organizationName: "CrediSmart (plataforma)", email: null, phone: "99887766", status: "ACTIVE" };
+  const dueno: AccountView = { id: "22222222-2222-4222-8222-222222222222", fullName: "Carlos Pérez", role: "OWNER", organizationName: "Créditos Hermanos Pérez", email: "carlos@ejemplo.com", phone: null, status: "ACTIVE" };
+
+  async function abrirCuentas(user: ReturnType<typeof userEvent.setup>, extra: Parameters<typeof mockServer>[0] = {}) {
+    const server = mockServer({
+      "GET /auth/me": { body: { user: admin } },
+      "GET /platform/applications": { body: { applications: [] } },
+      "GET /platform/accounts": { body: { accounts: [juan, dueno] } },
+      ...extra,
+    });
+    renderAt("/");
+    await user.click(await screen.findByRole("tab", { name: "Cuentas" }));
+    await user.type(screen.getByLabelText("Nombre, teléfono, correo o negocio"), "pérez");
+    await user.click(screen.getByRole("button", { name: "Buscar" }));
+    await screen.findByText("Juan Pérez");
+    return server;
+  }
+
+  it("busca cuentas y muestra contacto, tipo y negocio, sin ninguna cartera", async () => {
+    const user = userEvent.setup();
+    const server = await abrirCuentas(user);
+
+    expect(screen.getByText("Solicitante")).toBeInTheDocument();
+    expect(screen.getByText("Dueño de prestamista")).toBeInTheDocument();
+    expect(screen.getByText("carlos@ejemplo.com")).toBeInTheDocument();
+    expect(server.calls.some((call) => call.path === "/platform/accounts")).toBe(true);
+  });
+
+  it("restablece una contraseña y la muestra una sola vez para copiarla", async () => {
+    const user = userEvent.setup();
+    const server = await abrirCuentas(user, {
+      "POST /platform/accounts/11111111-1111-4111-8111-111111111111/reset-password": { body: { reset: { userId: juan.id, fullName: "Juan Pérez", temporaryPassword: "Prov-Abc123xyz" } } },
+    });
+
+    await user.click(within(screen.getByText("Juan Pérez").closest("tr")!).getByRole("button", { name: "Restablecer contraseña" }));
+
+    expect(await screen.findByText("Prov-Abc123xyz")).toBeInTheDocument();
+    expect(screen.getByText(/una sola vez/i)).toBeInTheDocument();
+    expect(server.last("POST", `/platform/accounts/${juan.id}/reset-password`)).toBeDefined();
+  });
+
+  it("suspende solo a solicitantes: el dueño no tiene ese botón", async () => {
+    const user = userEvent.setup();
+    const server = await abrirCuentas(user, { [`POST /platform/accounts/${juan.id}/suspend`]: { body: { ok: true } } });
+
+    expect(within(screen.getByText("Carlos Pérez").closest("tr")!).queryByRole("button", { name: "Suspender" })).not.toBeInTheDocument();
+    await user.click(within(screen.getByText("Juan Pérez").closest("tr")!).getByRole("button", { name: "Suspender" }));
+
+    await waitFor(() => expect(server.last("POST", `/platform/accounts/${juan.id}/suspend`)).toBeDefined());
   });
 });

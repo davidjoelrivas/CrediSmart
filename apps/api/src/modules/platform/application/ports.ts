@@ -20,6 +20,18 @@ export interface OrganizationStatusInfo {
   verificationStatus: "PENDING" | "VERIFIED" | "SUSPENDED";
 }
 
+/** Una cuenta que el soporte de la plataforma puede atender: solicitantes y dueños de prestamistas. */
+export interface PlatformAccount {
+  id: string;
+  organizationId: string;
+  organizationName: string;
+  role: "APPLICANT" | "OWNER";
+  fullName: string;
+  email: string | null;
+  phone: string | null;
+  status: "ACTIVE" | "DISABLED";
+}
+
 export interface PlatformRepository {
   saveApplication(application: LenderApplication): Promise<void>;
   findApplication(id: string): Promise<LenderApplication | null>;
@@ -48,4 +60,6 @@ export interface PlatformRepository {
   setVerificationStatus(id: string, status: OrganizationStatusInfo["verificationStatus"]): Promise<void>;
   /** Un negocio suspendido no puede iniciar sesión ni usar el sistema. */
   isOrganizationActive(id: string): Promise<boolean>;
+  /** Busca solicitantes y dueños de prestamistas por nombre, correo, teléfono o nombre del negocio. Nunca devuelve otros administradores. */
+  searchAccounts(term: string, limit: number): Promise<PlatformAccount[]>;
 }
