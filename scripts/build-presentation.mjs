@@ -1,0 +1,353 @@
+/**
+ * Genera docs/presentacion.html: la presentación de CrediSmart para la feria, en un solo archivo que se abre sin internet.
+ *
+ * Uso:  node scripts/build-presentation.mjs
+ *
+ * Las capturas salen de docs/evidencias (son del sistema real con datos de ejemplo) y se incrustan en el HTML.
+ * Todo lo que se afirma aquí debe existir en el sistema; lo que falta va en la diapositiva «Lo que falta».
+ * Para agregar a las personas del equipo, edita la lista TEAM.
+ */
+import { readFileSync, writeFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+
+const root = join(dirname(fileURLToPath(import.meta.url)), "..");
+const VERIFICATION_CODE = "LEARN-CAP-00A9235F";
+const PUBLIC_URL = "credismart-98y5.onrender.com";
+
+/** Personas del equipo: nombre y qué hizo. */
+const TEAM = [{ name: "David Rivas", role: "Producto, diseño y desarrollo full stack" }];
+
+const image = (file) => `data:image/png;base64,${readFileSync(join(root, "docs", "evidencias", file)).toString("base64")}`;
+
+const shot = (file, alt, caption) => `<figure><img class="shot" alt="${alt}" src="${image(file)}"><figcaption>${caption}</figcaption></figure>`;
+
+const slides = [
+  // 1. Portada
+  `<section class="slide cover">
+  <span class="muted">Ingeniería de Software II · Feria de innovación · Honduras</span>
+  <h1>CrediSmart</h1>
+  <p class="lead">El sistema del prestamista formal.<br>El lugar donde pedir un crédito con <strong>costos claros</strong>.</p>
+  <p class="muted">Plataforma tecnológica: no presta dinero, no capta ahorros y no garantiza a ningún prestamista.</p>
+</section>`,
+
+  // 2. El problema
+  `<section class="slide">
+  <h2>El problema tiene dos lados</h2>
+  <div class="two">
+    <div class="card"><h3>El prestamista</h3><ul>
+      <li>Lleva la cartera en un cuaderno y una calculadora.</li>
+      <li>No sabe con exactitud cuánto capital tiene colocado, cuánto gana ni quién está atrasado.</li>
+      <li>No entrega recibos: ante una disputa, «yo ya pagué» no tiene respaldo.</li>
+      <li>Consigue clientes solo por recomendación.</li></ul></div>
+    <div class="card"><h3>Quien necesita un crédito</h3><ul>
+      <li>No sabe cuánto le va a costar de verdad: cada prestamista anuncia su tasa a su manera.</li>
+      <li>«3.5 % al mes» parece más barato que «5 % al mes»… y puede costar más.</li>
+      <li>Para comparar tiene que ir de uno en uno y entregar su DNI a todos.</li></ul></div>
+  </div>
+</section>`,
+
+  // 3. La solución
+  `<section class="slide">
+  <h2>La solución: una plataforma con dos puertas</h2>
+  <div class="two">
+    <div>
+      <div class="card"><h3>Para el prestamista: su sistema</h3><p>Cartera, cobros con recibo verificable por QR, mora automática, contabilidad que cuadra sola, riesgo explicado y cobro sin internet.</p></div>
+      <div class="card"><h3>Para quien pide: un mercado de ofertas</h3><p>Publica lo que necesita, recibe ofertas de prestamistas <strong>verificados</strong> de su zona, todas con el <strong>costo real al año calculado igual</strong>, y elige.</p></div>
+    </div>
+    ${shot("48-portada-dos-puertas.png", "Portada de CrediSmart", "La portada pública: una puerta para cada lado")}
+  </div>
+</section>`,
+
+  // 4. El momento clave
+  `<section class="slide">
+  <h2>La tasa más baja no siempre es la más barata</h2>
+  <div class="two">
+    ${shot("55-seguimiento-del-pedido.png", "Ofertas comparadas por costo real", "Juan pidió L 15,000 en 6 cuotas y recibió tres ofertas (datos de ejemplo)")}
+    <div>
+      <table>
+        <tr><th>Oferta</th><th>Costo real al año</th><th>Total a pagar</th></tr>
+        <tr><td>3.5 % al mes, interés fijo</td><td class="bad">112.29 %</td><td>L 16,575.00</td></tr>
+        <tr><td>5 % al mes, sobre saldo</td><td>90.36 %</td><td>L 16,339.49</td></tr>
+        <tr><td>4 % al mes, sobre saldo</td><td class="good">67.58 %</td><td>L 16,067.32</td></tr>
+      </table>
+      <p class="big">L 507.68</p>
+      <p>es lo que Juan se ahorra frente a la oferta que «parecía» más barata. CrediSmart calcula la TEA con el <strong>mismo motor</strong> que genera las cuotas y los recibos: el prestamista no la escribe.</p>
+    </div>
+  </div>
+</section>`,
+
+  // 5. Cómo funciona el mercado
+  `<section class="slide">
+  <h2>Cómo funciona el mercado de ofertas</h2>
+  <div class="flow">
+    <span class="step">1 · Publica monto, cuotas y zona</span><span class="arrow">→</span>
+    <span class="step">2 · Aviso a prestamistas verificados del departamento</span><span class="arrow">→</span>
+    <span class="step">3 · Ofertas con TEA y total</span><span class="arrow">→</span>
+    <span class="step">4 · Compara y elige</span><span class="arrow">→</span>
+    <span class="step">5 · Datos solo al elegido</span><span class="arrow">→</span>
+    <span class="step">6 · Sigue su pedido</span>
+  </div>
+  <div class="two">
+    <ul>
+      <li><strong>Privacidad primero:</strong> los prestamistas ven monto, plazo, para qué y la zona. El nombre, el teléfono y el DNI se entregan <strong>solo</strong> al prestamista que la persona elige, con su consentimiento.</li>
+      <li>La persona <strong>nunca paga</strong> a CrediSmart.</li>
+      <li>Después de elegir, ve si su pedido está en revisión, aprobado o rechazado con el motivo.</li>
+      <li>La solicitud caduca a los 7 días; puede cancelarla, descargar sus datos o eliminar su cuenta.</li>
+    </ul>
+    ${shot("49-comparar-ofertas.png", "Comparar ofertas", "María compara tres ofertas ordenadas por costo real (datos de ejemplo)")}
+  </div>
+</section>`,
+
+  // 6. Para el prestamista
+  `<section class="slide">
+  <h2>Para el prestamista: del cuaderno a un sistema completo</h2>
+  <div class="shots">
+    ${shot("52-tablero-barra-superior.png", "Tablero del prestamista", "Tablero: capital, intereses, cobrado, vencido y cartera en riesgo")}
+    ${shot("50-mercado-del-prestamista.png", "Mercado del prestamista", "Mercado: solicitudes de su zona sin datos personales; ofrece, corrige o retira")}
+  </div>
+  <p class="muted">Clientes y préstamos · contrato y pagaré en PDF · cobros con recibo QR · mora automática · contabilidad de partida doble · conciliación bancaria · ruta de cobro · guía de riesgo explicada · portal para sus clientes · cobro sin internet.</p>
+</section>`,
+
+  // 7. Confianza
+  `<section class="slide">
+  <h2>Confianza que se puede comprobar</h2>
+  <div class="two">
+    ${shot("05-verificacion-qr-recibo.png", "Verificación del recibo", "Cualquiera escanea el QR del recibo y comprueba que es auténtico")}
+    <div class="grid">
+      <div class="card"><h3>Prestamistas verificados</h3><p>Nadie entra al mercado sin que la plataforma lo revise; se puede suspender.</p></div>
+      <div class="card"><h3>El dinero no se edita</h3><p>Pagos, asientos y bitácora son inmutables; un error se corrige con un reverso.</p></div>
+      <div class="card"><h3>Bitácora encadenada</h3><p>Si alguien altera el pasado, la cadena se rompe y se avisa.</p></div>
+      <div class="card"><h3>Datos protegidos</h3><p>DNI cifrado, seguridad por fila en todas las tablas y cada negocio aislado de los demás.</p></div>
+    </div>
+  </div>
+</section>`,
+
+  // 8. Plataforma que se opera
+  `<section class="slide">
+  <h2>Una plataforma que se opera con datos</h2>
+  <div class="two">
+    ${shot("51-plataforma-metricas.png", "Métricas de la plataforma", "Panel de la plataforma: métricas del mercado y oferta y demanda por zona (datos de ejemplo)")}
+    <ul>
+      <li><strong>Verificación</strong> de cada prestamista antes de entrar.</li>
+      <li><strong>Métricas en vivo:</strong> % de solicitudes con oferta, % que terminan en elección, TEA ofrecida frente a elegida y tiempo hasta la primera oferta.</li>
+      <li><strong>Oferta y demanda por departamento:</strong> muestra dónde hay personas pidiendo crédito y ningún prestamista.</li>
+      <li><strong>Moderación:</strong> cerrar una solicitud con un motivo que la persona recibe.</li>
+      <li><strong>Soporte:</strong> restablecer contraseñas y suspender cuentas abusivas, con bitácora.</li>
+    </ul>
+  </div>
+</section>`,
+
+  // 9. Modelo de negocio
+  `<section class="slide">
+  <h2>Modelo de negocio: paga el prestamista, nunca quien pide</h2>
+  <div class="two">
+    <div>
+      <table>
+        <tr><th>Plan</th><th>Préstamos abiertos</th><th>Equipo</th></tr>
+        <tr><td>Prueba</td><td>5</td><td>1 persona</td></tr>
+        <tr><td>Básico</td><td>50</td><td>2 personas</td></tr>
+        <tr><td>Profesional</td><td>300</td><td>6 personas</td></tr>
+        <tr><td>Empresarial</td><td>sin tope</td><td>a medida</td></tr>
+      </table>
+      <p>Los límites <strong>ya se aplican</strong> en el sistema. Complementos: avisos por WhatsApp, lectura de comprobantes, marca propia y migración del cuaderno.</p>
+      <p><span class="tag warn">Honesto</span> Los precios se confirman con los prestamistas piloto y el cobro de la suscripción todavía no es automático.</p>
+    </div>
+    ${shot("54-planes.png", "Planes", "La página pública de planes")}
+  </div>
+</section>`,
+
+  // 10. A quién va dirigido
+  `<section class="slide">
+  <h2>A quién va dirigido</h2>
+  <div class="two">
+    <div class="card"><h3>Prestamistas formales pequeños y medianos</h3><p>Negocios con permiso municipal que prestan con su propio capital, de 1 a cientos de préstamos, en cualquier departamento de Honduras. Empiezan con el plan Prueba y suben de plan cuando crecen.</p></div>
+    <div class="card"><h3>Personas que necesitan crédito</h3><p>Emprendedores, pulperías y familias que hoy piden prestado sin saber cuánto les cuesta. Solo necesitan un teléfono.</p></div>
+  </div>
+  <div class="card"><h3>Dónde empezamos</h3><p>Con un prestamista piloto real en Copán (Crédito Inteligente): el sistema se construyó con su forma de trabajar. Antes de usarlo con dinero real falta la revisión legal. El siguiente paso es sumar más prestamistas piloto, con su permiso por escrito, y dimensionar el mercado con fuentes oficiales.</p></div>
+</section>`,
+
+  // 11. Valor agregado
+  `<section class="slide">
+  <h2>Qué nos hace distintos</h2>
+  <table>
+    <tr><th></th><th>Cuaderno o Excel</th><th>Software para bancos</th><th>CrediSmart</th></tr>
+    <tr><td>Hecho para el prestamista pequeño</td><td>sí</td><td>no (caro y complejo)</td><td class="good">sí, con planes según su tamaño</td></tr>
+    <tr><td>Recibo verificable por QR</td><td>no</td><td>a veces</td><td class="good">sí</td></tr>
+    <tr><td>Cobro sin internet</td><td>sí (en papel)</td><td>no</td><td class="good">sí, sin duplicar pagos</td></tr>
+    <tr><td>Trae clientes nuevos</td><td>no</td><td>no</td><td class="good">sí, el mercado de ofertas</td></tr>
+    <tr><td>Quien pide compara el costo real</td><td>no</td><td>no</td><td class="good">sí, misma fórmula para todos</td></tr>
+  </table>
+</section>`,
+
+  // 12. En el teléfono
+  `<section class="slide">
+  <h2>En el teléfono, como una app</h2>
+  <div class="two">
+    ${shot("53-ofertas-en-el-telefono.png", "Ofertas en el teléfono", "Las ofertas en un teléfono")}
+    <ul>
+      <li>Se adapta a teléfono, tableta y computadora (revisado de 360 a 1440 px).</li>
+      <li>Se <strong>instala</strong> como aplicación en el escritorio o en el teléfono (PWA).</li>
+      <li>El prestamista cobra donde no hay señal: el cobro se guarda y se envía solo, sin duplicarse.</li>
+      <li>Modo claro y oscuro, y accesibilidad revisada automáticamente.</li>
+    </ul>
+  </div>
+</section>`,
+
+  // 13. Calidad
+  `<section class="slide">
+  <h2>Calidad en números</h2>
+  <div class="grid">
+    <div class="card"><div class="big">1,151</div><p>pruebas automáticas (dominio, API, integración con PostgreSQL real, web y contratos)</p></div>
+    <div class="card"><div class="big">33</div><p>pasos de una prueba de punta a punta en un navegador real</p></div>
+    <div class="card"><div class="big">93 %</div><p>cobertura de líneas en todo el proyecto</p></div>
+    <div class="card"><div class="big">0</div><p>violaciones de arquitectura: una prueba hace cumplir los límites entre módulos</p></div>
+  </div>
+  <p class="muted">Análisis de calidad con SonarCloud en cada cambio · integración continua en GitHub · accesibilidad revisada con axe-core · 24 migraciones de base de datos versionadas · en producción en la nube.</p>
+</section>`,
+
+  // 14. Arquitectura
+  `<section class="slide">
+  <h2>Cómo está construido</h2>
+  <table>
+    <tr><th>Decisión</th><th>Por qué</th></tr>
+    <tr><td>Motor financiero puro, sin framework ni base de datos</td><td>Se prueba a fondo; cuotas, mora y TEA salen de un solo lugar</td></tr>
+    <tr><td>Monolito modular con arquitectura hexagonal</td><td>Cada módulo (préstamos, mercado, plataforma…) habla con puertos; se cambian piezas sin romper el resto</td></tr>
+    <tr><td>Un sistema, muchos prestamistas (multi-tenant)</td><td>Cada negocio aislado de los demás, comprobado con pruebas</td></tr>
+    <tr><td>PostgreSQL con SQL escrito a mano, sin ORM</td><td>Control total de triggers, índices y seguridad por fila (restricción del curso)</td></tr>
+    <tr><td>Dinero en centavos enteros, tasas en puntos base</td><td>El dinero nunca pierde centavos</td></tr>
+    <tr><td>React + TypeScript; API en Fastify</td><td>Un solo lenguaje de punta a punta, con tipos compartidos</td></tr>
+  </table>
+</section>`,
+
+  // 15. IA
+  `<section class="slide">
+  <h2>Cómo se usó la IA, con honestidad</h2>
+  <ul>
+    <li>La IA escribió código y documentación; <strong>la persona revisó, decidió y subió cada cambio</strong> con su cuenta. Todo está en <code>docs/bitacora-ia.md</code>.</li>
+    <li>La IA <strong>se equivocó</strong> y quedó registrado: suposiciones equivocadas, textos que prometían más de lo que había, errores que las pruebas atraparon antes de llegar a producción.</li>
+    <li>Las pruebas automáticas y SonarCloud fueron el control: nada se fusiona si no pasan.</li>
+  </ul>
+</section>`,
+
+  // 16. Lo que falta
+  `<section class="slide">
+  <h2>Lo que falta, dicho con claridad</h2>
+  <div class="two">
+    <div class="card"><h3>Antes de abrir el mercado a todo el público</h3><ul>
+      <li>Un abogado debe revisar las condiciones de uso, el aviso de privacidad y el contrato (hoy son un <strong>borrador</strong>).</li>
+      <li>Sumar más prestamistas piloto reales, con su permiso.</li>
+      <li>Pasar los servidores a un plan pagado (el gratuito se duerme si no se usa).</li></ul></div>
+    <div class="card"><h3>Siguientes funciones</h3><ul>
+      <li>Avisos por correo y WhatsApp (hoy los avisos están dentro del sistema).</li>
+      <li>Cobro automático de la suscripción.</li>
+      <li>Recuperar la contraseña por correo sin ayuda de soporte.</li></ul></div>
+  </div>
+</section>`,
+
+  // 17. Equipo
+  `<section class="slide">
+  <h2>Equipo</h2>
+  <div class="grid">
+    ${TEAM.map((person) => `<div class="card"><h3>${person.name}</h3><p>${person.role}</p></div>`).join("\n    ")}
+    <div class="card"><h3>Mauricio Mejía</h3><p>Prestamista piloto · Crédito Inteligente, San Nicolás, Copán</p></div>
+  </div>
+</section>`,
+
+  // 18. Cierre
+  `<section class="slide cover">
+  <span class="muted">Gracias</span>
+  <h1>CrediSmart</h1>
+  <p class="lead">Pruébalo: <strong>${PUBLIC_URL}</strong></p>
+  <p class="muted">Código y documentación: <code>github.com/davidjoelrivas/CrediSmart</code></p>
+</section>`,
+];
+
+const html = `<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CrediSmart: presentación</title>
+<meta name="verification" content="${VERIFICATION_CODE}">
+<!-- Código de verificación del proyecto: ${VERIFICATION_CODE} -->
+<!-- Generado con scripts/build-presentation.mjs: no edites este archivo a mano. -->
+<style>
+  :root { --bg:#0b1f20; --panel:#12302f; --ink:#eaf6f3; --muted:#9bbcb6; --accent:#3fd4ab; --warn:#f1c35b; --bad:#ff8a80; --line:#245250; }
+  @media (prefers-color-scheme: light) {
+    :root:not([data-theme="dark"]) { --bg:#f3f7f6; --panel:#ffffff; --ink:#10201f; --muted:#4f6a66; --accent:#0f7a62; --warn:#8a5a00; --bad:#b3261e; --line:#d5e1df; }
+  }
+  * { box-sizing:border-box; }
+  html, body { margin:0; height:100%; background:var(--bg); color:var(--ink); font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif; }
+  .deck { height:100%; overflow:hidden; position:relative; }
+  section.slide { position:absolute; inset:0; padding:5vh 6vw 10vh; display:none; flex-direction:column; justify-content:center; gap:2vh; overflow:auto; }
+  section.slide.active { display:flex; }
+  section.cover { align-items:flex-start; }
+  h1 { font-size:clamp(2.4rem,6vw,4.6rem); margin:0; letter-spacing:-.02em; line-height:1.05; }
+  h2 { font-size:clamp(1.4rem,3.1vw,2.4rem); margin:0 0 .3em; letter-spacing:-.01em; color:var(--accent); }
+  h3 { margin:0 0 .35em; font-size:clamp(1.02rem,1.8vw,1.35rem); }
+  p, li { font-size:clamp(.98rem,1.7vw,1.3rem); line-height:1.45; margin:.2em 0; }
+  .lead { font-size:clamp(1.2rem,2.6vw,2rem); }
+  ul { padding-left:1.2em; margin:0; }
+  .muted { color:var(--muted); }
+  .two { display:grid; gap:2.4vw; grid-template-columns:repeat(auto-fit,minmax(min(420px,100%),1fr)); align-items:start; }
+  .grid { display:grid; gap:1.6vw; grid-template-columns:repeat(auto-fit,minmax(min(230px,100%),1fr)); }
+  .card { background:var(--panel); border:1px solid var(--line); border-radius:16px; padding:1.1em 1.4em; margin-bottom:1.2vh; }
+  .big { font-size:clamp(2rem,4.6vw,3.4rem); font-weight:800; color:var(--accent); letter-spacing:-.02em; margin:.2em 0 0; }
+  .good { color:var(--accent); font-weight:700; } .bad { color:var(--bad); font-weight:700; }
+  .tag { display:inline-block; padding:.1em .7em; border-radius:999px; background:var(--line); font-size:.85rem; margin-right:.4em; }
+  .tag.warn { color:var(--warn); }
+  img.shot { max-width:100%; max-height:58vh; border-radius:12px; border:1px solid var(--line); box-shadow:0 10px 40px rgba(0,0,0,.3); object-fit:contain; display:block; }
+  .shots { display:grid; gap:2vw; grid-template-columns:repeat(auto-fit,minmax(min(380px,100%),1fr)); align-items:start; }
+  figure { margin:0; } figcaption { color:var(--muted); font-size:.92rem; margin-top:.5em; }
+  .flow { display:flex; flex-wrap:wrap; gap:.5em; align-items:center; margin-bottom:1vh; }
+  .flow .step { background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:.5em .9em; font-weight:600; font-size:clamp(.85rem,1.4vw,1.05rem); }
+  .flow .arrow { color:var(--accent); font-size:1.4rem; }
+  table { border-collapse:collapse; width:100%; font-size:clamp(.88rem,1.5vw,1.15rem); }
+  th, td { border-bottom:1px solid var(--line); padding:.5em .6em; text-align:left; vertical-align:top; }
+  th { color:var(--muted); font-weight:600; }
+  code { background:var(--line); padding:.1em .4em; border-radius:6px; }
+  nav.controls { position:fixed; left:0; right:0; bottom:0; display:flex; align-items:center; justify-content:space-between; padding:1.2vh 2vw; background:linear-gradient(transparent,var(--bg) 40%); z-index:5; color:var(--muted); font-size:.95rem; }
+  nav.controls button { background:var(--panel); color:var(--ink); border:1px solid var(--line); border-radius:10px; padding:.5em 1em; cursor:pointer; font-size:1rem; }
+  .bar { height:4px; background:var(--accent); position:fixed; left:0; top:0; transition:width .2s; z-index:6; }
+  .code { position:fixed; right:12px; top:10px; margin:0; font:11px/1.2 monospace; opacity:.55; z-index:7; }
+  @media print { section.slide { position:static; display:flex !important; min-height:100vh; page-break-after:always; } nav.controls, .bar { display:none; } }
+</style>
+</head>
+<body>
+<div class="bar" id="bar"></div>
+<main class="deck" id="deck">
+${slides.map((slide, index) => (index === 0 ? slide.replace('class="slide', 'class="slide active') : slide)).join("\n\n")}
+</main>
+<nav class="controls"><button id="prev" aria-label="Anterior">←</button><span id="count"></span><button id="next" aria-label="Siguiente">→</button></nav>
+<p class="code">Código de verificación: ${VERIFICATION_CODE}</p>
+<script>
+  (function () {
+    var slides = Array.prototype.slice.call(document.querySelectorAll("section.slide"));
+    var index = 0;
+    try { index = Math.min(Math.max(parseInt(location.hash.slice(1), 10) - 1 || 0, 0), slides.length - 1); } catch (e) {}
+    function show(n) {
+      index = Math.min(Math.max(n, 0), slides.length - 1);
+      slides.forEach(function (slide, i) { slide.classList.toggle("active", i === index); });
+      document.getElementById("count").textContent = (index + 1) + " / " + slides.length;
+      document.getElementById("bar").style.width = ((index + 1) / slides.length * 100) + "%";
+      try { history.replaceState(null, "", "#" + (index + 1)); } catch (e) {}
+    }
+    document.getElementById("prev").onclick = function () { show(index - 1); };
+    document.getElementById("next").onclick = function () { show(index + 1); };
+    document.addEventListener("keydown", function (event) {
+      if (event.key === "ArrowRight" || event.key === " " || event.key === "PageDown") { event.preventDefault(); show(index + 1); }
+      if (event.key === "ArrowLeft" || event.key === "PageUp") { event.preventDefault(); show(index - 1); }
+      if (event.key === "Home") show(0);
+      if (event.key === "End") show(slides.length - 1);
+    });
+    window.addEventListener("hashchange", function () { var n = parseInt(location.hash.slice(1), 10); if (n && n - 1 !== index) show(n - 1); });
+    show(index);
+  })();
+</script>
+</body>
+</html>
+`;
+
+writeFileSync(join(root, "docs", "presentacion.html"), html, "utf8");
+console.log(`docs/presentacion.html listo: ${slides.length} diapositivas, ${Math.round(html.length / 1024)} KB`);

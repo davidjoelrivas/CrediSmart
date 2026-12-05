@@ -1,46 +1,37 @@
-# Guion de la demostración (feria, 5 a 7 minutos)
+# Guion de la demostración (feria, 5 minutos)
 
-Siempre con la **organización de demostración** (datos ficticios). Nunca mostrar datos de clientes reales.
+Siempre con **datos de ejemplo**. Nunca mostrar datos de clientes reales. La presentación está en [`presentacion.html`](presentacion.html) (se abre sin internet; flechas ← →).
 
 ## Antes de empezar (10 minutos antes)
 
-1. Abre la dirección pública del sistema (la de Render) y **espera a que cargue**: si el servicio estaba dormido, tarda hasta 1 minuto.
-2. Inicia sesión como **dueño**: `dueno@credismart.app` (la contraseña la tienes tú; no se escribe en el repositorio).
-3. En otra pestaña, inicia sesión como cliente o ten abierta la página `/aplicar/credito-inteligente` en el teléfono.
-4. Ten a la mano el teléfono para escanear un recibo.
-5. Plan B si falla internet: la aplicación abre desde la memoria del navegador (modo sin conexión) y puedes mostrar el cobro guardado; ver `docs/operaciones/despliegue.md` para el plan B con `cloudflared`.
+1. Abre la dirección pública del sistema y **espera a que cargue**: el plan gratuito de la nube se duerme y puede tardar hasta 1 minuto.
+2. Ten abiertas tres ventanas con la sesión iniciada (así no escribes contraseñas frente al público):
+   - **Plataforma:** la cuenta de administrador de plataforma.
+   - **Prestamista:** el dueño de un prestamista de ejemplo de Copán.
+   - **Quien pide crédito:** una cuenta de solicitante (`/login?negocio=plataforma`).
+3. Ten el teléfono a la mano para escanear un recibo.
 
-## Historia en 7 pasos
+## La historia en 6 pasos
 
-**1. El problema (30 s).** «Mauricio presta con su propio capital y lo lleva en un cuaderno y una calculadora. Pre-califica por WhatsApp, el contrato es una plantilla de Word y no da recibos.»
+**1. El problema (30 s).** «Del lado del prestamista: cuaderno, calculadora y sin recibos. Del lado de quien pide: no sabe cuánto le va a costar, porque cada uno anuncia la tasa a su manera.»
 
-**2. El tablero (45 s).** Muestra **Tablero**: capital total, intereses ganados, cobrado del mes, vencido por cobrar y la cartera en riesgo. «Antes esto eran horas de sumar a mano.»
+**2. Quien pide publica (40 s).** En la ventana del solicitante, publica cuánto necesita, en cuántas cuotas y su departamento, y acepta que un **resumen** lo vean prestamistas verificados. «Nadie ve todavía su nombre, su teléfono ni su DNI.»
 
-**3. Una solicitud de principio a fin (90 s).**
-- En el teléfono, abre el enlace público y llena la solicitud (nombre, teléfono y las 5 preguntas).
-- En **Solicitudes**, abre la nueva: el sistema dice **aplica / revisar / no aplica y por qué**.
-- Decide tú. Si decides **en contra** del sistema, te obliga a escribir una nota. «La decisión sobre una persona siempre es humana.»
+**3. El prestamista responde (40 s).** En **Mercado**, el prestamista ve la solicitud sin datos personales y hace una oferta. «El costo real al año lo calcula el sistema, igual para todos.»
 
-**4. Un préstamo (60 s).** **Nuevo préstamo** → elige cliente, monto, tasa y mora → muestra el plan de cuotas y la **tasa efectiva anual** → **Aprobar** → botón **Contrato y pagaré** (PDF ya lleno). «Reemplaza la plantilla de Word.»
+**4. Comparar y elegir (60 s).** De vuelta en el solicitante: las ofertas salen ordenadas por costo real. Señala que «3.5 % al mes» sobre el monto cuesta más que «4 % al mes» sobre saldo. Elige la más barata, entrega DNI y dirección **solo** a ese prestamista.
 
-**5. El cobro y el recibo (75 s).** Abre un préstamo en mora (por ejemplo PR-0006) → **Registrar pago** → muestra cómo se reparte (mora, interés, capital) → abre el **recibo en PDF** → **escanea el QR con el teléfono**: abre la página que dice «Recibo auténtico». «Cualquiera puede comprobar que el recibo es real.»
+**5. Sigue el flujo de siempre (60 s).** El prestamista recibe el aviso y el pedido en **Pedidos de clientes**, lo aprueba, y el solicitante ve «aprobó tu pedido». Muestra un cobro con **recibo y QR**, y escanéalo: «Recibo auténtico».
 
-**6. Sin internet (45 s).** Con un préstamo abierto, desactiva el internet del equipo → **Registrar pago** → «Cobro guardado sin conexión» → vuelve el internet → el cobro se envía solo y **no se duplica**. «Un prestamista cobra donde no hay señal.»
-
-**7. Confianza (45 s).** Muestra **Bitácora** («integridad verificada: nadie alteró el historial») y **Contabilidad** («lo que tienes = lo que es tuyo»). Menciona: DNI cifrado, pagos que no se editan y 971 pruebas automáticas.
+**6. La plataforma (40 s).** En **Plataforma → Mercado**: % de solicitudes con oferta, % que terminó en elección, TEA ofrecida frente a elegida y oferta y demanda por departamento. «Quien pide nunca paga; el prestamista paga una suscripción según su plan.»
 
 ## Si preguntan…
 
 | Pregunta | Respuesta honesta |
 |---|---|
-| ¿Ya lo usa Mauricio? | Está construido para él con su flujo real; antes de usarlo con dinero real falta que un abogado revise el contrato y el tope legal de tasas, y confirmar con él algunas reglas. |
-| ¿Por qué no usaron un ORM? | Es la única restricción del curso; usamos PostgreSQL con SQL escrito a mano para controlar triggers, índices y seguridad por fila. |
-| ¿Por qué Fastify y no NestJS? | Menos riesgo antes de la entrega; la lógica de negocio no depende del framework (ver ADR 0010). |
-| ¿Qué pasa si se cae internet al cobrar? | El cobro se guarda en el equipo con su clave de idempotencia y se envía solo; no se duplica (ADR 0011). |
-| ¿Qué falta? | Avisos automáticos por WhatsApp, lectura automática de comprobantes y segundo factor (etapa R2). La primera versión está completa y de R2 ya están la guía de riesgo, la conciliación bancaria, la ruta del día, la ubicación al cobrar y las alertas de liquidez. |
-| ¿Es seguro? | Sesiones con cookie HttpOnly, contraseñas con scrypt, roles, DNI cifrado, seguridad por fila y una prueba que intenta acceder a datos de otra organización. Un fallo real de ese tipo se encontró y se corrigió. |
-
-## Después de la demostración
-
-- Si cobraste pagos de prueba en la organización de demostración, no importa: son datos ficticios.
-- No dejes la sesión abierta en un equipo compartido.
+| ¿Ya se usa con dinero real? | Se construyó con el flujo real de un prestamista piloto en Copán. Antes de usarlo con dinero real y abrir el mercado al público, un abogado debe revisar las condiciones, el aviso de privacidad y el contrato. |
+| ¿Cómo ganan dinero? | Suscripción del prestamista por plan (los límites ya se aplican en el sistema). Los precios se confirman con los pilotos; el cobro todavía no es automático. |
+| ¿Qué pasa con los datos de la persona? | Los prestamistas ven solo un resumen. El DNI y la dirección llegan únicamente al que la persona elige, con su consentimiento. Puede descargar sus datos o eliminar su cuenta. |
+| ¿Cómo saben que la TEA es justa? | La calcula el mismo motor que genera las cuotas y los recibos, con pruebas automáticas; el prestamista no la escribe. |
+| ¿Por qué no usaron un ORM? | Es la restricción del curso; usamos PostgreSQL con SQL escrito a mano para controlar triggers, índices y seguridad por fila. |
+| ¿Qué falta? | Avisos por correo y WhatsApp, cobro automático de la suscripción, recuperar la contraseña por correo y sumar más prestamistas piloto. |

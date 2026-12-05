@@ -287,3 +287,11 @@ Registro honesto de cómo se usó un asistente de IA (Claude Code, de Anthropic)
 - **Queda dicho:** la lista de préstamos se carga completa (cabe en los límites de los planes, hasta 300); paginarla queda para el plan Empresarial. La documentación OpenAPI de la API sigue pendiente.
 - **Pruebas nuevas:** 9 web (8 de accesibilidad y 1 del menú de la cuenta); el paso del teléfono del E2E se reescribió para la barra nueva. Total: 1,150 (293 dominio, 473 API, 116 integración, 246 web, 14 contratos, 8 herramientas), E2E de 33 pasos sin fallas, cobertura 93.17 %.
 - **Sin migración.** Nueva dependencia de desarrollo: axe-core (solo para pruebas; no va al sistema).
+
+## 2026-12-05 (noche): presentación para la feria (Bloque 6)
+
+- **Pedido de la persona:** seguir con el siguiente bloque y dejar el sistema casi terminado.
+- **La IA hizo:** una presentación nueva de 18 diapositivas para el jurado (problema de los dos lados, solución, el momento clave «la tasa más baja no siempre es la más barata», cómo funciona el mercado, el prestamista, confianza, plataforma con métricas, modelo de negocio, a quién va dirigido, valor agregado, teléfono y PWA, calidad, arquitectura, IA, lo que falta, equipo y cierre). Se genera con `scripts/build-presentation.mjs` (una prueba vigila que tenga sus diapositivas, sus capturas y el código de verificación del curso). Ocho capturas nuevas (48 a 55) tomadas en una **base local limpia** con una historia de ejemplo hecha con las rutas reales de la API: Juan elige la oferta de 4 % sobre saldo (TEA 67.58 %) en vez de la de 3.5 % sobre el monto (TEA 112.29 %) y se ahorra L 507.68; el prestamista aprueba su pedido. Guion público de la demostración actualizado.
+- **Honestidad:** la IA había escrito «empiezan gratis» y «usa el sistema con su cartera»; al revisar contra el sistema se corrigió: los precios de todos los planes están por confirmar y el piloto todavía no usa el sistema con dinero real. No se citan cifras de mercado sin fuente.
+- **Detalle:** la primera tanda de capturas salió con los datos sobrantes de las pruebas automáticas (por eso la base limpia) y otra chocó con el límite de intentos de inicio de sesión (la protección funcionando); se subió el límite solo en ese servidor local.
+- **Pruebas nuevas:** 1 (herramientas). Total: 1,151.
