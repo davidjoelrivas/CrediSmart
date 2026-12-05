@@ -304,3 +304,11 @@ Registro honesto de cómo se usó un asistente de IA (Claude Code, de Anthropic)
 - **Errores de la IA durante la sesión:** (1) primero se paginó la lista de contactos y eso habría roto Cobranza, que la usa como mapa del último contacto; se revirtió; (2) el límite de 100 chocaba con la pantalla de Cobranza, que pide hasta 200 clientes; clientes mantiene su tope de 200; (3) otra expresión regular perdió sus barras invertidas al pasar por la terminal y se corrigió con el editor.
 - **Pruebas nuevas:** 10 (API 5 + integración 3 + web 2). Total: 1,161 (293 dominio, 478 API, 119 integración, 248 web, 14 contratos, 9 herramientas), E2E de 33 pasos sin fallas, cobertura 93.01 %.
 - **Sin migración.**
+
+## 2026-12-05 (noche): documentación de la API (OpenAPI)
+
+- **Pedido de la persona:** seguir con el plan: documentación de la API.
+- **La IA hizo:** documentación **OpenAPI 3.1** de las 121 operaciones de la API, servida en vivo en `/api/v1/openapi.json` y guardada en `docs/api/openapi.json` (con su guía en `docs/api/README.md`). No se escribe a mano: el servidor anota cada ruta al registrarla, el permiso lo pone la misma función que lo verifica (`authorize`) y los datos de entrada salen de los mismos esquemas Zod que validan cada petición; solo la descripción vive en un catálogo. Una prueba falla si falta documentar una ruta, si sobra una, si el archivo quedó viejo o si hay una ruta **sin sesión que no esté declarada pública** (una protección olvidada por error saldría a la luz). Comando `api:docs` para regenerarla.
+- **Error de la IA durante la sesión:** el comando de exportar usaba piezas de las pruebas desde código de producción; la prueba de arquitectura lo atrapó y se cambió (registrar las rutas no necesita servicios).
+- **Pruebas nuevas:** 3. Total: 1,164 (293 dominio, 481 API, 119 integración, 248 web, 14 contratos, 9 herramientas), E2E de 33 pasos sin fallas, cobertura 93.05 %.
+- **Sin migración.**

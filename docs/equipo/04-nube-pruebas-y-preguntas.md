@@ -54,7 +54,7 @@
 | Qué | Cuántas | Qué comprueba |
 |---|---|---|
 | Reglas del negocio | 293 | Cuotas, intereses, mora, TEA, pagos, contabilidad. Incluye pruebas de propiedades (miles de casos al azar). |
-| Servidor (API) | 478 | Cada acción del servidor y sus permisos; que nadie vea datos que no le tocan; que la arquitectura no se rompa. |
+| Servidor (API) | 481 | Cada acción del servidor y sus permisos; que nadie vea datos que no le tocan; que la arquitectura no se rompa. |
 | Integración | 119 | El servidor con una **base de datos PostgreSQL real**: candados, concurrencia, que lo inmutable no se pueda editar. |
 | Pantallas (web) | 248 | Que cada pantalla y cada formulario se comporten bien. Incluye una prueba de **legibilidad de los colores**. |
 | Contratos | 14 | Que las solicitudes al servidor se validen bien. |

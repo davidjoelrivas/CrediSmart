@@ -8,6 +8,29 @@ import type { Services } from "./services";
 
 export const SESSION_COOKIE = "cs_session";
 
+/** Lo que exige una ruta para usarse. Lo anotan `authorize` y `requireSession`; la documentación de la API lo lee de aquí. */
+export interface RouteAccess {
+  permission?: Permission;
+  session: boolean;
+}
+
+const ACCESS = Symbol.for("credismart.route-access");
+
+function withAccess<T extends object>(handler: T, access: RouteAccess): T {
+  Object.defineProperty(handler, ACCESS, { value: access });
+  return handler;
+}
+
+/** El acceso que anotó un preHandler (o una lista de ellos); sin anotación, la ruta es pública. */
+export function accessOf(preHandler: unknown): RouteAccess | undefined {
+  const handlers = Array.isArray(preHandler) ? preHandler : [preHandler];
+  for (const handler of handlers) {
+    const access = handler && (handler as Record<symbol, RouteAccess | undefined>)[ACCESS];
+    if (access) return access;
+  }
+  return undefined;
+}
+
 declare module "fastify" {
   interface FastifyRequest {
     /** Persona autenticada; solo existe en rutas protegidas. */
@@ -17,20 +40,26 @@ declare module "fastify" {
 
 /** Exige sesión válida y el permiso indicado. El rol se vuelve a leer en cada solicitud: quitar un permiso surte efecto al instante. */
 export function authorize(services: Services, permission: Permission) {
-  return async (request: FastifyRequest): Promise<void> => {
-    const user = await services.authenticate.execute(request.cookies[SESSION_COOKIE]);
-    if (!can(user.role, permission)) {
-      throw new ForbiddenError();
-    }
-    request.auth = user;
-  };
+  return withAccess(
+    async (request: FastifyRequest): Promise<void> => {
+      const user = await services.authenticate.execute(request.cookies[SESSION_COOKIE]);
+      if (!can(user.role, permission)) {
+        throw new ForbiddenError();
+      }
+      request.auth = user;
+    },
+    { permission, session: true },
+  );
 }
 
 /** Exige solo sesión válida (cualquier rol). */
 export function requireSession(services: Services) {
-  return async (request: FastifyRequest): Promise<void> => {
-    request.auth = await services.authenticate.execute(request.cookies[SESSION_COOKIE]);
-  };
+  return withAccess(
+    async (request: FastifyRequest): Promise<void> => {
+      request.auth = await services.authenticate.execute(request.cookies[SESSION_COOKIE]);
+    },
+    { session: true },
+  );
 }
 
 export function contextOf(request: FastifyRequest): RequestContext {
