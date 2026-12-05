@@ -1,22 +1,22 @@
 {
   "total": {
     "lines": {
-      "total": 6513,
-      "covered": 6068,
+      "total": 6591,
+      "covered": 6130,
       "skipped": 0,
-      "pct": 93.17
+      "pct": 93.01
     },
     "functions": {
-      "total": 2343,
-      "covered": 2116,
+      "total": 2367,
+      "covered": 2137,
       "skipped": 0,
-      "pct": 90.31
+      "pct": 90.28
     },
     "branches": {
-      "total": 5121,
-      "covered": 4158,
+      "total": 5167,
+      "covered": 4195,
       "skipped": 0,
-      "pct": 81.2
+      "pct": 81.19
     }
   },
   "apps/api/src/demo/mercado-ejemplo.ts": {
@@ -99,6 +99,26 @@
       "pct": 72.97
     }
   },
+  "apps/api/src/http/paging.ts": {
+    "lines": {
+      "total": 2,
+      "covered": 2,
+      "skipped": 0,
+      "pct": 100
+    },
+    "functions": {
+      "total": 2,
+      "covered": 2,
+      "skipped": 0,
+      "pct": 100
+    },
+    "branches": {
+      "total": 2,
+      "covered": 1,
+      "skipped": 0,
+      "pct": 50
+    }
+  },
   "apps/api/src/http/presenters.ts": {
     "lines": {
       "total": 5,
@@ -141,10 +161,10 @@
   },
   "apps/api/src/http/routes/business-routes.ts": {
     "lines": {
-      "total": 337,
-      "covered": 334,
+      "total": 347,
+      "covered": 342,
       "skipped": 0,
-      "pct": 99.11
+      "pct": 98.56
     },
     "functions": {
       "total": 85,
@@ -153,16 +173,16 @@
       "pct": 100
     },
     "branches": {
-      "total": 36,
-      "covered": 30,
+      "total": 42,
+      "covered": 35,
       "skipped": 0,
       "pct": 83.33
     }
   },
   "apps/api/src/http/routes/marketplace-routes.ts": {
     "lines": {
-      "total": 59,
-      "covered": 59,
+      "total": 62,
+      "covered": 62,
       "skipped": 0,
       "pct": 100
     },
@@ -181,22 +201,22 @@
   },
   "apps/api/src/http/routes/platform-routes.ts": {
     "lines": {
-      "total": 49,
-      "covered": 49,
+      "total": 54,
+      "covered": 54,
       "skipped": 0,
       "pct": 100
     },
     "functions": {
-      "total": 15,
+      "total": 16,
       "covered": 15,
       "skipped": 0,
-      "pct": 100
+      "pct": 93.75
     },
     "branches": {
-      "total": 0,
-      "covered": 0,
+      "total": 4,
+      "covered": 1,
       "skipped": 0,
-      "pct": 100
+      "pct": 25
     }
   },
   "apps/api/src/http/security.ts": {
@@ -281,22 +301,22 @@
   },
   "apps/api/src/modules/borrowers/application/borrower-use-cases.ts": {
     "lines": {
-      "total": 35,
-      "covered": 35,
+      "total": 39,
+      "covered": 38,
       "skipped": 0,
-      "pct": 100
+      "pct": 97.44
     },
     "functions": {
-      "total": 9,
-      "covered": 9,
+      "total": 10,
+      "covered": 10,
       "skipped": 0,
       "pct": 100
     },
     "branches": {
-      "total": 30,
-      "covered": 27,
+      "total": 38,
+      "covered": 33,
       "skipped": 0,
-      "pct": 90
+      "pct": 86.84
     }
   },
   "apps/api/src/modules/borrowers/application/references.ts": {
@@ -1001,22 +1021,22 @@
   },
   "apps/api/src/modules/lending/application/loan-queries.ts": {
     "lines": {
-      "total": 31,
-      "covered": 31,
+      "total": 36,
+      "covered": 36,
       "skipped": 0,
       "pct": 100
     },
     "functions": {
-      "total": 14,
-      "covered": 13,
+      "total": 17,
+      "covered": 16,
       "skipped": 0,
-      "pct": 92.86
+      "pct": 94.12
     },
     "branches": {
-      "total": 34,
-      "covered": 29,
+      "total": 36,
+      "covered": 30,
       "skipped": 0,
-      "pct": 85.29
+      "pct": 83.33
     }
   },
   "apps/api/src/modules/lending/application/loan-requests.ts": {
@@ -1601,22 +1621,22 @@
   },
   "apps/api/src/shared/infrastructure/memory/in-memory-database.ts": {
     "lines": {
-      "total": 164,
-      "covered": 162,
+      "total": 171,
+      "covered": 169,
       "skipped": 0,
-      "pct": 98.78
+      "pct": 98.83
     },
     "functions": {
-      "total": 148,
-      "covered": 147,
+      "total": 153,
+      "covered": 152,
       "skipped": 0,
-      "pct": 99.32
+      "pct": 99.35
     },
     "branches": {
-      "total": 144,
-      "covered": 134,
+      "total": 148,
+      "covered": 139,
       "skipped": 0,
-      "pct": 93.06
+      "pct": 93.92
     }
   },
   "apps/api/src/shared/infrastructure/postgres/connection.ts": {
@@ -1761,16 +1781,16 @@
   },
   "apps/api/src/testing/memory-services.ts": {
     "lines": {
-      "total": 18,
+      "total": 19,
       "covered": 18,
       "skipped": 0,
-      "pct": 100
+      "pct": 94.74
     },
     "functions": {
-      "total": 6,
+      "total": 7,
       "covered": 6,
       "skipped": 0,
-      "pct": 100
+      "pct": 85.71
     },
     "branches": {
       "total": 3,
@@ -2017,6 +2037,26 @@
       "covered": 20,
       "skipped": 0,
       "pct": 68.97
+    }
+  },
+  "apps/web/src/components/Pager.tsx": {
+    "lines": {
+      "total": 10,
+      "covered": 9,
+      "skipped": 0,
+      "pct": 90
+    },
+    "functions": {
+      "total": 4,
+      "covered": 3,
+      "skipped": 0,
+      "pct": 75
+    },
+    "branches": {
+      "total": 9,
+      "covered": 7,
+      "skipped": 0,
+      "pct": 77.78
     }
   },
   "apps/web/src/components/payment-accounts.tsx": {
@@ -2481,22 +2521,22 @@
   },
   "apps/web/src/lib/queries.ts": {
     "lines": {
-      "total": 35,
-      "covered": 35,
+      "total": 46,
+      "covered": 46,
       "skipped": 0,
       "pct": 100
     },
     "functions": {
-      "total": 24,
-      "covered": 24,
+      "total": 32,
+      "covered": 32,
       "skipped": 0,
       "pct": 100
     },
     "branches": {
-      "total": 8,
-      "covered": 7,
+      "total": 16,
+      "covered": 16,
       "skipped": 0,
-      "pct": 87.5
+      "pct": 100
     }
   },
   "apps/web/src/lib/theme.ts": {
@@ -2581,8 +2621,8 @@
   },
   "apps/web/src/pages/AuditPage.tsx": {
     "lines": {
-      "total": 3,
-      "covered": 3,
+      "total": 4,
+      "covered": 4,
       "skipped": 0,
       "pct": 100
     },
@@ -2621,10 +2661,10 @@
   },
   "apps/web/src/pages/BorrowersPage.tsx": {
     "lines": {
-      "total": 33,
-      "covered": 32,
+      "total": 35,
+      "covered": 33,
       "skipped": 0,
-      "pct": 96.97
+      "pct": 94.29
     },
     "functions": {
       "total": 21,
@@ -2633,10 +2673,10 @@
       "pct": 95.24
     },
     "branches": {
-      "total": 37,
-      "covered": 28,
+      "total": 39,
+      "covered": 30,
       "skipped": 0,
-      "pct": 75.68
+      "pct": 76.92
     }
   },
   "apps/web/src/pages/CollectionsPage.tsx": {
@@ -2761,10 +2801,10 @@
   },
   "apps/web/src/pages/LoanRequestsPage.tsx": {
     "lines": {
-      "total": 34,
-      "covered": 32,
+      "total": 37,
+      "covered": 33,
       "skipped": 0,
-      "pct": 94.12
+      "pct": 89.19
     },
     "functions": {
       "total": 18,
@@ -2781,8 +2821,8 @@
   },
   "apps/web/src/pages/LoansPage.tsx": {
     "lines": {
-      "total": 7,
-      "covered": 7,
+      "total": 9,
+      "covered": 9,
       "skipped": 0,
       "pct": 100
     },
@@ -2821,10 +2861,10 @@
   },
   "apps/web/src/pages/MarketPages.tsx": {
     "lines": {
-      "total": 140,
-      "covered": 134,
+      "total": 141,
+      "covered": 135,
       "skipped": 0,
-      "pct": 95.71
+      "pct": 95.74
     },
     "functions": {
       "total": 99,
@@ -2841,10 +2881,10 @@
   },
   "apps/web/src/pages/PaymentReportsPage.tsx": {
     "lines": {
-      "total": 23,
-      "covered": 23,
+      "total": 26,
+      "covered": 24,
       "skipped": 0,
-      "pct": 100
+      "pct": 92.31
     },
     "functions": {
       "total": 15,
@@ -2861,22 +2901,22 @@
   },
   "apps/web/src/pages/PlatformPage.tsx": {
     "lines": {
-      "total": 133,
-      "covered": 125,
+      "total": 138,
+      "covered": 128,
       "skipped": 0,
-      "pct": 93.98
+      "pct": 92.75
     },
     "functions": {
-      "total": 78,
-      "covered": 66,
+      "total": 77,
+      "covered": 65,
       "skipped": 0,
-      "pct": 84.62
+      "pct": 84.42
     },
     "branches": {
-      "total": 170,
-      "covered": 109,
+      "total": 169,
+      "covered": 108,
       "skipped": 0,
-      "pct": 64.12
+      "pct": 63.91
     }
   },
   "apps/web/src/pages/PortalPage.tsx": {
@@ -2901,10 +2941,10 @@
   },
   "apps/web/src/pages/PrescreeningPage.tsx": {
     "lines": {
-      "total": 75,
-      "covered": 44,
+      "total": 78,
+      "covered": 45,
       "skipped": 0,
-      "pct": 58.67
+      "pct": 57.69
     },
     "functions": {
       "total": 40,
@@ -3093,10 +3133,10 @@
       "pct": 100
     },
     "branches": {
-      "total": 18,
-      "covered": 17,
+      "total": 20,
+      "covered": 19,
       "skipped": 0,
-      "pct": 94.44
+      "pct": 95
     }
   },
   "packages/contracts/src/index.ts": {
@@ -3162,9 +3202,9 @@
   "packages/domain/src/bank-statement.ts": {
     "lines": {
       "total": 263,
-      "covered": 262,
+      "covered": 260,
       "skipped": 0,
-      "pct": 99.62
+      "pct": 98.86
     },
     "functions": {
       "total": 32,
@@ -3174,9 +3214,9 @@
     },
     "branches": {
       "total": 222,
-      "covered": 212,
+      "covered": 211,
       "skipped": 0,
-      "pct": 95.5
+      "pct": 95.05
     }
   },
   "packages/domain/src/chart-of-accounts.ts": {
