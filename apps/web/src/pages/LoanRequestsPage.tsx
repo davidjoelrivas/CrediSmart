@@ -1,4 +1,5 @@
-import type { DecideLoanRequestRequest, LoanRequestView } from "@app/contracts";
+import { Pager } from "../components/Pager";
+import type { DecideLoanRequestRequest, LoanRequestView, PageInfo } from "@app/contracts";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
@@ -74,11 +75,12 @@ function DecisionModal({ request, decision, onClose }: { request: LoanRequestVie
 export function LoanRequestsPage() {
   const { can } = useAuth();
   const [pendingOnly, setPendingOnly] = useState(true);
+  const [offset, setOffset] = useState(0);
   const [deciding, setDeciding] = useState<{ request: LoanRequestView; decision: DecideLoanRequestRequest["decision"] } | null>(null);
   const requests = useQuery({
-    queryKey: ["loan-requests", pendingOnly],
-    queryFn: () => api<{ requests: LoanRequestView[] }>(`/loan-requests${pendingOnly ? "?status=PENDING" : ""}`),
-    select: (data) => data.requests,
+    queryKey: ["loan-requests", pendingOnly, offset],
+    queryFn: () => api<{ requests: LoanRequestView[]; page: PageInfo }>(`/loan-requests?offset=${offset}${pendingOnly ? "&status=PENDING" : ""}`),
+    placeholderData: (previous) => previous,
   });
   const canDecide = can("loans:approve");
 
@@ -86,10 +88,16 @@ export function LoanRequestsPage() {
     <div className="stack">
       <PageHead title="Pedidos de clientes" subtitle="Préstamos que tus clientes piden desde su portal. Tú decides." />
       <div className="row" style={{ gap: 8 }}>
-        <Button variant={pendingOnly ? "primary" : "secondary"} small onClick={() => setPendingOnly(true)}>
+        <Button variant={pendingOnly ? "primary" : "secondary"} small onClick={() => {
+            setPendingOnly(true);
+            setOffset(0);
+          }}>
           Por revisar
         </Button>
-        <Button variant={pendingOnly ? "secondary" : "primary"} small onClick={() => setPendingOnly(false)}>
+        <Button variant={pendingOnly ? "secondary" : "primary"} small onClick={() => {
+            setPendingOnly(false);
+            setOffset(0);
+          }}>
           Todos
         </Button>
       </div>
@@ -98,7 +106,7 @@ export function LoanRequestsPage() {
           <Loading />
         ) : requests.isError ? (
           <ErrorNotice error={requests.error} />
-        ) : requests.data.length === 0 ? (
+        ) : requests.data.requests.length === 0 ? (
           <EmptyState title={pendingOnly ? "No hay pedidos por revisar" : "Todavía no hay pedidos"}>Cuando un cliente pida un préstamo desde su portal, aparecerá aquí.</EmptyState>
         ) : (
           <div className="table-wrap">
@@ -114,7 +122,7 @@ export function LoanRequestsPage() {
                 </tr>
               </thead>
               <tbody>
-                {requests.data.map((request) => {
+                {requests.data.requests.map((request) => {
                   const status = REQUEST_STATUS[request.status];
                   const whatsapp = whatsappLink(request.borrowerPhone, `Hola ${request.borrowerName.split(" ")[0]}, vimos tu pedido de préstamo y queremos hablar contigo.`);
                   return (
@@ -179,6 +187,7 @@ export function LoanRequestsPage() {
             </table>
           </div>
         )}
+        <Pager page={requests.data?.page} onChange={setOffset} />
       </Card>
       {!canDecide ? <div className="notice">Solo el dueño aprueba o rechaza los pedidos. Tú puedes ver y contactar al cliente.</div> : null}
       {deciding ? <DecisionModal request={deciding.request} decision={deciding.decision} onClose={() => setDeciding(null)} /> : null}

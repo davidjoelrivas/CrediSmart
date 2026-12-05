@@ -1,4 +1,5 @@
-import type { PaymentReportView } from "@app/contracts";
+import { Pager } from "../components/Pager";
+import type { PaymentReportView, PageInfo } from "@app/contracts";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { Link } from "react-router-dom";
@@ -77,11 +78,12 @@ function DecisionModal({ report, onClose }: { report: PaymentReportView; onClose
 /** Bandeja de pagos que los clientes avisan desde su portal. Un aviso no es un pago hasta que una persona lo aprueba. */
 export function PaymentReportsPage() {
   const [filter, setFilter] = useState<"PENDING" | "ALL">("PENDING");
+  const [offset, setOffset] = useState(0);
   const [open, setOpen] = useState<PaymentReportView | null>(null);
   const reports = useQuery({
-    queryKey: ["payment-reports", filter],
-    queryFn: () => api<{ reports: PaymentReportView[] }>(`/payment-reports${filter === "PENDING" ? "?status=PENDING" : ""}`),
-    select: (data) => data.reports,
+    queryKey: ["payment-reports", filter, offset],
+    queryFn: () => api<{ reports: PaymentReportView[]; page: PageInfo }>(`/payment-reports?offset=${offset}${filter === "PENDING" ? "&status=PENDING" : ""}`),
+    placeholderData: (previous) => previous,
   });
 
   return (
@@ -89,7 +91,10 @@ export function PaymentReportsPage() {
       <PageHead title="Pagos reportados" subtitle="Clientes que avisan que ya pagaron. Revisa que el dinero llegó antes de aprobar." />
       <div className="row tabs" role="tablist" aria-label="Filtrar pagos reportados">
         {(["PENDING", "ALL"] as const).map((item) => (
-          <button key={item} role="tab" aria-selected={filter === item} className={`btn small ${filter === item ? "" : "secondary"}`} onClick={() => setFilter(item)}>
+          <button key={item} role="tab" aria-selected={filter === item} className={`btn small ${filter === item ? "" : "secondary"}`} onClick={() => {
+            setFilter(item);
+            setOffset(0);
+          }}>
             {item === "PENDING" ? "Por revisar" : "Todos"}
           </button>
         ))}
@@ -99,7 +104,7 @@ export function PaymentReportsPage() {
           <Loading />
         ) : reports.isError ? (
           <ErrorNotice error={reports.error} />
-        ) : reports.data.length === 0 ? (
+        ) : reports.data.reports.length === 0 ? (
           <EmptyState title="No hay pagos por revisar">Cuando un cliente avise que pagó desde su portal, aparecerá aquí.</EmptyState>
         ) : (
           <div className="table-wrap">
@@ -115,7 +120,7 @@ export function PaymentReportsPage() {
                 </tr>
               </thead>
               <tbody>
-                {reports.data.map((report) => (
+                {reports.data.reports.map((report) => (
                   <tr key={report.id}>
                     <td>
                       {report.status === "PENDING" ? (
@@ -150,6 +155,7 @@ export function PaymentReportsPage() {
             </table>
           </div>
         )}
+        <Pager page={reports.data?.page} onChange={setOffset} />
       </Card>
       {open ? <DecisionModal report={open} onClose={() => setOpen(null)} /> : null}
     </div>

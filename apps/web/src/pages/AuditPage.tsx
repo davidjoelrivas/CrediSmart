@@ -1,11 +1,14 @@
 import { Badge, Card, EmptyState, ErrorNotice, Loading, PageHead } from "../components/ui";
 import { describeAudit } from "../lib/audit-text";
 import { AUDIT_ACTION_LABELS, formatDate, labelOf } from "../lib/format";
+import { useState } from "react";
+import { Pager } from "../components/Pager";
 import { useAudit } from "../lib/queries";
 
 /** Historial de todo lo importante que pasó, con la comprobación de que nadie lo alteró. */
 export function AuditPage() {
-  const audit = useAudit();
+  const [offset, setOffset] = useState(0);
+  const audit = useAudit(offset);
 
   return (
     <div className="stack">
@@ -25,7 +28,7 @@ export function AuditPage() {
               ¡Atención! La cadena de registros se rompe en el evento {audit.data.brokenAtSequence}. Alguien pudo alterar la bitácora: avisa al administrador del sistema.
             </div>
           )}
-          <Card title="Últimos 100 eventos">
+          <Card title="Eventos, del más reciente al más antiguo">
             {audit.data.records.length === 0 ? (
               <EmptyState title="Aún no hay eventos" />
             ) : (
@@ -52,6 +55,7 @@ export function AuditPage() {
                 </table>
               </div>
             )}
+            <Pager page={audit.data.page} onChange={setOffset} />
           </Card>
         </>
       )}

@@ -11,6 +11,8 @@ export interface RecordedCall {
   method: string;
   path: string;
   body: unknown;
+  /** Lo que va después del «?» en la dirección (por ejemplo, «offset=25&status=ACTIVE»). */
+  query?: string;
 }
 
 type Reply = { status?: number; body: unknown };
@@ -25,9 +27,9 @@ export function mockServer(routes: Routes) {
   vi.stubGlobal(
     "fetch",
     vi.fn(async (url: string, init?: RequestInit) => {
-      const [path] = url.replace("/api/v1", "").split("?");
+      const [path, query] = url.replace("/api/v1", "").split("?");
       const method = init?.method ?? "GET";
-      const call: RecordedCall = { method, path: path!, body: init?.body ? JSON.parse(String(init.body)) : undefined };
+      const call: RecordedCall = { method, path: path!, body: init?.body ? JSON.parse(String(init.body)) : undefined, query: query ?? "" };
       calls.push(call);
       const route = routes[`${method} ${path}`];
       if (!route) {

@@ -1,5 +1,6 @@
 import type {
   AuditResponse,
+  PageInfo,
   BorrowerView,
   DashboardView,
   LoanDetailView,
@@ -23,11 +24,20 @@ export const keys = {
 export const useDashboard = () =>
   useQuery({ queryKey: keys.dashboard, queryFn: () => api<DashboardView>("/dashboard") });
 
+/** Para elegir un cliente (crear un préstamo): hasta 100 que coinciden con lo escrito. */
 export const useBorrowers = (q: string) =>
   useQuery({
     queryKey: keys.borrowers(q),
     queryFn: () => api<{ borrowers: BorrowerView[] }>(`/borrowers?q=${encodeURIComponent(q)}&limit=100`),
     select: (data) => data.borrowers,
+    placeholderData: (previous) => previous,
+  });
+
+/** La lista de clientes, de a una página (25 por omisión). */
+export const useBorrowersPage = (q: string, offset: number) =>
+  useQuery({
+    queryKey: [...keys.borrowers(q), "page", offset],
+    queryFn: () => api<{ borrowers: BorrowerView[]; page: PageInfo }>(`/borrowers?q=${encodeURIComponent(q)}&offset=${offset}`),
     placeholderData: (previous) => previous,
   });
 
@@ -44,18 +54,31 @@ export interface LoanFilter {
   overdue?: boolean;
 }
 
+function loansUrl(filter: LoanFilter, page: { limit?: number; offset?: number } = {}): string {
+  const params = new URLSearchParams();
+  if (filter.status) params.set("status", filter.status);
+  if (filter.borrowerId) params.set("borrowerId", filter.borrowerId);
+  if (filter.overdue) params.set("overdue", "true");
+  if (page.limit !== undefined) params.set("limit", String(page.limit));
+  if (page.offset) params.set("offset", String(page.offset));
+  const query = params.toString();
+  return `/loans${query ? `?${query}` : ""}`;
+}
+
+/** Préstamos de un cliente o los atrasados: listas acotadas, se traen completas (hasta 100). */
 export const useLoans = (filter: LoanFilter) =>
   useQuery({
     queryKey: keys.loans(filter),
-    queryFn: () => {
-      const params = new URLSearchParams();
-      if (filter.status) params.set("status", filter.status);
-      if (filter.borrowerId) params.set("borrowerId", filter.borrowerId);
-      if (filter.overdue) params.set("overdue", "true");
-      const query = params.toString();
-      return api<{ loans: LoanSummaryView[] }>(`/loans${query ? `?${query}` : ""}`);
-    },
+    queryFn: () => api<{ loans: LoanSummaryView[] }>(loansUrl(filter, filter.overdue ? {} : { limit: 100 })),
     select: (data) => data.loans,
+  });
+
+/** La pantalla «Préstamos»: de a una página, con el total. */
+export const useLoansPage = (filter: LoanFilter, offset: number) =>
+  useQuery({
+    queryKey: [...keys.loans(filter), "page", offset],
+    queryFn: () => api<{ loans: LoanSummaryView[]; page: PageInfo }>(loansUrl(filter, { offset })),
+    placeholderData: (previous) => previous,
   });
 
 export const useLoan = (id: string) =>
@@ -65,8 +88,8 @@ export const useLoan = (id: string) =>
     select: (data) => data.loan,
   });
 
-export const useAudit = () =>
-  useQuery({ queryKey: keys.audit, queryFn: () => api<AuditResponse>("/audit") });
+export const useAudit = (offset = 0) =>
+  useQuery({ queryKey: [...keys.audit, offset], queryFn: () => api<AuditResponse>(`/audit?offset=${offset}`), placeholderData: (previous) => previous });
 
 export const useUsers = () =>
   useQuery({

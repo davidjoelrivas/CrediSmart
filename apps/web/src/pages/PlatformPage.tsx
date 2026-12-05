@@ -1,3 +1,4 @@
+import { Pager } from "../components/Pager";
 import {
   formatCents,
   LENDER_PLANS,
@@ -7,6 +8,7 @@ import {
   type LenderApplicationView,
   type LenderPlan,
   type MarketMetricsView,
+  type PageInfo,
   type ModerationRequestView,
   type PasswordResetView,
   type PlatformOrganizationView,
@@ -56,22 +58,26 @@ export function PlatformPage() {
 
 function Applications() {
   const [filter, setFilter] = useState<"open" | "all">("open");
+  const [offset, setOffset] = useState(0);
   const [selected, setSelected] = useState<LenderApplicationView | null>(null);
   const applications = useQuery({
-    queryKey: ["platform", "applications"],
-    queryFn: () => api<{ applications: LenderApplicationView[] }>("/platform/applications"),
-    select: (data) => data.applications,
+    queryKey: ["platform", "applications", filter, offset],
+    queryFn: () => api<{ applications: LenderApplicationView[]; page: PageInfo }>(`/platform/applications?offset=${offset}${filter === "open" ? "&open=true" : ""}`),
+    placeholderData: (previous) => previous,
   });
 
   if (applications.isPending) return <Loading />;
   if (applications.isError) return <ErrorNotice error={applications.error} />;
-  const rows = applications.data.filter((application) => filter === "all" || application.status === "REQUESTED" || application.status === "IN_REVIEW");
+  const rows = applications.data.applications;
 
   return (
     <Card
       title={filter === "open" ? "Por decidir" : "Todas las solicitudes"}
       action={
-        <Button small variant="secondary" onClick={() => setFilter(filter === "open" ? "all" : "open")}>
+        <Button small variant="secondary" onClick={() => {
+            setFilter(filter === "open" ? "all" : "open");
+            setOffset(0);
+          }}>
           {filter === "open" ? "Ver todas" : "Ver solo las pendientes"}
         </Button>
       }
@@ -116,6 +122,7 @@ function Applications() {
         </div>
       )}
       {selected ? <ReviewModal application={selected} onClose={() => setSelected(null)} /> : null}
+      <Pager page={applications.data.page} onChange={setOffset} />
     </Card>
   );
 }
@@ -257,10 +264,11 @@ function ReviewModal({ application, onClose }: { application: LenderApplicationV
 function Lenders() {
   const client = useQueryClient();
   const toast = useToast();
+  const [offset, setOffset] = useState(0);
   const organizations = useQuery({
-    queryKey: ["platform", "organizations"],
-    queryFn: () => api<{ organizations: PlatformOrganizationView[] }>("/platform/organizations"),
-    select: (data) => data.organizations,
+    queryKey: ["platform", "organizations", offset],
+    queryFn: () => api<{ organizations: PlatformOrganizationView[]; page: PageInfo }>(`/platform/organizations?offset=${offset}`),
+    placeholderData: (previous) => previous,
   });
   const setPlan = useMutation({
     mutationFn: ({ id, plan }: { id: string; plan: LenderPlan | null }) => api(`/platform/organizations/${id}/plan`, { method: "POST", body: { plan } }),
@@ -287,7 +295,7 @@ function Lenders() {
           {messageOf(change.error ?? setPlan.error)}
         </div>
       ) : null}
-      {organizations.data.length === 0 ? (
+      {organizations.data.organizations.length === 0 ? (
         <EmptyState title="Todavía no hay prestamistas verificados" />
       ) : (
         <div className="table-wrap">
@@ -305,7 +313,7 @@ function Lenders() {
               </tr>
             </thead>
             <tbody>
-              {organizations.data.map((organization) => (
+              {organizations.data.organizations.map((organization) => (
                 <tr key={organization.id}>
                   <td>
                     {organization.name}
@@ -351,6 +359,7 @@ function Lenders() {
           </table>
         </div>
       )}
+      <Pager page={organizations.data.page} onChange={setOffset} />
     </Card>
   );
 }
@@ -551,17 +560,21 @@ function MarketOps() {
 
 function Moderation() {
   const [status, setStatus] = useState<"OPEN" | "">("OPEN");
+  const [offset, setOffset] = useState(0);
   const [closing, setClosing] = useState<ModerationRequestView | null>(null);
   const requests = useQuery({
-    queryKey: ["platform", "market", "requests", status],
-    queryFn: () => api<{ requests: ModerationRequestView[] }>(`/platform/market/requests${status ? `?status=${status}` : ""}`),
-    select: (data) => data.requests,
+    queryKey: ["platform", "market", "requests", status, offset],
+    queryFn: () => api<{ requests: ModerationRequestView[]; page: PageInfo }>(`/platform/market/requests?offset=${offset}${status ? `&status=${status}` : ""}`),
+    placeholderData: (previous) => previous,
   });
   return (
     <Card
       title={status === "OPEN" ? "Solicitudes abiertas" : "Todas las solicitudes"}
       action={
-        <Button small variant="secondary" onClick={() => setStatus(status === "OPEN" ? "" : "OPEN")}>
+        <Button small variant="secondary" onClick={() => {
+            setStatus(status === "OPEN" ? "" : "OPEN");
+            setOffset(0);
+          }}>
           {status === "OPEN" ? "Ver todas" : "Ver solo las abiertas"}
         </Button>
       }
@@ -571,7 +584,7 @@ function Moderation() {
         <Loading />
       ) : requests.isError ? (
         <ErrorNotice error={requests.error} />
-      ) : requests.data.length === 0 ? (
+      ) : requests.data.requests.length === 0 ? (
         <EmptyState title="No hay solicitudes" />
       ) : (
         <div className="table-wrap">
@@ -588,7 +601,7 @@ function Moderation() {
               </tr>
             </thead>
             <tbody>
-              {requests.data.map((request) => (
+              {requests.data.requests.map((request) => (
                 <tr key={request.id}>
                   <td>
                     {request.applicantName}
@@ -618,6 +631,7 @@ function Moderation() {
         </div>
       )}
       {closing ? <CloseRequestModal request={closing} onClose={() => setClosing(null)} /> : null}
+      <Pager page={requests.data?.page} onChange={setOffset} />
     </Card>
   );
 }
