@@ -25,6 +25,7 @@ const BY_NAME: Record<string, { status: number; code: string }> = {
   PortfolioImportError: { status: 422, code: "IMPORT_ERRORS" },
   NotFoundError: { status: 404, code: "NOT_FOUND" },
   ConflictError: { status: 409, code: "CONFLICT" },
+  PlanLimitError: { status: 409, code: "PLAN_LIMIT" },
   DuplicateUserError: { status: 409, code: "DUPLICATE" },
   InvalidLoanTransitionError: { status: 409, code: "CONFLICT" },
   UnauthorizedError: { status: 401, code: "UNAUTHORIZED" },

@@ -1,4 +1,4 @@
-import type { PlatformOrganizationView } from "@app/contracts";
+import type { LenderPlan, PlatformOrganizationView } from "@app/contracts";
 import type { Pool } from "pg";
 import { asNullableString, asNumber, asString, runStatement, selectRows, type Row } from "../../../../shared/infrastructure/postgres/sql";
 import { DuplicateUserError } from "../../../identity/application/ports";
@@ -97,8 +97,8 @@ export class PostgresPlatformRepository implements PlatformRepository {
       const { organization, owner } = input;
       await runStatement(
         client,
-        `INSERT INTO organizations (id, name, slug, rtn, permit_number, phone, department, municipality, kind, verification_status)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, 'LENDER', 'VERIFIED')`,
+        `INSERT INTO organizations (id, name, slug, rtn, permit_number, phone, department, municipality, kind, verification_status, plan)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, 'LENDER', 'VERIFIED', 'PRUEBA')`,
         [
           organization.id,
           organization.name,
@@ -154,11 +154,11 @@ export class PostgresPlatformRepository implements PlatformRepository {
   async listOrganizations(): Promise<PlatformOrganizationView[]> {
     const rows = await selectRows(
       this.pool,
-      `SELECT o.id, o.name, o.slug, o.verification_status, o.department, o.municipality,
+      `SELECT o.id, o.name, o.slug, o.verification_status, o.department, o.municipality, o.plan,
               to_char(o.created_at AT TIME ZONE 'America/Tegucigalpa', 'YYYY-MM-DD') AS created_on,
               (SELECT count(*) FROM users u WHERE u.organization_id = o.id AND u.role IN ('OWNER', 'COLLECTOR', 'ACCOUNTANT'))::int AS staff_users,
               (SELECT count(*) FROM borrowers b WHERE b.organization_id = o.id)::int AS borrowers,
-              (SELECT count(*) FROM loans l WHERE l.organization_id = o.id AND l.status = 'ACTIVE')::int AS active_loans
+              (SELECT count(*) FROM loans l WHERE l.organization_id = o.id AND l.status IN ('PENDING_SIGNATURE', 'ACTIVE'))::int AS active_loans
        FROM organizations o
        WHERE o.kind = 'LENDER'
        ORDER BY o.created_at DESC`,
@@ -174,7 +174,17 @@ export class PostgresPlatformRepository implements PlatformRepository {
       staffUsers: asNumber(row.staff_users),
       borrowers: asNumber(row.borrowers),
       activeLoans: asNumber(row.active_loans),
+      plan: asNullableString(row.plan) as LenderPlan | null,
     }));
+  }
+
+  async planOf(organizationId: string): Promise<LenderPlan | null> {
+    const [row] = await selectRows(this.pool, "SELECT plan FROM organizations WHERE id = $1", [organizationId]);
+    return row ? (asNullableString(row.plan) as LenderPlan | null) : null;
+  }
+
+  async setPlan(organizationId: string, plan: LenderPlan | null): Promise<void> {
+    await runStatement(this.pool, "UPDATE organizations SET plan = $2 WHERE id = $1 AND kind = 'LENDER'", [organizationId, plan]);
   }
 
   async findOrganization(id: string): Promise<OrganizationStatusInfo | null> {

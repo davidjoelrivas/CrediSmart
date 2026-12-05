@@ -1,3 +1,4 @@
+import type { PlanGate } from "../shared/application/plans";
 import { Money, type LoanTerms } from "@app/domain";
 import type { VerificationCodeGenerator } from "../modules/collections/application/ports";
 import { EarlySettlement } from "../modules/collections/application/early-settlement";
@@ -56,6 +57,8 @@ export function createHarness(
     requireFunds?: boolean;
     /** Si se indica, manda sobre `requireFunds` solo para crear préstamos y pedidos (aprobar). Sirve para probar el desembolso sin capital previo. */
     requireFundsOnApproval?: boolean;
+    /** El plan del prestamista (límites de préstamos abiertos). Por defecto, sin límites. */
+    plans?: PlanGate;
   } = {},
 ) {
   const database = new InMemoryDatabase();
@@ -89,7 +92,7 @@ export function createHarness(
     unitOfWork,
     repositories: database.repositories(),
     simulateLoan: new SimulateLoan({ legalCap }),
-    approveLoan: new ApproveLoan({ unitOfWork, clock, ids, legalCap, requireFunds: options.requireFundsOnApproval ?? options.requireFunds ?? false }),
+    approveLoan: new ApproveLoan({ unitOfWork, clock, ids, legalCap, requireFunds: options.requireFundsOnApproval ?? options.requireFunds ?? false, plans: options.plans }),
     disburseLoan: new DisburseLoan({ unitOfWork, clock, requireFunds: options.requireFunds ?? false }),
     writeOffLoan: new WriteOffLoan({ unitOfWork, clock }),
     cancellationQueries: new CancellationQueries({ unitOfWork, clock }),
@@ -98,7 +101,7 @@ export function createHarness(
     borrowerQueries: new BorrowerQueries({ repositories: database.repositories() }),
     getDashboard: new GetDashboard({ repositories: database.repositories(), clock }),
     loanQueries: new LoanQueries({ repositories: database.repositories(), clock }),
-    importPortfolio: new ImportPortfolio({ unitOfWork, clock, ids }),
+    importPortfolio: new ImportPortfolio({ unitOfWork, clock, ids, plans: options.plans }),
     extendLoan: new ExtendLoan({ unitOfWork, clock }),
     earlySettlement: new EarlySettlement({ unitOfWork, clock, ids, verificationCodes }),
     accountingQueries: new AccountingQueries({ repositories: database.repositories(), clock }),
