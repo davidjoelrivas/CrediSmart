@@ -51,5 +51,15 @@ Capturas del sistema funcionando, tomadas el 27 de noviembre de 2026 con la **or
 | 45 | [Teléfono y modo oscuro](45-telefono-modo-oscuro.png) | El menú en cajón con todo adentro y el modo oscuro |
 | 46 | [Tablero ligero](46-tablero-ligero.png) | Solo lo esencial; el detalle explicado está en Contabilidad |
 | 47 | [Tablero en modo oscuro](47-tablero-modo-oscuro.png) | Paleta nueva: botones y menú legibles en oscuro |
+| 48 | [Portada de dos puertas](48-portada-dos-puertas.png) | «Soy prestamista» y «Necesito un crédito»: la plataforma de dos lados |
+| 49 | [Comparar ofertas](49-comparar-ofertas.png) | María recibe tres ofertas ordenadas por costo real al año (TEA), calculado igual para todas |
+| 50 | [Mercado del prestamista](50-mercado-del-prestamista.png) | El prestamista ve solicitudes de su zona sin datos personales, y ofrece, corrige o retira |
+| 51 | [Métricas de la plataforma](51-plataforma-metricas.png) | % con oferta, % que terminó en elección, TEA ofrecida frente a elegida y oferta y demanda por zona |
+| 52 | [Tablero con la barra superior](52-tablero-barra-superior.png) | Avisos, modo claro/oscuro y menú de la cuenta arriba a la derecha |
+| 53 | [Ofertas en el teléfono](53-ofertas-en-el-telefono.png) | Una tarjeta por oferta, legible en pantalla pequeña |
+| 54 | [Planes](54-planes.png) | Planes con límites que el sistema aplica; precios por confirmar |
+| 55 | [Seguimiento del pedido](55-seguimiento-del-pedido.png) | Juan eligió la oferta más barata por costo real y ve que el prestamista aprobó su pedido |
+
+Las capturas 48 a 55 se tomaron el 5 de diciembre de 2026 en una base local limpia con datos de ejemplo (prestamistas «Financiera Occidente» y «Préstamos La Esperanza», y las personas «Juan Pérez» y «María López» son inventados), cargada con los comandos `db:reiniciar` y `db:mercado` y con las mismas rutas de la API que usa el sistema.
 
 Estas capturas se actualizan en cada hito importante (ver la bitácora en [`docs/bitacora-ia.md`](../bitacora-ia.md)).
