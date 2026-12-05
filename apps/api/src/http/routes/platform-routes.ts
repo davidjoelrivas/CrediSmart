@@ -1,3 +1,4 @@
+import { pageOf, slicePage } from "../paging";
 import { LENDER_APPLICATION_STATUSES, lenderApplicationRequest, rejectLenderApplicationRequest, searchAccountsQuery, setLenderPlanRequest } from "@app/contracts";
 import type { FastifyInstance } from "fastify";
 import { z } from "zod";
@@ -19,8 +20,12 @@ export function registerPlatformRoutes(app: FastifyInstance, services: Services)
   const platform = { preHandler: authorize(services, "platform:manage") };
 
   app.get("/api/v1/platform/applications", platform, async (request) => {
-    const { status } = z.object({ status: z.enum(LENDER_APPLICATION_STATUSES).optional() }).parse(request.query);
-    return { applications: await services.platformQueries.applications(status) };
+    const { status, open } = z.object({ status: z.enum(LENDER_APPLICATION_STATUSES).optional(), open: z.enum(["true", "false"]).optional() }).parse(request.query);
+    // «Por decidir» = recibidas o en revisión.
+    const all = await services.platformQueries.applications(status);
+    const filtered = open === "true" ? all.filter((application) => application.status === "REQUESTED" || application.status === "IN_REVIEW") : all;
+    const { items, page } = slicePage(filtered, pageOf(request.query));
+    return { applications: items, page };
   });
 
   app.get("/api/v1/platform/applications/:id", platform, async (request) => {
@@ -39,7 +44,10 @@ export function registerPlatformRoutes(app: FastifyInstance, services: Services)
     return { application: await services.rejectLenderApplication.execute(contextOf(request), id, body.note) };
   });
 
-  app.get("/api/v1/platform/organizations", platform, async () => ({ organizations: await services.platformQueries.organizations() }));
+  app.get("/api/v1/platform/organizations", platform, async (request) => {
+    const { items, page } = slicePage(await services.platformQueries.organizations(), pageOf(request.query));
+    return { organizations: items, page };
+  });
 
   app.post("/api/v1/platform/organizations/:id/suspend", platform, async (request) => {
     const { id } = idParams.parse(request.params);

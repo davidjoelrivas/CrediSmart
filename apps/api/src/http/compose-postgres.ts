@@ -183,6 +183,7 @@ export function composePostgresServices(
       async recent(organizationId, limit) {
         return (await audit.recordsOf(organizationId)).slice(-limit).reverse();
       },
+      page: (organizationId, limit, offset) => audit.page(organizationId, limit, offset),
       verify: (organizationId) => audit.verifyChain(organizationId),
     },
     organizations: repositories.organizations,

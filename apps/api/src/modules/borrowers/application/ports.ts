@@ -25,4 +25,6 @@ export interface BorrowerRepository {
   /** Solo los nombres, por id. No descifra el DNI: para pantallas que solo muestran quién es el cliente. */
   namesByIds(organizationId: string, ids: readonly string[]): Promise<Map<string, string>>;
   search(organizationId: string, search: BorrowerSearch): Promise<Borrower[]>;
+  /** Cuántos clientes coinciden con la búsqueda (para paginar). */
+  count(organizationId: string, text?: string): Promise<number>;
 }

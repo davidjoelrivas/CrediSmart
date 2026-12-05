@@ -74,6 +74,20 @@ export class LoanQueries {
     return result.sort((first, second) => second.code.localeCompare(first.code));
   }
 
+  /** Una página de préstamos para la pantalla «Préstamos»: solo se cargan y calculan los de esa página. */
+  async page(
+    context: RequestContext,
+    filter: { status?: LoanStatus; borrowerId?: string },
+    limit: number,
+    offset: number,
+  ): Promise<{ loans: LoanSummaryView[]; total: number }> {
+    const { repositories } = this.deps;
+    const asOf = this.deps.clock.today();
+    const { loans, total } = await repositories.loans.listPage(context.organizationId, filter, limit, offset);
+    const names = await repositories.borrowers.namesByIds(context.organizationId, [...new Set(loans.map((loan) => loan.borrowerId))]);
+    return { loans: loans.map((loan) => summaryOf(loan, names.get(loan.borrowerId) ?? "Cliente", asOf)), total };
+  }
+
   async get(context: RequestContext, loanId: string): Promise<LoanDetailView> {
     const { repositories } = this.deps;
     const asOf = this.deps.clock.today();

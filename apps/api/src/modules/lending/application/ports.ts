@@ -1,12 +1,14 @@
 import type { Guarantor } from "../domain/guarantor";
 import type { LoanRequest, LoanRequestStatus } from "../domain/loan-request";
-import type { Loan } from "../domain/loan";
+import type { Loan, LoanStatus } from "../domain/loan";
 
 /** Todo acceso a préstamos recibe la organización: un préstamo de otra organización nunca se devuelve. */
 export interface LoanRepository {
   save(loan: Loan): Promise<void>;
   findById(organizationId: string, id: string): Promise<Loan | null>;
   listByOrganization(organizationId: string): Promise<Loan[]>;
+  /** Una página de préstamos (los más nuevos primero) y cuántos hay en total con ese filtro. */
+  listPage(organizationId: string, filter: { status?: LoanStatus; borrowerId?: string }, limit: number, offset: number): Promise<{ loans: Loan[]; total: number }>;
 }
 
 export interface GuarantorRepository {

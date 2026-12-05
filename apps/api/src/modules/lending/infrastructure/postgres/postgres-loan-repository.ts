@@ -170,4 +170,41 @@ export class PostgresLoanRepository implements LoanRepository {
     }
     return loans.map((row) => loanOf(row, byLoan.get(asString(row.id)) ?? []));
   }
+  /** Una página de préstamos (los más nuevos primero), con su total, sin cargar los demás. */
+  async listPage(
+    organizationId: string,
+    filter: { status?: LoanStatus; borrowerId?: string },
+    limit: number,
+    offset: number,
+  ): Promise<{ loans: Loan[]; total: number }> {
+    const params = [organizationId, filter.status ?? null, filter.borrowerId ?? null];
+    const [count] = await selectRows(
+      this.db,
+      "SELECT count(*)::int AS total FROM loans WHERE organization_id = $1 AND ($2::text IS NULL OR status = $2) AND ($3::uuid IS NULL OR borrower_id = $3)",
+      params,
+    );
+    const loans = await selectRows(
+      this.db,
+      `SELECT ${LOAN_COLUMNS} FROM loans
+       WHERE organization_id = $1 AND ($2::text IS NULL OR status = $2) AND ($3::uuid IS NULL OR borrower_id = $3)
+       ORDER BY code DESC LIMIT $4 OFFSET $5`,
+      [...params, limit, offset],
+    );
+    if (loans.length === 0) {
+      return { loans: [], total: asNumber(count?.total ?? 0) };
+    }
+    const installments = await selectRows(
+      this.db,
+      `SELECT loan_id, number, due_date, principal_due, interest_due, late_fee_due, principal_paid,
+              interest_paid, late_fee_paid
+       FROM installments WHERE organization_id = $1 AND loan_id = ANY($2::uuid[]) ORDER BY loan_id, number`,
+      [organizationId, loans.map((row) => asString(row.id))],
+    );
+    const byLoan = new Map<string, InstallmentBalance[]>();
+    for (const row of installments) {
+      const loanId = asString(row.loan_id);
+      byLoan.set(loanId, [...(byLoan.get(loanId) ?? []), balanceOf(row)]);
+    }
+    return { loans: loans.map((row) => loanOf(row, byLoan.get(asString(row.id)) ?? [])), total: asNumber(count?.total ?? 0) };
+  }
 }

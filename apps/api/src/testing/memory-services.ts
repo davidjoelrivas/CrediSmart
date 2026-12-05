@@ -132,6 +132,7 @@ export function createMemoryServices(options: { today?: string; aprCapBp?: numbe
     auditReader: {
       recent: async (organizationId, limit) =>
         (await harness.repositories.audit.recordsOf(organizationId)).slice(-limit).reverse(),
+      page: (organizationId, limit, offset) => harness.repositories.audit.page(organizationId, limit, offset),
       verify: async () => ({ valid: true }),
     },
     organizations: harness.repositories.organizations,

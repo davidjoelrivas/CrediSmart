@@ -216,6 +216,8 @@ export interface AuditRecordView {
 
 export interface AuditResponse {
   records: AuditRecordView[];
+  /** Qué tramo de la bitácora se devolvió y cuántos registros hay. */
+  page?: { total: number; limit: number; offset: number };
   chainValid: boolean;
   brokenAtSequence: number | null;
 }
