@@ -1,5 +1,5 @@
 import type { PublicFormView } from "@app/contracts";
-import { PORTFOLIO_SIZES } from "@app/contracts";
+import { PORTFOLIO_SIZES, formatCents, type LenderPlan, type PlanPricesView } from "@app/contracts";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useState, type FormEvent } from "react";
 import { Link, useParams } from "react-router-dom";
@@ -162,6 +162,9 @@ export function CreditDoorPage() {
 
 /** Planes y complementos. Hoy no hay cobro ni límites automáticos: se dice con claridad. */
 export function PlansPage() {
+  // Los precios los fija la plataforma; mientras un plan no tenga precio, se dice «a confirmar».
+  const prices = useQuery({ queryKey: ["plan-prices"], queryFn: () => api<{ prices: PlanPricesView }>("/public/plan-prices"), select: (data) => data.prices, retry: false });
+  const priceOf = (id: string): number | null => prices.data?.[id.toUpperCase() as LenderPlan] ?? null;
   return (
     <PublicShell>
       <section className="pub-hero">
@@ -187,7 +190,13 @@ export function PlansPage() {
                 <li key={feature}>{feature}</li>
               ))}
             </ul>
-            <Badge tone="neutral">Precio: a confirmar</Badge>
+            {priceOf(plan.id) !== null ? (
+              <p className="plan-price">
+                <strong>{formatCents(priceOf(plan.id)!)}</strong> al mes
+              </p>
+            ) : (
+              <Badge tone="neutral">Precio: a confirmar</Badge>
+            )}
           </Card>
         ))}
       </div>

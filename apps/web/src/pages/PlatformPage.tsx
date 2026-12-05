@@ -1,9 +1,16 @@
 import { Pager } from "../components/Pager";
 import {
   formatCents,
+  INVOICE_PAYMENT_METHODS,
   LENDER_PLANS,
   planName,
   type AccountView,
+  type BillingSummaryView,
+  type GenerateInvoicesResult,
+  type InvoiceFilter,
+  type InvoicePaymentMethod,
+  type PlanPricesView,
+  type SubscriptionInvoiceView,
   type LenderApplicationStatus,
   type LenderApplicationView,
   type LenderPlan,
@@ -16,7 +23,8 @@ import {
 } from "@app/contracts";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState, type FormEvent } from "react";
-import { Badge, Button, Card, EmptyState, ErrorNotice, Field, Loading, Modal, PageHead, Stat, useToast, type Tone } from "../components/ui";
+import { Badge, Button, Card, EmptyState, ErrorNotice, Field, Loading, Modal, MoneyInput, PageHead, Stat, useToast, type Tone } from "../components/ui";
+import { centsToInput, parseLempiras } from "../lib/money-input";
 import { api, messageOf } from "../lib/api";
 import { formatBp, formatDate } from "../lib/format";
 
@@ -29,7 +37,7 @@ const STATUS_LABELS: Record<LenderApplicationStatus, string> = {
 const STATUS_TONES: Record<LenderApplicationStatus, Tone> = { REQUESTED: "warn", IN_REVIEW: "info", VERIFIED: "ok", REJECTED: "danger" };
 const ORG_LABELS: Record<PlatformOrganizationView["verificationStatus"], string> = { PENDING: "Pendiente", VERIFIED: "Activo", SUSPENDED: "Suspendido" };
 
-type Tab = "applications" | "lenders" | "market" | "accounts";
+type Tab = "applications" | "lenders" | "market" | "billing" | "accounts";
 
 /** Panel del administrador de plataforma: revisa y verifica prestamistas. Nunca muestra datos de los clientes de un prestamista. */
 export function PlatformPage() {
@@ -47,11 +55,14 @@ export function PlatformPage() {
         <button role="tab" aria-selected={tab === "market"} className={`btn small ${tab === "market" ? "" : "secondary"}`} onClick={() => setTab("market")}>
           Mercado
         </button>
+        <button role="tab" aria-selected={tab === "billing"} className={`btn small ${tab === "billing" ? "" : "secondary"}`} onClick={() => setTab("billing")}>
+          Facturación
+        </button>
         <button role="tab" aria-selected={tab === "accounts"} className={`btn small ${tab === "accounts" ? "" : "secondary"}`} onClick={() => setTab("accounts")}>
           Cuentas
         </button>
       </div>
-      {tab === "applications" ? <Applications /> : tab === "lenders" ? <Lenders /> : tab === "market" ? <MarketOps /> : <Accounts />}
+      {tab === "applications" ? <Applications /> : tab === "lenders" ? <Lenders /> : tab === "market" ? <MarketOps /> : tab === "billing" ? <Billing /> : <Accounts />}
     </>
   );
 }
@@ -667,6 +678,327 @@ function CloseRequestModal({ request, onClose }: { request: ModerationRequestVie
         <div className="row">
           <Button type="submit" variant="danger" loading={close.isPending} disabled={reason.trim().length < 5}>
             Cerrar solicitud
+          </Button>
+          <Button type="button" variant="secondary" onClick={onClose}>
+            Volver
+          </Button>
+        </div>
+      </form>
+    </Modal>
+  );
+}
+
+const INVOICE_STATUS: Record<SubscriptionInvoiceView["status"], string> = { PENDING: "Pendiente", PAID: "Pagada", VOID: "Anulada" };
+const PAYMENT_METHOD_LABELS: Record<InvoicePaymentMethod, string> = { TRANSFER: "Transferencia", CASH: "Efectivo", CARD: "Tarjeta", OTHER: "Otro" };
+const INVOICE_TABS: Array<{ id: "" | InvoiceFilter; label: string }> = [
+  { id: "PENDING", label: "Pendientes" },
+  { id: "OVERDUE", label: "Vencidas" },
+  { id: "PAID", label: "Pagadas" },
+  { id: "VOID", label: "Anuladas" },
+  { id: "", label: "Todas" },
+];
+/** Hoy en la hora del equipo, AAAA-MM-DD. */
+const localToday = () => new Date().toLocaleDateString("en-CA");
+
+/** Facturación de la suscripción: precios, emitir las facturas del mes, cobrar y anular. El cobro todavía no es automático. */
+function Billing() {
+  const summary = useQuery({ queryKey: ["platform", "billing", "summary"], queryFn: () => api<{ summary: BillingSummaryView }>("/platform/billing/summary"), select: (data) => data.summary });
+  return (
+    <div className="stack">
+      <p className="notice info-box">
+        El cobro todavía no es automático (no hay pasarela de pago): emite las facturas del mes, y cuando un prestamista pague, registra el pago aquí. Nadie se suspende solo por una factura vencida: tú decides en «Prestamistas».
+      </p>
+      {summary.data ? (
+        <div className="grid cols-3">
+          <Stat label="Por cobrar" value={formatCents(summary.data.pendingCents)} />
+          <Stat label="Vencido" value={formatCents(summary.data.overdueCents)} hint={`${summary.data.overdueCount} facturas vencidas`} tone={summary.data.overdueCount > 0 ? "danger" : undefined} />
+          <Stat label="Cobrado este mes" value={formatCents(summary.data.paidThisMonthCents)} />
+        </div>
+      ) : null}
+      <PlanPrices />
+      <GenerateInvoices />
+      <Invoices />
+    </div>
+  );
+}
+
+function PlanPrices() {
+  const client = useQueryClient();
+  const toast = useToast();
+  const prices = useQuery({ queryKey: ["platform", "billing", "prices"], queryFn: () => api<{ prices: PlanPricesView }>("/platform/billing/prices"), select: (data) => data.prices });
+  const [form, setForm] = useState<Record<LenderPlan, string> | null>(null);
+  const values = form ?? (prices.data ? (Object.fromEntries(LENDER_PLANS.map((plan) => [plan, prices.data[plan] === null ? "" : centsToInput(prices.data[plan]!)])) as Record<LenderPlan, string>) : null);
+  const save = useMutation({
+    mutationFn: () => {
+      const body = {} as Record<LenderPlan, number | null>;
+      for (const plan of LENDER_PLANS) {
+        const text = values![plan].trim();
+        const cents = text === "" ? null : parseLempiras(text);
+        // Vacío es «por confirmar»; un texto que no es un monto es un error, no se toma como vacío.
+        if (text !== "" && cents === null) throw new Error(`Revisa el precio del plan ${planName(plan)}`);
+        body[plan] = cents;
+      }
+      return api<{ prices: PlanPricesView }>("/platform/billing/prices", { method: "PUT", body });
+    },
+    onSuccess: () => {
+      setForm(null);
+      void client.invalidateQueries({ queryKey: ["platform", "billing"] });
+      toast("Precios guardados.");
+    },
+  });
+  if (prices.isPending || !values) return <Loading />;
+  if (prices.isError) return <ErrorNotice error={prices.error} />;
+  return (
+    <Card title="Precio mensual de cada plan">
+      <form
+        className="stack"
+        onSubmit={(event: FormEvent) => {
+          event.preventDefault();
+          save.mutate();
+        }}
+      >
+        <p className="muted">Vacío = «por confirmar»: ese plan no se factura. Los precios se ven en la página pública de planes.</p>
+        {save.isError ? (
+          <div className="notice danger" role="alert">
+            {messageOf(save.error)}
+          </div>
+        ) : null}
+        <div className="form-grid">
+          {LENDER_PLANS.map((plan) => (
+            <Field key={plan} label={`${planName(plan)} (L al mes)`}>
+              {(props) => <MoneyInput {...props} value={values[plan]} onChange={(value) => setForm({ ...values, [plan]: value })} />}
+            </Field>
+          ))}
+        </div>
+        <div>
+          <Button type="submit" loading={save.isPending}>
+            Guardar precios
+          </Button>
+        </div>
+      </form>
+    </Card>
+  );
+}
+
+function GenerateInvoices() {
+  const client = useQueryClient();
+  const [period, setPeriod] = useState(localToday().slice(0, 7));
+  const generate = useMutation({
+    mutationFn: () => api<{ result: GenerateInvoicesResult }>("/platform/billing/generate", { method: "POST", body: { period } }),
+    onSuccess: () => void client.invalidateQueries({ queryKey: ["platform", "billing"] }),
+  });
+  return (
+    <Card title="Emitir las facturas de un mes">
+      <form
+        className="row"
+        onSubmit={(event: FormEvent) => {
+          event.preventDefault();
+          generate.mutate();
+        }}
+      >
+        <Field label="Mes">{(props) => <input {...props} type="month" value={period} max={localToday().slice(0, 7)} onChange={(event) => setPeriod(event.target.value)} />}</Field>
+        <Button type="submit" loading={generate.isPending} disabled={!/^\d{4}-\d{2}$/.test(period)}>
+          Emitir facturas
+        </Button>
+      </form>
+      <p className="muted">Se factura a cada prestamista verificado con un plan de precio mayor que cero. No se duplica: si ya tiene la factura de ese mes, se omite. Cada dueño recibe un aviso.</p>
+      {generate.isError ? (
+        <div className="notice danger" role="alert">
+          {messageOf(generate.error)}
+        </div>
+      ) : null}
+      {generate.data ? (
+        <div className="notice ok" role="status">
+          {generate.data.result.created} facturas nuevas · {generate.data.result.alreadyBilled} ya estaban emitidas · {generate.data.result.notBillable} sin facturar (piloto o plan sin precio).
+        </div>
+      ) : null}
+    </Card>
+  );
+}
+
+function Invoices() {
+  const [tab, setTab] = useState<"" | InvoiceFilter>("PENDING");
+  const [offset, setOffset] = useState(0);
+  const [paying, setPaying] = useState<SubscriptionInvoiceView | null>(null);
+  const [voiding, setVoiding] = useState<SubscriptionInvoiceView | null>(null);
+  const invoices = useQuery({
+    queryKey: ["platform", "billing", "invoices", tab, offset],
+    queryFn: () => api<{ invoices: SubscriptionInvoiceView[]; page: PageInfo }>(`/platform/billing/invoices?offset=${offset}${tab ? `&status=${tab}` : ""}`),
+    placeholderData: (previous) => previous,
+  });
+  return (
+    <Card title="Facturas">
+      <div className="row tabs" role="tablist" aria-label="Filtrar facturas">
+        {INVOICE_TABS.map((item) => (
+          <button
+            key={item.label}
+            role="tab"
+            aria-selected={tab === item.id}
+            className={`btn small ${tab === item.id ? "" : "secondary"}`}
+            onClick={() => {
+              setTab(item.id);
+              setOffset(0);
+            }}
+          >
+            {item.label}
+          </button>
+        ))}
+      </div>
+      {invoices.isPending ? (
+        <Loading />
+      ) : invoices.isError ? (
+        <ErrorNotice error={invoices.error} />
+      ) : invoices.data.invoices.length === 0 ? (
+        <EmptyState title="No hay facturas aquí" />
+      ) : (
+        <div className="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Prestamista</th>
+                <th>Mes</th>
+                <th className="num">Monto</th>
+                <th>Vence</th>
+                <th>Estado</th>
+                <th />
+              </tr>
+            </thead>
+            <tbody>
+              {invoices.data.invoices.map((invoice) => (
+                <tr key={invoice.id}>
+                  <td>
+                    {invoice.organizationName}
+                    <div className="muted">Plan {invoice.planName}</div>
+                  </td>
+                  <td>{invoice.period}</td>
+                  <td className="num">{formatCents(invoice.amountCents)}</td>
+                  <td>{formatDate(invoice.dueOn)}</td>
+                  <td>
+                    <Badge tone={invoice.status === "PAID" ? "ok" : invoice.overdue ? "danger" : invoice.status === "VOID" ? "neutral" : "warn"}>
+                      {invoice.overdue ? "Vencida" : INVOICE_STATUS[invoice.status]}
+                    </Badge>
+                    {invoice.status === "PAID" && invoice.paymentMethod ? (
+                      <div className="muted">
+                        {PAYMENT_METHOD_LABELS[invoice.paymentMethod]} · {formatDate(invoice.paidOn!)}
+                        {invoice.paymentReference ? ` · ${invoice.paymentReference}` : ""}
+                      </div>
+                    ) : null}
+                    {invoice.status === "VOID" ? <div className="muted">{invoice.voidReason}</div> : null}
+                  </td>
+                  <td>
+                    {invoice.status === "PENDING" ? (
+                      <div className="row">
+                        <Button small onClick={() => setPaying(invoice)}>
+                          Registrar pago
+                        </Button>
+                        <Button small variant="secondary" onClick={() => setVoiding(invoice)}>
+                          Anular
+                        </Button>
+                      </div>
+                    ) : null}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+      <Pager page={invoices.data?.page} onChange={setOffset} />
+      {paying ? <PayInvoiceModal invoice={paying} onClose={() => setPaying(null)} /> : null}
+      {voiding ? <VoidInvoiceModal invoice={voiding} onClose={() => setVoiding(null)} /> : null}
+    </Card>
+  );
+}
+
+function PayInvoiceModal({ invoice, onClose }: { invoice: SubscriptionInvoiceView; onClose: () => void }) {
+  const client = useQueryClient();
+  const toast = useToast();
+  const [form, setForm] = useState<{ paidOn: string; method: InvoicePaymentMethod; reference: string }>({ paidOn: localToday(), method: "TRANSFER", reference: "" });
+  const pay = useMutation({
+    mutationFn: () => api(`/platform/billing/invoices/${invoice.id}/pay`, { method: "POST", body: { ...form, reference: form.reference || undefined } }),
+    onSuccess: () => {
+      void client.invalidateQueries({ queryKey: ["platform", "billing"] });
+      toast("Pago registrado.");
+      onClose();
+    },
+  });
+  return (
+    <Modal title={`Pago de ${invoice.organizationName} (${invoice.period})`} onClose={onClose}>
+      <form
+        className="stack"
+        onSubmit={(event: FormEvent) => {
+          event.preventDefault();
+          pay.mutate();
+        }}
+      >
+        <p>
+          Monto: <strong>{formatCents(invoice.amountCents)}</strong>
+        </p>
+        {pay.isError ? (
+          <div className="notice danger" role="alert">
+            {messageOf(pay.error)}
+          </div>
+        ) : null}
+        <div className="form-grid">
+          <Field label="Fecha del pago">{(props) => <input {...props} type="date" value={form.paidOn} max={localToday()} onChange={(event) => setForm({ ...form, paidOn: event.target.value })} />}</Field>
+          <Field label="Cómo pagó">
+            {(props) => (
+              <select {...props} value={form.method} onChange={(event) => setForm({ ...form, method: event.target.value as InvoicePaymentMethod })}>
+                {INVOICE_PAYMENT_METHODS.map((method) => (
+                  <option key={method} value={method}>
+                    {PAYMENT_METHOD_LABELS[method]}
+                  </option>
+                ))}
+              </select>
+            )}
+          </Field>
+          <Field label="Referencia (opcional)" wide>
+            {(props) => <input {...props} value={form.reference} maxLength={100} placeholder="Número de transferencia o recibo" onChange={(event) => setForm({ ...form, reference: event.target.value })} />}
+          </Field>
+        </div>
+        <div className="row">
+          <Button type="submit" loading={pay.isPending}>
+            Registrar pago
+          </Button>
+          <Button type="button" variant="secondary" onClick={onClose}>
+            Cancelar
+          </Button>
+        </div>
+      </form>
+    </Modal>
+  );
+}
+
+function VoidInvoiceModal({ invoice, onClose }: { invoice: SubscriptionInvoiceView; onClose: () => void }) {
+  const client = useQueryClient();
+  const toast = useToast();
+  const [reason, setReason] = useState("");
+  const cancel = useMutation({
+    mutationFn: () => api(`/platform/billing/invoices/${invoice.id}/void`, { method: "POST", body: { reason } }),
+    onSuccess: () => {
+      void client.invalidateQueries({ queryKey: ["platform", "billing"] });
+      toast("Factura anulada.");
+      onClose();
+    },
+  });
+  return (
+    <Modal title={`Anular la factura de ${invoice.organizationName} (${invoice.period})`} onClose={onClose}>
+      <form
+        className="stack"
+        onSubmit={(event: FormEvent) => {
+          event.preventDefault();
+          cancel.mutate();
+        }}
+      >
+        {cancel.isError ? (
+          <div className="notice danger" role="alert">
+            {messageOf(cancel.error)}
+          </div>
+        ) : null}
+        <Field label="Motivo">{(props) => <textarea {...props} rows={3} maxLength={300} value={reason} onChange={(event) => setReason(event.target.value)} />}</Field>
+        <div className="row">
+          <Button type="submit" variant="danger" loading={cancel.isPending} disabled={reason.trim().length < 5}>
+            Anular factura
           </Button>
           <Button type="button" variant="secondary" onClick={onClose}>
             Volver
