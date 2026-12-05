@@ -430,20 +430,26 @@ await step("los campos de DNI, teléfono y monto no admiten letras ni más cifra
   if ((await amount.inputValue()) !== "8,000.56") throw new Error("monto: " + (await amount.inputValue()));
 });
 
-await step("en el teléfono el menú es un cajón con todo adentro, y el modo oscuro se recuerda", async () => {
+await step("en el teléfono: menú en cajón, cuenta y avisos arriba sin salirse de la pantalla, y el modo oscuro se recuerda", async () => {
   await owner.setViewportSize({ width: 390, height: 780 });
-  await go("Tablero").catch(() => undefined);
   await owner.goto(`${BASE}/`);
   await owner.waitForSelector("text=Capital total");
   await owner.click('button[aria-label="Abrir menú"]');
-  await owner.waitForSelector('.sidebar.open');
+  await owner.waitForSelector(".sidebar.open");
   await owner.locator('.sidebar a:has-text("Configuración")').scrollIntoViewIfNeeded();
-  const foot = await owner.locator(".sidebar-foot").boundingBox();
-  if (!foot || foot.y + foot.height > 780) throw new Error("el pie con Cerrar sesión se sale de la pantalla");
-  await owner.click('.sidebar button:has-text("Modo oscuro")');
+  await owner.keyboard.press("Escape");
+  // El menú de la cuenta y el panel de avisos caben en la pantalla del teléfono.
+  for (const opener of ['button[aria-label^="Cuenta de"]', ".topbar .bell button"]) {
+    await owner.click(opener);
+    const panel = await owner.locator(".user-panel, .topbar .bell-panel").first().boundingBox();
+    if (!panel || panel.x < 0 || panel.x + panel.width > 390) throw new Error("un panel de arriba se sale de la pantalla: " + opener);
+    await owner.keyboard.press("Escape");
+  }
+  await owner.click('.topbar button[aria-label="Cambiar a modo oscuro"]');
   if ((await owner.evaluate(() => document.documentElement.getAttribute("data-theme"))) !== "dark") throw new Error("no se aplicó el modo oscuro");
   await shot(owner, "11-telefono-oscuro");
-  await owner.click('.sidebar button:has-text("Modo claro")');
+  await owner.click('.topbar button[aria-label="Cambiar a modo claro"]');
+  await owner.click('button[aria-label="Abrir menú"]');
   await owner.click('.sidebar a:has-text("Configuración")');
   await owner.waitForSelector("text=Datos de tu negocio");
   if (await owner.locator(".sidebar.open").count()) throw new Error("el menú debía cerrarse al elegir una pantalla");
