@@ -128,7 +128,7 @@ await step("la portada pública muestra las dos puertas y la página de planes e
   await owner.waitForSelector("text=no presta dinero");
   await shot(owner, "00-portada");
   await owner.goto(`${BASE}/planes`);
-  await owner.waitForSelector("text=todavía no hay cobro ni límites automáticos");
+  await owner.waitForSelector("text=ya aplica los límites de cada plan");
   await owner.goto(`${BASE}/ruta-que-no-existe`);
   await noError(owner);
 });
@@ -538,6 +538,12 @@ if (PLATFORM_ADMIN && PLATFORM_PASSWORD) {
     await row.getByRole("button", { name: "Reactivar" }).click();
     await row.getByText("Activa").waitFor();
     await noError(admin);
+    // El mercado visto por la plataforma: métricas y moderación.
+    await admin.getByRole("tab", { name: "Mercado" }).click();
+    await admin.waitForSelector("text=Oferta y demanda por departamento");
+    await admin.waitForSelector("text=Solicitudes abiertas");
+    await noError(admin);
+    await shot(admin, "05-plataforma-mercado");
     await admin.context().close();
   });
 }
@@ -549,6 +555,14 @@ await step("el prestamista abre el mercado de ofertas y ve que nunca muestra dat
   const text = await owner.locator("main").innerText();
   if (/Solicitante E2E/.test(text)) throw new Error("el mercado muestra el nombre de quien pide");
   await shot(owner, "03-mercado-prestamista");
+});
+
+await step("el dueño ve su plan y cuánto usa en Configuración", async () => {
+  await go("Configuración");
+  await owner.waitForSelector("text=Tu plan:");
+  const plan = await api(owner, "GET", "/api/v1/plan");
+  if (plan.status !== 200 || typeof plan.json.plan.openLoans !== "number") throw new Error("el plan no responde: " + plan.status);
+  await noError(owner);
 });
 
 await step("la copia completa en JSON se descarga y no trae documentos completos", async () => {

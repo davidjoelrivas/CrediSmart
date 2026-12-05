@@ -1,0 +1,23 @@
+# Dependabot: GitHub revisa cada semana si hay versiones nuevas (sobre todo arreglos de seguridad) de las librerías y de las
+# acciones del CI, y abre una pull request por cada una. Nada se actualiza solo: cada cambio pasa por el CI y lo aprueba David.
+version: 2
+updates:
+  - package-ecosystem: "npm"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+      timezone: "America/Tegucigalpa"
+    open-pull-requests-limit: 5
+    groups:
+      # Las actualizaciones menores y de parches van juntas para no llenar de PR; las mayores, una por una.
+      menores:
+        update-types: ["minor", "patch"]
+    commit-message:
+      prefix: "chore(deps)"
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "monthly"
+    commit-message:
+      prefix: "chore(ci)"
