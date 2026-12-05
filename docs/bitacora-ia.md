@@ -312,3 +312,12 @@ Registro honesto de cómo se usó un asistente de IA (Claude Code, de Anthropic)
 - **Error de la IA durante la sesión:** el comando de exportar usaba piezas de las pruebas desde código de producción; la prueba de arquitectura lo atrapó y se cambió (registrar las rutas no necesita servicios).
 - **Pruebas nuevas:** 3. Total: 1,164 (293 dominio, 481 API, 119 integración, 248 web, 14 contratos, 9 herramientas), E2E de 33 pasos sin fallas, cobertura 93.05 %.
 - **Sin migración.**
+
+## 2026-12-05 (noche): facturación de la suscripción
+
+- **Pedido de la persona:** seguir con el plan: cobro de la suscripción.
+- **La IA hizo:** módulo `billing` (migración **0025**): el administrador fija el precio mensual de cada plan (vacío = por confirmar, y la página pública de Planes lo muestra); **emite las facturas del mes** (una por prestamista verificado con plan de precio mayor que cero, sin duplicar el mes, con aviso al dueño y vencimiento a 10 días); **registra el pago** con método y referencia o **anula** con motivo, todo con bitácora; las **vencidas** se marcan solas. El dueño ve su plan, precio, saldo y facturas en Configuración. Totales para el administrador (por cobrar, vencido, cobrado del mes). La base impide facturas duplicadas, pagadas sin método o anuladas sin motivo.
+- **Honestidad:** no hay cobro automático con tarjeta: requiere una pasarela de pago (cuenta de comercio, decisión y costo del negocio). Tampoco se suspende a nadie automáticamente por una factura vencida: lo decide el administrador.
+- **Errores de la IA durante la sesión:** la bitácora solo acepta valores simples y se le quiso guardar un objeto (lo atrapó el compilador); y una comparación de mes en SQL usó una función de texto sobre una fecha (lo atrapó la prueba contra PostgreSQL). También se corrigió antes de subir que un precio mal escrito no se tomara como «por confirmar».
+- **Pruebas nuevas:** 18 (API 7 + integración 5 + web 6) y la pestaña en el E2E. Total: 1,182 (293 dominio, 488 API, 124 integración, 254 web, 14 contratos, 9 herramientas), E2E de 33 pasos sin fallas, cobertura 93.17 %.
+- **Migración nueva:** 0025. La aplica la persona en Supabase antes de fusionar.

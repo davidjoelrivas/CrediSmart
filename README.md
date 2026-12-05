@@ -40,11 +40,11 @@ CrediSmart convierte ese proceso manual en un flujo de trabajo completo, y no so
 
 **Dominio** (`packages/domain`, TypeScript puro sin base de datos ni framework): dinero en centavos enteros, planes de cuotas (interés fijo, sobre saldo y solo interés), políticas de mora, reparto de pagos, partida doble, tasa efectiva anual con tope legal configurable y motor de precalificación explicable.
 
-**Base de datos** (`db/migrations`, PostgreSQL con SQL escrito a mano, sin ORM): 24 migraciones versionadas; pagos, asientos y bitácora inmutables por triggers; seguridad por fila activada en todas las tablas; el DNI de los clientes se guarda **cifrado** (AES-256-GCM).
+**Base de datos** (`db/migrations`, PostgreSQL con SQL escrito a mano, sin ORM): 25 migraciones versionadas; pagos, asientos y bitácora inmutables por triggers; seguridad por fila activada en todas las tablas; el DNI de los clientes se guarda **cifrado** (AES-256-GCM).
 
 **Documentación de la API:** OpenAPI 3.1 de todas las rutas en [`docs/api`](docs/api/README.md) (también en vivo en `/api/v1/openapi.json`), generada desde el código: una prueba falla si falta una ruta o si una queda sin protección por error.
 
-**Pruebas:** 1164 pruebas automáticas (293 de dominio, 481 de la API, 119 de integración contra PostgreSQL real, 248 de la web (incluida una auditoría de accesibilidad con axe-core), 14 de contratos y 9 de herramientas), más un recorrido de punta a punta en un navegador real (`pnpm e2e`) y una prueba de carga (`pnpm load`); ver [`docs/operaciones/pruebas.md`](docs/operaciones/pruebas.md) y [`docs/security.md`](docs/security.md), incluidas pruebas de propiedades con fast-check, de concurrencia (dos cobros simultáneos con la misma clave no se duplican), de **acceso indebido entre organizaciones** y una **prueba de arquitectura** que hace cumplir los límites entre capas y módulos. Cobertura de líneas: dominio 98 %, API 93 % (solo unitarias), web 87 %, contratos 98 %.
+**Pruebas:** 1182 pruebas automáticas (293 de dominio, 488 de la API, 124 de integración contra PostgreSQL real, 254 de la web (incluida una auditoría de accesibilidad con axe-core), 14 de contratos y 9 de herramientas), más un recorrido de punta a punta en un navegador real (`pnpm e2e`) y una prueba de carga (`pnpm load`); ver [`docs/operaciones/pruebas.md`](docs/operaciones/pruebas.md) y [`docs/security.md`](docs/security.md), incluidas pruebas de propiedades con fast-check, de concurrencia (dos cobros simultáneos con la misma clave no se duplican), de **acceso indebido entre organizaciones** y una **prueba de arquitectura** que hace cumplir los límites entre capas y módulos. Cobertura de líneas: dominio 98 %, API 93 % (solo unitarias), web 87 %, contratos 98 %.
 
 ## Cómo correrlo
 

@@ -550,6 +550,11 @@ if (PLATFORM_ADMIN && PLATFORM_PASSWORD) {
     await admin.waitForSelector("text=Solicitudes abiertas");
     await noError(admin);
     await shot(admin, "05-plataforma-mercado");
+    // Facturación: precios, emitir y facturas.
+    await admin.getByRole("tab", { name: "Facturación" }).click();
+    await admin.waitForSelector("text=Precio mensual de cada plan");
+    await admin.waitForSelector("text=Emitir las facturas de un mes");
+    await noError(admin);
     await admin.context().close();
   });
 }

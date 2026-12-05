@@ -24,7 +24,8 @@
     "0021_phone_unique_per_organization.sql",
     "0022_marketplace.sql",
     "0023_marketplace_followup.sql",
-    "0024_lender_plans.sql"
+    "0024_lender_plans.sql",
+    "0025_subscription_billing.sql"
   ],
   "tables": [
     {
@@ -3473,6 +3474,80 @@
       ]
     },
     {
+      "name": "plan_prices",
+      "rowSecurity": true,
+      "columns": [
+        {
+          "name": "plan",
+          "type": "character varying(20)",
+          "nullable": false,
+          "default": null
+        },
+        {
+          "name": "monthly_price",
+          "type": "bigint",
+          "nullable": false,
+          "default": null
+        },
+        {
+          "name": "updated_by",
+          "type": "uuid",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "nullable": false,
+          "default": "now()"
+        }
+      ],
+      "constraints": [
+        {
+          "name": "ck_plan_prices_amount",
+          "kind": "CHECK",
+          "definition": "CHECK ((monthly_price >= 0))"
+        },
+        {
+          "name": "ck_plan_prices_plan",
+          "kind": "CHECK",
+          "definition": "CHECK (((plan)::text = ANY ((ARRAY['PRUEBA'::character varying, 'BASICO'::character varying, 'PROFESIONAL'::character varying, 'EMPRESARIAL'::character varying])::text[])))"
+        },
+        {
+          "name": "plan_prices_updated_by_fkey",
+          "kind": "FOREIGN KEY",
+          "definition": "FOREIGN KEY (updated_by) REFERENCES users(id)"
+        },
+        {
+          "name": "plan_prices_monthly_price_not_null",
+          "kind": "n",
+          "definition": "NOT NULL monthly_price"
+        },
+        {
+          "name": "plan_prices_plan_not_null",
+          "kind": "n",
+          "definition": "NOT NULL plan"
+        },
+        {
+          "name": "plan_prices_updated_at_not_null",
+          "kind": "n",
+          "definition": "NOT NULL updated_at"
+        },
+        {
+          "name": "plan_prices_pkey",
+          "kind": "PRIMARY KEY",
+          "definition": "PRIMARY KEY (plan)"
+        }
+      ],
+      "indexes": [
+        {
+          "name": "plan_prices_pkey",
+          "definition": "CREATE UNIQUE INDEX plan_prices_pkey ON public.plan_prices USING btree (plan)"
+        }
+      ],
+      "triggers": []
+    },
+    {
       "name": "prescreening_forms",
       "rowSecurity": true,
       "columns": [
@@ -4306,6 +4381,218 @@
         {
           "name": "uq_sessions_token",
           "definition": "CREATE UNIQUE INDEX uq_sessions_token ON public.sessions USING btree (token_hash)"
+        }
+      ],
+      "triggers": []
+    },
+    {
+      "name": "subscription_invoices",
+      "rowSecurity": true,
+      "columns": [
+        {
+          "name": "id",
+          "type": "uuid",
+          "nullable": false,
+          "default": null
+        },
+        {
+          "name": "organization_id",
+          "type": "uuid",
+          "nullable": false,
+          "default": null
+        },
+        {
+          "name": "period",
+          "type": "character(7)",
+          "nullable": false,
+          "default": null
+        },
+        {
+          "name": "plan",
+          "type": "character varying(20)",
+          "nullable": false,
+          "default": null
+        },
+        {
+          "name": "amount",
+          "type": "bigint",
+          "nullable": false,
+          "default": null
+        },
+        {
+          "name": "status",
+          "type": "character varying(10)",
+          "nullable": false,
+          "default": "'PENDING'::character varying"
+        },
+        {
+          "name": "issued_on",
+          "type": "date",
+          "nullable": false,
+          "default": null
+        },
+        {
+          "name": "due_on",
+          "type": "date",
+          "nullable": false,
+          "default": null
+        },
+        {
+          "name": "paid_on",
+          "type": "date",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "payment_method",
+          "type": "character varying(20)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "payment_reference",
+          "type": "character varying(100)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "void_reason",
+          "type": "character varying(300)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "recorded_by",
+          "type": "uuid",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "nullable": false,
+          "default": "now()"
+        }
+      ],
+      "constraints": [
+        {
+          "name": "ck_subscription_invoices_amount",
+          "kind": "CHECK",
+          "definition": "CHECK ((amount > 0))"
+        },
+        {
+          "name": "ck_subscription_invoices_dates",
+          "kind": "CHECK",
+          "definition": "CHECK ((due_on >= issued_on))"
+        },
+        {
+          "name": "ck_subscription_invoices_method",
+          "kind": "CHECK",
+          "definition": "CHECK (((payment_method IS NULL) OR ((payment_method)::text = ANY ((ARRAY['TRANSFER'::character varying, 'CASH'::character varying, 'CARD'::character varying, 'OTHER'::character varying])::text[]))))"
+        },
+        {
+          "name": "ck_subscription_invoices_paid",
+          "kind": "CHECK",
+          "definition": "CHECK ((((status)::text = 'PAID'::text) = ((paid_on IS NOT NULL) AND (payment_method IS NOT NULL))))"
+        },
+        {
+          "name": "ck_subscription_invoices_period",
+          "kind": "CHECK",
+          "definition": "CHECK ((period ~ '^[0-9]{4}-(0[1-9]|1[0-2])$'::text))"
+        },
+        {
+          "name": "ck_subscription_invoices_plan",
+          "kind": "CHECK",
+          "definition": "CHECK (((plan)::text = ANY ((ARRAY['PRUEBA'::character varying, 'BASICO'::character varying, 'PROFESIONAL'::character varying, 'EMPRESARIAL'::character varying])::text[])))"
+        },
+        {
+          "name": "ck_subscription_invoices_status",
+          "kind": "CHECK",
+          "definition": "CHECK (((status)::text = ANY ((ARRAY['PENDING'::character varying, 'PAID'::character varying, 'VOID'::character varying])::text[])))"
+        },
+        {
+          "name": "ck_subscription_invoices_void",
+          "kind": "CHECK",
+          "definition": "CHECK ((((status)::text = 'VOID'::text) = (void_reason IS NOT NULL)))"
+        },
+        {
+          "name": "subscription_invoices_organization_id_fkey",
+          "kind": "FOREIGN KEY",
+          "definition": "FOREIGN KEY (organization_id) REFERENCES organizations(id)"
+        },
+        {
+          "name": "subscription_invoices_recorded_by_fkey",
+          "kind": "FOREIGN KEY",
+          "definition": "FOREIGN KEY (recorded_by) REFERENCES users(id)"
+        },
+        {
+          "name": "subscription_invoices_amount_not_null",
+          "kind": "n",
+          "definition": "NOT NULL amount"
+        },
+        {
+          "name": "subscription_invoices_created_at_not_null",
+          "kind": "n",
+          "definition": "NOT NULL created_at"
+        },
+        {
+          "name": "subscription_invoices_due_on_not_null",
+          "kind": "n",
+          "definition": "NOT NULL due_on"
+        },
+        {
+          "name": "subscription_invoices_id_not_null",
+          "kind": "n",
+          "definition": "NOT NULL id"
+        },
+        {
+          "name": "subscription_invoices_issued_on_not_null",
+          "kind": "n",
+          "definition": "NOT NULL issued_on"
+        },
+        {
+          "name": "subscription_invoices_organization_id_not_null",
+          "kind": "n",
+          "definition": "NOT NULL organization_id"
+        },
+        {
+          "name": "subscription_invoices_period_not_null",
+          "kind": "n",
+          "definition": "NOT NULL period"
+        },
+        {
+          "name": "subscription_invoices_plan_not_null",
+          "kind": "n",
+          "definition": "NOT NULL plan"
+        },
+        {
+          "name": "subscription_invoices_status_not_null",
+          "kind": "n",
+          "definition": "NOT NULL status"
+        },
+        {
+          "name": "subscription_invoices_pkey",
+          "kind": "PRIMARY KEY",
+          "definition": "PRIMARY KEY (id)"
+        },
+        {
+          "name": "uq_subscription_invoices_period",
+          "kind": "UNIQUE",
+          "definition": "UNIQUE (organization_id, period)"
+        }
+      ],
+      "indexes": [
+        {
+          "name": "ix_subscription_invoices_status",
+          "definition": "CREATE INDEX ix_subscription_invoices_status ON public.subscription_invoices USING btree (status, due_on)"
+        },
+        {
+          "name": "subscription_invoices_pkey",
+          "definition": "CREATE UNIQUE INDEX subscription_invoices_pkey ON public.subscription_invoices USING btree (id)"
+        },
+        {
+          "name": "uq_subscription_invoices_period",
+          "definition": "CREATE UNIQUE INDEX uq_subscription_invoices_period ON public.subscription_invoices USING btree (organization_id, period)"
         }
       ],
       "triggers": []

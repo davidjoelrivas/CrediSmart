@@ -322,6 +322,16 @@ Necesitas al menos dos prestamistas verificados **del mismo departamento** (ver 
 4. **Cobranza** sigue mostrando a todos los atrasados juntos (sus totales los necesitan) y el tablero no cambia: ya muestra solo un resumen.
 5. Buscar un cliente cuenta solo los que coinciden: «1–3 de 3».
 
+## 31. Facturación de la suscripción (5 de diciembre)
+
+1. **Precios.** Como administrador de plataforma, **Plataforma → Facturación → Precio mensual de cada plan**: escribe, por ejemplo, Básico 500 y deja vacío Prueba (queda «por confirmar»). **Guardar precios**. Abre `/planes` sin sesión: Básico dice «L 500.00 al mes» y los demás «Precio: a confirmar».
+2. **Emitir.** **Emitir las facturas de un mes** (el mes actual por omisión): dice cuántas facturas nuevas, cuántas ya estaban y cuántas no se facturan (piloto o plan sin precio). Emitir otra vez el mismo mes **no duplica**. No deja emitir un mes futuro.
+3. **Aviso.** El dueño de un prestamista facturado recibe en la campana «Factura de diciembre de 2026: L 500.00».
+4. **Lo que ve el prestamista.** Como dueño, **Configuración → Mi suscripción**: su plan y precio, el saldo pendiente y sus últimas facturas. Un prestamista piloto lee «por ahora no se te factura».
+5. **Cobrar.** En **Facturas**, **Registrar pago**: fecha (no futura), cómo pagó y referencia. Pasa a «Pagada» y no se puede cobrar dos veces. Queda en la bitácora.
+6. **Anular.** **Anular** exige un motivo; una anulada ya no se cobra.
+7. **Vencidas.** Una factura pendiente que pasó su fecha (10 días después de emitida) aparece como **Vencida** para el administrador y para el dueño. **Nadie se suspende solo**: el administrador decide en «Prestamistas».
+
 ## Qué mirar para saber que todo está bien
 
 - El **Tablero** siempre cuadra: *Capital total = caja y bancos + prestado*.
