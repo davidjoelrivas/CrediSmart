@@ -116,6 +116,15 @@ export class BorrowerQueries {
   }
 
   /** Busca por nombre o teléfono, o por DNI completo si el texto tiene 13 dígitos. */
+  /** Cuántos clientes coinciden con la búsqueda (para paginar la lista). */
+  async count(context: RequestContext, text?: string): Promise<number> {
+    const trimmed = text?.trim() ?? "";
+    if (/^[\d\s-]{13,17}$/.test(trimmed) && trimmed.replace(/[\s-]/g, "").length === 13) {
+      return (await this.search(context, { text: trimmed })).length;
+    }
+    return this.deps.repositories.borrowers.count(context.organizationId, trimmed === "" ? undefined : trimmed);
+  }
+
   async search(
     context: RequestContext,
     input: { text?: string; limit?: number; offset?: number },

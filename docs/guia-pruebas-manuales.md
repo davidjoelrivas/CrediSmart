@@ -314,6 +314,14 @@ Necesitas al menos dos prestamistas verificados **del mismo departamento** (ver 
 5. **Tableta.** Los números van 2 y 2 y las tablas del tablero, una debajo de otra, sin cortarse.
 6. **Instalar la app.** En Chrome o Edge (computadora o Android), cuando el navegador lo permite aparece **Instalar la app** dentro del menú de tu cuenta; también sirve el ícono de instalar de la barra de direcciones. En iPhone: **Compartir → Agregar a inicio**. Una vez instalada se abre en su propia ventana, con el ícono de CrediSmart.
 
+## 30. Listas por páginas (5 de diciembre)
+
+1. **Préstamos, Clientes, Bitácora, Pedidos de clientes, Solicitudes, Pagos reportados**, y en Plataforma **Solicitudes, Prestamistas** y **Mercado → Solicitudes abiertas**, y el **Mercado** del prestamista muestran **25 por página**.
+2. Abajo de la lista aparece «1–25 de N» con **Anterior** y **Siguiente** (solo si hay más de una página). Al pasar de página, la pantalla vuelve arriba.
+3. Al cambiar de pestaña o de filtro (por ejemplo, de «Todos» a «Activos»), la lista vuelve a la primera página.
+4. **Cobranza** sigue mostrando a todos los atrasados juntos (sus totales los necesitan) y el tablero no cambia: ya muestra solo un resumen.
+5. Buscar un cliente cuenta solo los que coinciden: «1–3 de 3».
+
 ## Qué mirar para saber que todo está bien
 
 - El **Tablero** siempre cuadra: *Capital total = caja y bancos + prestado*.

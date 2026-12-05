@@ -6,7 +6,8 @@ import { Badge, Button, Card, EmptyState, ErrorNotice, Field, Loading, Modal, Pa
 import { api } from "../lib/api";
 import { useAuth } from "../lib/auth";
 import { BORROWER_STATUS_LABELS, formatDate, labelOf } from "../lib/format";
-import { useBorrowers } from "../lib/queries";
+import { Pager } from "../components/Pager";
+import { useBorrowersPage } from "../lib/queries";
 import { dniText, phoneText } from "../lib/input-filters";
 
 export function statusTone(status: BorrowerView["status"]) {
@@ -86,7 +87,8 @@ export function BorrowersPage() {
   const { can } = useAuth();
   const [search, setSearch] = useState("");
   const deferred = useDeferredValue(search.trim());
-  const borrowers = useBorrowers(deferred);
+  const [offset, setOffset] = useState(0);
+  const borrowers = useBorrowersPage(deferred, offset);
   const [params] = useSearchParams();
   const fromRequest = params.get("nuevo");
   const [creating, setCreating] = useState(fromRequest !== null);
@@ -101,7 +103,10 @@ export function BorrowersPage() {
         <label className="sr-only" htmlFor="buscar">
           Buscar cliente
         </label>
-        <input id="buscar" type="search" placeholder="Buscar por nombre, teléfono o DNI completo" value={search} onChange={(event) => setSearch(event.target.value)} />
+        <input id="buscar" type="search" placeholder="Buscar por nombre, teléfono o DNI completo" value={search} onChange={(event) => {
+            setSearch(event.target.value);
+            setOffset(0);
+          }} />
       </div>
 
       <Card>
@@ -109,7 +114,7 @@ export function BorrowersPage() {
           <Loading />
         ) : borrowers.isError ? (
           <ErrorNotice error={borrowers.error} />
-        ) : borrowers.data.length === 0 ? (
+        ) : borrowers.data.borrowers.length === 0 ? (
           <EmptyState title={deferred ? "Sin resultados" : "Aún no tienes clientes"}>
             {deferred ? "Prueba con otro nombre o teléfono." : "Registra tu primer cliente para empezar."}
           </EmptyState>
@@ -126,7 +131,7 @@ export function BorrowersPage() {
                 </tr>
               </thead>
               <tbody>
-                {borrowers.data.map((borrower) => (
+                {borrowers.data.borrowers.map((borrower) => (
                   <tr key={borrower.id}>
                     <td>
                       <Link to={`/clientes/${borrower.id}`}>{borrower.fullName}</Link>
@@ -143,6 +148,7 @@ export function BorrowersPage() {
             </table>
           </div>
         )}
+        {borrowers.data ? <Pager page={borrowers.data.page} onChange={setOffset} /> : null}
       </Card>
       {creating ? <NewBorrowerModal onClose={() => setCreating(false)} initial={fromRequest ? { fullName: fromRequest, phone: params.get("tel") ?? "" } : undefined} /> : null}
     </div>

@@ -423,6 +423,10 @@ class InMemoryBorrowerRepository implements BorrowerRepository {
       .sort((a, b) => a.fullName.localeCompare(b.fullName))
       .slice(search.offset, search.offset + search.limit);
   }
+
+  async count(organizationId: string, text?: string): Promise<number> {
+    return (await this.search(organizationId, { text, limit: Number.MAX_SAFE_INTEGER, offset: 0 })).length;
+  }
 }
 
 const loanKey = (organizationId: string, id: string) => `${organizationId}:${id}`;
@@ -442,6 +446,18 @@ class InMemoryLoanRepository implements LoanRepository {
     return [...this.database.state.loans.values()].filter(
       (loan) => loan.organizationId === organizationId,
     );
+  }
+
+  async listPage(
+    organizationId: string,
+    filter: { status?: Loan["status"]; borrowerId?: string },
+    limit: number,
+    offset: number,
+  ): Promise<{ loans: Loan[]; total: number }> {
+    const matching = (await this.listByOrganization(organizationId))
+      .filter((loan) => (!filter.status || loan.status === filter.status) && (!filter.borrowerId || loan.borrowerId === filter.borrowerId))
+      .sort((first, second) => second.code.localeCompare(first.code));
+    return { loans: matching.slice(offset, offset + limit), total: matching.length };
   }
 }
 
@@ -641,6 +657,11 @@ class InMemoryAuditLog implements AuditLog {
 
   async recordsOf(organizationId: string): Promise<AuditRecord[]> {
     return this.database.state.audit.filter((item) => item.organizationId === organizationId);
+  }
+
+  async page(organizationId: string, limit: number, offset: number): Promise<{ records: AuditRecord[]; total: number }> {
+    const records = (await this.recordsOf(organizationId)).slice().reverse();
+    return { records: records.slice(offset, offset + limit), total: records.length };
   }
 }
 

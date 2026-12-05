@@ -93,4 +93,26 @@ export class PostgresAuditLog implements AuditLog {
       },
     }));
   }
+  /** Una página de la bitácora, de lo más reciente a lo más antiguo, con el total. */
+  async page(organizationId: string, limit: number, offset: number): Promise<{ records: AuditRecord[]; total: number }> {
+    const [count] = await selectRows(this.db, "SELECT count(*)::int AS total FROM audit_log WHERE organization_id = $1", [organizationId]);
+    const rows = await selectRows(
+      this.db,
+      `SELECT actor_id, action, entity, entity_id, event_on, details
+       FROM audit_log WHERE organization_id = $1 ORDER BY seq DESC LIMIT $2 OFFSET $3`,
+      [organizationId, limit, offset],
+    );
+    return {
+      total: asNumber(count?.total ?? 0),
+      records: rows.map((row) => ({
+        organizationId,
+        actorId: asString(row.actor_id),
+        action: asString(row.action),
+        entity: asString(row.entity),
+        entityId: asString(row.entity_id),
+        on: asString(row.event_on),
+        details: row.details as AuditRecord["details"],
+      })),
+    };
+  }
 }

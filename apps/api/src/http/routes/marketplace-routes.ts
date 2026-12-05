@@ -1,3 +1,4 @@
+import { pageOf, slicePage } from "../paging";
 import { acceptOfferRequest, applicantRegisterRequest, closeCreditRequestRequest, creditOfferRequest, creditRequestRequest, deleteAccountRequest, markNotificationsRequest } from "@app/contracts";
 import type { FastifyInstance } from "fastify";
 import { z } from "zod";
@@ -53,7 +54,10 @@ export function registerMarketplaceRoutes(app: FastifyInstance, services: Servic
   // ---- El prestamista (solo el dueño: es quien decide qué ofrece)
   const lender = { preHandler: authorize(services, "marketplace:offer") };
 
-  app.get("/api/v1/marketplace/lender/requests", lender, async (request) => ({ requests: await services.marketplaceQueries.lenderRequests(contextOf(request)) }));
+  app.get("/api/v1/marketplace/lender/requests", lender, async (request) => {
+    const { items, page } = slicePage(await services.marketplaceQueries.lenderRequests(contextOf(request)), pageOf(request.query));
+    return { requests: items, page };
+  });
 
   app.post("/api/v1/marketplace/lender/requests/:id/offers", { ...lender, config: { rateLimit: { max: 30, timeWindow: "1 minute" } } }, async (request, reply) => {
     const { id } = idParams.parse(request.params);
@@ -82,7 +86,8 @@ export function registerMarketplaceRoutes(app: FastifyInstance, services: Servic
 
   app.get("/api/v1/platform/market/requests", platform, async (request) => {
     const { status } = z.object({ status: z.enum(["OPEN", "ACCEPTED", "EXPIRED", "CANCELLED"]).optional() }).parse(request.query);
-    return { requests: await services.moderateCreditRequests.list(status) };
+    const { items, page } = slicePage(await services.moderateCreditRequests.list(status), pageOf(request.query));
+    return { requests: items, page };
   });
 
   app.post("/api/v1/platform/market/requests/:id/close", platform, async (request) => {

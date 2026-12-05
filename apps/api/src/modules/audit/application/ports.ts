@@ -15,4 +15,6 @@ export interface AuditRecord {
 export interface AuditLog {
   record(entry: AuditRecord): Promise<void>;
   recordsOf(organizationId: string): Promise<AuditRecord[]>;
+  /** Una página, de lo más reciente a lo más antiguo, y cuántos registros hay. */
+  page(organizationId: string, limit: number, offset: number): Promise<{ records: AuditRecord[]; total: number }>;
 }

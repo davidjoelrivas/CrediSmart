@@ -1,4 +1,6 @@
+import { pageOf, slicePage } from "../paging";
 import {
+  DEFAULT_PAGE_SIZE,
   accountingReportQuery,
   approveLoanRequest,
   capitalMovementRequest,
@@ -70,12 +72,14 @@ export function registerBusinessRoutes(app: FastifyInstance, services: Services,
   // ---------- Clientes ----------
   app.get("/api/v1/borrowers", { preHandler: authorize(services, "borrowers:read") }, async (request) => {
     const query = borrowerSearchQuery.parse(request.query);
-    const borrowers = await services.borrowerQueries.search(contextOf(request), {
-      text: query.q,
-      limit: query.limit,
-      offset: query.offset,
-    });
-    return { borrowers };
+    // Clientes acepta hasta 200 por vez (las listas para elegir un cliente); por omisión, una página de 25.
+    const page = { limit: query.limit ?? DEFAULT_PAGE_SIZE, offset: query.offset ?? 0 };
+    const context = contextOf(request);
+    const [borrowers, total] = await Promise.all([
+      services.borrowerQueries.search(context, { text: query.q, limit: page.limit, offset: page.offset }),
+      services.borrowerQueries.count(context, query.q),
+    ]);
+    return { borrowers, page: { total, limit: page.limit, offset: page.offset } };
   });
 
   app.post("/api/v1/borrowers", { preHandler: authorize(services, "borrowers:write") }, async (request, reply) => {
@@ -120,12 +124,14 @@ export function registerBusinessRoutes(app: FastifyInstance, services: Services,
 
   app.get("/api/v1/loans", { preHandler: authorize(services, "loans:read") }, async (request) => {
     const query = loanListQuery.parse(request.query);
-    const loans = await services.loanQueries.list(contextOf(request), {
-      status: query.status,
-      borrowerId: query.borrowerId,
-      overdueOnly: query.overdue,
-    });
-    return { loans };
+    // Los atrasados (Cobranza) se calculan sobre toda la cartera: se devuelven completos, porque sus totales los necesitan.
+    if (query.overdue) {
+      const loans = await services.loanQueries.list(contextOf(request), { status: query.status, borrowerId: query.borrowerId, overdueOnly: true });
+      return { loans, page: { total: loans.length, limit: loans.length, offset: 0 } };
+    }
+    const page = pageOf(request.query);
+    const { loans, total } = await services.loanQueries.page(contextOf(request), { status: query.status, borrowerId: query.borrowerId }, page.limit, page.offset);
+    return { loans, page: { total, limit: page.limit, offset: page.offset } };
   });
 
   app.post("/api/v1/loans", { preHandler: authorize(services, "loans:approve") }, async (request, reply) => {
@@ -335,6 +341,7 @@ export function registerBusinessRoutes(app: FastifyInstance, services: Services,
     };
   });
 
+  // Los contactos más recientes (ya acotados): Cobranza los usa para mostrar el último contacto de cada atrasado, no como lista.
   app.get("/api/v1/contacts", { preHandler: authorize(services, "loans:read") }, async (request) => ({
     contacts: await services.contactQueries.recent(contextOf(request)),
   }));
@@ -436,11 +443,12 @@ export function registerBusinessRoutes(app: FastifyInstance, services: Services,
 
   app.get("/api/v1/audit", { preHandler: authorize(services, "audit:read") }, async (request) => {
     const { organizationId } = contextOf(request);
-    const [records, chain] = await Promise.all([
-      services.auditReader.recent(organizationId, 100),
+    const page = pageOf(request.query);
+    const [{ records, total }, chain] = await Promise.all([
+      services.auditReader.page(organizationId, page.limit, page.offset),
       services.auditReader.verify(organizationId),
     ]);
-    return { records, chainValid: chain.valid, brokenAtSequence: chain.brokenAtSequence ?? null };
+    return { records, page: { total, limit: page.limit, offset: page.offset }, chainValid: chain.valid, brokenAtSequence: chain.brokenAtSequence ?? null };
   });
 
   // ---------- Portal del cliente ----------
@@ -564,7 +572,8 @@ export function registerBusinessRoutes(app: FastifyInstance, services: Services,
 
   app.get("/api/v1/loan-requests", { preHandler: authorize(services, "requests:read") }, async (request) => {
     const query = z.object({ status: z.enum(["PENDING", "APPROVED", "REJECTED", "CANCELLED"]).optional() }).parse(request.query);
-    return { requests: await services.loanRequestQueries.forStaff(contextOf(request), query) };
+    const { items, page } = slicePage(await services.loanRequestQueries.forStaff(contextOf(request), query), pageOf(request.query));
+    return { requests: items, page };
   });
 
   app.post("/api/v1/loan-requests/:id/decision", { preHandler: authorize(services, "loans:approve") }, async (request) => {
@@ -576,7 +585,8 @@ export function registerBusinessRoutes(app: FastifyInstance, services: Services,
   // ---------- Precalificación ----------
   app.get("/api/v1/prescreening", { preHandler: authorize(services, "prescreening:read") }, async (request) => {
     const query = z.object({ status: z.enum(["NEW", "DECIDED"]).optional() }).parse(request.query);
-    return { submissions: await services.prescreeningQueries.list(contextOf(request), query) };
+    const { items, page } = slicePage(await services.prescreeningQueries.list(contextOf(request), query), pageOf(request.query));
+    return { submissions: items, page };
   });
 
   // El prestamista registra una solicitud que le llegó por chat o llamada.
@@ -676,7 +686,8 @@ export function registerBusinessRoutes(app: FastifyInstance, services: Services,
 
   app.get("/api/v1/payment-reports", { preHandler: authorize(services, "payments:register") }, async (request) => {
     const query = z.object({ status: z.enum(["PENDING", "APPROVED", "REJECTED"]).optional() }).parse(request.query);
-    return { reports: await services.paymentReportQueries.forStaff(contextOf(request), query) };
+    const { items, page } = slicePage(await services.paymentReportQueries.forStaff(contextOf(request), query), pageOf(request.query));
+    return { reports: items, page };
   });
 
   // Ruta del día de quien cobra: a quién ver hoy, en orden. Solo lectura.

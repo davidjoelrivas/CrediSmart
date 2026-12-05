@@ -1,5 +1,6 @@
 import type { FieldCipher } from "../../../../shared/infrastructure/crypto/field-cipher";
 import {
+  asNumber,
   asNullableString,
   asString,
   runStatement,
@@ -117,5 +118,11 @@ export class PostgresBorrowerRepository implements BorrowerRepository {
           [organizationId, search.limit, search.offset],
         );
     return rows.map((row) => this.borrowerOf(row));
+  }
+  async count(organizationId: string, text?: string): Promise<number> {
+    const [row] = text
+      ? await selectRows(this.db, "SELECT count(*)::int AS total FROM borrowers WHERE organization_id = $1 AND (full_name ILIKE $2 OR phone ILIKE $2)", [organizationId, likePattern(text)])
+      : await selectRows(this.db, "SELECT count(*)::int AS total FROM borrowers WHERE organization_id = $1", [organizationId]);
+    return asNumber(row?.total ?? 0);
   }
 }

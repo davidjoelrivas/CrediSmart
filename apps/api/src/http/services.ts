@@ -81,6 +81,7 @@ import type { InstantClock } from "../shared/application/ports";
 /** Lectura de la bitácora y verificación de que nadie la alteró. */
 export interface AuditReader {
   recent(organizationId: string, limit: number): Promise<AuditRecord[]>;
+  page(organizationId: string, limit: number, offset: number): Promise<{ records: AuditRecord[]; total: number }>;
   verify(organizationId: string): Promise<ChainVerification>;
 }
 

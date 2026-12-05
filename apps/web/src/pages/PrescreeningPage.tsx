@@ -1,4 +1,5 @@
-import type { PrescreeningFormView, PrescreeningOutcomeName, SubmissionView } from "@app/contracts";
+import { Pager } from "../components/Pager";
+import type { PrescreeningFormView, PrescreeningOutcomeName, SubmissionView, PageInfo } from "@app/contracts";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Fragment, useState } from "react";
 import { Link } from "react-router-dom";
@@ -254,12 +255,13 @@ function FormConfig() {
 
 export function PrescreeningPage() {
   const [filter, setFilter] = useState<"NEW" | "ALL">("NEW");
+  const [offset, setOffset] = useState(0);
   const [openId, setOpenId] = useState<string | null>(null);
   const [registering, setRegistering] = useState(false);
   const list = useQuery({
-    queryKey: ["prescreening-list", filter],
-    queryFn: () => api<{ submissions: SubmissionView[] }>(`/prescreening${filter === "NEW" ? "?status=NEW" : ""}`),
-    select: (data) => data.submissions,
+    queryKey: ["prescreening-list", filter, offset],
+    queryFn: () => api<{ submissions: SubmissionView[]; page: PageInfo }>(`/prescreening?offset=${offset}${filter === "NEW" ? "&status=NEW" : ""}`),
+    placeholderData: (previous) => previous,
   });
 
   return (
@@ -272,7 +274,16 @@ export function PrescreeningPage() {
 
       <div className="row tabs" role="tablist" aria-label="Filtrar solicitudes">
         {(["NEW", "ALL"] as const).map((item) => (
-          <button key={item} role="tab" aria-selected={filter === item} className={`btn small ${filter === item ? "" : "secondary"}`} onClick={() => setFilter(item)}>
+          <button
+            key={item}
+            role="tab"
+            aria-selected={filter === item}
+            className={`btn small ${filter === item ? "" : "secondary"}`}
+            onClick={() => {
+              setFilter(item);
+              setOffset(0);
+            }}
+          >
             {item === "NEW" ? "Por revisar" : "Todas"}
           </button>
         ))}
@@ -283,7 +294,7 @@ export function PrescreeningPage() {
           <Loading />
         ) : list.isError ? (
           <ErrorNotice error={list.error} />
-        ) : list.data.length === 0 ? (
+        ) : list.data.submissions.length === 0 ? (
           <EmptyState title="No hay solicitudes por revisar">Comparte tu enlace por WhatsApp para recibir solicitudes.</EmptyState>
         ) : (
           <div className="table-wrap">
@@ -298,7 +309,7 @@ export function PrescreeningPage() {
                 </tr>
               </thead>
               <tbody>
-                {list.data.map((item) => (
+                {list.data.submissions.map((item) => (
                   <tr key={item.id}>
                     <td>
                       <button className="btn ghost small" style={{ padding: 0, textDecoration: "underline" }} onClick={() => setOpenId(item.id)}>
@@ -318,6 +329,7 @@ export function PrescreeningPage() {
             </table>
           </div>
         )}
+        <Pager page={list.data?.page} onChange={setOffset} />
       </Card>
 
       <FormConfig />

@@ -728,3 +728,23 @@ export interface ModerationRequestView {
 }
 
 export const closeCreditRequestRequest = z.object({ reason: text(300).min(5, "Explica el motivo (la persona lo leerá)") });
+
+// ---------- Paginación de listas ----------
+
+/** Cuántas filas trae una página si no se pide otra cosa: lo justo para que la pantalla no se cargue de más. */
+export const DEFAULT_PAGE_SIZE = 25;
+export const MAX_PAGE_SIZE = 100;
+
+/** Parámetros de página que aceptan las listas: `limit` (1 a 100, por omisión 25) y `offset` (desde qué fila). */
+export const pageQuery = z.object({
+  limit: z.coerce.number().int().min(1).max(MAX_PAGE_SIZE).default(DEFAULT_PAGE_SIZE),
+  offset: z.coerce.number().int().min(0).max(1_000_000).default(0),
+});
+export type PageQuery = z.infer<typeof pageQuery>;
+
+/** Lo que acompaña a cada lista paginada: cuántas hay en total y qué tramo se devolvió. */
+export interface PageInfo {
+  total: number;
+  limit: number;
+  offset: number;
+}

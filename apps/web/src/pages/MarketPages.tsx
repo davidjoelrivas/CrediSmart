@@ -1,3 +1,4 @@
+import { Pager } from "../components/Pager";
 import {
   FREQUENCIES,
   INTEREST_METHODS,
@@ -6,6 +7,7 @@ import {
   type HandoffView,
   type LenderRequestView,
   type MyCreditRequestView,
+  type PageInfo,
 } from "@app/contracts";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState, type FormEvent } from "react";
@@ -465,11 +467,12 @@ export function MarketplacePage() {
   const [offering, setOffering] = useState<LenderRequestView | null>(null);
   const client = useQueryClient();
   const toast = useToast();
+  const [offset, setOffset] = useState(0);
   const requests = useQuery({
-    queryKey: ["market", "lender"],
-    queryFn: () => api<{ requests: LenderRequestView[] }>("/marketplace/lender/requests"),
-    select: (data) => data.requests,
+    queryKey: ["market", "lender", offset],
+    queryFn: () => api<{ requests: LenderRequestView[]; page: PageInfo }>(`/marketplace/lender/requests?offset=${offset}`),
     refetchInterval: 30_000,
+    placeholderData: (previous) => previous,
   });
   const withdraw = useMutation({
     mutationFn: (offerId: string) => api(`/marketplace/lender/offers/${offerId}/withdraw`, { method: "POST" }),
@@ -494,7 +497,7 @@ export function MarketplacePage() {
         </div>
       ) : null}
       <Card title="Solicitudes abiertas en tu zona">
-        {requests.data.length === 0 ? (
+        {requests.data.requests.length === 0 ? (
           <EmptyState title="No hay solicitudes abiertas en tu zona">Cuando alguien de tu departamento publique una, recibirás un aviso en la campana.</EmptyState>
         ) : (
           <div className="table-wrap">
@@ -511,7 +514,7 @@ export function MarketplacePage() {
                 </tr>
               </thead>
               <tbody>
-                {requests.data.map((request) => (
+                {requests.data.requests.map((request) => (
                   <tr key={request.id}>
                     <td>
                       <strong>{formatCents(request.amountCents)}</strong>
@@ -558,6 +561,7 @@ export function MarketplacePage() {
             </table>
           </div>
         )}
+        <Pager page={requests.data.page} onChange={setOffset} />
       </Card>
       {offering ? <OfferModal request={offering} onClose={() => setOffering(null)} /> : null}
     </div>
