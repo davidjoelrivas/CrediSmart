@@ -7,12 +7,12 @@ Todas las pruebas se corren desde la carpeta del proyecto. En Windows, si `pnpm`
 | Tipo | Cantidad | Qué comprueba | Cómo se corre |
 |---|---|---|---|
 | Dominio | 293 | Cuotas, intereses, mora, pagos, contabilidad, TEA y precalificación, incluidas pruebas de propiedades (fast-check) | `pnpm --filter @app/domain test` |
-| API (unitarias) | 481 | Casos de uso y rutas con adaptadores en memoria; acceso indebido entre roles y organizaciones; arquitectura hexagonal | `pnpm --filter @app/api test` |
-| Integración | 119 | La API y la base con **PostgreSQL real**: migraciones, restricciones, concurrencia, inmutabilidad y la carga del negocio de ejemplo | `pnpm --filter @app/api test:integration` |
-| Web | 248 | Pantallas y flujos con un servidor simulado; auditoría de accesibilidad (axe-core) de las pantallas principales | `pnpm --filter @app/web test` |
+| API (unitarias) | 488 | Casos de uso y rutas con adaptadores en memoria; acceso indebido entre roles y organizaciones; arquitectura hexagonal | `pnpm --filter @app/api test` |
+| Integración | 124 | La API y la base con **PostgreSQL real**: migraciones, restricciones, concurrencia, inmutabilidad y la carga del negocio de ejemplo | `pnpm --filter @app/api test:integration` |
+| Web | 254 | Pantallas y flujos con un servidor simulado; auditoría de accesibilidad (axe-core) de las pantallas principales | `pnpm --filter @app/web test` |
 | Contratos | 14 | Validación de las solicitudes de la API | `pnpm --filter @app/contracts test` |
 | Herramientas | 9 | El buscador de secretos, la unión de los reportes de cobertura y el generador de la presentación | `pnpm test:tools` |
-| **Total** | **1164** | | |
+| **Total** | **1182** | | |
 | E2E | 1 recorrido | Todo el sistema en un navegador real | `pnpm e2e` |
 | Carga | 1 prueba | Tiempo de respuesta con muchos usuarios | `pnpm load` |
 

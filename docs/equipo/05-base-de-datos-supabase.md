@@ -90,12 +90,13 @@ Una **migración** es un archivo `.sql` que hace **un cambio** en la estructura 
 | 0022 | **Mercado de ofertas**: las solicitudes de crédito de quienes lo necesitan, las ofertas de los prestamistas y los avisos (la campana). Además le pone departamento «Copán» a Crédito Inteligente. |
 | 0023 | Seguimiento del mercado: en la solicitud aceptada se guarda **qué pedido** se creó en el negocio del prestamista (para que la persona vea si lo aprobaron o rechazaron), y en las ofertas la **fecha de corrección**. Solo agrega columnas que aceptan vacío. |
 | 0024 | **Plan de cada prestamista** (Prueba, Básico, Profesional, Empresarial). Vacío = piloto sin límites (así quedan los negocios que ya existían). El sistema aplica sus límites de préstamos abiertos y de usuarios del equipo. |
+| 0025 | **Facturación de la suscripción**: el precio mensual de cada plan (`plan_prices`) y las facturas mensuales de cada prestamista (`subscription_invoices`), que se pagan o se anulan con motivo, nunca se borran. |
 
 ---
 
 ## 5. Las tablas: qué hay y qué guarda cada una
 
-Son **29 tablas de datos** (más `schema_migrations`). Las agrupo por tema. Una **`*`** al lado de un dato significa que es obligatorio.
+Son **31 tablas de datos** (más `schema_migrations`). Las agrupo por tema. Una **`*`** al lado de un dato significa que es obligatorio.
 
 ### 5.1 El negocio y las personas
 
@@ -152,6 +153,13 @@ Son **29 tablas de datos** (más `schema_migrations`). Las agrupo por tema. Una 
 | **`credit_requests`** | **Lo que publica quien necesita un crédito**: cuánto, en cuántas cuotas, para qué y en qué departamento. Sin DNI. Una sola abierta por persona. | `applicant_user_id`, `amount_cents`, `installments`, `department`, `status` (`OPEN`, `ACCEPTED`, `EXPIRED`, `CANCELLED`), `consent_at`, `consent_version`, `expires_at`, `accepted_offer_id`, `handoff_loan_request_id` (el pedido creado en el negocio del prestamista elegido). |
 | **`credit_offers`** | **La oferta de un prestamista** a una solicitud, con el costo real al año y el total calculados por el sistema. Una por prestamista y solicitud. | `request_id`, `lender_organization_id`, `rate_bp`, `interest_method`, `apr_bp`, `first_installment_cents`, `total_to_pay_cents`, `status` (`SENT`, `ACCEPTED`, `DECLINED`, `WITHDRAWN`), `revised_at` (si el prestamista la corrigió). |
 | **`notifications`** | **Los avisos de la campana** de cada persona. | `user_id`, `kind`, `title`, `link`, `read_at`. |
+
+### 5.5c Facturación de la suscripción (migración 0025)
+
+| Tabla | Qué guarda | Datos principales |
+|---|---|---|
+| **`plan_prices`** | **El precio mensual de cada plan**, en centavos. Un plan sin fila queda «por confirmar» y no se factura. | `plan`, `monthly_price`, `updated_by`. |
+| **`subscription_invoices`** | **Las facturas mensuales** de cada prestamista: una por mes. Se pagan (con método y referencia) o se anulan con motivo. | `organization_id`, `period` (AAAA-MM), `plan`, `amount`, `status` (`PENDING`, `PAID`, `VOID`), `issued_on`, `due_on`, `paid_on`, `payment_method`, `void_reason`. |
 
 ### 5.6 Archivos y contadores
 
@@ -338,9 +346,9 @@ El comando `db:reiniciar` **borra todos los datos** del negocio y recarga el eje
 
 **¿Qué pasa si se borra una fila a mano?** En las tablas inmutables, la base lo rechaza. En las demás se puede, y por eso **no se debe editar a mano**.
 
-**¿Qué es `schema_migrations`?** La tabla que anota qué migraciones ya se aplicaron. Hoy dice 24 de 24.
+**¿Qué es `schema_migrations`?** La tabla que anota qué migraciones ya se aplicaron. Hoy dice 25 de 25.
 
-**¿Cómo sabemos que la base está bien?** El comando `db:check` comprueba la conexión cifrada, que las 24 migraciones estén aplicadas y que la seguridad por fila esté activa en todas las tablas; debe terminar con «Todo en orden».
+**¿Cómo sabemos que la base está bien?** El comando `db:check` comprueba la conexión cifrada, que las 25 migraciones estén aplicadas y que la seguridad por fila esté activa en todas las tablas; debe terminar con «Todo en orden».
 
 ---
 

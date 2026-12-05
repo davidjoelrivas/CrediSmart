@@ -1,10 +1,10 @@
-import { FREQUENCIES, INTEREST_METHODS, type LoanDefaultsView, type PlanUsageView, type SettingsView, type UpdateSettingsRequest } from "@app/contracts";
+import { FREQUENCIES, INTEREST_METHODS, formatCents, type LoanDefaultsView, type MySubscriptionView, type PlanUsageView, type SettingsView, type UpdateSettingsRequest } from "@app/contracts";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
-import { Button, Card, ErrorNotice, Field, Loading, PageHead, useToast } from "../components/ui";
+import { Badge, Button, Card, ErrorNotice, Field, Loading, PageHead, useToast } from "../components/ui";
 import { api } from "../lib/api";
-import { FREQUENCY_LABELS, INTEREST_METHOD_LABELS } from "../lib/format";
+import { FREQUENCY_LABELS, INTEREST_METHOD_LABELS, formatDate } from "../lib/format";
 import { bpToPercentInput, centsToInput, parseLempiras, parsePercentToBp } from "../lib/money-input";
 import { decimalText, integerText, phoneText, rtnText } from "../lib/input-filters";
 
@@ -174,6 +174,7 @@ export function SettingsPage() {
       </PageHead>
       {problem ? <div className="notice danger">{problem}</div> : null}
       <PlanCard />
+      <SubscriptionCard />
       {save.isError ? <ErrorNotice error={save.error} /> : null}
 
       <Card title="Datos de tu negocio">
@@ -319,6 +320,62 @@ function PlanCard() {
       <p className="muted">
         Al llegar al límite, el sistema no deja abrir más préstamos ni agregar personas al equipo; lo que ya tienes sigue funcionando. Para cambiar de plan, pídelo a CrediSmart. <Link to="/planes">Ver los planes</Link>
       </p>
+    </Card>
+  );
+}
+
+/** La suscripción del prestamista: cuánto cuesta su plan, cuánto debe y sus últimas facturas. */
+function SubscriptionCard() {
+  const subscription = useQuery({ queryKey: ["billing"], queryFn: () => api<{ subscription: MySubscriptionView }>("/billing"), select: (data) => data.subscription });
+  if (subscription.isPending) return null;
+  if (subscription.isError) return <ErrorNotice error={subscription.error} />;
+  const data = subscription.data;
+  return (
+    <Card title="Mi suscripción">
+      <p>
+        {data.plan === null
+          ? "Eres prestamista piloto: por ahora no se te factura."
+          : data.monthlyPriceCents === null || data.monthlyPriceCents === 0
+            ? `Plan ${data.planName}: precio por confirmar.`
+            : `Plan ${data.planName}: ${formatCents(data.monthlyPriceCents)} al mes.`}
+      </p>
+      {data.overdueCount > 0 ? (
+        <div className="notice danger" role="alert">
+          Tienes {data.overdueCount === 1 ? "una factura vencida" : `${data.overdueCount} facturas vencidas`}. Para pagar, comunícate con CrediSmart.
+        </div>
+      ) : data.dueCents > 0 ? (
+        <p>
+          Saldo pendiente: <strong>{formatCents(data.dueCents)}</strong>
+        </p>
+      ) : null}
+      {data.invoices.length > 0 ? (
+        <div className="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Mes</th>
+                <th className="num">Monto</th>
+                <th>Vence</th>
+                <th>Estado</th>
+              </tr>
+            </thead>
+            <tbody>
+              {data.invoices.map((invoice) => (
+                <tr key={invoice.id}>
+                  <td>{invoice.period}</td>
+                  <td className="num">{formatCents(invoice.amountCents)}</td>
+                  <td>{formatDate(invoice.dueOn)}</td>
+                  <td>
+                    <Badge tone={invoice.status === "PAID" ? "ok" : invoice.overdue ? "danger" : invoice.status === "VOID" ? "neutral" : "warn"}>
+                      {invoice.overdue ? "Vencida" : invoice.status === "PAID" ? "Pagada" : invoice.status === "VOID" ? "Anulada" : "Pendiente"}
+                    </Badge>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      ) : null}
     </Card>
   );
 }

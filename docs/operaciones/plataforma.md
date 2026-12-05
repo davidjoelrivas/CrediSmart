@@ -83,7 +83,16 @@ Agrega, **sin borrar nada**, dos prestamistas del piloto (Financiera Occidente y
 - Los valores viven en un solo lugar (`PLAN_LIMITS` en `packages/contracts`): los usan el servidor y la página de planes.
 - Se aplican al **aprobar** un préstamo, al **importar** una cartera (todo el archivo debe caber) y al **agregar** a alguien al equipo. Nunca se bloquea lo que ya existe (cobros, recibos, reportes).
 - Los negocios que existían antes de la 0024 quedan como **Piloto**; los que se verifican desde entonces empiezan en **Prueba**. El administrador lo cambia en **Plataforma → Prestamistas**, con constancia en la bitácora.
-- **No hay cobro automático** ni precios en el sistema, y hoy todos los planes incluyen todas las funciones: solo cambian los límites.
+- Los **precios** los fija el administrador en **Plataforma → Facturación** (ver abajo); **no hay cobro automático con tarjeta**. Hoy todos los planes incluyen todas las funciones: solo cambian los límites.
+
+## Facturación de la suscripción (migración 0025)
+
+- El administrador fija el **precio mensual de cada plan** (vacío = «por confirmar», no se factura). Los precios se ven en la página pública de Planes.
+- **Emitir las facturas de un mes** crea una factura por cada prestamista verificado con plan de precio mayor que cero; no duplica el mes; avisa a cada dueño en la campana. Vence a los **10 días**.
+- **Registrar pago** (transferencia, efectivo, tarjeta u otro, con referencia) o **anular** con motivo; todo queda en la bitácora y las facturas nunca se borran.
+- Las **vencidas** se marcan solas; **no hay suspensión automática**: el administrador decide.
+- El dueño ve su plan, precio, saldo y facturas en **Configuración → Mi suscripción**.
+- **No hay cobro automático con tarjeta**: necesita una cuenta de comercio con una pasarela de pago (decisión y costo del negocio). Cuando exista, se conecta sin rehacer la facturación.
 
 ## Métricas y moderación del mercado
 
@@ -91,7 +100,7 @@ En **Plataforma → Mercado** el administrador ve los números del mercado (solo
 
 ## Lo que todavía NO existe
 
-Documentos adjuntos en la solicitud (por ahora se piden fuera del sistema), avisos automáticos por correo, cobro de suscripciones y límites de plan, y el contrato entre solicitante y prestamista dentro del sistema (el traspaso crea el pedido; el contrato se hace entre las dos partes). Los textos legales son un borrador pendiente de revisión por un abogado.
+Documentos adjuntos en la solicitud (por ahora se piden fuera del sistema), avisos automáticos por correo, el cobro automático con tarjeta de la suscripción, y el contrato entre solicitante y prestamista dentro del sistema (el traspaso crea el pedido; el contrato se hace entre las dos partes). Los textos legales son un borrador pendiente de revisión por un abogado.
 
 ## Cómo entra un cliente (desde la migración 0021)
 

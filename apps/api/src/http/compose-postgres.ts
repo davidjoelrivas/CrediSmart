@@ -1,3 +1,5 @@
+import { BillingAdmin, MySubscription } from "../modules/billing/application/billing-use-cases";
+import { PostgresBillingRepository } from "../modules/billing/infrastructure/postgres/postgres-billing-repository";
 import { CreateStaffUser } from "../modules/identity/application/create-staff-user";
 import type { Pool } from "pg";
 import {
@@ -117,6 +119,7 @@ export function composePostgresServices(
   const audit = new PostgresAuditLog(pool);
   const platform = new PostgresPlatformRepository(pool);
   const market = new PostgresMarketplaceRepository(pool);
+  const billing = new PostgresBillingRepository(pool);
   const createUser = new CreateUser({ users, hasher, ids });
   const createBorrower = new CreateBorrower({ unitOfWork, clock, ids });
   const borrowerQueries = new BorrowerQueries({ repositories });
@@ -207,6 +210,8 @@ export function composePostgresServices(
     reviseOffer: new ReviseOffer({ repository: market, organizations: repositories.organizations, clock, instants }),
     acceptOffer: new AcceptOffer({ repository: market, users, createBorrower, borrowerQueries, loanRequests, loanQueries, clock, instants }),
     notifications: new Notifications({ repository: market }),
+    billingAdmin: new BillingAdmin({ repository: billing, notifier: { notify: (items, at) => market.addNotifications(items, at) }, clock, instants, ids, audit }),
+    mySubscription: new MySubscription({ repository: billing, plans: platform, clock }),
     marketMetrics: new MarketMetrics({ repository: market, instants }),
     moderateCreditRequests: new ModerateCreditRequests({ repository: market, clock, instants, audit }),
     getPublicForm: new GetPublicForm({ repositories }),
