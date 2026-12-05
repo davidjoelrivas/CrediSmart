@@ -14,6 +14,11 @@ import {
   createUserRequest,
   creditOfferRequest,
   creditRequestRequest,
+  generateInvoicesRequest,
+  INVOICE_FILTERS,
+  payInvoiceRequest,
+  setPlanPricesRequest,
+  voidInvoiceRequest,
   decideLoanRequestRequest,
   decidePaymentReportRequest,
   decideSubmissionRequest,
@@ -203,6 +208,17 @@ export const ROUTE_DOCS: Record<string, RouteDoc> = {
   "POST /api/v1/marketplace/lender/requests/:id/offers": { tag: "Mercado", summary: "Hacer una oferta (el sistema calcula la TEA)", body: creditOfferRequest },
   "POST /api/v1/marketplace/lender/offers/:id/revise": { tag: "Mercado", summary: "Corregir mi oferta mientras la solicitud esté abierta", body: creditOfferRequest },
   "POST /api/v1/marketplace/lender/offers/:id/withdraw": { tag: "Mercado", summary: "Retirar mi oferta" },
+
+  // Facturación de la suscripción
+  "GET /api/v1/public/plan-prices": { tag: "Facturación", summary: "Precio mensual de cada plan (null = por confirmar)", public: true },
+  "GET /api/v1/billing": { tag: "Facturación", summary: "Mi suscripción: plan, precio, saldo pendiente y últimas facturas" },
+  "GET /api/v1/platform/billing/prices": { tag: "Facturación", summary: "Precios de los planes" },
+  "PUT /api/v1/platform/billing/prices": { tag: "Facturación", summary: "Fijar los precios de los planes (null = por confirmar)", body: setPlanPricesRequest },
+  "GET /api/v1/platform/billing/summary": { tag: "Facturación", summary: "Por cobrar, vencido y cobrado este mes" },
+  "POST /api/v1/platform/billing/generate": { tag: "Facturación", summary: "Emitir las facturas de un mes (no duplica; avisa a cada dueño)", body: generateInvoicesRequest },
+  "GET /api/v1/platform/billing/invoices": { tag: "Facturación", summary: "Facturas (paginado; filtro pendientes, vencidas, pagadas o anuladas)", query: z.object({ status: z.enum(INVOICE_FILTERS).optional() }).extend(pageQuery.shape) },
+  "POST /api/v1/platform/billing/invoices/:id/pay": { tag: "Facturación", summary: "Registrar el pago de una factura (método y referencia)", body: payInvoiceRequest },
+  "POST /api/v1/platform/billing/invoices/:id/void": { tag: "Facturación", summary: "Anular una factura pendiente con motivo", body: voidInvoiceRequest },
 
   // Avisos
   "GET /api/v1/notifications": { tag: "Avisos", summary: "Mis avisos (la campana) y cuántos no he leído" },

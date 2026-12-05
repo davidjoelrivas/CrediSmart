@@ -1,3 +1,4 @@
+import type { BillingAdmin, MySubscription } from "../modules/billing/application/billing-use-cases";
 import type { CreateStaffUser } from "../modules/identity/application/create-staff-user";
 import type { AuditRecord } from "../modules/audit/application/ports";
 import type { ChainVerification } from "../modules/audit/infrastructure/audit-chain";
@@ -166,6 +167,8 @@ export interface Services {
   reviseOffer: ReviseOffer;
   acceptOffer: AcceptOffer;
   notifications: Notifications;
+  billingAdmin: BillingAdmin;
+  mySubscription: MySubscription;
   marketMetrics: MarketMetrics;
   moderateCreditRequests: ModerateCreditRequests;
   getPublicForm: GetPublicForm;

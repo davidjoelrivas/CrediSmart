@@ -1,3 +1,5 @@
+import { BillingAdmin, MySubscription } from "../modules/billing/application/billing-use-cases";
+import { InMemoryBillingRepository } from "../modules/billing/infrastructure/memory/in-memory-billing";
 import { CreateStaffUser } from "../modules/identity/application/create-staff-user";
 import { NO_PLAN_LIMITS, type PlanGate } from "../shared/application/plans";
 import { ContractQueries } from "../modules/lending/application/contract-queries";
@@ -68,6 +70,7 @@ export function createMemoryServices(options: { today?: string; aprCapBp?: numbe
   const hasher = new PlainPasswordHasher();
   const platform = new InMemoryPlatformRepository(users);
   planRef.gate = platform;
+  const billing = new InMemoryBillingRepository(platform, users);
   const market = new InMemoryMarketplaceRepository(platform, users, async (organizationId, id) => {
     const found = await harness.repositories.loanRequests.findById(organizationId, id);
     return found ? { status: found.status, decidedOn: found.decidedOn, note: found.decisionNote } : null;
@@ -156,6 +159,8 @@ export function createMemoryServices(options: { today?: string; aprCapBp?: numbe
     reviseOffer: new ReviseOffer({ repository: market, organizations: harness.repositories.organizations, clock: harness.clock, instants }),
     acceptOffer: new AcceptOffer({ repository: market, users, createBorrower: harness.createBorrower, borrowerQueries: harness.borrowerQueries, loanRequests: harness.loanRequests, loanQueries: harness.loanQueries, clock: harness.clock, instants }),
     notifications: new Notifications({ repository: market }),
+    billingAdmin: new BillingAdmin({ repository: billing, notifier: { notify: (items, at) => market.addNotifications(items, at) }, clock: harness.clock, instants, ids, audit: harness.repositories.audit }),
+    mySubscription: new MySubscription({ repository: billing, plans: platform, clock: harness.clock }),
     marketMetrics: new MarketMetrics({ repository: market, instants }),
     moderateCreditRequests: new ModerateCreditRequests({ repository: market, clock: harness.clock, instants, audit: harness.repositories.audit }),
     getPublicForm: new GetPublicForm({ repositories: harness.repositories }),
@@ -165,5 +170,5 @@ export function createMemoryServices(options: { today?: string; aprCapBp?: numbe
     saveFormTemplate: new SaveFormTemplate({ unitOfWork: harness.unitOfWork, clock: harness.clock }),
     checkHealth: async () => undefined,
   };
-  return { services, harness, users, sessions, instants, platform, market };
+  return { services, harness, users, sessions, instants, platform, market, billing };
 }

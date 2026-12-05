@@ -748,3 +748,72 @@ export interface PageInfo {
   limit: number;
   offset: number;
 }
+
+// ---------- Facturación de la suscripción ----------
+
+/** Precio mensual de cada plan en centavos; null = «por confirmar» (no se factura). */
+export type PlanPricesView = Record<LenderPlan, number | null>;
+
+const priceCents = z.number().int().min(0).max(100_000_000).nullable();
+export const setPlanPricesRequest = z.object({ PRUEBA: priceCents, BASICO: priceCents, PROFESIONAL: priceCents, EMPRESARIAL: priceCents });
+
+/** Mes facturado, AAAA-MM. */
+export const billingPeriod = z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/, "El mes debe tener la forma AAAA-MM");
+export const generateInvoicesRequest = z.object({ period: billingPeriod });
+
+export const INVOICE_PAYMENT_METHODS = ["TRANSFER", "CASH", "CARD", "OTHER"] as const;
+export type InvoicePaymentMethod = (typeof INVOICE_PAYMENT_METHODS)[number];
+export const payInvoiceRequest = z.object({
+  paidOn: z.iso.date("La fecha debe tener la forma AAAA-MM-DD"),
+  method: z.enum(INVOICE_PAYMENT_METHODS),
+  reference: text(100).optional(),
+});
+export const voidInvoiceRequest = z.object({ reason: text(300).min(5, "Explica por qué se anula") });
+
+export const INVOICE_FILTERS = ["PENDING", "OVERDUE", "PAID", "VOID"] as const;
+export type InvoiceFilter = (typeof INVOICE_FILTERS)[number];
+
+export interface SubscriptionInvoiceView {
+  id: string;
+  organizationId: string;
+  organizationName: string;
+  period: string;
+  plan: LenderPlan;
+  planName: string;
+  amountCents: number;
+  status: "PENDING" | "PAID" | "VOID";
+  /** Pendiente y ya pasó la fecha de vencimiento. */
+  overdue: boolean;
+  issuedOn: string;
+  dueOn: string;
+  paidOn: string | null;
+  paymentMethod: InvoicePaymentMethod | null;
+  paymentReference: string | null;
+  voidReason: string | null;
+}
+
+export interface GenerateInvoicesResult {
+  period: string;
+  created: number;
+  alreadyBilled: number;
+  /** Prestamistas piloto (sin plan) o con un plan sin precio o de precio cero: no se les factura. */
+  notBillable: number;
+}
+
+/** Lo que el administrador ve arriba de la facturación. */
+export interface BillingSummaryView {
+  pendingCents: number;
+  overdueCents: number;
+  overdueCount: number;
+  paidThisMonthCents: number;
+}
+
+/** Lo que el prestamista ve de su suscripción. */
+export interface MySubscriptionView {
+  plan: LenderPlan | null;
+  planName: string;
+  monthlyPriceCents: number | null;
+  dueCents: number;
+  overdueCount: number;
+  invoices: SubscriptionInvoiceView[];
+}
