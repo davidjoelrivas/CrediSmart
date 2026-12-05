@@ -1,3 +1,5 @@
+import { CreateStaffUser } from "../modules/identity/application/create-staff-user";
+import { NO_PLAN_LIMITS, type PlanGate } from "../shared/application/plans";
 import { ContractQueries } from "../modules/lending/application/contract-queries";
 import {
   DecideSubmission,
@@ -24,8 +26,10 @@ import {
 } from "../modules/identity/infrastructure/memory/in-memory-identity";
 import {
   PlatformQueries,
+  PlanUsage,
   RejectLenderApplication,
   ResetAccountPassword,
+  SetLenderPlan,
   SetLenderStatus,
   SubmitLenderApplication,
   VerifyLenderApplication,
@@ -36,7 +40,9 @@ import {
   CancelCreditRequest,
   DeleteApplicantAccount,
   ExportApplicantData,
+  MarketMetrics,
   MarketplaceQueries,
+  ModerateCreditRequests,
   Notifications,
   PublishCreditRequest,
   RegisterApplicant,
@@ -53,12 +59,15 @@ import { createHarness } from "./harness";
 /** El sistema completo en memoria: sirve para probar la API HTTP en milisegundos y sin base de datos. */
 export function createMemoryServices(options: { today?: string; aprCapBp?: number | null; requireFunds?: boolean } = {}) {
   const ids = new UuidV7Generator();
-  const harness = createHarness({ ...options, ids });
+  // El plan vive en la plataforma, que se crea después: se le pregunta a través de esta referencia.
+  const planRef: { gate: PlanGate } = { gate: NO_PLAN_LIMITS };
+  const harness = createHarness({ ...options, ids, plans: { planOf: (organizationId) => planRef.gate.planOf(organizationId) } });
   const users = new InMemoryUserRepository();
   const sessions = new InMemorySessionRepository();
   const instants = new ManualInstantClock();
   const hasher = new PlainPasswordHasher();
   const platform = new InMemoryPlatformRepository(users);
+  planRef.gate = platform;
   const market = new InMemoryMarketplaceRepository(platform, users, async (organizationId, id) => {
     const found = await harness.repositories.loanRequests.findById(organizationId, id);
     return found ? { status: found.status, decidedOn: found.decidedOn, note: found.decisionNote } : null;
@@ -71,6 +80,7 @@ export function createMemoryServices(options: { today?: string; aprCapBp?: numbe
     logout: new Logout({ sessions, clock: instants }),
     authenticate: new AuthenticateSession({ users, sessions, clock: instants, organizationGate: platform }),
     createUser: new CreateUser({ users, hasher, ids }),
+    createStaffUser: new CreateStaffUser({ createUser: new CreateUser({ users, hasher, ids }), users, plans: platform }),
     changePassword: new ChangePassword({ users, sessions, hasher, clock: instants }),
     resetUserPassword: new ResetUserPassword({ users, sessions, hasher, unitOfWork: harness.unitOfWork, clock: harness.clock, instants }),
     createPortalAccess: new CreatePortalAccess({ users, hasher, ids, unitOfWork: harness.unitOfWork, clock: harness.clock }),
@@ -131,6 +141,8 @@ export function createMemoryServices(options: { today?: string; aprCapBp?: numbe
     rejectLenderApplication: new RejectLenderApplication({ repository: platform, clock: harness.clock, audit: harness.repositories.audit }),
     setLenderStatus: new SetLenderStatus({ repository: platform, clock: harness.clock, audit: harness.repositories.audit }),
     resetAccountPassword: new ResetAccountPassword({ users, sessions, hasher, clock: harness.clock, instants, audit: harness.repositories.audit }),
+    setLenderPlan: new SetLenderPlan({ repository: platform, clock: harness.clock, audit: harness.repositories.audit }),
+    planUsage: new PlanUsage({ plans: platform, repositories: harness.repositories, users }),
     setApplicantStatus: new SetApplicantStatus({ repository: market, users, sessions, clock: harness.clock, instants, audit: harness.repositories.audit }),
     exportApplicantData: new ExportApplicantData({ users, repository: market, instants }),
     deleteApplicantAccount: new DeleteApplicantAccount({ repository: market, users, sessions, hasher, clock: harness.clock, instants, audit: harness.repositories.audit }),
@@ -143,6 +155,8 @@ export function createMemoryServices(options: { today?: string; aprCapBp?: numbe
     reviseOffer: new ReviseOffer({ repository: market, organizations: harness.repositories.organizations, clock: harness.clock, instants }),
     acceptOffer: new AcceptOffer({ repository: market, users, createBorrower: harness.createBorrower, borrowerQueries: harness.borrowerQueries, loanRequests: harness.loanRequests, loanQueries: harness.loanQueries, clock: harness.clock, instants }),
     notifications: new Notifications({ repository: market }),
+    marketMetrics: new MarketMetrics({ repository: market, instants }),
+    moderateCreditRequests: new ModerateCreditRequests({ repository: market, clock: harness.clock, instants, audit: harness.repositories.audit }),
     getPublicForm: new GetPublicForm({ repositories: harness.repositories }),
     submitPrescreening: new SubmitPrescreening({ unitOfWork: harness.unitOfWork, clock: harness.clock, ids }),
     prescreeningQueries: new PrescreeningQueries({ repositories: harness.repositories }),

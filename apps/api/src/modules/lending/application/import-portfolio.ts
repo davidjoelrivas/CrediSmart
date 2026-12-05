@@ -1,3 +1,5 @@
+import { NO_PLAN_LIMITS, type PlanGate } from "../../../shared/application/plans";
+import { assertOpenLoansWithinPlan } from "./plan-limits";
 import {
   allocatePayment,
   calculateScheduleApr,
@@ -114,7 +116,7 @@ const MAX_ROWS = 500;
  * el dinero que el negocio tiene hoy se registra con un aporte de capital.
  */
 export class ImportPortfolio {
-  constructor(private readonly deps: { unitOfWork: UnitOfWork<Repositories>; clock: Clock; ids: IdGenerator }) {}
+  constructor(private readonly deps: { unitOfWork: UnitOfWork<Repositories>; clock: Clock; ids: IdGenerator; plans?: PlanGate }) {}
 
   async execute(context: RequestContext, input: ImportPortfolioInput): Promise<ImportPortfolioResult> {
     if (input.rows.length === 0) {
@@ -133,6 +135,8 @@ export class ImportPortfolio {
       if (previews.some((row) => !row.ok)) {
         throw new PortfolioImportError(result);
       }
+      // Todo el archivo debe caber en el plan; se avisa ya en la vista previa, antes de importar nada.
+      await assertOpenLoansWithinPlan(repositories, this.deps.plans ?? NO_PLAN_LIMITS, context.organizationId, planned.length);
       if (input.dryRun) {
         return result;
       }

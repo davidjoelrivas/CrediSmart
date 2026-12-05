@@ -1,4 +1,4 @@
-import { acceptOfferRequest, applicantRegisterRequest, creditOfferRequest, creditRequestRequest, deleteAccountRequest, markNotificationsRequest } from "@app/contracts";
+import { acceptOfferRequest, applicantRegisterRequest, closeCreditRequestRequest, creditOfferRequest, creditRequestRequest, deleteAccountRequest, markNotificationsRequest } from "@app/contracts";
 import type { FastifyInstance } from "fastify";
 import { z } from "zod";
 import { authorize, contextOf, requireSession, SESSION_COOKIE } from "../security";
@@ -72,6 +72,23 @@ export function registerMarketplaceRoutes(app: FastifyInstance, services: Servic
   app.post("/api/v1/marketplace/lender/offers/:id/withdraw", lender, async (request) => {
     const { id } = idParams.parse(request.params);
     await services.withdrawOffer.execute(contextOf(request), id);
+    return { ok: true };
+  });
+
+  // ---- La plataforma: métricas y moderación del mercado
+  const platform = { preHandler: authorize(services, "platform:manage") };
+
+  app.get("/api/v1/platform/market/metrics", platform, async () => ({ metrics: await services.marketMetrics.execute() }));
+
+  app.get("/api/v1/platform/market/requests", platform, async (request) => {
+    const { status } = z.object({ status: z.enum(["OPEN", "ACCEPTED", "EXPIRED", "CANCELLED"]).optional() }).parse(request.query);
+    return { requests: await services.moderateCreditRequests.list(status) };
+  });
+
+  app.post("/api/v1/platform/market/requests/:id/close", platform, async (request) => {
+    const { id } = idParams.parse(request.params);
+    const body = closeCreditRequestRequest.parse(request.body);
+    await services.moderateCreditRequests.close(contextOf(request), id, body.reason);
     return { ok: true };
   });
 

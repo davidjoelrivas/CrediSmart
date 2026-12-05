@@ -1,4 +1,5 @@
-import type { CreditOffer, CreditRequest, OfferStatus } from "../domain/credit-request";
+import type { MarketMetricsView } from "@app/contracts";
+import type { CreditOffer, CreditRequest, CreditRequestStatus, OfferStatus } from "../domain/credit-request";
 
 /** Un prestamista verificado de una zona y las personas de su negocio que reciben los avisos. */
 export interface LenderTarget {
@@ -75,6 +76,10 @@ export interface MarketplaceRepository {
   lenderInfos(organizationIds: string[]): Promise<Map<string, LenderInfo>>;
 
   addNotifications(notifications: NewNotification[], at: Date): Promise<void>;
+  /** Los números agregados del mercado (sin datos de personas). */
+  metrics(now: Date, since: Date): Promise<Omit<MarketMetricsView, "generatedAt">>;
+  /** Solicitudes para moderar, más recientes primero, con el nombre de quien la publicó. */
+  requestsForModeration(status: CreditRequestStatus | undefined, limit: number): Promise<Array<CreditRequest & { applicantName: string; offersCount: number }>>;
   /** Borra todos los avisos de una persona (al eliminar su cuenta). */
   deleteNotificationsOf(userId: string): Promise<void>;
   notificationsOf(userId: string, limit: number): Promise<NotificationRecord[]>;

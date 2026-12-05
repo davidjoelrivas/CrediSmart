@@ -1,10 +1,12 @@
 import { randomUUID } from "node:crypto";
 import type { UserRecord } from "../../../identity/domain/user";
-import type { CreditOffer, CreditRequest, OfferStatus } from "../../domain/credit-request";
+import type { LenderPlan, MarketMetricsView } from "@app/contracts";
+import type { CreditOffer, CreditRequest, CreditRequestStatus, OfferStatus } from "../../domain/credit-request";
 import type { HandoffInfo, LenderInfo, LenderTarget, MarketplaceRepository, NewNotification, NotificationRecord } from "../../application/ports";
 
 interface MemoryOrganizations {
-  organizations: Map<string, { id: string; kind: "LENDER" | "PLATFORM"; verificationStatus: "PENDING" | "VERIFIED" | "SUSPENDED"; name: string; department: string | null; municipality: string | null; createdOn: string }>;
+  organizations: Map<string, { id: string; kind: "LENDER" | "PLATFORM"; verificationStatus: "PENDING" | "VERIFIED" | "SUSPENDED"; name: string; department: string | null; municipality: string | null; createdOn: string; plan?: LenderPlan | null }>;
+  applications?: Map<string, { status: string }>;
 }
 
 /** Mercado en memoria, para probar la API sin base de datos. Lee los negocios y las cuentas de la plataforma en memoria. */
@@ -146,6 +148,76 @@ export class InMemoryMarketplaceRepository implements MarketplaceRepository {
 
   async notificationsOf(userId: string, limit: number): Promise<NotificationRecord[]> {
     return [...this.notifications.values()].filter((item) => item.userId === userId).reverse().slice(0, limit);
+  }
+
+  async metrics(now: Date, since: Date): Promise<Omit<MarketMetricsView, "generatedAt">> {
+    const lenders = [...this.platform.organizations.values()].filter((organization) => organization.kind === "LENDER");
+    const requests = [...this.requests.values()];
+    const offers = [...this.offers.values()].filter((offer) => offer.status !== "WITHDRAWN");
+    const isOpen = (request: CreditRequest) => request.status === "OPEN" && request.expiresAt > now;
+    const average = (values: number[]) => (values.length === 0 ? null : Math.round(values.reduce((sum, value) => sum + value, 0) / values.length));
+    const firstOfferHours = requests
+      .map((request) => {
+        const times = offers.filter((offer) => offer.requestId === request.id).map((offer) => offer.createdAt.getTime());
+        return times.length === 0 ? null : (Math.min(...times) - request.createdAt.getTime()) / 3_600_000;
+      })
+      .filter((hours): hours is number => hours !== null);
+    const handoffs = { pending: 0, approved: 0, rejected: 0 };
+    for (const request of requests) {
+      const accepted = offers.find((offer) => offer.requestId === request.id && offer.status === "ACCEPTED");
+      if (!request.handoffLoanRequestId || !accepted) continue;
+      const info = await this.loanRequests(accepted.lenderOrganizationId, request.handoffLoanRequestId);
+      if (info?.status === "PENDING") handoffs.pending++;
+      if (info?.status === "APPROVED") handoffs.approved++;
+      if (info?.status === "REJECTED") handoffs.rejected++;
+    }
+    const plans = new Map<LenderPlan | null, number>();
+    for (const lender of lenders) plans.set(lender.plan ?? null, (plans.get(lender.plan ?? null) ?? 0) + 1);
+    const departments = new Map<string, { openRequests: number; verifiedLenders: number }>();
+    const entry = (department: string) => departments.get(department) ?? departments.set(department, { openRequests: 0, verifiedLenders: 0 }).get(department)!;
+    for (const request of requests.filter(isOpen)) entry(request.department).openRequests++;
+    for (const lender of lenders) if (lender.verificationStatus === "VERIFIED" && lender.department) entry(lender.department).verifiedLenders++;
+    const firstHours = firstOfferHours.length === 0 ? null : Math.round((firstOfferHours.reduce((sum, value) => sum + value, 0) / firstOfferHours.length) * 10) / 10;
+    return {
+      lenders: {
+        verified: lenders.filter((lender) => lender.verificationStatus === "VERIFIED").length,
+        suspended: lenders.filter((lender) => lender.verificationStatus === "SUSPENDED").length,
+        pendingApplications: [...(this.platform.applications?.values() ?? [])].filter((application) => application.status === "REQUESTED" || application.status === "IN_REVIEW").length,
+        byPlan: [...plans.entries()].map(([plan, count]) => ({ plan, count })),
+      },
+      applicants: { active: [...this.users.records.values()].filter((user) => user.role === "APPLICANT" && user.status === "ACTIVE").length },
+      requests: {
+        total: requests.length,
+        open: requests.filter(isOpen).length,
+        accepted: requests.filter((request) => request.status === "ACCEPTED").length,
+        expired: requests.filter((request) => request.status === "EXPIRED" || (request.status === "OPEN" && request.expiresAt <= now)).length,
+        cancelled: requests.filter((request) => request.status === "CANCELLED").length,
+        last30Days: requests.filter((request) => request.createdAt >= since).length,
+        withOffers: new Set(offers.map((offer) => offer.requestId)).size,
+      },
+      offers: {
+        total: offers.length,
+        averageAprBp: average(offers.map((offer) => offer.aprBp)),
+        acceptedAverageAprBp: average(offers.filter((offer) => offer.status === "ACCEPTED").map((offer) => offer.aprBp)),
+        averageHoursToFirstOffer: firstHours,
+      },
+      handoffs,
+      departments: [...departments.entries()]
+        .map(([department, value]) => ({ department, ...value }))
+        .sort((a, b) => b.openRequests - a.openRequests || a.department.localeCompare(b.department)),
+    };
+  }
+
+  async requestsForModeration(status: CreditRequestStatus | undefined, limit: number): Promise<Array<CreditRequest & { applicantName: string; offersCount: number }>> {
+    return [...this.requests.values()]
+      .filter((request) => !status || request.status === status)
+      .reverse()
+      .slice(0, limit)
+      .map((request) => ({
+        ...request,
+        applicantName: this.users.records.get(request.applicantUserId)?.fullName ?? "",
+        offersCount: [...this.offers.values()].filter((offer) => offer.requestId === request.id && offer.status !== "WITHDRAWN").length,
+      }));
   }
 
   async deleteNotificationsOf(userId: string): Promise<void> {

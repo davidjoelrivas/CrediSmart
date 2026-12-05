@@ -89,6 +89,7 @@ Una **migración** es un archivo `.sql` que hace **un cambio** en la estructura 
 | 0021 | El teléfono pasa a ser único **por negocio** (un mismo teléfono puede ser cliente de dos prestamistas); el correo sigue único en toda la base. |
 | 0022 | **Mercado de ofertas**: las solicitudes de crédito de quienes lo necesitan, las ofertas de los prestamistas y los avisos (la campana). Además le pone departamento «Copán» a Crédito Inteligente. |
 | 0023 | Seguimiento del mercado: en la solicitud aceptada se guarda **qué pedido** se creó en el negocio del prestamista (para que la persona vea si lo aprobaron o rechazaron), y en las ofertas la **fecha de corrección**. Solo agrega columnas que aceptan vacío. |
+| 0024 | **Plan de cada prestamista** (Prueba, Básico, Profesional, Empresarial). Vacío = piloto sin límites (así quedan los negocios que ya existían). El sistema aplica sus límites de préstamos abiertos y de usuarios del equipo. |
 
 ---
 
@@ -337,9 +338,9 @@ El comando `db:reiniciar` **borra todos los datos** del negocio y recarga el eje
 
 **¿Qué pasa si se borra una fila a mano?** En las tablas inmutables, la base lo rechaza. En las demás se puede, y por eso **no se debe editar a mano**.
 
-**¿Qué es `schema_migrations`?** La tabla que anota qué migraciones ya se aplicaron. Hoy dice 23 de 23.
+**¿Qué es `schema_migrations`?** La tabla que anota qué migraciones ya se aplicaron. Hoy dice 24 de 24.
 
-**¿Cómo sabemos que la base está bien?** El comando `db:check` comprueba la conexión cifrada, que las 23 migraciones estén aplicadas y que la seguridad por fila esté activa en todas las tablas; debe terminar con «Todo en orden».
+**¿Cómo sabemos que la base está bien?** El comando `db:check` comprueba la conexión cifrada, que las 24 migraciones estén aplicadas y que la seguridad por fila esté activa en todas las tablas; debe terminar con «Todo en orden».
 
 ---
 

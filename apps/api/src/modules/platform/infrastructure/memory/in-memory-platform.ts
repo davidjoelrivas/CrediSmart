@@ -1,4 +1,4 @@
-import type { PlatformOrganizationView } from "@app/contracts";
+import type { LenderPlan, PlatformOrganizationView } from "@app/contracts";
 import { PLATFORM_ORGANIZATION_ID } from "../../../../shared/application/platform";
 import { DuplicateUserError } from "../../../identity/application/ports";
 import type { UserRecord } from "../../../identity/domain/user";
@@ -11,6 +11,7 @@ interface MemoryOrganization extends OrganizationStatusInfo {
   department: string | null;
   municipality: string | null;
   createdOn: string;
+  plan: LenderPlan | null;
 }
 
 /** Plataforma en memoria, para probar la API sin base de datos. Los usuarios se guardan en el mismo repositorio de cuentas de las pruebas. */
@@ -65,6 +66,7 @@ export class InMemoryPlatformRepository implements PlatformRepository {
       department: input.organization.department,
       municipality: input.organization.municipality,
       createdOn: input.today,
+      plan: "PRUEBA",
     });
     const application = this.applications.get(input.applicationId)!;
     this.applications.set(input.applicationId, {
@@ -101,6 +103,7 @@ export class InMemoryPlatformRepository implements PlatformRepository {
         staffUsers: [...this.users.records.values()].filter((user) => user.organizationId === organization.id).length,
         borrowers: 0,
         activeLoans: 0,
+        plan: organization.plan,
       }));
   }
 
@@ -112,6 +115,17 @@ export class InMemoryPlatformRepository implements PlatformRepository {
     const organization = this.organizations.get(id);
     if (organization) {
       this.organizations.set(id, { ...organization, verificationStatus: status });
+    }
+  }
+
+  async planOf(organizationId: string): Promise<LenderPlan | null> {
+    return this.organizations.get(organizationId)?.plan ?? null;
+  }
+
+  async setPlan(organizationId: string, plan: LenderPlan | null): Promise<void> {
+    const organization = this.organizations.get(organizationId);
+    if (organization && organization.kind === "LENDER") {
+      this.organizations.set(organizationId, { ...organization, plan });
     }
   }
 

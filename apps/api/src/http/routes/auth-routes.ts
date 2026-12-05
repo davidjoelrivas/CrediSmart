@@ -67,7 +67,8 @@ export function registerAuthRoutes(app: FastifyInstance, services: Services, con
 
   app.post("/api/v1/users", { preHandler: authorize(services, "users:manage") }, async (request, reply) => {
     const body = createUserRequest.parse(request.body);
-    const user = await services.createUser.execute({
+    // Con límite de usuarios según el plan del prestamista.
+    const user = await services.createStaffUser.execute({
       ...body,
       organizationId: contextOf(request).organizationId,
     });

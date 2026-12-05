@@ -1,3 +1,5 @@
+import { NO_PLAN_LIMITS, type PlanGate } from "../../../shared/application/plans";
+import { assertOpenLoansWithinPlan } from "./plan-limits";
 import {
   buildSchedule,
   InvalidLateFeeInputError,
@@ -40,6 +42,8 @@ export class ApproveLoan {
       legalCap: LegalCapProvider;
       /** Rechaza préstamos que no caben en el capital disponible. Por defecto, sí. */
       requireFunds?: boolean;
+      /** El plan del prestamista limita cuántos préstamos abiertos puede tener. Sin esto, no hay límite. */
+      plans?: PlanGate;
     },
   ) {}
 
@@ -64,6 +68,7 @@ export class ApproveLoan {
       if (borrowerStatus !== "ACTIVE") {
         throw new ConflictError("El cliente no está activo y no puede recibir préstamos");
       }
+      await assertOpenLoansWithinPlan(repositories, this.deps.plans ?? NO_PLAN_LIMITS, context.organizationId, 1);
       // El préstamo debe caber en el capital disponible (caja y bancos menos lo ya comprometido). Sin capital, no hay préstamos.
       if (this.deps.requireFunds ?? true) {
         assertCanLend(await lendingCapacity(repositories, context.organizationId), input.terms.principal, "STAFF");

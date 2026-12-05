@@ -1,7 +1,11 @@
 import { randomBytes } from "node:crypto";
-import type { AccountView, LenderApplicationRequest, LenderApplicationView, PasswordResetView, PlatformOrganizationView, VerifiedLenderView } from "@app/contracts";
+import { planName, type AccountView, type LenderApplicationRequest, type LenderApplicationView, type LenderPlan, type PasswordResetView, type PlanUsageView, type PlatformOrganizationView, type VerifiedLenderView } from "@app/contracts";
 import { ConflictError, NotFoundError, ValidationError } from "../../../shared/application/errors";
 import type { Clock, IdGenerator, InstantClock, RequestContext } from "../../../shared/application/ports";
+import { limitsOf, type PlanGate } from "../../../shared/application/plans";
+import type { Repositories } from "../../../shared/application/repositories";
+import { STAFF_ROLES } from "../../identity/application/create-staff-user";
+import { countOpenLoans } from "../../lending/application/plan-limits";
 import type { AuditLog } from "../../audit/application/ports";
 import { InvalidUserError, normalizeEmail, normalizePhone, type UserRecord } from "../../identity/domain/user";
 import { DuplicateUserError, type PasswordHasher, type SessionRepository, type UserRepository } from "../../identity/application/ports";
@@ -306,5 +310,52 @@ export class SetLenderStatus {
       on: this.deps.clock.today(),
       details: {},
     });
+  }
+}
+
+/** El administrador de plataforma asigna el plan de un prestamista (null = piloto, sin límites). No cobra: el cobro es manual. */
+export class SetLenderPlan {
+  constructor(private readonly deps: { repository: PlatformRepository; clock: Clock; audit: AuditLog }) {}
+
+  async execute(context: RequestContext, organizationId: string, plan: LenderPlan | null): Promise<void> {
+    const organization = await this.deps.repository.findOrganization(organizationId);
+    if (!organization || organization.kind !== "LENDER") {
+      throw new NotFoundError("Prestamista", organizationId);
+    }
+    const previous = await this.deps.repository.planOf(organizationId);
+    if (previous === plan) {
+      return;
+    }
+    await this.deps.repository.setPlan(organizationId, plan);
+    await this.deps.audit.record({
+      organizationId: context.organizationId,
+      actorId: context.actorId,
+      action: "LENDER_PLAN_CHANGED",
+      entity: "organization",
+      entityId: organizationId,
+      on: this.deps.clock.today(),
+      details: { from: previous ?? "PILOTO", to: plan ?? "PILOTO" },
+    });
+  }
+}
+
+/** Lo que el prestamista ve de su plan: los límites y cuánto usa hoy. */
+export class PlanUsage {
+  constructor(private readonly deps: { plans: PlanGate; repositories: Repositories; users: UserRepository }) {}
+
+  async execute(context: RequestContext): Promise<PlanUsageView> {
+    const plan = await this.deps.plans.planOf(context.organizationId);
+    const limits = limitsOf(plan);
+    const staff = (await this.deps.users.listByOrganization(context.organizationId)).filter(
+      (user) => (STAFF_ROLES as readonly string[]).includes(user.role) && user.status === "ACTIVE",
+    );
+    return {
+      plan,
+      planName: planName(plan),
+      maxOpenLoans: limits.maxOpenLoans,
+      maxStaffUsers: limits.maxStaffUsers,
+      openLoans: await countOpenLoans(this.deps.repositories, context.organizationId),
+      staffUsers: staff.length,
+    };
   }
 }

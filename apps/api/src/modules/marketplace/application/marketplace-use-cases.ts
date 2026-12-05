@@ -8,6 +8,8 @@ import {
   type AccountExportView,
   type CreditRequestRequest,
   type LenderRequestView,
+  type MarketMetricsView,
+  type ModerationRequestView,
   type MyCreditRequestView,
   type NotificationView,
 } from "@app/contracts";
@@ -31,6 +33,7 @@ import {
   REQUEST_DAYS,
   type CreditOffer,
   type CreditRequest,
+  type CreditRequestStatus,
 } from "../domain/credit-request";
 import type { LenderInfo, MarketplaceRepository } from "./ports";
 
@@ -572,6 +575,71 @@ export class DeleteApplicantAccount {
       entityId: user.id,
       on: this.deps.clock.today(),
       details: {},
+    });
+  }
+}
+
+/** Los números del mercado para operar la plataforma (y mostrar tracción con datos reales). Solo agregados, nunca personas. */
+export class MarketMetrics {
+  constructor(private readonly deps: { repository: MarketplaceRepository; instants: InstantClock }) {}
+
+  async execute(): Promise<MarketMetricsView> {
+    const now = this.deps.instants.now();
+    await this.deps.repository.expireOverdue(now);
+    const metrics = await this.deps.repository.metrics(now, new Date(now.getTime() - 30 * DAY_MS));
+    return { generatedAt: now.toISOString(), ...metrics };
+  }
+}
+
+/**
+ * Moderación: la plataforma revisa las solicitudes publicadas y puede cerrar una que no corresponde (datos personales en el
+ * texto, abuso, una que no es un pedido de crédito). La persona recibe el motivo; queda en la bitácora de la plataforma.
+ */
+export class ModerateCreditRequests {
+  constructor(private readonly deps: { repository: MarketplaceRepository; clock: Clock; instants: InstantClock; audit: AuditLog }) {}
+
+  async list(status?: CreditRequestStatus): Promise<ModerationRequestView[]> {
+    await this.deps.repository.expireOverdue(this.deps.instants.now());
+    const requests = await this.deps.repository.requestsForModeration(status, 200);
+    return requests.map((request) => ({
+      id: request.id,
+      applicantName: request.applicantName,
+      amountCents: request.amountCents,
+      installments: request.installments,
+      paymentFrequency: request.paymentFrequency,
+      purpose: request.purpose,
+      department: request.department,
+      municipality: request.municipality,
+      status: request.status,
+      createdOn: hondurasDate(request.createdAt),
+      expiresOn: hondurasDate(request.expiresAt),
+      offersCount: request.offersCount,
+    }));
+  }
+
+  async close(context: RequestContext, requestId: string, reason: string): Promise<void> {
+    const now = this.deps.instants.now();
+    await this.deps.repository.expireOverdue(now);
+    const request = await this.deps.repository.findRequest(requestId);
+    if (!request) {
+      throw new NotFoundError("Solicitud", requestId);
+    }
+    if (request.status !== "OPEN") {
+      throw new ConflictError("Esta solicitud ya no está abierta");
+    }
+    await this.deps.repository.cancelRequest(requestId);
+    await this.deps.repository.addNotifications(
+      [{ userId: request.applicantUserId, kind: "REQUEST_CLOSED", title: "La plataforma cerró tu solicitud", body: reason, link: "/mercado" }],
+      now,
+    );
+    await this.deps.audit.record({
+      organizationId: context.organizationId,
+      actorId: context.actorId,
+      action: "MARKET_REQUEST_CLOSED",
+      entity: "credit_request",
+      entityId: requestId,
+      on: this.deps.clock.today(),
+      details: { reason },
     });
   }
 }

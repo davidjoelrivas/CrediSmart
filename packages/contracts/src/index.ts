@@ -494,6 +494,8 @@ export interface PlatformOrganizationView {
   staffUsers: number;
   borrowers: number;
   activeLoans: number;
+  /** null = piloto, sin límites. */
+  plan: LenderPlan | null;
 }
 
 export interface VerifiedLenderView {
@@ -662,3 +664,67 @@ export interface AccountExportView {
   requests: MyCreditRequestView[];
   notifications: NotificationView[];
 }
+
+// ---------- Planes de los prestamistas ----------
+
+export const LENDER_PLANS = ["PRUEBA", "BASICO", "PROFESIONAL", "EMPRESARIAL"] as const;
+export type LenderPlan = (typeof LENDER_PLANS)[number];
+
+/** Lo que el sistema aplica de cada plan. null = sin tope. Un prestamista sin plan es piloto: sin límites. */
+export const PLAN_LIMITS: Record<LenderPlan, { maxOpenLoans: number | null; maxStaffUsers: number | null }> = {
+  PRUEBA: { maxOpenLoans: 5, maxStaffUsers: 1 },
+  BASICO: { maxOpenLoans: 50, maxStaffUsers: 2 },
+  PROFESIONAL: { maxOpenLoans: 300, maxStaffUsers: 6 },
+  EMPRESARIAL: { maxOpenLoans: null, maxStaffUsers: null },
+};
+
+export const PLAN_NAMES: Record<LenderPlan, string> = { PRUEBA: "Prueba", BASICO: "Básico", PROFESIONAL: "Profesional", EMPRESARIAL: "Empresarial" };
+
+/** Nombre que se muestra del plan; sin plan, «Piloto». */
+export function planName(plan: LenderPlan | null): string {
+  return plan ? PLAN_NAMES[plan] : "Piloto (sin límites)";
+}
+
+export const setLenderPlanRequest = z.object({ plan: z.enum(LENDER_PLANS).nullable() });
+
+/** Lo que ve el prestamista de su plan: los límites y cuánto usa hoy. */
+export interface PlanUsageView {
+  plan: LenderPlan | null;
+  planName: string;
+  maxOpenLoans: number | null;
+  maxStaffUsers: number | null;
+  openLoans: number;
+  staffUsers: number;
+}
+
+// ---------- Operación de la plataforma: métricas y moderación del mercado ----------
+
+/** Números agregados del mercado. Nunca datos de una persona: solo conteos y promedios. */
+export interface MarketMetricsView {
+  generatedAt: string;
+  lenders: { verified: number; suspended: number; pendingApplications: number; byPlan: Array<{ plan: LenderPlan | null; count: number }> };
+  applicants: { active: number };
+  requests: { total: number; open: number; accepted: number; expired: number; cancelled: number; last30Days: number; withOffers: number };
+  offers: { total: number; averageAprBp: number | null; acceptedAverageAprBp: number | null; averageHoursToFirstOffer: number | null };
+  handoffs: { pending: number; approved: number; rejected: number };
+  /** Oferta y demanda por departamento: dónde hay solicitudes sin prestamistas. */
+  departments: Array<{ department: string; openRequests: number; verifiedLenders: number }>;
+}
+
+/** Una solicitud vista por la plataforma para moderarla. */
+export interface ModerationRequestView {
+  id: string;
+  applicantName: string;
+  amountCents: number;
+  installments: number;
+  paymentFrequency: Frequency;
+  purpose: string | null;
+  department: string;
+  municipality: string | null;
+  status: CreditRequestStatus;
+  createdOn: string;
+  expiresOn: string;
+  offersCount: number;
+}
+
+export const closeCreditRequestRequest = z.object({ reason: text(300).min(5, "Explica el motivo (la persona lo leerá)") });

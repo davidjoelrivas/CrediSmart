@@ -1,4 +1,4 @@
-import { LENDER_APPLICATION_STATUSES, lenderApplicationRequest, rejectLenderApplicationRequest, searchAccountsQuery } from "@app/contracts";
+import { LENDER_APPLICATION_STATUSES, lenderApplicationRequest, rejectLenderApplicationRequest, searchAccountsQuery, setLenderPlanRequest } from "@app/contracts";
 import type { FastifyInstance } from "fastify";
 import { z } from "zod";
 import { authorize, contextOf } from "../security";
@@ -69,6 +69,16 @@ export function registerPlatformRoutes(app: FastifyInstance, services: Services)
     await services.setApplicantStatus.execute(contextOf(request), id, "ACTIVE");
     return { ok: true };
   });
+
+  app.post("/api/v1/platform/organizations/:id/plan", platform, async (request) => {
+    const { id } = idParams.parse(request.params);
+    const body = setLenderPlanRequest.parse(request.body);
+    await services.setLenderPlan.execute(contextOf(request), id, body.plan);
+    return { ok: true };
+  });
+
+  // El prestamista ve su plan y cuánto usa (el dueño, que es quien decide si sube de plan).
+  app.get("/api/v1/plan", { preHandler: authorize(services, "settings:manage") }, async (request) => ({ plan: await services.planUsage.execute(contextOf(request)) }));
 
   app.post("/api/v1/platform/organizations/:id/reactivate", platform, async (request) => {
     const { id } = idParams.parse(request.params);

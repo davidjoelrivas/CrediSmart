@@ -296,6 +296,15 @@ Necesitas al menos dos prestamistas verificados **del mismo departamento** (ver 
 5. **Seguimiento del pedido.** Después de elegir una oferta, tu solicitud dice **Estado de tu pedido**: «está revisando tu pedido». Cuando el prestamista lo aprueba en **Pedidos de clientes**, cambia a «aprobó tu pedido: te contactará para firmar el contrato y entregarte el dinero» con la fecha; si lo rechaza, muestra **el motivo** y que puedes publicar una solicitud nueva.
 6. Las solicitudes aceptadas **antes** de esta versión no tienen seguimiento (no se guardaba qué pedido se creó): solo dicen a quién elegiste.
 
+## 28. Plataforma que se opera: planes, métricas y moderación (5 de diciembre)
+
+1. **Plan del prestamista.** Como administrador de plataforma, **Plataforma → Prestamistas**: cada uno tiene un selector de **Plan**. Los que ya existían están en «Piloto (sin límites)»; los que se verifican desde ahora empiezan en **Prueba**. Cambiarlo queda en la bitácora.
+2. **Lo ve el dueño.** Como dueño, **Configuración** muestra **Tu plan** con cuánto usa: préstamos abiertos (por firmar o activos) y usuarios del equipo. Lo que está lleno se marca en rojo.
+3. **Límite de usuarios.** Con el plan **Prueba** (1 usuario), en **Equipo** intenta crear un cobrador: el sistema lo impide y dice «Tu plan Prueba permite hasta 1 usuario…». Sube el plan a **Básico** y vuelve a intentar: ahora sí.
+4. **Límite de préstamos.** En **Prueba** (5 préstamos abiertos), el sexto préstamo nuevo se rechaza con el mismo tipo de mensaje. Importar una cartera que no cabe en el plan avisa ya en la vista previa. Lo que ya existe sigue funcionando: cobros, recibos y reportes no se bloquean.
+5. **Métricas.** **Plataforma → Mercado**: prestamistas verificados, personas que buscan crédito, % de solicitudes con oferta, % que terminó en una elección, TEA promedio ofrecida y elegida, tiempo hasta la primera oferta, y **oferta y demanda por departamento** (marca «Sin prestamistas: nadie responde» donde hay solicitudes y ningún prestamista). Son solo números: no aparece ningún nombre.
+6. **Moderación.** Abajo, **Solicitudes abiertas** muestra quién publicó cada una y su texto. **Cerrar** pide un motivo (mínimo 5 letras). La persona recibe el motivo en su campana, los prestamistas dejan de verla y puede publicar otra. Queda en la bitácora.
+
 ## Qué mirar para saber que todo está bien
 
 - El **Tablero** siempre cuadra: *Capital total = caja y bancos + prestado*.

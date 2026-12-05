@@ -1,3 +1,4 @@
+import type { CreateStaffUser } from "../modules/identity/application/create-staff-user";
 import type { AuditRecord } from "../modules/audit/application/ports";
 import type { ChainVerification } from "../modules/audit/infrastructure/audit-chain";
 import type {
@@ -53,7 +54,9 @@ import type {
   CancelCreditRequest,
   DeleteApplicantAccount,
   ExportApplicantData,
+  MarketMetrics,
   MarketplaceQueries,
+  ModerateCreditRequests,
   Notifications,
   PublishCreditRequest,
   RegisterApplicant,
@@ -64,8 +67,10 @@ import type {
 } from "../modules/marketplace/application/marketplace-use-cases";
 import type {
   PlatformQueries,
+  PlanUsage,
   RejectLenderApplication,
   ResetAccountPassword,
+  SetLenderPlan,
   SetLenderStatus,
   SubmitLenderApplication,
   VerifyLenderApplication,
@@ -89,6 +94,7 @@ export interface Services {
   logout: Logout;
   authenticate: AuthenticateSession;
   createUser: CreateUser;
+  createStaffUser: CreateStaffUser;
   changePassword: ChangePassword;
   resetUserPassword: ResetUserPassword;
   createPortalAccess: CreatePortalAccess;
@@ -145,6 +151,8 @@ export interface Services {
   rejectLenderApplication: RejectLenderApplication;
   setLenderStatus: SetLenderStatus;
   resetAccountPassword: ResetAccountPassword;
+  setLenderPlan: SetLenderPlan;
+  planUsage: PlanUsage;
   setApplicantStatus: SetApplicantStatus;
   exportApplicantData: ExportApplicantData;
   deleteApplicantAccount: DeleteApplicantAccount;
@@ -157,6 +165,8 @@ export interface Services {
   reviseOffer: ReviseOffer;
   acceptOffer: AcceptOffer;
   notifications: Notifications;
+  marketMetrics: MarketMetrics;
+  moderateCreditRequests: ModerateCreditRequests;
   getPublicForm: GetPublicForm;
   submitPrescreening: SubmitPrescreening;
   prescreeningQueries: PrescreeningQueries;

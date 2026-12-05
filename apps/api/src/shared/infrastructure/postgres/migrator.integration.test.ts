@@ -69,9 +69,10 @@ describe("runMigrations", () => {
       "0021_phone_unique_per_organization.sql",
       "0022_marketplace.sql",
       "0023_marketplace_followup.sql",
+      "0024_lender_plans.sql",
     ]);
     expect(second.applied).toEqual([]);
-    expect(second.alreadyApplied).toHaveLength(23);
+    expect(second.alreadyApplied).toHaveLength(24);
   });
 
   it("crea todas las tablas del esquema", async () => {

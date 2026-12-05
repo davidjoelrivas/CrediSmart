@@ -1,4 +1,4 @@
-import type { PlatformOrganizationView } from "@app/contracts";
+import type { LenderPlan, PlatformOrganizationView } from "@app/contracts";
 import type { UserRecord } from "../../identity/domain/user";
 import type { LenderApplication, LenderApplicationStatus } from "../domain/lender-application";
 
@@ -60,6 +60,9 @@ export interface PlatformRepository {
   setVerificationStatus(id: string, status: OrganizationStatusInfo["verificationStatus"]): Promise<void>;
   /** Un negocio suspendido no puede iniciar sesión ni usar el sistema. */
   isOrganizationActive(id: string): Promise<boolean>;
+  /** El plan de un prestamista (null = piloto, sin límites). */
+  planOf(organizationId: string): Promise<LenderPlan | null>;
+  setPlan(organizationId: string, plan: LenderPlan | null): Promise<void>;
   /** Busca solicitantes y dueños de prestamistas por nombre, correo, teléfono o nombre del negocio. Nunca devuelve otros administradores. */
   searchAccounts(term: string, limit: number): Promise<PlatformAccount[]>;
 }

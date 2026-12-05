@@ -2,6 +2,7 @@ import type { Pool } from "pg";
 import { asNullableString, asNumber, asString, runStatement, selectRows, type Row } from "../../../../shared/infrastructure/postgres/sql";
 import { newUuidV7 } from "../../../../shared/infrastructure/postgres/uuid";
 import type { CreditOffer, CreditRequest, CreditRequestStatus, OfferStatus } from "../../domain/credit-request";
+import type { LenderPlan, MarketMetricsView } from "@app/contracts";
 import type { HandoffInfo, LenderInfo, LenderTarget, MarketplaceRepository, NewNotification, NotificationRecord } from "../../application/ports";
 
 /** Una zona muy activa no debe devolver una lista sin fin: se muestran las más recientes. */
@@ -9,6 +10,9 @@ const MAX_OPEN_REQUESTS = 200;
 
 const REQUEST_COLUMNS = `id, applicant_user_id, amount, installments, payment_frequency, purpose, department, municipality, status,
   consent_at, consent_version, created_at, expires_at, accepted_offer_id, to_char(accepted_on, 'YYYY-MM-DD') AS accepted_on, handoff_loan_request_id`;
+/** Las mismas columnas, con el prefijo de la tabla (para consultas con JOIN). */
+const PREFIXED_REQUEST_COLUMNS = `r.id, r.applicant_user_id, r.amount, r.installments, r.payment_frequency, r.purpose, r.department, r.municipality, r.status,
+  r.consent_at, r.consent_version, r.created_at, r.expires_at, r.accepted_offer_id, to_char(r.accepted_on, 'YYYY-MM-DD') AS accepted_on, r.handoff_loan_request_id`;
 const OFFER_COLUMNS = `id, request_id, lender_organization_id, offered_by, rate_bp, rate_period, interest_method, installments,
   payment_frequency, apr_bp, first_installment, total_to_pay, requirements, status, created_at, revised_at`;
 
@@ -248,6 +252,92 @@ export class PostgresMarketplaceRepository implements MarketplaceRepository {
   async unreadCount(userId: string): Promise<number> {
     const [row] = await selectRows(this.pool, "SELECT count(*)::int AS total FROM notifications WHERE user_id = $1 AND read_at IS NULL", [userId]);
     return asNumber(row?.total ?? 0);
+  }
+
+  async metrics(now: Date, since: Date): Promise<Omit<MarketMetricsView, "generatedAt">> {
+    const [counts] = await selectRows(
+      this.pool,
+      `SELECT
+         (SELECT count(*) FROM organizations WHERE kind = 'LENDER' AND verification_status = 'VERIFIED')::int AS verified,
+         (SELECT count(*) FROM organizations WHERE kind = 'LENDER' AND verification_status = 'SUSPENDED')::int AS suspended,
+         (SELECT count(*) FROM lender_applications WHERE status IN ('REQUESTED', 'IN_REVIEW'))::int AS pending_applications,
+         (SELECT count(*) FROM users WHERE role = 'APPLICANT' AND status = 'ACTIVE')::int AS applicants,
+         (SELECT count(*) FROM credit_requests)::int AS total,
+         (SELECT count(*) FROM credit_requests WHERE status = 'OPEN' AND expires_at > $1)::int AS open,
+         (SELECT count(*) FROM credit_requests WHERE status = 'ACCEPTED')::int AS accepted,
+         (SELECT count(*) FROM credit_requests WHERE status = 'EXPIRED' OR (status = 'OPEN' AND expires_at <= $1))::int AS expired,
+         (SELECT count(*) FROM credit_requests WHERE status = 'CANCELLED')::int AS cancelled,
+         (SELECT count(*) FROM credit_requests WHERE created_at >= $2)::int AS last_30_days,
+         (SELECT count(DISTINCT request_id) FROM credit_offers WHERE status <> 'WITHDRAWN')::int AS with_offers,
+         (SELECT count(*) FROM credit_offers WHERE status <> 'WITHDRAWN')::int AS offers,
+         (SELECT round(avg(apr_bp)) FROM credit_offers WHERE status <> 'WITHDRAWN')::int AS average_apr,
+         (SELECT round(avg(apr_bp)) FROM credit_offers WHERE status = 'ACCEPTED')::int AS accepted_apr,
+         (SELECT round(avg(extract(epoch FROM first_offer - created_at) / 3600)::numeric, 1)
+            FROM (SELECT r.created_at, min(o.created_at) AS first_offer FROM credit_requests r JOIN credit_offers o ON o.request_id = r.id GROUP BY r.id, r.created_at) firsts
+         )::float8 AS hours_to_first_offer`,
+      [now, since],
+    );
+    const plans = await selectRows(this.pool, "SELECT plan, count(*)::int AS total FROM organizations WHERE kind = 'LENDER' GROUP BY plan ORDER BY plan NULLS FIRST");
+    const handoffs = await selectRows(
+      this.pool,
+      "SELECT lr.status, count(*)::int AS total FROM credit_requests r JOIN loan_requests lr ON lr.id = r.handoff_loan_request_id GROUP BY lr.status",
+    );
+    const departments = await selectRows(
+      this.pool,
+      `WITH demand AS (SELECT department, count(*)::int AS total FROM credit_requests WHERE status = 'OPEN' AND expires_at > $1 GROUP BY department),
+            supply AS (SELECT department, count(*)::int AS total FROM organizations WHERE kind = 'LENDER' AND verification_status = 'VERIFIED' AND department IS NOT NULL GROUP BY department)
+       SELECT coalesce(demand.department, supply.department) AS department, coalesce(demand.total, 0) AS open_requests, coalesce(supply.total, 0) AS lenders
+       FROM demand FULL OUTER JOIN supply ON supply.department = demand.department
+       ORDER BY open_requests DESC, department`,
+      [now],
+    );
+    const handoffOf = (status: string) => asNumber(handoffs.find((row) => asString(row.status) === status)?.total ?? 0);
+    const optional = (value: unknown) => (value === null || value === undefined ? null : Number(value));
+    const row = counts!;
+    return {
+      lenders: {
+        verified: asNumber(row.verified),
+        suspended: asNumber(row.suspended),
+        pendingApplications: asNumber(row.pending_applications),
+        byPlan: plans.map((plan) => ({ plan: asNullableString(plan.plan) as LenderPlan | null, count: asNumber(plan.total) })),
+      },
+      applicants: { active: asNumber(row.applicants) },
+      requests: {
+        total: asNumber(row.total),
+        open: asNumber(row.open),
+        accepted: asNumber(row.accepted),
+        expired: asNumber(row.expired),
+        cancelled: asNumber(row.cancelled),
+        last30Days: asNumber(row.last_30_days),
+        withOffers: asNumber(row.with_offers),
+      },
+      offers: {
+        total: asNumber(row.offers),
+        averageAprBp: optional(row.average_apr),
+        acceptedAverageAprBp: optional(row.accepted_apr),
+        averageHoursToFirstOffer: optional(row.hours_to_first_offer),
+      },
+      handoffs: { pending: handoffOf("PENDING"), approved: handoffOf("APPROVED"), rejected: handoffOf("REJECTED") },
+      departments: departments.map((department) => ({
+        department: asString(department.department),
+        openRequests: asNumber(department.open_requests),
+        verifiedLenders: asNumber(department.lenders),
+      })),
+    };
+  }
+
+  async requestsForModeration(status: CreditRequestStatus | undefined, limit: number): Promise<Array<CreditRequest & { applicantName: string; offersCount: number }>> {
+    const rows = await selectRows(
+      this.pool,
+      `SELECT ${PREFIXED_REQUEST_COLUMNS}, u.full_name AS applicant_name,
+              (SELECT count(*) FROM credit_offers o WHERE o.request_id = r.id AND o.status <> 'WITHDRAWN')::int AS offers_count
+       FROM credit_requests r JOIN users u ON u.id = r.applicant_user_id
+       WHERE ($1::text IS NULL OR r.status = $1)
+       ORDER BY r.created_at DESC
+       LIMIT $2`,
+      [status ?? null, limit],
+    );
+    return rows.map((row) => ({ ...requestOf(row), applicantName: asString(row.applicant_name), offersCount: asNumber(row.offers_count) }));
   }
 
   async deleteNotificationsOf(userId: string): Promise<void> {

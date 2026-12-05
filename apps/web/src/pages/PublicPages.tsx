@@ -168,8 +168,8 @@ export function PlansPage() {
         <p>Elige según el tamaño de tu cartera. Quien pide crédito nunca paga.</p>
       </section>
       <p className="notice info-box" role="note">
-        <strong>Estado actual:</strong> estos son los planes que se ofrecerán. Hoy CrediSmart se está probando con prestamistas piloto, todavía no hay cobro ni límites automáticos, y los precios se
-        confirman con ellos.
+        <strong>Estado actual:</strong> el sistema ya aplica los límites de cada plan (préstamos abiertos y usuarios del equipo). Hoy todos los planes incluyen todas
+        las funciones, el cobro todavía no es automático y los precios se confirman con los prestamistas piloto.
       </p>
       <div className="plans">
         {PLANS.map((plan) => (
