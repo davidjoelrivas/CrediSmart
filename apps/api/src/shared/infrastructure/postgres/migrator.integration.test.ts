@@ -70,9 +70,10 @@ describe("runMigrations", () => {
       "0022_marketplace.sql",
       "0023_marketplace_followup.sql",
       "0024_lender_plans.sql",
+      "0025_subscription_billing.sql",
     ]);
     expect(second.applied).toEqual([]);
-    expect(second.alreadyApplied).toHaveLength(24);
+    expect(second.alreadyApplied).toHaveLength(25);
   });
 
   it("crea todas las tablas del esquema", async () => {
@@ -100,6 +101,7 @@ describe("runMigrations", () => {
         "payment_accounts",
         "payment_allocations",
         "payments",
+        "plan_prices",
         "prescreening_forms",
         "prescreening_submissions",
         "receipt_counters",
@@ -107,6 +109,7 @@ describe("runMigrations", () => {
         "receipts",
         "schema_migrations",
         "sessions",
+        "subscription_invoices",
         "users",
       ].sort(),
     );
