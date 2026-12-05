@@ -1,22 +1,22 @@
 {
   "total": {
     "lines": {
-      "total": 6591,
-      "covered": 6130,
+      "total": 6647,
+      "covered": 6185,
       "skipped": 0,
-      "pct": 93.01
+      "pct": 93.05
     },
     "functions": {
-      "total": 2367,
-      "covered": 2137,
+      "total": 2380,
+      "covered": 2150,
       "skipped": 0,
-      "pct": 90.28
+      "pct": 90.34
     },
     "branches": {
-      "total": 5167,
-      "covered": 4195,
+      "total": 5206,
+      "covered": 4231,
       "skipped": 0,
-      "pct": 81.19
+      "pct": 81.27
     }
   },
   "apps/api/src/demo/mercado-ejemplo.ts": {
@@ -41,22 +41,22 @@
   },
   "apps/api/src/http/app.ts": {
     "lines": {
-      "total": 40,
-      "covered": 37,
+      "total": 49,
+      "covered": 46,
       "skipped": 0,
-      "pct": 92.5
+      "pct": 93.88
     },
     "functions": {
-      "total": 5,
-      "covered": 5,
+      "total": 7,
+      "covered": 7,
       "skipped": 0,
       "pct": 100
     },
     "branches": {
-      "total": 31,
-      "covered": 25,
+      "total": 33,
+      "covered": 27,
       "skipped": 0,
-      "pct": 80.65
+      "pct": 81.82
     }
   },
   "apps/api/src/http/config.ts": {
@@ -97,6 +97,46 @@
       "covered": 27,
       "skipped": 0,
       "pct": 72.97
+    }
+  },
+  "apps/api/src/http/openapi-catalog.ts": {
+    "lines": {
+      "total": 3,
+      "covered": 3,
+      "skipped": 0,
+      "pct": 100
+    },
+    "functions": {
+      "total": 1,
+      "covered": 1,
+      "skipped": 0,
+      "pct": 100
+    },
+    "branches": {
+      "total": 0,
+      "covered": 0,
+      "skipped": 0,
+      "pct": 100
+    }
+  },
+  "apps/api/src/http/openapi.ts": {
+    "lines": {
+      "total": 36,
+      "covered": 33,
+      "skipped": 0,
+      "pct": 91.67
+    },
+    "functions": {
+      "total": 8,
+      "covered": 8,
+      "skipped": 0,
+      "pct": 100
+    },
+    "branches": {
+      "total": 31,
+      "covered": 28,
+      "skipped": 0,
+      "pct": 90.32
     }
   },
   "apps/api/src/http/paging.ts": {
@@ -221,22 +261,22 @@
   },
   "apps/api/src/http/security.ts": {
     "lines": {
-      "total": 26,
-      "covered": 24,
+      "total": 34,
+      "covered": 32,
       "skipped": 0,
-      "pct": 92.31
+      "pct": 94.12
     },
     "functions": {
-      "total": 8,
-      "covered": 8,
+      "total": 10,
+      "covered": 10,
       "skipped": 0,
       "pct": 100
     },
     "branches": {
-      "total": 24,
-      "covered": 19,
+      "total": 30,
+      "covered": 24,
       "skipped": 0,
-      "pct": 79.17
+      "pct": 80
     }
   },
   "apps/api/src/http/site.ts": {
@@ -3202,9 +3242,9 @@
   "packages/domain/src/bank-statement.ts": {
     "lines": {
       "total": 263,
-      "covered": 260,
+      "covered": 262,
       "skipped": 0,
-      "pct": 98.86
+      "pct": 99.62
     },
     "functions": {
       "total": 32,
@@ -3214,9 +3254,9 @@
     },
     "branches": {
       "total": 222,
-      "covered": 211,
+      "covered": 212,
       "skipped": 0,
-      "pct": 95.05
+      "pct": 95.5
     }
   },
   "packages/domain/src/chart-of-accounts.ts": {
