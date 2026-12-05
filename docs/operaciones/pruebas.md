@@ -9,10 +9,10 @@ Todas las pruebas se corren desde la carpeta del proyecto. En Windows, si `pnpm`
 | Dominio | 293 | Cuotas, intereses, mora, pagos, contabilidad, TEA y precalificación, incluidas pruebas de propiedades (fast-check) | `pnpm --filter @app/domain test` |
 | API (unitarias) | 473 | Casos de uso y rutas con adaptadores en memoria; acceso indebido entre roles y organizaciones; arquitectura hexagonal | `pnpm --filter @app/api test` |
 | Integración | 116 | La API y la base con **PostgreSQL real**: migraciones, restricciones, concurrencia, inmutabilidad y la carga del negocio de ejemplo | `pnpm --filter @app/api test:integration` |
-| Web | 237 | Pantallas y flujos con un servidor simulado | `pnpm --filter @app/web test` |
+| Web | 246 | Pantallas y flujos con un servidor simulado; auditoría de accesibilidad (axe-core) de las pantallas principales | `pnpm --filter @app/web test` |
 | Contratos | 14 | Validación de las solicitudes de la API | `pnpm --filter @app/contracts test` |
 | Herramientas | 8 | El buscador de secretos y la unión de los reportes de cobertura | `pnpm test:tools` |
-| **Total** | **1141** | | |
+| **Total** | **1150** | | |
 | E2E | 1 recorrido | Todo el sistema en un navegador real | `pnpm e2e` |
 | Carga | 1 prueba | Tiempo de respuesta con muchos usuarios | `pnpm load` |
 

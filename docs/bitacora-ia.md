@@ -278,3 +278,12 @@ Registro honesto de cómo se usó un asistente de IA (Claude Code, de Anthropic)
 - **Error que se evitó:** los errores de la API se traducen por su nombre; el error nuevo de plan habría salido como «error del servidor» (500). Se registró como 409 «PLAN_LIMIT» y una prueba lo comprueba.
 - **Pruebas nuevas:** 17 (API 8 + integración 5 + web 4) y 1 paso más en el E2E. Total: 1,141 (293 dominio, 473 API, 116 integración, 237 web, 14 contratos, 8 herramientas), E2E de 33 pasos sin fallas, cobertura 93.23 %.
 - **Migración nueva:** 0024. La aplica la persona en Supabase antes de fusionar.
+
+## 2026-12-05 (noche): diseño adaptable, barra superior y accesibilidad (Bloque 4)
+
+- **Pedido de la persona:** el panel de avisos se cortaba en el menú de la izquierda; quería que el sistema se adapte a cualquier tamaño, que funcione como app instalable (PWA) en escritorio y teléfono, y que la cuenta (cambiar contraseña, cerrar sesión) esté mejor ubicada.
+- **La IA hizo:** **barra superior** en todas las pantallas con la campana, el modo claro/oscuro y un **menú de la cuenta** (iniciales, nombre, rol, Cambiar contraseña, Cerrar sesión e **Instalar la app** cuando el navegador lo permite); el menú de la izquierda quedó solo para navegar. La campana y el menú se cierran al tocar fuera o con Escape y no se salen de la pantalla; cada aviso dice cuándo llegó. **Diseño adaptable** revisado con capturas en 360, 390, 768, 1024, 1280 y 1440 px sin desbordes: números de dos en dos en el teléfono y 2 y 2 en tableta, tablas del tablero en una columna en tableta, pestañas que se desplazan de lado. **Accesibilidad automática** con axe-core en las pantallas principales: encontró y se corrigieron dos fallas reales (los títulos de Planes saltaban de nivel y el inicio de sesión no tenía región principal). Se corrigió «1 usuarios» → «1 usuario».
+- **PWA:** ya tenía manifiesto, íconos (incluido el adaptable) y trabajador de fondo; se agregó la opción de instalar desde el menú.
+- **Queda dicho:** la lista de préstamos se carga completa (cabe en los límites de los planes, hasta 300); paginarla queda para el plan Empresarial. La documentación OpenAPI de la API sigue pendiente.
+- **Pruebas nuevas:** 9 web (8 de accesibilidad y 1 del menú de la cuenta); el paso del teléfono del E2E se reescribió para la barra nueva. Total: 1,150 (293 dominio, 473 API, 116 integración, 246 web, 14 contratos, 8 herramientas), E2E de 33 pasos sin fallas, cobertura 93.17 %.
+- **Sin migración.** Nueva dependencia de desarrollo: axe-core (solo para pruebas; no va al sistema).

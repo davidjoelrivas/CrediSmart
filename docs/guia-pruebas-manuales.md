@@ -305,6 +305,15 @@ Necesitas al menos dos prestamistas verificados **del mismo departamento** (ver 
 5. **Métricas.** **Plataforma → Mercado**: prestamistas verificados, personas que buscan crédito, % de solicitudes con oferta, % que terminó en una elección, TEA promedio ofrecida y elegida, tiempo hasta la primera oferta, y **oferta y demanda por departamento** (marca «Sin prestamistas: nadie responde» donde hay solicitudes y ningún prestamista). Son solo números: no aparece ningún nombre.
 6. **Moderación.** Abajo, **Solicitudes abiertas** muestra quién publicó cada una y su texto. **Cerrar** pide un motivo (mínimo 5 letras). La persona recibe el motivo en su campana, los prestamistas dejan de verla y puede publicar otra. Queda en la bitácora.
 
+## 29. Diseño adaptable, barra superior e instalar la app (5 de diciembre)
+
+1. **Barra superior.** En cualquier tamaño, arriba a la derecha están la **campana**, el **modo claro/oscuro** y tu **cuenta** (un círculo con tus iniciales y tu nombre). El menú de la izquierda solo tiene las pantallas.
+2. **Tu cuenta.** Al tocarla aparece tu nombre y tu rol, **Cambiar contraseña** y **Cerrar sesión** (en rojo). Se cierra al tocar fuera o con Escape.
+3. **Avisos.** La campana abre la lista hacia abajo, sin salirse de la pantalla; cada aviso dice cuándo llegó («hace 5 min», «hace 3 h» o la fecha). Se cierra al tocar fuera o con Escape.
+4. **Teléfono (menos de 560 px).** El menú se abre con ☰ como un cajón. La cuenta y los avisos ocupan el ancho de la pantalla. Los números del tablero van de dos en dos. Las pestañas (por ejemplo, en Plataforma) se desplazan de lado. Nada se sale por los costados.
+5. **Tableta.** Los números van 2 y 2 y las tablas del tablero, una debajo de otra, sin cortarse.
+6. **Instalar la app.** En Chrome o Edge (computadora o Android), cuando el navegador lo permite aparece **Instalar la app** dentro del menú de tu cuenta; también sirve el ícono de instalar de la barra de direcciones. En iPhone: **Compartir → Agregar a inicio**. Una vez instalada se abre en su propia ventana, con el ícono de CrediSmart.
+
 ## Qué mirar para saber que todo está bien
 
 - El **Tablero** siempre cuadra: *Capital total = caja y bancos + prestado*.
