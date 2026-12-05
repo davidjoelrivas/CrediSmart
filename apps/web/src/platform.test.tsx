@@ -1,4 +1,4 @@
-import type { AccountView, LenderApplicationView, PlatformOrganizationView, SessionUser } from "@app/contracts";
+import type { AccountView, LenderApplicationView, MarketMetricsView, ModerationRequestView, PlatformOrganizationView, SessionUser } from "@app/contracts";
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -46,6 +46,7 @@ const lender: PlatformOrganizationView = {
   staffUsers: 3,
   borrowers: 10,
   activeLoans: 6,
+  plan: null,
 };
 
 describe("portada pública", () => {
@@ -61,13 +62,13 @@ describe("portada pública", () => {
     expect(screen.queryByLabelText(/Contraseña/i)).not.toBeInTheDocument();
   });
 
-  it("los planes dicen con honestidad que todavía no hay cobro ni límites automáticos", async () => {
+  it("los planes dicen con honestidad que los límites se aplican pero el cobro todavía no es automático", async () => {
     mockServer({ "GET /auth/me": { status: 401, body: { error: { code: "UNAUTHORIZED", message: "x" } } } });
 
     renderAt("/planes");
 
     expect(await screen.findByRole("heading", { name: "Planes para prestamistas" })).toBeInTheDocument();
-    expect(screen.getByText(/todavía no hay cobro ni límites automáticos/i)).toBeInTheDocument();
+    expect(screen.getByText(/ya aplica los límites de cada plan/i)).toHaveTextContent("el cobro todavía no es automático");
     for (const name of ["Prueba", "Básico", "Profesional", "Empresarial"]) {
       expect(screen.getByRole("heading", { name })).toBeInTheDocument();
     }
@@ -315,5 +316,112 @@ describe("cuentas: soporte de la plataforma", () => {
     await user.click(within(screen.getByText("Juan Pérez").closest("tr")!).getByRole("button", { name: "Suspender" }));
 
     await waitFor(() => expect(server.last("POST", `/platform/accounts/${juan.id}/suspend`)).toBeDefined());
+  });
+});
+
+describe("plataforma: mercado y planes", () => {
+  const metrics: MarketMetricsView = {
+    generatedAt: "2026-12-05T18:00:00Z",
+    lenders: { verified: 3, suspended: 0, pendingApplications: 1, byPlan: [{ plan: null, count: 1 }, { plan: "PRUEBA", count: 2 }] },
+    applicants: { active: 4 },
+    requests: { total: 4, open: 1, accepted: 2, expired: 1, cancelled: 0, last30Days: 4, withOffers: 3 },
+    offers: { total: 6, averageAprBp: 9800, acceptedAverageAprBp: 9036, averageHoursToFirstOffer: 2.5 },
+    handoffs: { pending: 1, approved: 1, rejected: 0 },
+    departments: [
+      { department: "Olancho", openRequests: 1, verifiedLenders: 0 },
+      { department: "Copán", openRequests: 0, verifiedLenders: 3 },
+    ],
+  };
+  const pending: ModerationRequestView = {
+    id: "cccccccc-cccc-4ccc-8ccc-cccccccccccc",
+    applicantName: "Juan Pérez",
+    amountCents: 1_500_000,
+    installments: 6,
+    paymentFrequency: "BIWEEKLY",
+    purpose: "Mi DNI es 0801199012345",
+    department: "Olancho",
+    municipality: null,
+    status: "OPEN",
+    createdOn: "2026-12-05",
+    expiresOn: "2026-12-12",
+    offersCount: 0,
+  };
+
+  it("muestra las métricas del mercado y avisa dónde hay demanda sin prestamistas", async () => {
+    const user = userEvent.setup();
+    mockServer({
+      "GET /auth/me": { body: { user: admin } },
+      "GET /platform/applications": { body: { applications: [] } },
+      "GET /platform/market/metrics": { body: { metrics } },
+      "GET /platform/market/requests": { body: { requests: [pending] } },
+    });
+
+    renderAt("/");
+    await user.click(await screen.findByRole("tab", { name: "Mercado" }));
+
+    expect(await screen.findByText("Solicitudes con al menos una oferta")).toBeInTheDocument();
+    expect(screen.getByText("75 %")).toBeInTheDocument();
+    expect(screen.getByText("67 %")).toBeInTheDocument();
+    expect(screen.getByText("2.5 h")).toBeInTheDocument();
+    expect(screen.getByText("Sin prestamistas: nadie responde")).toBeInTheDocument();
+    expect(screen.getByText(/Piloto \(sin límites\) 1 · Prueba 2/)).toBeInTheDocument();
+  });
+
+  it("cierra una solicitud con un motivo que la persona leerá", async () => {
+    const user = userEvent.setup();
+    const server = mockServer({
+      "GET /auth/me": { body: { user: admin } },
+      "GET /platform/applications": { body: { applications: [] } },
+      "GET /platform/market/metrics": { body: { metrics } },
+      "GET /platform/market/requests": { body: { requests: [pending] } },
+      [`POST /platform/market/requests/${pending.id}/close`]: { body: { ok: true } },
+    });
+
+    renderAt("/");
+    await user.click(await screen.findByRole("tab", { name: "Mercado" }));
+    await user.click(await screen.findByRole("button", { name: "Cerrar" }));
+    const confirm = screen.getByRole("button", { name: "Cerrar solicitud" });
+    expect(confirm).toBeDisabled();
+    await user.type(screen.getByLabelText("Motivo (la persona lo leerá)"), "Escribiste tu DNI: publica de nuevo sin datos personales.");
+    await user.click(confirm);
+
+    await screen.findByText("Solicitud cerrada. La persona recibió el motivo.");
+    expect(server.last("POST", `/platform/market/requests/${pending.id}/close`)!.body).toEqual({ reason: "Escribiste tu DNI: publica de nuevo sin datos personales." });
+  });
+
+  it("cambia el plan de un prestamista desde la lista", async () => {
+    const user = userEvent.setup();
+    const server = mockServer({
+      "GET /auth/me": { body: { user: admin } },
+      "GET /platform/applications": { body: { applications: [] } },
+      "GET /platform/organizations": { body: { organizations: [lender] } },
+      [`POST /platform/organizations/${lender.id}/plan`]: { body: { ok: true } },
+    });
+
+    renderAt("/");
+    await user.click(await screen.findByRole("tab", { name: "Prestamistas" }));
+    const select = await screen.findByLabelText("Plan de Crédito Inteligente");
+    expect(select).toHaveValue("");
+    await user.selectOptions(select, "BASICO");
+
+    await waitFor(() => expect(server.last("POST", `/platform/organizations/${lender.id}/plan`)!.body).toEqual({ plan: "BASICO" }));
+  });
+});
+
+describe("tu plan (dueño del prestamista)", () => {
+  it("en Configuración ve su plan, los límites y cuánto usa, y lo que está lleno se marca", async () => {
+    mockServer({
+      "GET /auth/me": { body: { user: owner } },
+      "GET /settings": {
+        body: { settings: { name: "Créditos Uno", rtn: null, permitNumber: null, address: null, phone: null, aprCapBp: null, loanDefaults: null, riskLimits: null } },
+      },
+      "GET /plan": { body: { plan: { plan: "PRUEBA", planName: "Prueba", maxOpenLoans: 5, maxStaffUsers: 1, openLoans: 3, staffUsers: 1 } } },
+    });
+
+    renderAt("/configuracion");
+
+    expect(await screen.findByRole("heading", { name: "Tu plan: Prueba" })).toBeInTheDocument();
+    expect(screen.getByText("3 de 5 préstamos abiertos (por firmar o activos)")).not.toHaveClass("full");
+    expect(screen.getByText("1 de 1 usuario del equipo")).toHaveClass("full");
   });
 });

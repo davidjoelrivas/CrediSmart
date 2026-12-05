@@ -1,6 +1,7 @@
 /**
- * Los planes que CrediSmart ofrecerá a los prestamistas. IMPORTANTE (honestidad): hoy NO hay cobro ni límites
- * automáticos; los planes describen lo que se ofrecerá y los precios se confirman con los prestamistas piloto.
+ * Los planes de CrediSmart para los prestamistas. Los límites de préstamos abiertos y de usuarios SÍ se aplican (los valores
+ * salen de PLAN_LIMITS en @app/contracts, los mismos que usa el servidor). IMPORTANTE (honestidad): hoy todos los planes incluyen
+ * todas las funciones, no hay cobro automático y los precios se confirman con los prestamistas piloto.
  */
 export interface Plan {
   id: string;
@@ -17,7 +18,7 @@ export const PLANS: Plan[] = [
     id: "prueba",
     name: "Prueba",
     forWhom: "Para conocer el sistema",
-    loans: "Hasta 5 préstamos activos",
+    loans: "Hasta 5 préstamos activos o por firmar",
     users: "1 usuario",
     features: ["Cartera, cobros y recibos con QR", "Contabilidad que cuadra sola", "Bitácora inalterable"],
   },
@@ -25,7 +26,7 @@ export const PLANS: Plan[] = [
     id: "basico",
     name: "Básico",
     forWhom: "Prestamista independiente",
-    loans: "Hasta 50 préstamos activos",
+    loans: "Hasta 50 préstamos activos o por firmar",
     users: "2 usuarios",
     features: ["Todo lo de Prueba", "Guía de riesgo explicable", "Ruta de cobro del día", "Portal para tus clientes"],
     highlight: true,
@@ -34,7 +35,7 @@ export const PLANS: Plan[] = [
     id: "profesional",
     name: "Profesional",
     forWhom: "Con cobradores y contador",
-    loans: "Hasta 300 préstamos activos",
+    loans: "Hasta 300 préstamos activos o por firmar",
     users: "6 usuarios",
     features: ["Todo lo de Básico", "Conciliación bancaria", "Cobro sin internet", "Roles: dueño, cobrador y contador"],
   },

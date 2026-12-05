@@ -1,9 +1,22 @@
-import type { AccountView, LenderApplicationStatus, LenderApplicationView, PasswordResetView, PlatformOrganizationView, VerifiedLenderView } from "@app/contracts";
+import {
+  formatCents,
+  LENDER_PLANS,
+  planName,
+  type AccountView,
+  type LenderApplicationStatus,
+  type LenderApplicationView,
+  type LenderPlan,
+  type MarketMetricsView,
+  type ModerationRequestView,
+  type PasswordResetView,
+  type PlatformOrganizationView,
+  type VerifiedLenderView,
+} from "@app/contracts";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState, type FormEvent } from "react";
-import { Badge, Button, Card, EmptyState, ErrorNotice, Field, Loading, Modal, PageHead, useToast, type Tone } from "../components/ui";
+import { Badge, Button, Card, EmptyState, ErrorNotice, Field, Loading, Modal, PageHead, Stat, useToast, type Tone } from "../components/ui";
 import { api, messageOf } from "../lib/api";
-import { formatDate } from "../lib/format";
+import { formatBp, formatDate } from "../lib/format";
 
 const STATUS_LABELS: Record<LenderApplicationStatus, string> = {
   REQUESTED: "Por revisar",
@@ -14,7 +27,7 @@ const STATUS_LABELS: Record<LenderApplicationStatus, string> = {
 const STATUS_TONES: Record<LenderApplicationStatus, Tone> = { REQUESTED: "warn", IN_REVIEW: "info", VERIFIED: "ok", REJECTED: "danger" };
 const ORG_LABELS: Record<PlatformOrganizationView["verificationStatus"], string> = { PENDING: "Pendiente", VERIFIED: "Activo", SUSPENDED: "Suspendido" };
 
-type Tab = "applications" | "lenders" | "accounts";
+type Tab = "applications" | "lenders" | "market" | "accounts";
 
 /** Panel del administrador de plataforma: revisa y verifica prestamistas. Nunca muestra datos de los clientes de un prestamista. */
 export function PlatformPage() {
@@ -29,11 +42,14 @@ export function PlatformPage() {
         <button role="tab" aria-selected={tab === "lenders"} className={`btn small ${tab === "lenders" ? "" : "secondary"}`} onClick={() => setTab("lenders")}>
           Prestamistas
         </button>
+        <button role="tab" aria-selected={tab === "market"} className={`btn small ${tab === "market" ? "" : "secondary"}`} onClick={() => setTab("market")}>
+          Mercado
+        </button>
         <button role="tab" aria-selected={tab === "accounts"} className={`btn small ${tab === "accounts" ? "" : "secondary"}`} onClick={() => setTab("accounts")}>
           Cuentas
         </button>
       </div>
-      {tab === "applications" ? <Applications /> : tab === "lenders" ? <Lenders /> : <Accounts />}
+      {tab === "applications" ? <Applications /> : tab === "lenders" ? <Lenders /> : tab === "market" ? <MarketOps /> : <Accounts />}
     </>
   );
 }
@@ -246,6 +262,13 @@ function Lenders() {
     queryFn: () => api<{ organizations: PlatformOrganizationView[] }>("/platform/organizations"),
     select: (data) => data.organizations,
   });
+  const setPlan = useMutation({
+    mutationFn: ({ id, plan }: { id: string; plan: LenderPlan | null }) => api(`/platform/organizations/${id}/plan`, { method: "POST", body: { plan } }),
+    onSuccess: () => {
+      void client.invalidateQueries({ queryKey: ["platform"] });
+      toast("Plan actualizado.");
+    },
+  });
   const change = useMutation({
     mutationFn: ({ id, action }: { id: string; action: "suspend" | "reactivate" }) => api(`/platform/organizations/${id}/${action}`, { method: "POST" }),
     onSuccess: (_data, variables) => {
@@ -259,9 +282,9 @@ function Lenders() {
   return (
     <Card title="Prestamistas dentro de CrediSmart">
       <p className="muted">Solo ves datos del negocio y cuántos clientes y préstamos tiene. Nunca los datos de sus clientes.</p>
-      {change.isError ? (
+      {change.isError || setPlan.isError ? (
         <div className="notice danger" role="alert">
-          {messageOf(change.error)}
+          {messageOf(change.error ?? setPlan.error)}
         </div>
       ) : null}
       {organizations.data.length === 0 ? (
@@ -275,7 +298,8 @@ function Lenders() {
                 <th>Zona</th>
                 <th className="num">Equipo</th>
                 <th className="num">Clientes</th>
-                <th className="num">Préstamos activos</th>
+                <th className="num">Préstamos abiertos</th>
+                <th>Plan</th>
                 <th>Estado</th>
                 <th />
               </tr>
@@ -291,6 +315,20 @@ function Lenders() {
                   <td className="num">{organization.staffUsers}</td>
                   <td className="num">{organization.borrowers}</td>
                   <td className="num">{organization.activeLoans}</td>
+                  <td>
+                    <select
+                      aria-label={`Plan de ${organization.name}`}
+                      value={organization.plan ?? ""}
+                      onChange={(event) => setPlan.mutate({ id: organization.id, plan: (event.target.value || null) as LenderPlan | null })}
+                    >
+                      <option value="">{planName(null)}</option>
+                      {LENDER_PLANS.map((plan) => (
+                        <option key={plan} value={plan}>
+                          {planName(plan)}
+                        </option>
+                      ))}
+                    </select>
+                  </td>
                   <td>
                     <Badge tone={organization.verificationStatus === "VERIFIED" ? "ok" : organization.verificationStatus === "SUSPENDED" ? "danger" : "warn"}>
                       {ORG_LABELS[organization.verificationStatus]}
@@ -438,6 +476,189 @@ function ResetResult({ reset, onClose }: { reset: PasswordResetView; onClose: ()
           <Button onClick={onClose}>Listo</Button>
         </div>
       </div>
+    </Modal>
+  );
+}
+
+const REQUEST_STATUS_LABELS: Record<ModerationRequestView["status"], string> = { OPEN: "Abierta", ACCEPTED: "Aceptada", EXPIRED: "Caducó", CANCELLED: "Cerrada" };
+const percent = (part: number, whole: number) => (whole === 0 ? "—" : `${Math.round((part / whole) * 100)} %`);
+
+/** El mercado visto por la plataforma: números reales (sin datos de personas) y moderación de solicitudes. */
+function MarketOps() {
+  const metrics = useQuery({
+    queryKey: ["platform", "market", "metrics"],
+    queryFn: () => api<{ metrics: MarketMetricsView }>("/platform/market/metrics"),
+    select: (data) => data.metrics,
+  });
+  if (metrics.isPending) return <Loading />;
+  if (metrics.isError) return <ErrorNotice error={metrics.error} />;
+  const m = metrics.data;
+  const closed = m.requests.accepted + m.requests.expired + m.requests.cancelled;
+  return (
+    <div className="stack">
+      <div className="grid cols-4">
+        <Stat label="Prestamistas verificados" value={m.lenders.verified} hint={`${m.lenders.pendingApplications} por revisar · ${m.lenders.suspended} suspendidos`} />
+        <Stat label="Personas que buscan crédito" value={m.applicants.active} hint={`${m.requests.last30Days} solicitudes en los últimos 30 días`} />
+        <Stat label="Solicitudes con al menos una oferta" value={percent(m.requests.withOffers, m.requests.total)} hint={`${m.requests.withOffers} de ${m.requests.total} · ${m.requests.open} abiertas hoy`} />
+        <Stat label="Terminaron en una elección" value={percent(m.requests.accepted, closed)} hint={`${m.requests.accepted} elegidas · ${m.requests.expired} caducaron · ${m.requests.cancelled} cerradas`} />
+      </div>
+      <div className="grid cols-4">
+        <Stat label="Ofertas enviadas" value={m.offers.total} />
+        <Stat label="TEA promedio ofrecida" value={m.offers.averageAprBp === null ? "—" : formatBp(m.offers.averageAprBp)} />
+        <Stat label="TEA promedio elegida" value={m.offers.acceptedAverageAprBp === null ? "—" : formatBp(m.offers.acceptedAverageAprBp)} hint="Si es menor que la ofrecida, la gente elige la más barata." />
+        <Stat label="Primera oferta llega en" value={m.offers.averageHoursToFirstOffer === null ? "—" : m.offers.averageHoursToFirstOffer < 1 ? "menos de 1 h" : `${m.offers.averageHoursToFirstOffer} h`} hint="Promedio desde que se publica." />
+      </div>
+      <Card title="Pedidos que siguieron con el prestamista elegido">
+        <p>
+          {m.handoffs.pending} en revisión · {m.handoffs.approved} aprobados · {m.handoffs.rejected} rechazados
+        </p>
+        <p className="muted">
+          Planes: {m.lenders.byPlan.map((entry) => `${planName(entry.plan)} ${entry.count}`).join(" · ") || "—"}
+        </p>
+      </Card>
+      <Card title="Oferta y demanda por departamento">
+        {m.departments.length === 0 ? (
+          <EmptyState title="Todavía no hay datos por departamento" />
+        ) : (
+          <div className="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Departamento</th>
+                  <th className="num">Solicitudes abiertas</th>
+                  <th className="num">Prestamistas verificados</th>
+                  <th />
+                </tr>
+              </thead>
+              <tbody>
+                {m.departments.map((department) => (
+                  <tr key={department.department}>
+                    <td>{department.department}</td>
+                    <td className="num">{department.openRequests}</td>
+                    <td className="num">{department.verifiedLenders}</td>
+                    <td>{department.openRequests > 0 && department.verifiedLenders === 0 ? <Badge tone="warn">Sin prestamistas: nadie responde</Badge> : null}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </Card>
+      <Moderation />
+    </div>
+  );
+}
+
+function Moderation() {
+  const [status, setStatus] = useState<"OPEN" | "">("OPEN");
+  const [closing, setClosing] = useState<ModerationRequestView | null>(null);
+  const requests = useQuery({
+    queryKey: ["platform", "market", "requests", status],
+    queryFn: () => api<{ requests: ModerationRequestView[] }>(`/platform/market/requests${status ? `?status=${status}` : ""}`),
+    select: (data) => data.requests,
+  });
+  return (
+    <Card
+      title={status === "OPEN" ? "Solicitudes abiertas" : "Todas las solicitudes"}
+      action={
+        <Button small variant="secondary" onClick={() => setStatus(status === "OPEN" ? "" : "OPEN")}>
+          {status === "OPEN" ? "Ver todas" : "Ver solo las abiertas"}
+        </Button>
+      }
+    >
+      <p className="muted">Revisa que el texto no tenga datos personales ni abusos. Al cerrar una, la persona recibe el motivo y puede publicar otra.</p>
+      {requests.isPending ? (
+        <Loading />
+      ) : requests.isError ? (
+        <ErrorNotice error={requests.error} />
+      ) : requests.data.length === 0 ? (
+        <EmptyState title="No hay solicitudes" />
+      ) : (
+        <div className="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Quién</th>
+                <th>Pide</th>
+                <th>Para qué</th>
+                <th>Zona</th>
+                <th className="num">Ofertas</th>
+                <th>Estado</th>
+                <th />
+              </tr>
+            </thead>
+            <tbody>
+              {requests.data.map((request) => (
+                <tr key={request.id}>
+                  <td>
+                    {request.applicantName}
+                    <div className="muted">{formatDate(request.createdOn)}</div>
+                  </td>
+                  <td>
+                    {formatCents(request.amountCents)}
+                    <div className="muted">{request.installments} cuotas</div>
+                  </td>
+                  <td>{request.purpose ?? "—"}</td>
+                  <td>{request.department}</td>
+                  <td className="num">{request.offersCount}</td>
+                  <td>
+                    <Badge tone={request.status === "OPEN" ? "info" : "neutral"}>{REQUEST_STATUS_LABELS[request.status]}</Badge>
+                  </td>
+                  <td>
+                    {request.status === "OPEN" ? (
+                      <Button small variant="danger" onClick={() => setClosing(request)}>
+                        Cerrar
+                      </Button>
+                    ) : null}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+      {closing ? <CloseRequestModal request={closing} onClose={() => setClosing(null)} /> : null}
+    </Card>
+  );
+}
+
+function CloseRequestModal({ request, onClose }: { request: ModerationRequestView; onClose: () => void }) {
+  const [reason, setReason] = useState("");
+  const client = useQueryClient();
+  const toast = useToast();
+  const close = useMutation({
+    mutationFn: () => api(`/platform/market/requests/${request.id}/close`, { method: "POST", body: { reason } }),
+    onSuccess: () => {
+      void client.invalidateQueries({ queryKey: ["platform", "market"] });
+      toast("Solicitud cerrada. La persona recibió el motivo.");
+      onClose();
+    },
+  });
+  return (
+    <Modal title={`Cerrar la solicitud de ${request.applicantName}`} onClose={onClose}>
+      <form
+        className="stack"
+        onSubmit={(event: FormEvent) => {
+          event.preventDefault();
+          close.mutate();
+        }}
+      >
+        <p className="muted">Los prestamistas dejan de verla y sus ofertas quedan sin efecto.</p>
+        {close.isError ? (
+          <div className="notice danger" role="alert">
+            {messageOf(close.error)}
+          </div>
+        ) : null}
+        <Field label="Motivo (la persona lo leerá)">{(props) => <textarea {...props} rows={3} maxLength={300} value={reason} onChange={(event) => setReason(event.target.value)} />}</Field>
+        <div className="row">
+          <Button type="submit" variant="danger" loading={close.isPending} disabled={reason.trim().length < 5}>
+            Cerrar solicitud
+          </Button>
+          <Button type="button" variant="secondary" onClick={onClose}>
+            Volver
+          </Button>
+        </div>
+      </form>
     </Modal>
   );
 }

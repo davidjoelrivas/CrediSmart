@@ -1,4 +1,4 @@
-import { FREQUENCIES, INTEREST_METHODS, type LoanDefaultsView, type SettingsView, type UpdateSettingsRequest } from "@app/contracts";
+import { FREQUENCIES, INTEREST_METHODS, type LoanDefaultsView, type PlanUsageView, type SettingsView, type UpdateSettingsRequest } from "@app/contracts";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
@@ -173,6 +173,7 @@ export function SettingsPage() {
         </Button>
       </PageHead>
       {problem ? <div className="notice danger">{problem}</div> : null}
+      <PlanCard />
       {save.isError ? <ErrorNotice error={save.error} /> : null}
 
       <Card title="Datos de tu negocio">
@@ -298,5 +299,26 @@ export function SettingsPage() {
         </p>
       </Card>
     </form>
+  );
+}
+
+/** El plan del prestamista: los límites que el sistema aplica y cuánto usa hoy. El cobro todavía es manual. */
+function PlanCard() {
+  const plan = useQuery({ queryKey: ["plan"], queryFn: () => api<{ plan: PlanUsageView }>("/plan"), select: (data) => data.plan });
+  if (plan.isPending) return null;
+  if (plan.isError) return <ErrorNotice error={plan.error} />;
+  const usage = (used: number, max: number | null, what: string) => (max === null ? `${used} ${what} (sin tope)` : `${used} de ${max} ${what}`);
+  const full = (used: number, max: number | null) => max !== null && used >= max;
+  const { data } = plan;
+  return (
+    <Card title={`Tu plan: ${data.planName}`}>
+      <ul className="plan-usage">
+        <li className={full(data.openLoans, data.maxOpenLoans) ? "full" : ""}>{usage(data.openLoans, data.maxOpenLoans, "préstamos abiertos (por firmar o activos)")}</li>
+        <li className={full(data.staffUsers, data.maxStaffUsers) ? "full" : ""}>{usage(data.staffUsers, data.maxStaffUsers, data.maxStaffUsers === 1 ? "usuario del equipo" : "usuarios del equipo")}</li>
+      </ul>
+      <p className="muted">
+        Al llegar al límite, el sistema no deja abrir más préstamos ni agregar personas al equipo; lo que ya tienes sigue funcionando. Para cambiar de plan, pídelo a CrediSmart. <Link to="/planes">Ver los planes</Link>
+      </p>
+    </Card>
   );
 }
