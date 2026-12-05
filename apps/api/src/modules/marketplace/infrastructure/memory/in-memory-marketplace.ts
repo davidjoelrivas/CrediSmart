@@ -1,10 +1,10 @@
 import { randomUUID } from "node:crypto";
 import type { UserRecord } from "../../../identity/domain/user";
 import type { CreditOffer, CreditRequest, OfferStatus } from "../../domain/credit-request";
-import type { LenderInfo, LenderTarget, MarketplaceRepository, NewNotification, NotificationRecord } from "../../application/ports";
+import type { HandoffInfo, LenderInfo, LenderTarget, MarketplaceRepository, NewNotification, NotificationRecord } from "../../application/ports";
 
 interface MemoryOrganizations {
-  organizations: Map<string, { id: string; kind: "LENDER" | "PLATFORM"; verificationStatus: "PENDING" | "VERIFIED" | "SUSPENDED"; name: string; department: string | null; municipality: string | null }>;
+  organizations: Map<string, { id: string; kind: "LENDER" | "PLATFORM"; verificationStatus: "PENDING" | "VERIFIED" | "SUSPENDED"; name: string; department: string | null; municipality: string | null; createdOn: string }>;
 }
 
 /** Mercado en memoria, para probar la API sin base de datos. Lee los negocios y las cuentas de la plataforma en memoria. */
@@ -16,6 +16,8 @@ export class InMemoryMarketplaceRepository implements MarketplaceRepository {
   constructor(
     private readonly platform: MemoryOrganizations,
     private readonly users: { records: Map<string, UserRecord> },
+    /** Lee los pedidos de los prestamistas (en las pruebas viven en otro repositorio en memoria). */
+    private readonly loanRequests: (organizationId: string, id: string) => Promise<HandoffInfo | null> = async () => null,
   ) {}
 
   async saveRequest(request: CreditRequest): Promise<void> {
@@ -68,6 +70,18 @@ export class InMemoryMarketplaceRepository implements MarketplaceRepository {
     return [...this.offers.values()].filter((offer) => offer.requestId === requestId);
   }
 
+  async offersOfRequests(requestIds: string[]): Promise<CreditOffer[]> {
+    const wanted = new Set(requestIds);
+    return [...this.offers.values()].filter((offer) => wanted.has(offer.requestId));
+  }
+
+  async reviseOffer(offer: CreditOffer): Promise<void> {
+    const current = this.offers.get(offer.id);
+    if (current && (current.status === "SENT" || current.status === "WITHDRAWN")) {
+      this.offers.set(offer.id, { ...offer, status: "SENT" });
+    }
+  }
+
   async offerOfLender(requestId: string, organizationId: string): Promise<CreditOffer | null> {
     return [...this.offers.values()].find((offer) => offer.requestId === requestId && offer.lenderOrganizationId === organizationId) ?? null;
   }
@@ -76,12 +90,12 @@ export class InMemoryMarketplaceRepository implements MarketplaceRepository {
     this.offers.set(id, { ...this.offers.get(id)!, status });
   }
 
-  async acceptOffer(input: { requestId: string; offerId: string; today: string }): Promise<void> {
+  async acceptOffer(input: { requestId: string; offerId: string; today: string; handoffLoanRequestId: string }): Promise<void> {
     const request = this.requests.get(input.requestId)!;
     if (request.status !== "OPEN") {
       throw new Error("La solicitud ya no está abierta");
     }
-    this.requests.set(request.id, { ...request, status: "ACCEPTED", acceptedOfferId: input.offerId, acceptedOn: input.today });
+    this.requests.set(request.id, { ...request, status: "ACCEPTED", acceptedOfferId: input.offerId, acceptedOn: input.today, handoffLoanRequestId: input.handoffLoanRequestId });
     for (const offer of this.offers.values()) {
       if (offer.requestId !== input.requestId) continue;
       this.offers.set(offer.id, { ...offer, status: offer.id === input.offerId ? "ACCEPTED" : offer.status === "SENT" ? "DECLINED" : offer.status });
@@ -101,7 +115,26 @@ export class InMemoryMarketplaceRepository implements MarketplaceRepository {
   async lenderInfo(organizationId: string): Promise<LenderInfo | null> {
     const organization = this.platform.organizations.get(organizationId);
     if (!organization || organization.kind !== "LENDER") return null;
-    return { name: organization.name, department: organization.department, municipality: organization.municipality, active: organization.verificationStatus !== "SUSPENDED" };
+    return {
+      name: organization.name,
+      department: organization.department,
+      municipality: organization.municipality,
+      active: organization.verificationStatus !== "SUSPENDED",
+      verifiedSince: organization.createdOn,
+    };
+  }
+
+  async lenderInfos(organizationIds: string[]): Promise<Map<string, LenderInfo>> {
+    const found = new Map<string, LenderInfo>();
+    for (const id of organizationIds) {
+      const info = await this.lenderInfo(id);
+      if (info) found.set(id, info);
+    }
+    return found;
+  }
+
+  async handoffStatus(lenderOrganizationId: string, loanRequestId: string): Promise<HandoffInfo | null> {
+    return this.loanRequests(lenderOrganizationId, loanRequestId);
   }
 
   async addNotifications(notifications: NewNotification[], at: Date): Promise<void> {

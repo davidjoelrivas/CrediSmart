@@ -22,7 +22,8 @@
     "0019_explicit_deny_policies.sql",
     "0020_platform_and_lender_applications.sql",
     "0021_phone_unique_per_organization.sql",
-    "0022_marketplace.sql"
+    "0022_marketplace.sql",
+    "0023_marketplace_followup.sql"
   ],
   "tables": [
     {
@@ -963,6 +964,12 @@
           "type": "timestamp with time zone",
           "nullable": false,
           "default": "now()"
+        },
+        {
+          "name": "revised_at",
+          "type": "timestamp with time zone",
+          "nullable": true,
+          "default": null
         }
       ],
       "constraints": [
@@ -1201,6 +1208,12 @@
           "type": "date",
           "nullable": true,
           "default": null
+        },
+        {
+          "name": "handoff_loan_request_id",
+          "type": "uuid",
+          "nullable": true,
+          "default": null
         }
       ],
       "constraints": [
@@ -1220,6 +1233,11 @@
           "definition": "CHECK (((payment_frequency)::text = ANY ((ARRAY['WEEKLY'::character varying, 'BIWEEKLY'::character varying, 'MONTHLY'::character varying])::text[])))"
         },
         {
+          "name": "ck_credit_requests_handoff",
+          "kind": "CHECK",
+          "definition": "CHECK (((handoff_loan_request_id IS NULL) OR ((status)::text = 'ACCEPTED'::text)))"
+        },
+        {
           "name": "ck_credit_requests_installments",
           "kind": "CHECK",
           "definition": "CHECK (((installments >= 1) AND (installments <= 52)))"
@@ -1233,6 +1251,11 @@
           "name": "credit_requests_applicant_user_id_fkey",
           "kind": "FOREIGN KEY",
           "definition": "FOREIGN KEY (applicant_user_id) REFERENCES users(id)"
+        },
+        {
+          "name": "credit_requests_handoff_loan_request_id_fkey",
+          "kind": "FOREIGN KEY",
+          "definition": "FOREIGN KEY (handoff_loan_request_id) REFERENCES loan_requests(id)"
         },
         {
           "name": "fk_credit_requests_accepted_offer",

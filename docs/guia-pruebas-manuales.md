@@ -287,6 +287,15 @@ Necesitas al menos dos prestamistas verificados **del mismo departamento** (ver 
 6. **Eliminar mi cuenta.** **Eliminar mi cuenta** pide tu contraseña. Con una equivocada no pasa nada. Con la correcta: se cancela tu solicitud, se borran tu nombre, teléfono y avisos, se cierra la sesión y ya no se puede entrar. El mismo teléfono se puede usar para crear una cuenta nueva.
 7. **Lo que ya entregaste.** Si habías elegido una oferta, tu ficha de cliente **sigue** en el prestamista: es de él.
 
+## 27. Mercado completo: corregir ofertas, perfil y seguimiento (5 de diciembre)
+
+1. **Corregir una oferta.** Como dueño de un prestamista, en **Mercado**, una solicitud donde ya ofertaste muestra **Corregir oferta** y **Retirar oferta**. **Corregir oferta** abre la ventana con tus condiciones actuales; cambia la tasa y pulsa **Guardar corrección**. La persona recibe un aviso («… corrigió su oferta») y la oferta muestra **Corregida el …**. El sistema vuelve a calcular la TEA y respeta tu tope de tasa.
+2. **Volver a ofertar.** Si retiraste tu oferta, la solicitud vuelve a mostrar **Hacer una oferta**: se envía de nuevo (queda marcada como corregida). Mientras tu oferta está enviada, no puedes mandar una segunda: se corrige la que existe.
+3. **Cuándo ya no se corrige.** Si la persona canceló, eligió otra oferta o la solicitud caducó, corregir dice que la oferta ya no está vigente.
+4. **Perfil del prestamista.** Como solicitante, cada oferta dice el municipio y el departamento del prestamista y **desde cuándo está en CrediSmart**.
+5. **Seguimiento del pedido.** Después de elegir una oferta, tu solicitud dice **Estado de tu pedido**: «está revisando tu pedido». Cuando el prestamista lo aprueba en **Pedidos de clientes**, cambia a «aprobó tu pedido: te contactará para firmar el contrato y entregarte el dinero» con la fecha; si lo rechaza, muestra **el motivo** y que puedes publicar una solicitud nueva.
+6. Las solicitudes aceptadas **antes** de esta versión no tienen seguimiento (no se guardaba qué pedido se creó): solo dicen a quién elegiste.
+
 ## Qué mirar para saber que todo está bien
 
 - El **Tablero** siempre cuadra: *Capital total = caja y bancos + prestado*.

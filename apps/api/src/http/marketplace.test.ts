@@ -206,7 +206,7 @@ describe("ofertas", () => {
     expect(response.json().error.message).toContain("tope legal");
   });
 
-  it("retirar una oferta la quita de la vista del solicitante y no se puede volver a ofertar", async () => {
+  it("retirar una oferta la quita de la vista del solicitante; se puede volver a enviar y queda marcada como corregida", async () => {
     const { session } = await registerApplicant();
     const requestId = await publish(session);
     const offer = (await send(uno.session, "POST", `/api/v1/marketplace/lender/requests/${requestId}/offers`, offerBody)).json().offer;
@@ -215,7 +215,15 @@ describe("ofertas", () => {
     expect((await send(uno.session, "POST", `/api/v1/marketplace/lender/offers/${offer.id}/withdraw`)).statusCode).toBe(200);
 
     expect((await send(session, "GET", "/api/v1/marketplace/requests/mine")).json().requests[0].offers).toHaveLength(0);
-    expect((await send(uno.session, "POST", `/api/v1/marketplace/lender/requests/${requestId}/offers`, offerBody)).statusCode).toBe(409);
+    const again = await send(uno.session, "POST", `/api/v1/marketplace/lender/requests/${requestId}/offers`, { ...offerBody, rateBp: 400 });
+    expect(again.statusCode, again.body).toBe(201);
+    expect(again.json().offer).toMatchObject({ id: offer.id, rateBp: 400, status: "SENT" });
+    expect(again.json().offer.revisedOn).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+    expect((await send(session, "GET", "/api/v1/marketplace/requests/mine")).json().requests[0].offers).toHaveLength(1);
+    // Mientras está enviada, una segunda oferta se rechaza: se corrige la que ya existe.
+    const twice = await send(uno.session, "POST", `/api/v1/marketplace/lender/requests/${requestId}/offers`, offerBody);
+    expect(twice.statusCode).toBe(409);
+    expect(twice.json().error.message).toContain("Corregir oferta");
   });
 
   it("los demás roles del prestamista no ofertan: solo el dueño", async () => {
@@ -361,5 +369,101 @@ describe("avisos (la campana)", () => {
     await send(uno.session, "POST", "/api/v1/notifications/read", { ids: [dosBell.notifications[0].id] });
     expect((await send(dos.session, "GET", "/api/v1/notifications")).json().unread).toBe(1);
     expect((await send(null, "GET", "/api/v1/notifications")).statusCode).toBe(401);
+  });
+});
+
+describe("corregir una oferta", () => {
+  async function withOffer() {
+    const applicant = await registerApplicant();
+    const requestId = await publish(applicant.session);
+    const offer = (await send(uno.session, "POST", `/api/v1/marketplace/lender/requests/${requestId}/offers`, offerBody)).json().offer;
+    return { applicant, requestId, offer };
+  }
+
+  it("el prestamista corrige su oferta: el sistema recalcula todo, la marca como corregida y avisa a la persona", async () => {
+    const { applicant, offer } = await withOffer();
+
+    const revised = await send(uno.session, "POST", `/api/v1/marketplace/lender/offers/${offer.id}/revise`, { ...offerBody, rateBp: 300, interestMethod: "DECLINING" });
+
+    expect(revised.statusCode, revised.body).toBe(200);
+    expect(revised.json().offer).toMatchObject({ id: offer.id, rateBp: 300, interestMethod: "DECLINING", status: "SENT" });
+    expect(revised.json().offer.aprBp).toBeLessThan(offer.aprBp);
+    expect(revised.json().offer.totalToPayCents).toBeLessThan(offer.totalToPayCents);
+    const mine = (await send(applicant.session, "GET", "/api/v1/marketplace/requests/mine")).json().requests[0];
+    expect(mine.offers[0]).toMatchObject({ rateBp: 300 });
+    expect(mine.offers[0].revisedOn).not.toBeNull();
+    const bell = (await send(applicant.session, "GET", "/api/v1/notifications")).json();
+    expect(bell.notifications[0]).toMatchObject({ kind: "OFFER_REVISED", title: "Créditos Uno corrigió su oferta" });
+  });
+
+  it("solo el prestamista dueño de la oferta la corrige, y respeta su tope de tasa", async () => {
+    const { offer } = await withOffer();
+    await system.services.updateSettings.execute({ organizationId: uno.organizationId, actorId: uno.ownerId }, { name: "Créditos Uno", aprCapBp: 6000 });
+
+    expect((await send(dos.session, "POST", `/api/v1/marketplace/lender/offers/${offer.id}/revise`, offerBody)).statusCode).toBe(404);
+    const tooHigh = await send(uno.session, "POST", `/api/v1/marketplace/lender/offers/${offer.id}/revise`, { ...offerBody, rateBp: 1500 });
+    expect(tooHigh.statusCode).toBe(422);
+    expect(tooHigh.json().error.message).toContain("tope legal");
+  });
+
+  it("no se corrige una oferta cuando la solicitud ya se cerró", async () => {
+    const { applicant, requestId, offer } = await withOffer();
+    await send(applicant.session, "POST", `/api/v1/marketplace/requests/${requestId}/cancel`);
+
+    const response = await send(uno.session, "POST", `/api/v1/marketplace/lender/offers/${offer.id}/revise`, { ...offerBody, rateBp: 300 });
+
+    expect(response.statusCode).toBe(409);
+  });
+});
+
+describe("perfil del prestamista y seguimiento del pedido", () => {
+  async function accepted() {
+    const applicant = await registerApplicant();
+    const requestId = await publish(applicant.session);
+    const offer = (await send(uno.session, "POST", `/api/v1/marketplace/lender/requests/${requestId}/offers`, offerBody)).json().offer;
+    const response = await send(applicant.session, "POST", `/api/v1/marketplace/offers/${offer.id}/accept`, { nationalId: "0801-1990-12345", address: "Barrio El Centro", consentShare: true });
+    expect(response.statusCode, response.body).toBe(200);
+    return applicant;
+  }
+
+  const mine = async (session: string) => (await send(session, "GET", "/api/v1/marketplace/requests/mine")).json().requests[0];
+
+  it("cada oferta muestra la zona del prestamista y desde cuándo está verificado", async () => {
+    const applicant = await registerApplicant();
+    const requestId = await publish(applicant.session);
+    await send(uno.session, "POST", `/api/v1/marketplace/lender/requests/${requestId}/offers`, offerBody);
+
+    const offer = (await mine(applicant.session)).offers[0];
+
+    expect(offer).toMatchObject({ lenderName: "Créditos Uno", lenderDepartment: "Copán" });
+    expect(offer.lenderVerifiedSince).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+    expect(offer.revisedOn).toBeNull();
+  });
+
+  it("después de elegir, la persona ve su pedido en revisión, y luego aprobado", async () => {
+    const applicant = await accepted();
+    expect((await mine(applicant.session)).handoff).toEqual({ status: "PENDING", decidedOn: null, note: null });
+
+    const order = (await send(uno.session, "GET", "/api/v1/loan-requests")).json().requests[0];
+    const decided = await send(uno.session, "POST", `/api/v1/loan-requests/${order.id}/decision`, { decision: "APPROVE" });
+    expect(decided.statusCode, decided.body).toBe(200);
+
+    expect((await mine(applicant.session)).handoff).toMatchObject({ status: "APPROVED", decidedOn: "2026-12-05" });
+  });
+
+  it("si el prestamista lo rechaza, la persona ve el motivo", async () => {
+    const applicant = await accepted();
+    const order = (await send(uno.session, "GET", "/api/v1/loan-requests")).json().requests[0];
+
+    await send(uno.session, "POST", `/api/v1/loan-requests/${order.id}/decision`, { decision: "REJECT", note: "No pudimos confirmar tus referencias" });
+
+    expect((await mine(applicant.session)).handoff).toEqual({ status: "REJECTED", decidedOn: "2026-12-05", note: "No pudimos confirmar tus referencias" });
+  });
+
+  it("una solicitud que no se aceptó no tiene seguimiento", async () => {
+    const applicant = await registerApplicant();
+    await publish(applicant.session);
+
+    expect((await mine(applicant.session)).handoff).toBeNull();
   });
 });

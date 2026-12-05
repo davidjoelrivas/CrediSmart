@@ -27,9 +27,21 @@ async function newUser(organizationId: string, role: string, phone: string | nul
 }
 
 async function newLender(department = DEPARTMENT, status = "VERIFIED") {
-  const { organizationId } = await seedOrganization(pool);
+  const { organizationId, borrowerId } = await seedOrganization(pool);
   await runStatement(pool, "UPDATE organizations SET department = $2, verification_status = $3 WHERE id = $1", [organizationId, department, status]);
-  return { organizationId, ownerId: await newUser(organizationId, "OWNER") };
+  return { organizationId, borrowerId, ownerId: await newUser(organizationId, "OWNER") };
+}
+
+/** El pedido que se crea en el negocio del prestamista al aceptar su oferta (lo hace quien pidió el crédito). */
+async function newLoanRequest(lender: { organizationId: string; borrowerId: string }, requestedBy: string): Promise<string> {
+  const id = newUuidV7();
+  await runStatement(pool, "INSERT INTO loan_requests (id, organization_id, borrower_id, requested_by, amount, installments, payment_frequency) VALUES ($1, $2, $3, $4, 1500000, 6, 'BIWEEKLY')", [
+    id,
+    lender.organizationId,
+    lender.borrowerId,
+    requestedBy,
+  ]);
+  return id;
 }
 
 async function newApplicant(): Promise<string> {
@@ -55,6 +67,7 @@ function requestOf(applicantUserId: string, overrides: Partial<CreditRequest> = 
     expiresAt: new Date(now.getTime() + 7 * 86_400_000),
     acceptedOfferId: null,
     acceptedOn: null,
+    handoffLoanRequestId: null,
     ...overrides,
   };
 }
@@ -76,6 +89,7 @@ function offerOf(requestId: string, lenderOrganizationId: string, offeredBy: str
     requirements: null,
     status: "SENT",
     createdAt: new Date(),
+    revisedAt: null,
   };
 }
 
@@ -104,21 +118,78 @@ describe("solicitudes y ofertas (migración 0022)", () => {
 
   it("aceptar una oferta es atómico: la elegida queda aceptada, las demás rechazadas y una segunda aceptación falla sin cambiar nada", async () => {
     const [one, two] = [await newLender(), await newLender()];
-    const request = requestOf(await newApplicant());
+    const applicant = await newApplicant();
+    const request = requestOf(applicant);
     await repository.saveRequest(request);
     const first = offerOf(request.id, one.organizationId, one.ownerId);
     const second = offerOf(request.id, two.organizationId, two.ownerId);
     await repository.saveOffer(first);
     await repository.saveOffer(second);
 
-    await repository.acceptOffer({ requestId: request.id, offerId: first.id, today: "2026-12-05" });
+    const handoff = await newLoanRequest(one, applicant);
+    await repository.acceptOffer({ requestId: request.id, offerId: first.id, today: "2026-12-05", handoffLoanRequestId: handoff });
 
-    expect(await repository.findRequest(request.id)).toMatchObject({ status: "ACCEPTED", acceptedOfferId: first.id, acceptedOn: "2026-12-05" });
+    expect(await repository.findRequest(request.id)).toMatchObject({ status: "ACCEPTED", acceptedOfferId: first.id, acceptedOn: "2026-12-05", handoffLoanRequestId: handoff });
     expect((await repository.findOffer(first.id))!.status).toBe("ACCEPTED");
     expect((await repository.findOffer(second.id))!.status).toBe("DECLINED");
-    await expect(repository.acceptOffer({ requestId: request.id, offerId: second.id, today: "2026-12-06" })).rejects.toThrow();
+    await expect(repository.acceptOffer({ requestId: request.id, offerId: second.id, today: "2026-12-06", handoffLoanRequestId: await newLoanRequest(two, applicant) })).rejects.toThrow();
     expect(await repository.findRequest(request.id)).toMatchObject({ acceptedOfferId: first.id });
     expect((await repository.findOffer(second.id))!.status).toBe("DECLINED");
+  });
+
+  it("el seguimiento lee el estado del pedido en el negocio del prestamista, y la base no deja un pedido en una solicitud abierta", async () => {
+    const lender = await newLender();
+    const applicant = await newApplicant();
+    const handoff = await newLoanRequest(lender, applicant);
+
+    expect(await repository.handoffStatus(lender.organizationId, handoff)).toEqual({ status: "PENDING", decidedOn: null, note: null });
+    await runStatement(pool, "UPDATE loan_requests SET status = 'REJECTED', decided_by = $2, decided_on = '2026-12-06', decision_note = 'Sin referencias' WHERE id = $1", [handoff, lender.ownerId]);
+    expect(await repository.handoffStatus(lender.organizationId, handoff)).toEqual({ status: "REJECTED", decidedOn: "2026-12-06", note: "Sin referencias" });
+    // Desde otro negocio, ese pedido «no existe».
+    expect(await repository.handoffStatus((await newLender()).organizationId, handoff)).toBeNull();
+
+    const open = requestOf(applicant, { department: "Lempira" });
+    await repository.saveRequest(open);
+    await expect(runStatement(pool, "UPDATE credit_requests SET handoff_loan_request_id = $2 WHERE id = $1", [open.id, handoff])).rejects.toThrow();
+  });
+
+  it("corregir una oferta cambia sus condiciones y guarda la fecha; una retirada se puede volver a enviar", async () => {
+    const lender = await newLender();
+    const request = requestOf(await newApplicant());
+    await repository.saveRequest(request);
+    const offer = offerOf(request.id, lender.organizationId, lender.ownerId);
+    await repository.saveOffer(offer);
+    const at = new Date();
+
+    await repository.reviseOffer({ ...offer, rateBp: 400, aprBp: 7000, totalToPayCents: 1_600_000, revisedAt: at });
+    expect(await repository.findOffer(offer.id)).toMatchObject({ rateBp: 400, aprBp: 7000, totalToPayCents: 1_600_000, status: "SENT" });
+    expect((await repository.findOffer(offer.id))!.revisedAt!.getTime()).toBe(at.getTime());
+
+    await repository.setOfferStatus(offer.id, "WITHDRAWN");
+    await repository.reviseOffer({ ...offer, rateBp: 450, revisedAt: new Date() });
+    expect(await repository.findOffer(offer.id)).toMatchObject({ rateBp: 450, status: "SENT" });
+
+    // Una oferta ya rechazada o aceptada no se toca.
+    await repository.setOfferStatus(offer.id, "DECLINED");
+    await repository.reviseOffer({ ...offer, rateBp: 999, revisedAt: new Date() });
+    expect(await repository.findOffer(offer.id)).toMatchObject({ rateBp: 450, status: "DECLINED" });
+  });
+
+  it("las listas leen ofertas y prestamistas en lote", async () => {
+    const [one, two] = [await newLender(), await newLender()];
+    const [first, second] = [requestOf(await newApplicant()), requestOf(await newApplicant())];
+    await repository.saveRequest(first);
+    await repository.saveRequest(second);
+    await repository.saveOffer(offerOf(first.id, one.organizationId, one.ownerId));
+    await repository.saveOffer(offerOf(second.id, two.organizationId, two.ownerId));
+
+    const offers = await repository.offersOfRequests([first.id, second.id]);
+    const lenders = await repository.lenderInfos([one.organizationId, two.organizationId, one.organizationId]);
+
+    expect(offers.map((offer) => offer.requestId).sort()).toEqual([first.id, second.id].sort());
+    expect(await repository.offersOfRequests([])).toEqual([]);
+    expect([...lenders.keys()].sort()).toEqual([one.organizationId, two.organizationId].sort());
+    expect(lenders.get(one.organizationId)!.verifiedSince).toMatch(/^\d{4}-\d{2}-\d{2}$/);
   });
 
   it("la base impide una solicitud «aceptada» sin oferta elegida", async () => {

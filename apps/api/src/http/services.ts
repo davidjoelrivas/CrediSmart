@@ -57,6 +57,7 @@ import type {
   Notifications,
   PublishCreditRequest,
   RegisterApplicant,
+  ReviseOffer,
   SetApplicantStatus,
   SubmitOffer,
   WithdrawOffer,
@@ -153,6 +154,7 @@ export interface Services {
   marketplaceQueries: MarketplaceQueries;
   submitOffer: SubmitOffer;
   withdrawOffer: WithdrawOffer;
+  reviseOffer: ReviseOffer;
   acceptOffer: AcceptOffer;
   notifications: Notifications;
   getPublicForm: GetPublicForm;

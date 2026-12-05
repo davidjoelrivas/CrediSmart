@@ -261,3 +261,12 @@ Registro honesto de cómo se usó un asistente de IA (Claude Code, de Anthropic)
 - **Errores de la IA durante la sesión:** (1) una expresión regular perdió su barra invertida al pasar por la terminal y la búsqueda por teléfono no encontraba nada hasta que la prueba lo mostró; (2) una herramienta de reemplazo interpretó `$&` dentro de mi código SQL y dejó el archivo roto, se reescribió con la herramienta de edición; (3) el nombre del negocio plataforma en memoria no coincidía con el de la base y lo detectó la prueba de integración.
 - **Pruebas nuevas:** 23 (API 12 + integración 5 + web 6 + el E2E suma 2 pasos). Total: 1,110 (293 dominio, 458 API, 108 integración, 229 web, 14 contratos, 8 herramientas), E2E de 32 pasos, cobertura 93.07 %.
 - **Migración nueva:** ninguna.
+
+## 2026-12-05 (noche): mercado completo (Bloque 2 del endurecimiento)
+
+- **Pedido de la persona:** seguir con el plan de endurecimiento.
+- **La IA hizo:** el prestamista **corrige** su oferta mientras la solicitud esté abierta, o la **vuelve a enviar** si la retiró (antes no podía: un error de tasa lo dejaba fuera); el sistema recalcula con el mismo motor, respeta el tope de tasa, marca la oferta como corregida y avisa a la persona. Cada oferta muestra el **perfil** del prestamista (zona y desde cuándo está en CrediSmart). Después de elegir, la persona ve el **estado de su pedido** en el negocio del prestamista (en revisión, aprobado o rechazado con su motivo). Las listas del mercado dejaron de hacer una consulta por cada solicitud y por cada oferta: ahora leen en lote, con un máximo de 200 solicitudes por zona. Migración **0023** (dos columnas que aceptan vacío).
+- **Decisión de texto:** se escribió «en CrediSmart desde» y no «verificado desde», porque los negocios que existían antes de la verificación (Crédito Inteligente) tienen la fecha de alta, no la de verificación.
+- **Límite que queda dicho:** todavía no se avisa a la persona cuando el prestamista decide su pedido; lo ve al entrar. Los pedidos aceptados antes de la 0023 no tienen seguimiento.
+- **Pruebas nuevas:** 14 (API 7 + integración 3 + web 4). Total: 1,124 (293 dominio, 465 API, 111 integración, 233 web, 14 contratos, 8 herramientas), E2E de 32 pasos sin fallas, cobertura 93.14 %.
+- **Migración nueva:** 0023. La aplica la persona en Supabase antes de fusionar.

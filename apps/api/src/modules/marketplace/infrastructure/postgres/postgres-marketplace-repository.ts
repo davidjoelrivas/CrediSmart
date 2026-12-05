@@ -2,12 +2,15 @@ import type { Pool } from "pg";
 import { asNullableString, asNumber, asString, runStatement, selectRows, type Row } from "../../../../shared/infrastructure/postgres/sql";
 import { newUuidV7 } from "../../../../shared/infrastructure/postgres/uuid";
 import type { CreditOffer, CreditRequest, CreditRequestStatus, OfferStatus } from "../../domain/credit-request";
-import type { LenderInfo, LenderTarget, MarketplaceRepository, NewNotification, NotificationRecord } from "../../application/ports";
+import type { HandoffInfo, LenderInfo, LenderTarget, MarketplaceRepository, NewNotification, NotificationRecord } from "../../application/ports";
+
+/** Una zona muy activa no debe devolver una lista sin fin: se muestran las más recientes. */
+const MAX_OPEN_REQUESTS = 200;
 
 const REQUEST_COLUMNS = `id, applicant_user_id, amount, installments, payment_frequency, purpose, department, municipality, status,
-  consent_at, consent_version, created_at, expires_at, accepted_offer_id, to_char(accepted_on, 'YYYY-MM-DD') AS accepted_on`;
+  consent_at, consent_version, created_at, expires_at, accepted_offer_id, to_char(accepted_on, 'YYYY-MM-DD') AS accepted_on, handoff_loan_request_id`;
 const OFFER_COLUMNS = `id, request_id, lender_organization_id, offered_by, rate_bp, rate_period, interest_method, installments,
-  payment_frequency, apr_bp, first_installment, total_to_pay, requirements, status, created_at`;
+  payment_frequency, apr_bp, first_installment, total_to_pay, requirements, status, created_at, revised_at`;
 
 const dateOf = (value: unknown) => new Date(value as string | Date);
 
@@ -28,6 +31,7 @@ function requestOf(row: Row): CreditRequest {
     expiresAt: dateOf(row.expires_at),
     acceptedOfferId: asNullableString(row.accepted_offer_id),
     acceptedOn: asNullableString(row.accepted_on),
+    handoffLoanRequestId: asNullableString(row.handoff_loan_request_id),
   };
 }
 
@@ -48,6 +52,7 @@ function offerOf(row: Row): CreditOffer {
     requirements: asNullableString(row.requirements),
     status: asString(row.status) as OfferStatus,
     createdAt: dateOf(row.created_at),
+    revisedAt: row.revised_at ? dateOf(row.revised_at) : null,
   };
 }
 
@@ -80,7 +85,7 @@ export class PostgresMarketplaceRepository implements MarketplaceRepository {
 
   async openRequestsInDepartment(department: string, now: Date): Promise<CreditRequest[]> {
     return (
-      await selectRows(this.pool, `SELECT ${REQUEST_COLUMNS} FROM credit_requests WHERE department = $1 AND status = 'OPEN' AND expires_at > $2 ORDER BY created_at DESC`, [department, now])
+      await selectRows(this.pool, `SELECT ${REQUEST_COLUMNS} FROM credit_requests WHERE department = $1 AND status = 'OPEN' AND expires_at > $2 ORDER BY created_at DESC LIMIT $3`, [department, now, MAX_OPEN_REQUESTS])
     ).map(requestOf);
   }
 
@@ -122,6 +127,23 @@ export class PostgresMarketplaceRepository implements MarketplaceRepository {
     return (await selectRows(this.pool, `SELECT ${OFFER_COLUMNS} FROM credit_offers WHERE request_id = $1 ORDER BY created_at`, [requestId])).map(offerOf);
   }
 
+  async offersOfRequests(requestIds: string[]): Promise<CreditOffer[]> {
+    if (requestIds.length === 0) {
+      return [];
+    }
+    return (await selectRows(this.pool, `SELECT ${OFFER_COLUMNS} FROM credit_offers WHERE request_id = ANY($1::uuid[]) ORDER BY created_at`, [requestIds])).map(offerOf);
+  }
+
+  async reviseOffer(offer: CreditOffer): Promise<void> {
+    await runStatement(
+      this.pool,
+      `UPDATE credit_offers SET rate_bp = $2, rate_period = $3, interest_method = $4, installments = $5, payment_frequency = $6, apr_bp = $7,
+         first_installment = $8, total_to_pay = $9, requirements = $10, offered_by = $11, status = 'SENT', revised_at = $12
+       WHERE id = $1 AND status IN ('SENT', 'WITHDRAWN')`,
+      [offer.id, offer.rateBp, offer.ratePeriod, offer.interestMethod, offer.installments, offer.paymentFrequency, offer.aprBp, offer.firstInstallmentCents, offer.totalToPayCents, offer.requirements, offer.offeredBy, offer.revisedAt],
+    );
+  }
+
   async offerOfLender(requestId: string, organizationId: string): Promise<CreditOffer | null> {
     const [row] = await selectRows(this.pool, `SELECT ${OFFER_COLUMNS} FROM credit_offers WHERE request_id = $1 AND lender_organization_id = $2`, [requestId, organizationId]);
     return row ? offerOf(row) : null;
@@ -131,13 +153,13 @@ export class PostgresMarketplaceRepository implements MarketplaceRepository {
     await runStatement(this.pool, "UPDATE credit_offers SET status = $2 WHERE id = $1", [id, status]);
   }
 
-  async acceptOffer(input: { requestId: string; offerId: string; today: string }): Promise<void> {
+  async acceptOffer(input: { requestId: string; offerId: string; today: string; handoffLoanRequestId: string }): Promise<void> {
     const client = await this.pool.connect();
     try {
       await client.query("BEGIN");
       // La oferta se marca primero: la solicitud apunta a ella.
       const offer = await runStatement(client, "UPDATE credit_offers SET status = 'ACCEPTED' WHERE id = $1 AND request_id = $2 AND status = 'SENT'", [input.offerId, input.requestId]);
-      const request = await runStatement(client, "UPDATE credit_requests SET status = 'ACCEPTED', accepted_offer_id = $2, accepted_on = $3 WHERE id = $1 AND status = 'OPEN'", [input.requestId, input.offerId, input.today]);
+      const request = await runStatement(client, "UPDATE credit_requests SET status = 'ACCEPTED', accepted_offer_id = $2, accepted_on = $3, handoff_loan_request_id = $4 WHERE id = $1 AND status = 'OPEN'", [input.requestId, input.offerId, input.today, input.handoffLoanRequestId]);
       if (offer !== 1 || request !== 1) {
         throw new Error("La solicitud o la oferta ya no están disponibles");
       }
@@ -165,8 +187,39 @@ export class PostgresMarketplaceRepository implements MarketplaceRepository {
   }
 
   async lenderInfo(organizationId: string): Promise<LenderInfo | null> {
-    const [row] = await selectRows(this.pool, "SELECT name, department, municipality, verification_status FROM organizations WHERE id = $1 AND kind = 'LENDER'", [organizationId]);
-    return row ? { name: asString(row.name), department: asNullableString(row.department), municipality: asNullableString(row.municipality), active: asString(row.verification_status) !== "SUSPENDED" } : null;
+    return (await this.lenderInfos([organizationId])).get(organizationId) ?? null;
+  }
+
+  async lenderInfos(organizationIds: string[]): Promise<Map<string, LenderInfo>> {
+    const found = new Map<string, LenderInfo>();
+    if (organizationIds.length === 0) {
+      return found;
+    }
+    const rows = await selectRows(
+      this.pool,
+      `SELECT id, name, department, municipality, verification_status, to_char(created_at AT TIME ZONE 'America/Tegucigalpa', 'YYYY-MM-DD') AS since
+       FROM organizations WHERE id = ANY($1::uuid[]) AND kind = 'LENDER'`,
+      [[...new Set(organizationIds)]],
+    );
+    for (const row of rows) {
+      found.set(asString(row.id), {
+        name: asString(row.name),
+        department: asNullableString(row.department),
+        municipality: asNullableString(row.municipality),
+        active: asString(row.verification_status) !== "SUSPENDED",
+        verifiedSince: asNullableString(row.since),
+      });
+    }
+    return found;
+  }
+
+  async handoffStatus(lenderOrganizationId: string, loanRequestId: string): Promise<HandoffInfo | null> {
+    const [row] = await selectRows(
+      this.pool,
+      "SELECT status, to_char(decided_on, 'YYYY-MM-DD') AS decided_on, decision_note FROM loan_requests WHERE organization_id = $1 AND id = $2",
+      [lenderOrganizationId, loanRequestId],
+    );
+    return row ? { status: asString(row.status) as HandoffInfo["status"], decidedOn: asNullableString(row.decided_on), note: asNullableString(row.decision_note) } : null;
   }
 
   async addNotifications(notifications: NewNotification[], at: Date): Promise<void> {

@@ -559,6 +559,9 @@ export interface CreditOfferView {
   requestId: string;
   lenderName: string;
   lenderDepartment: string | null;
+  lenderMunicipality: string | null;
+  /** Desde cuándo el prestamista está en la plataforma (AAAA-MM-DD). */
+  lenderVerifiedSince: string | null;
   rateBp: number;
   ratePeriod: Frequency;
   interestMethod: InterestMethod;
@@ -571,6 +574,16 @@ export interface CreditOfferView {
   requirements: string | null;
   status: OfferStatus;
   createdOn: string;
+  /** Si el prestamista la corrigió después de enviarla, la fecha (AAAA-MM-DD). */
+  revisedOn: string | null;
+}
+
+/** En qué va el pedido que se creó en el negocio del prestamista elegido. */
+export interface HandoffView {
+  status: "PENDING" | "APPROVED" | "REJECTED" | "CANCELLED";
+  decidedOn: string | null;
+  /** El motivo, si lo rechazó. */
+  note: string | null;
 }
 
 /** Lo que ve quien pidió el crédito: su solicitud y las ofertas que recibió. */
@@ -588,6 +601,8 @@ export interface MyCreditRequestView {
   offers: CreditOfferView[];
   /** Si ya aceptó una oferta: con qué prestamista siguió. */
   acceptedLenderName: string | null;
+  /** Qué pasó con su pedido en el negocio del prestamista (null si no hay datos de seguimiento). */
+  handoff: HandoffView | null;
 }
 
 /** Lo que ve un prestamista de una solicitud de su zona: datos mínimos, nunca el nombre, el teléfono ni el DNI. */

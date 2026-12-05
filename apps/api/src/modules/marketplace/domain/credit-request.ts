@@ -26,6 +26,8 @@ export interface CreditRequest {
   expiresAt: Date;
   acceptedOfferId: string | null;
   acceptedOn: string | null;
+  /** El pedido que se creó en el negocio del prestamista elegido (desde la migración 0023; antes queda vacío). */
+  handoffLoanRequestId: string | null;
 }
 
 export interface CreditOffer {
@@ -44,6 +46,8 @@ export interface CreditOffer {
   requirements: string | null;
   status: OfferStatus;
   createdAt: Date;
+  /** Si el prestamista la corrigió (o la volvió a enviar después de retirarla), cuándo. */
+  revisedAt: Date | null;
 }
 
 /** La fecha (AAAA-MM-DD) de un instante, en la hora de Honduras (UTC-6, sin horario de verano). */

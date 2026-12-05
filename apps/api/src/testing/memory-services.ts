@@ -40,6 +40,7 @@ import {
   Notifications,
   PublishCreditRequest,
   RegisterApplicant,
+  ReviseOffer,
   SetApplicantStatus,
   SubmitOffer,
   WithdrawOffer,
@@ -58,7 +59,10 @@ export function createMemoryServices(options: { today?: string; aprCapBp?: numbe
   const instants = new ManualInstantClock();
   const hasher = new PlainPasswordHasher();
   const platform = new InMemoryPlatformRepository(users);
-  const market = new InMemoryMarketplaceRepository(platform, users);
+  const market = new InMemoryMarketplaceRepository(platform, users, async (organizationId, id) => {
+    const found = await harness.repositories.loanRequests.findById(organizationId, id);
+    return found ? { status: found.status, decidedOn: found.decidedOn, note: found.decisionNote } : null;
+  });
   const createUser = new CreateUser({ users, hasher, ids });
 
   const services: Services = {
@@ -136,6 +140,7 @@ export function createMemoryServices(options: { today?: string; aprCapBp?: numbe
     marketplaceQueries: new MarketplaceQueries({ repository: market, instants }),
     submitOffer: new SubmitOffer({ repository: market, organizations: harness.repositories.organizations, clock: harness.clock, instants, ids }),
     withdrawOffer: new WithdrawOffer({ repository: market }),
+    reviseOffer: new ReviseOffer({ repository: market, organizations: harness.repositories.organizations, clock: harness.clock, instants }),
     acceptOffer: new AcceptOffer({ repository: market, users, createBorrower: harness.createBorrower, borrowerQueries: harness.borrowerQueries, loanRequests: harness.loanRequests, loanQueries: harness.loanQueries, clock: harness.clock, instants }),
     notifications: new Notifications({ repository: market }),
     getPublicForm: new GetPublicForm({ repositories: harness.repositories }),

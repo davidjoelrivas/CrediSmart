@@ -13,6 +13,15 @@ export interface LenderInfo {
   municipality: string | null;
   /** Falso si está suspendido. */
   active: boolean;
+  /** Desde cuándo está en la plataforma (AAAA-MM-DD). */
+  verifiedSince: string | null;
+}
+
+/** En qué va el pedido que se creó en el negocio del prestamista elegido. */
+export interface HandoffInfo {
+  status: "PENDING" | "APPROVED" | "REJECTED" | "CANCELLED";
+  decidedOn: string | null;
+  note: string | null;
 }
 
 export interface NewNotification {
@@ -49,13 +58,21 @@ export interface MarketplaceRepository {
   saveOffer(offer: CreditOffer): Promise<void>;
   findOffer(id: string): Promise<CreditOffer | null>;
   offersOfRequest(requestId: string): Promise<CreditOffer[]>;
+  /** Las ofertas de varias solicitudes en una sola consulta (para las listas). */
+  offersOfRequests(requestIds: string[]): Promise<CreditOffer[]>;
+  /** Cambia las condiciones de una oferta (corrección, o reenvío de una retirada): queda como enviada y con fecha de corrección. */
+  reviseOffer(offer: CreditOffer): Promise<void>;
   offerOfLender(requestId: string, organizationId: string): Promise<CreditOffer | null>;
   setOfferStatus(id: string, status: OfferStatus): Promise<void>;
   /** Acepta una oferta de forma atómica: la solicitud queda aceptada, la oferta aceptada y las demás rechazadas. */
-  acceptOffer(input: { requestId: string; offerId: string; today: string }): Promise<void>;
+  acceptOffer(input: { requestId: string; offerId: string; today: string; handoffLoanRequestId: string }): Promise<void>;
+  /** El estado del pedido creado en el negocio del prestamista (solo lectura). */
+  handoffStatus(lenderOrganizationId: string, loanRequestId: string): Promise<HandoffInfo | null>;
 
   lendersInDepartment(department: string): Promise<LenderTarget[]>;
   lenderInfo(organizationId: string): Promise<LenderInfo | null>;
+  /** Varios prestamistas en una sola consulta. */
+  lenderInfos(organizationIds: string[]): Promise<Map<string, LenderInfo>>;
 
   addNotifications(notifications: NewNotification[], at: Date): Promise<void>;
   /** Borra todos los avisos de una persona (al eliminar su cuenta). */

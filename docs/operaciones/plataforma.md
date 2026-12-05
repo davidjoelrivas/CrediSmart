@@ -53,7 +53,11 @@ Quien necesita un crédito crea una cuenta gratuita de **solicitante** (vive en 
 - Los prestamistas ven **solo un resumen**: monto, cuotas, para qué y la zona. Nunca el nombre, el teléfono ni el DNI.
 - **Solo el dueño** del prestamista ofrece. Una oferta por prestamista y solicitud; se puede retirar. El **costo real al año (TEA)**, la primera cuota y el total los calcula el sistema con el mismo motor para todos; respeta el tope de tasa del prestamista si lo configuró.
 - Al **elegir**, el solicitante entrega DNI y dirección **solo a ese prestamista**: se crea su cliente (o se reutiliza si el DNI ya existe) y su pedido en el negocio del prestamista, y el flujo sigue en **Pedidos de clientes**. Antes se comprueba que el prestamista tenga capital y esté activo, sin revelar cuánto capital tiene.
-- Los **avisos** son dentro del sistema (la campana del menú): no dependen de correo ni WhatsApp.
+- El prestamista puede **corregir** su oferta mientras la solicitud siga abierta, o **volver a enviarla** si la retiró: el sistema recalcula todo, la marca como corregida (con fecha) y avisa a la persona. Una sola oferta por prestamista y solicitud.
+- Cada oferta muestra el **perfil** del prestamista: municipio, departamento y desde cuándo está en CrediSmart.
+- Después de elegir, la persona ve el **estado de su pedido** en el negocio del prestamista (en revisión, aprobado o rechazado con su motivo), solo lectura (migración 0023).
+- Los **avisos** son dentro del sistema (la campana del menú): no dependen de correo ni WhatsApp. Todavía **no** se avisa a la persona cuando el prestamista aprueba o rechaza su pedido: lo ve al entrar.
+- Las listas del mercado leen ofertas y prestamistas **en lote** (pocas consultas aunque haya muchas solicitudes) y una zona muestra como máximo las 200 solicitudes abiertas más recientes.
 - Un prestamista necesita tener su **departamento** (viene de su solicitud). Si no lo tiene, no ve solicitudes.
 
 ### Cargar el mercado de ejemplo (demostración)
