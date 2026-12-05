@@ -18,7 +18,7 @@ Hay una única base real (producción). Las pruebas automáticas **nunca** se co
    pnpm --filter @app/api db:migrate
    pnpm --filter @app/api db:check
    ```
-   `db:check` debe terminar con **"Todo en orden"**: conexión cifrada, 22 de 22 migraciones y seguridad por fila activa en todas las tablas.
+   `db:check` debe terminar con **"Todo en orden"**: conexión cifrada, 23 de 23 migraciones y seguridad por fila activa en todas las tablas.
 6. (Opcional, para demostraciones) crear la organización demo con datos **ficticios**:
    ```bash
    pnpm --filter @app/api db:seed:demo

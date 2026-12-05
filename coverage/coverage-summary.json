@@ -1,22 +1,22 @@
 {
   "total": {
     "lines": {
-      "total": 6238,
-      "covered": 5806,
+      "total": 6280,
+      "covered": 5849,
       "skipped": 0,
-      "pct": 93.07
+      "pct": 93.14
     },
     "functions": {
-      "total": 2206,
-      "covered": 1993,
+      "total": 2226,
+      "covered": 2009,
       "skipped": 0,
-      "pct": 90.34
+      "pct": 90.25
     },
     "branches": {
-      "total": 4856,
-      "covered": 3951,
+      "total": 4923,
+      "covered": 4011,
       "skipped": 0,
-      "pct": 81.36
+      "pct": 81.47
     }
   },
   "apps/api/src/demo/mercado-ejemplo.ts": {
@@ -161,14 +161,14 @@
   },
   "apps/api/src/http/routes/marketplace-routes.ts": {
     "lines": {
-      "total": 45,
-      "covered": 45,
+      "total": 49,
+      "covered": 49,
       "skipped": 0,
       "pct": 100
     },
     "functions": {
-      "total": 13,
-      "covered": 13,
+      "total": 14,
+      "covered": 14,
       "skipped": 0,
       "pct": 100
     },
@@ -1161,22 +1161,22 @@
   },
   "apps/api/src/modules/marketplace/application/marketplace-use-cases.ts": {
     "lines": {
-      "total": 168,
-      "covered": 156,
+      "total": 188,
+      "covered": 176,
       "skipped": 0,
-      "pct": 92.86
+      "pct": 93.62
     },
     "functions": {
-      "total": 37,
-      "covered": 35,
+      "total": 47,
+      "covered": 44,
       "skipped": 0,
-      "pct": 94.59
+      "pct": 93.62
     },
     "branches": {
-      "total": 114,
-      "covered": 93,
+      "total": 137,
+      "covered": 115,
       "skipped": 0,
-      "pct": 81.58
+      "pct": 83.94
     }
   },
   "apps/api/src/modules/marketplace/domain/credit-request.ts": {
@@ -1201,22 +1201,22 @@
   },
   "apps/api/src/modules/marketplace/infrastructure/memory/in-memory-marketplace.ts": {
     "lines": {
-      "total": 48,
-      "covered": 47,
+      "total": 60,
+      "covered": 58,
       "skipped": 0,
-      "pct": 97.92
+      "pct": 96.67
     },
     "functions": {
-      "total": 32,
-      "covered": 32,
+      "total": 38,
+      "covered": 35,
       "skipped": 0,
-      "pct": 100
+      "pct": 92.11
     },
     "branches": {
-      "total": 55,
-      "covered": 46,
+      "total": 63,
+      "covered": 51,
       "skipped": 0,
-      "pct": 83.64
+      "pct": 80.95
     }
   },
   "apps/api/src/modules/organizations/application/payment-accounts.ts": {
@@ -1701,22 +1701,22 @@
   },
   "apps/api/src/testing/memory-services.ts": {
     "lines": {
-      "total": 14,
-      "covered": 14,
+      "total": 16,
+      "covered": 16,
       "skipped": 0,
       "pct": 100
     },
     "functions": {
-      "total": 4,
-      "covered": 4,
+      "total": 5,
+      "covered": 5,
       "skipped": 0,
       "pct": 100
     },
     "branches": {
-      "total": 1,
-      "covered": 1,
+      "total": 3,
+      "covered": 2,
       "skipped": 0,
-      "pct": 100
+      "pct": 66.67
     }
   },
   "apps/api/src/testing/postgres/test-database.ts": {
@@ -2681,22 +2681,22 @@
   },
   "apps/web/src/pages/MarketPages.tsx": {
     "lines": {
-      "total": 137,
-      "covered": 131,
+      "total": 141,
+      "covered": 135,
       "skipped": 0,
-      "pct": 95.62
+      "pct": 95.74
     },
     "functions": {
-      "total": 99,
-      "covered": 84,
+      "total": 101,
+      "covered": 86,
       "skipped": 0,
-      "pct": 84.85
+      "pct": 85.15
     },
     "branches": {
-      "total": 96,
-      "covered": 74,
+      "total": 130,
+      "covered": 105,
       "skipped": 0,
-      "pct": 77.08
+      "pct": 80.77
     }
   },
   "apps/web/src/pages/PaymentReportsPage.tsx": {
@@ -3022,9 +3022,9 @@
   "packages/domain/src/bank-statement.ts": {
     "lines": {
       "total": 263,
-      "covered": 260,
+      "covered": 262,
       "skipped": 0,
-      "pct": 98.86
+      "pct": 99.62
     },
     "functions": {
       "total": 32,
@@ -3034,9 +3034,9 @@
     },
     "branches": {
       "total": 222,
-      "covered": 211,
+      "covered": 212,
       "skipped": 0,
-      "pct": 95.05
+      "pct": 95.5
     }
   },
   "packages/domain/src/chart-of-accounts.ts": {
