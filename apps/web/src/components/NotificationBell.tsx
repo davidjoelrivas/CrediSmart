@@ -1,8 +1,9 @@
 import type { NotificationView } from "@app/contracts";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { api } from "../lib/api";
+import { useDismiss } from "../lib/use-dismiss";
 import { Button } from "./ui";
 
 /** «hace 5 min», «hace 3 h» o la fecha: lo justo para saber si el aviso es de hoy. */
@@ -31,22 +32,9 @@ export function NotificationBell() {
   });
   const unread = bell.data?.unread ?? 0;
   const ref = useRef<HTMLDivElement>(null);
+  const closePanel = useCallback(() => setOpen(false), []);
   // Se cierra al tocar fuera o con Escape.
-  useEffect(() => {
-    if (!open) return;
-    const onPointer = (event: PointerEvent) => {
-      if (ref.current && !ref.current.contains(event.target as Node)) setOpen(false);
-    };
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setOpen(false);
-    };
-    document.addEventListener("pointerdown", onPointer);
-    document.addEventListener("keydown", onKey);
-    return () => {
-      document.removeEventListener("pointerdown", onPointer);
-      document.removeEventListener("keydown", onKey);
-    };
-  }, [open]);
+  useDismiss(ref, open, closePanel);
 
   return (
     <div className="bell" ref={ref}>

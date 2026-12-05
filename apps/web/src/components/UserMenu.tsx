@@ -1,7 +1,8 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import { useAuth } from "../lib/auth";
 import { ROLE_LABELS, labelOf } from "../lib/format";
 import { useInstallPrompt } from "../lib/install";
+import { useDismiss } from "../lib/use-dismiss";
 
 function initialsOf(name: string): string {
   const parts = name.trim().split(/\s+/).filter(Boolean);
@@ -14,23 +15,10 @@ export function UserMenu({ onChangePassword }: { onChangePassword: () => void })
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
   const install = useInstallPrompt();
+  const closeMenu = useCallback(() => setOpen(false), []);
 
   // Se cierra al tocar fuera o con Escape, como cualquier menú.
-  useEffect(() => {
-    if (!open) return;
-    const onPointer = (event: PointerEvent) => {
-      if (ref.current && !ref.current.contains(event.target as Node)) setOpen(false);
-    };
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setOpen(false);
-    };
-    document.addEventListener("pointerdown", onPointer);
-    document.addEventListener("keydown", onKey);
-    return () => {
-      document.removeEventListener("pointerdown", onPointer);
-      document.removeEventListener("keydown", onKey);
-    };
-  }, [open]);
+  useDismiss(ref, open, closeMenu);
 
   if (!user) return null;
   const firstName = user.fullName.split(/\s+/)[0] ?? user.fullName;
