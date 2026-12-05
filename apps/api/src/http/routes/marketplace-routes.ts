@@ -63,6 +63,12 @@ export function registerMarketplaceRoutes(app: FastifyInstance, services: Servic
     return { offer };
   });
 
+  app.post("/api/v1/marketplace/lender/offers/:id/revise", { ...lender, config: { rateLimit: { max: 30, timeWindow: "1 minute" } } }, async (request) => {
+    const { id } = idParams.parse(request.params);
+    const body = creditOfferRequest.parse(request.body);
+    return { offer: await services.reviseOffer.execute(contextOf(request), id, body) };
+  });
+
   app.post("/api/v1/marketplace/lender/offers/:id/withdraw", lender, async (request) => {
     const { id } = idParams.parse(request.params);
     await services.withdrawOffer.execute(contextOf(request), id);

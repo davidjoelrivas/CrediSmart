@@ -32,16 +32,18 @@ import {
   type CreditOffer,
   type CreditRequest,
 } from "../domain/credit-request";
-import type { MarketplaceRepository } from "./ports";
+import type { LenderInfo, MarketplaceRepository } from "./ports";
 
 const DAY_MS = 86_400_000;
 
-function offerView(offer: CreditOffer, lenderName: string, lenderDepartment: string | null): CreditOfferView {
+function offerView(offer: CreditOffer, lender: LenderInfo | null | undefined): CreditOfferView {
   return {
     id: offer.id,
     requestId: offer.requestId,
-    lenderName,
-    lenderDepartment,
+    lenderName: lender?.name ?? "Prestamista",
+    lenderDepartment: lender?.department ?? null,
+    lenderMunicipality: lender?.municipality ?? null,
+    lenderVerifiedSince: lender?.verifiedSince ?? null,
     rateBp: offer.rateBp,
     ratePeriod: offer.ratePeriod,
     interestMethod: offer.interestMethod,
@@ -53,6 +55,45 @@ function offerView(offer: CreditOffer, lenderName: string, lenderDepartment: str
     requirements: offer.requirements,
     status: offer.status,
     createdOn: hondurasDate(offer.createdAt),
+    revisedOn: offer.revisedAt ? hondurasDate(offer.revisedAt) : null,
+  };
+}
+
+/**
+ * Calcula una oferta con el mismo motor que genera las cuotas y los recibos: TEA, primera cuota y total. Así todas las ofertas
+ * se comparan igual, sin importar cómo anuncie su tasa cada prestamista. Respeta el tope de tasa del negocio si lo configuró.
+ */
+async function priceOffer(
+  deps: { organizations: OrganizationRepository; clock: Clock },
+  organizationId: string,
+  amountCents: number,
+  input: CreditOfferRequest,
+): Promise<Pick<CreditOffer, "rateBp" | "ratePeriod" | "interestMethod" | "installments" | "paymentFrequency" | "aprBp" | "firstInstallmentCents" | "totalToPayCents" | "requirements">> {
+  const terms = {
+    principal: Money.fromCents(amountCents),
+    rateBp: input.rateBp,
+    ratePeriod: input.ratePeriod,
+    paymentFrequency: input.paymentFrequency,
+    installments: input.installments,
+    interestMethod: input.interestMethod,
+    startDate: deps.clock.today(),
+  };
+  const schedule = buildSchedule(terms);
+  const aprBp = calculateScheduleApr(terms.principal, terms.startDate, schedule);
+  const cap = (await deps.organizations.getSettings(organizationId))?.aprCapBp ?? null;
+  if (cap !== null && aprBp > cap) {
+    throw new ValidationError("La tasa efectiva anual de la oferta supera el tope legal configurado en tu negocio");
+  }
+  return {
+    rateBp: input.rateBp,
+    ratePeriod: input.ratePeriod,
+    interestMethod: input.interestMethod,
+    installments: input.installments,
+    paymentFrequency: input.paymentFrequency,
+    aprBp,
+    firstInstallmentCents: schedule[0]!.total.toCents(),
+    totalToPayCents: schedule.reduce((sum, item) => sum.add(item.total), Money.zero()).toCents(),
+    requirements: input.requirements?.trim() || null,
   };
 }
 
@@ -121,6 +162,7 @@ export class PublishCreditRequest {
       expiresAt: new Date(now.getTime() + REQUEST_DAYS * DAY_MS),
       acceptedOfferId: null,
       acceptedOn: null,
+      handoffLoanRequestId: null,
     };
     await this.deps.repository.saveRequest(request);
     const lenders = await this.deps.repository.lendersInDepartment(request.department);
@@ -164,16 +206,17 @@ export class MarketplaceQueries {
     const { repository } = this.deps;
     await repository.expireOverdue(this.deps.instants.now());
     const requests = await repository.requestsOfApplicant(context.actorId);
+    // Todo en lote: una consulta para las ofertas y otra para los prestamistas, sin importar cuántas solicitudes haya.
+    const allOffers = (await repository.offersOfRequests(requests.map((request) => request.id))).filter((offer) => offer.status !== "WITHDRAWN");
+    const lenders = await repository.lenderInfos(allOffers.map((offer) => offer.lenderOrganizationId));
     const views: MyCreditRequestView[] = [];
     for (const request of requests) {
-      const offers = (await repository.offersOfRequest(request.id)).filter((offer) => offer.status !== "WITHDRAWN");
-      const withNames: CreditOfferView[] = [];
-      for (const offer of offers) {
-        const lender = await repository.lenderInfo(offer.lenderOrganizationId);
-        withNames.push(offerView(offer, lender?.name ?? "Prestamista", lender?.department ?? null));
-      }
-      withNames.sort((first, second) => first.aprBp - second.aprBp);
+      const offers = allOffers.filter((offer) => offer.requestId === request.id);
+      const withNames = offers.map((offer) => offerView(offer, lenders.get(offer.lenderOrganizationId))).sort((first, second) => first.aprBp - second.aprBp);
       const accepted = withNames.find((offer) => offer.status === "ACCEPTED");
+      const acceptedOffer = offers.find((offer) => offer.status === "ACCEPTED");
+      const handoff =
+        request.handoffLoanRequestId && acceptedOffer ? await repository.handoffStatus(acceptedOffer.lenderOrganizationId, request.handoffLoanRequestId) : null;
       views.push({
         id: request.id,
         amountCents: request.amountCents,
@@ -187,6 +230,7 @@ export class MarketplaceQueries {
         expiresOn: hondurasDate(request.expiresAt),
         offers: withNames,
         acceptedLenderName: accepted?.lenderName ?? null,
+        handoff,
       });
     }
     return views;
@@ -202,9 +246,10 @@ export class MarketplaceQueries {
       return [];
     }
     const requests = await repository.openRequestsInDepartment(lender.department, now);
+    const allOffers = (await repository.offersOfRequests(requests.map((request) => request.id))).filter((offer) => offer.status !== "WITHDRAWN");
     const views: LenderRequestView[] = [];
     for (const request of requests) {
-      const offers = (await repository.offersOfRequest(request.id)).filter((offer) => offer.status !== "WITHDRAWN");
+      const offers = allOffers.filter((offer) => offer.requestId === request.id);
       const mine = offers.find((offer) => offer.lenderOrganizationId === context.organizationId);
       views.push({
         id: request.id,
@@ -217,7 +262,7 @@ export class MarketplaceQueries {
         createdOn: hondurasDate(request.createdAt),
         expiresOn: hondurasDate(request.expiresAt),
         offersCount: offers.length,
-        myOffer: mine ? offerView(mine, lender.name, lender.department) : null,
+        myOffer: mine ? offerView(mine, lender) : null,
       });
     }
     return views;
@@ -241,47 +286,54 @@ export class SubmitOffer {
       throw new NotFoundError("Solicitud", requestId);
     }
     const existing = await repository.offerOfLender(requestId, context.organizationId);
+    if (existing?.status === "SENT") {
+      throw new ConflictError("Ya enviaste una oferta a esta solicitud. Si quieres cambiarla, usa «Corregir oferta».");
+    }
+    const priced = await priceOffer(this.deps, context.organizationId, request.amountCents, input);
+    // Si la había retirado, se vuelve a enviar la misma oferta con las condiciones nuevas (una por prestamista y solicitud).
+    const offer: CreditOffer = existing
+      ? { ...existing, ...priced, offeredBy: context.actorId, status: "SENT", revisedAt: now }
+      : { id: this.deps.ids.newId(), requestId, lenderOrganizationId: context.organizationId, offeredBy: context.actorId, ...priced, status: "SENT", createdAt: now, revisedAt: null };
     if (existing) {
-      throw new ConflictError(existing.status === "SENT" ? "Ya enviaste una oferta a esta solicitud" : "Ya retiraste tu oferta a esta solicitud");
+      await repository.reviseOffer(offer);
+    } else {
+      await repository.saveOffer(offer);
     }
-    const terms = {
-      principal: Money.fromCents(request.amountCents),
-      rateBp: input.rateBp,
-      ratePeriod: input.ratePeriod,
-      paymentFrequency: input.paymentFrequency,
-      installments: input.installments,
-      interestMethod: input.interestMethod,
-      startDate: this.deps.clock.today(),
-    };
-    const schedule = buildSchedule(terms);
-    const aprBp = calculateScheduleApr(terms.principal, terms.startDate, schedule);
-    const cap = (await this.deps.organizations.getSettings(context.organizationId))?.aprCapBp ?? null;
-    if (cap !== null && aprBp > cap) {
-      throw new ValidationError("La tasa efectiva anual de la oferta supera el tope legal configurado en tu negocio");
-    }
-    const offer: CreditOffer = {
-      id: this.deps.ids.newId(),
-      requestId,
-      lenderOrganizationId: context.organizationId,
-      offeredBy: context.actorId,
-      rateBp: input.rateBp,
-      ratePeriod: input.ratePeriod,
-      interestMethod: input.interestMethod,
-      installments: input.installments,
-      paymentFrequency: input.paymentFrequency,
-      aprBp,
-      firstInstallmentCents: schedule[0]!.total.toCents(),
-      totalToPayCents: schedule.reduce((sum, item) => sum.add(item.total), Money.zero()).toCents(),
-      requirements: input.requirements?.trim() || null,
-      status: "SENT",
-      createdAt: now,
-    };
-    await repository.saveOffer(offer);
     await repository.addNotifications(
-      [{ userId: request.applicantUserId, kind: "NEW_OFFER", title: `${lender.name} te envió una oferta`, body: `Tasa efectiva anual: ${(aprBp / 100).toFixed(2)} %`, link: "/mercado" }],
+      [{ userId: request.applicantUserId, kind: "NEW_OFFER", title: `${lender.name} te envió una oferta`, body: `Tasa efectiva anual: ${(offer.aprBp / 100).toFixed(2)} %`, link: "/mercado" }],
       now,
     );
-    return offerView(offer, lender.name, lender.department);
+    return offerView(offer, lender);
+  }
+}
+
+/**
+ * El prestamista corrige su oferta mientras la solicitud siga abierta (por ejemplo, se equivocó en la tasa). El sistema vuelve a
+ * calcular todo y avisa a la persona; la oferta queda marcada como corregida para que quien compara lo sepa.
+ */
+export class ReviseOffer {
+  constructor(private readonly deps: { repository: MarketplaceRepository; organizations: OrganizationRepository; clock: Clock; instants: InstantClock }) {}
+
+  async execute(context: RequestContext, offerId: string, input: CreditOfferRequest): Promise<CreditOfferView> {
+    const { repository } = this.deps;
+    const now = this.deps.instants.now();
+    await repository.expireOverdue(now);
+    const offer = await repository.findOffer(offerId);
+    if (!offer || offer.lenderOrganizationId !== context.organizationId) {
+      throw new NotFoundError("Oferta", offerId);
+    }
+    const request = await repository.findRequest(offer.requestId);
+    const lender = await repository.lenderInfo(context.organizationId);
+    if (offer.status !== "SENT" || !request || request.status !== "OPEN" || request.expiresAt <= now || !lender?.active) {
+      throw new ConflictError("Esta oferta ya no se puede corregir: la solicitud se cerró o la oferta no está vigente");
+    }
+    const revised: CreditOffer = { ...offer, ...(await priceOffer(this.deps, context.organizationId, request.amountCents, input)), offeredBy: context.actorId, revisedAt: now };
+    await repository.reviseOffer(revised);
+    await repository.addNotifications(
+      [{ userId: request.applicantUserId, kind: "OFFER_REVISED", title: `${lender.name} corrigió su oferta`, body: `Tasa efectiva anual: ${(revised.aprBp / 100).toFixed(2)} %`, link: "/mercado" }],
+      now,
+    );
+    return offerView(revised, lender);
   }
 }
 
@@ -371,14 +423,14 @@ export class AcceptOffer {
       }
       borrowerId = found[0].id;
     }
-    await this.deps.loanRequests.request(lenderContext, {
+    const handoff = await this.deps.loanRequests.request(lenderContext, {
       borrowerId,
       amount: Money.fromCents(request.amountCents),
       installments: offer.installments,
       paymentFrequency: offer.paymentFrequency,
       purpose: `Mercado de ofertas: oferta aceptada (TEA ${(offer.aprBp / 100).toFixed(2)} %).${request.purpose ? ` ${request.purpose}` : ""}`.slice(0, 300),
     });
-    await repository.acceptOffer({ requestId: request.id, offerId, today: this.deps.clock.today() });
+    await repository.acceptOffer({ requestId: request.id, offerId, today: this.deps.clock.today(), handoffLoanRequestId: handoff.id });
     const targets = await repository.lendersInDepartment(lender.department ?? request.department);
     const owners = targets.find((target) => target.organizationId === offer.lenderOrganizationId)?.ownerUserIds ?? [];
     await repository.addNotifications(
