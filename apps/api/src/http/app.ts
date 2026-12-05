@@ -1,3 +1,4 @@
+import { buildOpenApi, type RegisteredRoute } from "./openapi";
 import cookie from "@fastify/cookie";
 import helmet from "@fastify/helmet";
 import rateLimit from "@fastify/rate-limit";
@@ -26,6 +27,15 @@ export async function buildApp(services: Services, overrides: Partial<AppConfig>
     // Los ids de solicitud ayudan a seguir un error en los registros sin guardar datos personales.
     requestIdHeader: false,
   });
+
+  // Todas las rutas que se registran quedan anotadas: con ellas se arma la documentación OpenAPI (y su prueba).
+  const routeInventory: RegisteredRoute[] = [];
+  app.addHook("onRoute", (route) => {
+    for (const method of Array.isArray(route.method) ? route.method : [route.method]) {
+      routeInventory.push({ method, url: route.url, preHandler: route.preHandler });
+    }
+  });
+  app.decorate("routeInventory", routeInventory);
 
   // Cabeceras de seguridad que envía cada respuesta (las pone @fastify/helmet según esta configuración):
   //   Content-Security-Policy: default-src 'self'; script-src 'self'; script-src-attr 'none'; object-src 'none';
@@ -78,6 +88,13 @@ export async function buildApp(services: Services, overrides: Partial<AppConfig>
     }
   });
 
+  // La documentación de la API (OpenAPI 3.1). Pública: describe rutas y permisos, nunca datos.
+  let apiDocs: Record<string, unknown> | null = null;
+  app.get("/api/v1/openapi.json", { config: { rateLimit: { max: 30, timeWindow: "1 minute" } } }, async () => {
+    apiDocs ??= buildOpenApi(routeInventory).spec;
+    return apiDocs;
+  });
+
   registerAuthRoutes(app, services, config);
   registerBusinessRoutes(app, services, config);
   registerPlatformRoutes(app, services);
@@ -117,4 +134,11 @@ export async function buildApp(services: Services, overrides: Partial<AppConfig>
   });
 
   return app;
+}
+
+declare module "fastify" {
+  interface FastifyInstance {
+    /** Las rutas registradas (método, dirección y protección), para la documentación de la API. */
+    routeInventory: RegisteredRoute[];
+  }
 }
