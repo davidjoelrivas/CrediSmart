@@ -33,7 +33,7 @@ export function LoansPage() {
         ) : null}
       </PageHead>
 
-      <div className="row" role="tablist" aria-label="Filtrar préstamos">
+      <div className="row tabs" role="tablist" aria-label="Filtrar préstamos">
         {TABS.map((item) => (
           <button
             key={item.id}

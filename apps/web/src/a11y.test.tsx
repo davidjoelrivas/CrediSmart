@@ -1,0 +1,75 @@
+import type { SessionUser } from "@app/contracts";
+import { screen } from "@testing-library/react";
+import axe from "axe-core";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { mockServer, owner, renderAt } from "./test-utils";
+
+/**
+ * Accesibilidad automática (axe-core, la herramienta estándar de la industria): cada pantalla principal se revisa contra
+ * las reglas WCAG que se pueden comprobar sin un navegador real (nombres de botones y campos, roles, estructura, ARIA).
+ * El contraste de colores tiene su propia prueba (las paletas se miden aparte), porque jsdom no pinta la página.
+ */
+async function violationsOf(): Promise<string[]> {
+  const results = await axe.run(document.body, { rules: { "color-contrast": { enabled: false } } });
+  return results.violations.map((violation) => `${violation.id}: ${violation.help} (${violation.nodes.length})`);
+}
+
+const noSession = { "GET /auth/me": { status: 401, body: { error: { code: "UNAUTHORIZED", message: "x" } } } };
+const applicant: SessionUser = { id: "u-juan", fullName: "Juan Pérez", role: "APPLICANT", email: null, phone: "99887766", permissions: ["marketplace:request"] };
+const admin: SessionUser = { id: "u-admin", fullName: "Admin Plataforma", role: "PLATFORM_ADMIN", email: "admin@plataforma.test", phone: null, permissions: ["platform:manage"] };
+
+beforeEach(() => vi.unstubAllGlobals());
+afterEach(() => vi.unstubAllGlobals());
+
+describe("accesibilidad de las pantallas principales", () => {
+  it.each([
+    ["la portada", "/", "Necesito un crédito"],
+    ["los planes", "/planes", "Planes para prestamistas"],
+    ["crear cuenta de solicitante", "/credito/registro", "Crear mi cuenta"],
+    ["solicitar acceso de prestamista", "/prestamistas/solicitar", "Enviar solicitud"],
+    ["el inicio de sesión", "/login", "Inicia sesión"],
+  ])("%s no tiene fallas de accesibilidad", async (_name, path, text) => {
+    mockServer(noSession);
+    renderAt(path);
+    await screen.findAllByText(text);
+
+    expect(await violationsOf()).toEqual([]);
+  });
+
+  it("el tablero del dueño, con la barra superior y el menú, no tiene fallas", async () => {
+    mockServer({
+      "GET /auth/me": { body: { user: owner } },
+      "GET /dashboard": { status: 403, body: { error: { code: "FORBIDDEN", message: "x" } } },
+      "GET /borrowers": { body: { borrowers: [] } },
+      "GET /notifications": { body: { unread: 0, notifications: [] } },
+    });
+    renderAt("/clientes");
+    await screen.findByRole("button", { name: /^Cuenta de / });
+
+    expect(await violationsOf()).toEqual([]);
+  });
+
+  it("la pantalla del solicitante no tiene fallas", async () => {
+    mockServer({
+      "GET /auth/me": { body: { user: applicant } },
+      "GET /marketplace/requests/mine": { body: { requests: [] } },
+      "GET /notifications": { body: { unread: 0, notifications: [] } },
+    });
+    renderAt("/mercado");
+    await screen.findByRole("button", { name: "Publicar mi solicitud" });
+
+    expect(await violationsOf()).toEqual([]);
+  });
+
+  it("el panel de plataforma no tiene fallas", async () => {
+    mockServer({
+      "GET /auth/me": { body: { user: admin } },
+      "GET /platform/applications": { body: { applications: [] } },
+      "GET /notifications": { body: { unread: 0, notifications: [] } },
+    });
+    renderAt("/");
+    await screen.findByRole("tab", { name: "Mercado" });
+
+    expect(await violationsOf()).toEqual([]);
+  });
+});

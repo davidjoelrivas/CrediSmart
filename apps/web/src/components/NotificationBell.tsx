@@ -1,9 +1,19 @@
 import type { NotificationView } from "@app/contracts";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { api } from "../lib/api";
+import { useDismiss } from "../lib/use-dismiss";
 import { Button } from "./ui";
+
+/** «hace 5 min», «hace 3 h» o la fecha: lo justo para saber si el aviso es de hoy. */
+function whenOf(iso: string, now = Date.now()): string {
+  const minutes = Math.max(0, Math.round((now - new Date(iso).getTime()) / 60_000));
+  if (minutes < 1) return "ahora";
+  if (minutes < 60) return `hace ${minutes} min`;
+  if (minutes < 24 * 60) return `hace ${Math.round(minutes / 60)} h`;
+  return new Date(iso).toLocaleDateString("es-HN", { day: "numeric", month: "short" });
+}
 
 interface BellData {
   unread: number;
@@ -21,9 +31,13 @@ export function NotificationBell() {
     onSuccess: () => void client.invalidateQueries({ queryKey: ["notifications"] }),
   });
   const unread = bell.data?.unread ?? 0;
+  const ref = useRef<HTMLDivElement>(null);
+  const closePanel = useCallback(() => setOpen(false), []);
+  // Se cierra al tocar fuera o con Escape.
+  useDismiss(ref, open, closePanel);
 
   return (
-    <div className="bell">
+    <div className="bell" ref={ref}>
       <Button variant="ghost" small onClick={() => setOpen((value) => !value)} aria-expanded={open} aria-label={unread > 0 ? `Avisos: ${unread} sin leer` : "Avisos"}>
         🔔{unread > 0 ? <span className="bell-count">{unread}</span> : null}
       </Button>
@@ -51,6 +65,7 @@ export function NotificationBell() {
                   >
                     <strong>{item.title}</strong>
                     {item.body ? <span>{item.body}</span> : null}
+                    <time dateTime={item.createdAt}>{whenOf(item.createdAt)}</time>
                   </button>
                 </li>
               ))}

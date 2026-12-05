@@ -216,7 +216,7 @@ describe("tablero ligero", () => {
 // Cambio 6: menú que se adapta al teléfono
 // ---------------------------------------------------------------------------------------------------------------
 describe("menú adaptable", () => {
-  it("en el teléfono el menú es un cajón que se abre, trae todo (incluido el cierre de sesión) y se cierra solo", async () => {
+  it("en el teléfono el menú es un cajón que se abre con todas las pantallas y se cierra solo; la cuenta está arriba a la derecha", async () => {
     mockServer({ "GET /auth/me": { body: { user: owner } }, "GET /dashboard": { body: dashboard }, "GET /borrowers": { body: { borrowers: [] } } });
     renderAt("/");
     const user = userEvent.setup();
@@ -228,10 +228,9 @@ describe("menú adaptable", () => {
     await user.click(menu);
     expect(drawer).toHaveClass("open");
     expect(menu).toHaveAttribute("aria-expanded", "true");
-    // Todo lo del menú y de la cuenta está dentro del mismo cajón.
+    // El cajón trae las pantallas; la cuenta (contraseña y cierre de sesión) vive en el menú de arriba a la derecha.
     expect(within(drawer).getByRole("link", { name: "Configuración" })).toBeInTheDocument();
-    expect(within(drawer).getByRole("button", { name: "Cambiar contraseña" })).toBeInTheDocument();
-    expect(within(drawer).getByRole("button", { name: "Cerrar sesión" })).toBeInTheDocument();
+    expect(within(drawer).queryByRole("button", { name: "Cerrar sesión" })).not.toBeInTheDocument();
 
     await user.keyboard("{Escape}");
     expect(drawer).not.toHaveClass("open");
@@ -239,6 +238,26 @@ describe("menú adaptable", () => {
     await user.click(menu);
     await user.click(within(drawer).getByRole("link", { name: "Clientes" }));
     await waitFor(() => expect(drawer).not.toHaveClass("open"));
+  });
+
+  it("el menú de la cuenta muestra quién soy y trae cambiar la contraseña y cerrar sesión; se cierra con Escape", async () => {
+    const server = mockServer({ "GET /auth/me": { body: { user: owner } }, "GET /dashboard": { body: dashboard }, "POST /auth/logout": { body: { ok: true } } });
+    renderAt("/");
+    const user = userEvent.setup();
+    const account = await screen.findByRole("button", { name: `Cuenta de ${owner.fullName}` });
+
+    expect(account).toHaveAttribute("aria-expanded", "false");
+    await user.click(account);
+    const panel = screen.getByRole("menu", { name: "Cuenta" });
+    expect(within(panel).getByText(owner.fullName)).toBeInTheDocument();
+    expect(within(panel).getByText("Dueño")).toBeInTheDocument();
+    expect(within(panel).getByRole("menuitem", { name: "Cambiar contraseña" })).toBeInTheDocument();
+    await user.keyboard("{Escape}");
+    expect(screen.queryByRole("menu", { name: "Cuenta" })).not.toBeInTheDocument();
+
+    await user.click(account);
+    await user.click(screen.getByRole("menuitem", { name: "Cerrar sesión" }));
+    await waitFor(() => expect(server.last("POST", "/auth/logout")).toBeDefined());
   });
 
   it("el botón cerrar y la capa oscura también cierran el cajón", async () => {

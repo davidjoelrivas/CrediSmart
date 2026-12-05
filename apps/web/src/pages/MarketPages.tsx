@@ -1,6 +1,5 @@
 import {
   FREQUENCIES,
-  HONDURAS_DEPARTMENTS,
   INTEREST_METHODS,
   formatCents,
   type CreditOfferView,
@@ -11,6 +10,7 @@ import {
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
+import { DepartmentField, HoneypotField, TermsConsent } from "../components/form-parts";
 import { PublicShell } from "../components/PublicShell";
 import { Badge, Button, Card, EmptyState, ErrorNotice, Field, Loading, Modal, MoneyInput, PageHead, useToast } from "../components/ui";
 import { api, messageOf } from "../lib/api";
@@ -80,19 +80,8 @@ export function ApplicantRegisterPage() {
         <Field label="Contraseña" hint="Mínimo 10 caracteres.">
           {(props) => <input {...props} type="password" autoComplete="new-password" value={form.password} maxLength={200} onChange={(event) => set("password", event.target.value)} />}
         </Field>
-        <div className="trap" aria-hidden="true">
-          <label>
-            No llenes este campo
-            <input tabIndex={-1} autoComplete="off" value={form.website} onChange={(event) => set("website", event.target.value)} />
-          </label>
-        </div>
-        <label className="check">
-          <input type="checkbox" checked={form.acceptTerms} onChange={(event) => set("acceptTerms", event.target.checked)} /> Acepto las condiciones de uso y el{" "}
-          <Link to="/privacidad" target="_blank">
-            aviso de privacidad
-          </Link>
-          .
-        </label>
+        <HoneypotField value={form.website} onChange={(value) => set("website", value)} />
+        <TermsConsent checked={form.acceptTerms} onChange={(checked) => set("acceptTerms", checked)} />
         <p className="muted">Los textos legales son un borrador pendiente de revisión por un abogado.</p>
         <div className="row">
           <Button type="submit" loading={register.isPending}>
@@ -275,18 +264,7 @@ function PublishForm() {
               </select>
             )}
           </Field>
-          <Field label="Departamento donde vives">
-            {(props) => (
-              <select {...props} value={form.department} onChange={(event) => set("department", event.target.value)}>
-                <option value="">Elige…</option>
-                {HONDURAS_DEPARTMENTS.map((department) => (
-                  <option key={department} value={department}>
-                    {department}
-                  </option>
-                ))}
-              </select>
-            )}
-          </Field>
+          <DepartmentField label="Departamento donde vives" value={form.department} onChange={(value) => set("department", value)} />
           <Field label="Municipio (opcional)">{(props) => <input {...props} value={form.municipality} maxLength={80} onChange={(event) => set("municipality", event.target.value)} />}</Field>
           <Field label="¿Para qué lo usarás? (opcional)" wide>
             {(props) => <textarea {...props} rows={2} maxLength={300} value={form.purpose} onChange={(event) => set("purpose", event.target.value)} />}

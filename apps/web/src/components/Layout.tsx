@@ -3,10 +3,10 @@ import { NavLink, Outlet, useLocation } from "react-router-dom";
 import { ChangePasswordModal } from "./account-modals";
 import { useAuth } from "../lib/auth";
 import { OfflineBanner, SyncManager } from "../lib/offline";
-import { ROLE_LABELS, labelOf } from "../lib/format";
-import { Button, Icon } from "./ui";
+import { Icon } from "./ui";
 import { NotificationBell } from "./NotificationBell";
 import { ThemeToggle } from "./theme-toggle";
+import { UserMenu } from "./UserMenu";
 
 interface NavItem {
   to: string;
@@ -48,7 +48,7 @@ function BrandMark() {
 }
 
 export function Layout() {
-  const { user, can, logout } = useAuth();
+  const { can } = useAuth();
   const [changing, setChanging] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const location = useLocation();
@@ -91,32 +91,22 @@ export function Layout() {
             </NavLink>
           ))}
         </nav>
-        <div className="sidebar-foot">
-          <strong>{user?.fullName}</strong>
-          <span>{user ? labelOf(ROLE_LABELS, user.role) : ""}</span>
-          <div className="sidebar-actions">
-            <NotificationBell />
-            <ThemeToggle />
-            <Button variant="ghost" small onClick={() => setChanging(true)}>
-              Cambiar contraseña
-            </Button>
-            <Button variant="ghost" small onClick={() => void logout()}>
-              Cerrar sesión
-            </Button>
-          </div>
-        </div>
       </aside>
       {menuOpen ? <div className="scrim" onClick={() => setMenuOpen(false)} aria-hidden="true" /> : null}
       {changing ? <ChangePasswordModal onClose={() => setChanging(false)} /> : null}
       <div className="app-body">
-        <div className="mobile-bar">
+        {/* Barra superior: en el teléfono abre el menú; en todos los tamaños, los avisos, el tema y la cuenta. */}
+        <header className="topbar">
           <button type="button" className="menu-open" aria-label="Abrir menú" aria-expanded={menuOpen} aria-controls="menu-principal" onClick={() => setMenuOpen(true)}>
             <Icon name="menu" />
           </button>
-          <strong>CrediSmart</strong>
-          <NotificationBell />
-          <ThemeToggle className="icon-only" />
-        </div>
+          <strong className="topbar-brand">CrediSmart</strong>
+          <div className="topbar-actions">
+            <NotificationBell />
+            <ThemeToggle className="icon-only" />
+            <UserMenu onChangePassword={() => setChanging(true)} />
+          </div>
+        </header>
         <main className="main">
           <SyncManager />
           <OfflineBanner />
@@ -129,24 +119,20 @@ export function Layout() {
 
 /** Pantalla del cliente final: sin menú de gestión, solo lo suyo. */
 export function PortalLayout() {
-  const { user, logout } = useAuth();
   const [changing, setChanging] = useState(false);
   return (
     <div>
-      <div className="mobile-bar" style={{ display: "flex" }}>
-        <strong>CrediSmart</strong>
-        <span className="row portal-actions">
-          <span className="small portal-name">{user?.fullName}</span>
+      <header className="topbar portal">
+        <span className="topbar-brand">
+          <BrandMark />
+          CrediSmart
+        </span>
+        <div className="topbar-actions">
           <NotificationBell />
           <ThemeToggle className="icon-only" />
-          <Button variant="ghost" small onClick={() => setChanging(true)} style={{ color: "#fff" }}>
-            Contraseña
-          </Button>
-          <Button variant="ghost" small onClick={() => void logout()} style={{ color: "#fff" }}>
-            Salir
-          </Button>
-        </span>
-      </div>
+          <UserMenu onChangePassword={() => setChanging(true)} />
+        </div>
+      </header>
       <main className="main" style={{ margin: "0 auto" }}>
         <Outlet />
       </main>
