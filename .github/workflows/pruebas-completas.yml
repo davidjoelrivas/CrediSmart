@@ -39,7 +39,7 @@ jobs:
       DEMO_PASSWORD: e2e-demo-clave-12345
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - uses: pnpm/action-setup@v4
 
