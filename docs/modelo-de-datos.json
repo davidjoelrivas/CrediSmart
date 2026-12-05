@@ -23,7 +23,8 @@
     "0020_platform_and_lender_applications.sql",
     "0021_phone_unique_per_organization.sql",
     "0022_marketplace.sql",
-    "0023_marketplace_followup.sql"
+    "0023_marketplace_followup.sql",
+    "0024_lender_plans.sql"
   ],
   "tables": [
     {
@@ -2915,6 +2916,12 @@
           "type": "character varying(80)",
           "nullable": true,
           "default": null
+        },
+        {
+          "name": "plan",
+          "type": "character varying(20)",
+          "nullable": true,
+          "default": null
         }
       ],
       "constraints": [
@@ -2932,6 +2939,11 @@
           "name": "ck_organizations_loan_defaults",
           "kind": "CHECK",
           "definition": "CHECK (((loan_defaults IS NULL) OR (jsonb_typeof(loan_defaults) = 'object'::text)))"
+        },
+        {
+          "name": "ck_organizations_plan",
+          "kind": "CHECK",
+          "definition": "CHECK (((plan IS NULL) OR ((plan)::text = ANY ((ARRAY['PRUEBA'::character varying, 'BASICO'::character varying, 'PROFESIONAL'::character varying, 'EMPRESARIAL'::character varying])::text[]))))"
         },
         {
           "name": "ck_organizations_slug",

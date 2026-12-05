@@ -70,6 +70,25 @@ Agrega, **sin borrar nada**, dos prestamistas del piloto (Financiera Occidente y
 
 > **Orden:** si hace falta `db:reiniciar`, córrelo **antes**; se niega a correr cuando hay más de un prestamista.
 
+## Planes de los prestamistas (migración 0024)
+
+| Plan | Préstamos abiertos (por firmar o activos) | Usuarios del equipo |
+|---|---|---|
+| Piloto (sin plan) | sin tope | sin tope |
+| Prueba | 5 | 1 |
+| Básico | 50 | 2 |
+| Profesional | 300 | 6 |
+| Empresarial | sin tope | sin tope |
+
+- Los valores viven en un solo lugar (`PLAN_LIMITS` en `packages/contracts`): los usan el servidor y la página de planes.
+- Se aplican al **aprobar** un préstamo, al **importar** una cartera (todo el archivo debe caber) y al **agregar** a alguien al equipo. Nunca se bloquea lo que ya existe (cobros, recibos, reportes).
+- Los negocios que existían antes de la 0024 quedan como **Piloto**; los que se verifican desde entonces empiezan en **Prueba**. El administrador lo cambia en **Plataforma → Prestamistas**, con constancia en la bitácora.
+- **No hay cobro automático** ni precios en el sistema, y hoy todos los planes incluyen todas las funciones: solo cambian los límites.
+
+## Métricas y moderación del mercado
+
+En **Plataforma → Mercado** el administrador ve los números del mercado (solo conteos y promedios, ningún dato de una persona) y la oferta y demanda por departamento, y modera las solicitudes: puede **cerrar** una con un motivo que la persona recibe (por ejemplo, si escribió datos personales en el texto).
+
 ## Lo que todavía NO existe
 
 Documentos adjuntos en la solicitud (por ahora se piden fuera del sistema), avisos automáticos por correo, cobro de suscripciones y límites de plan, y el contrato entre solicitante y prestamista dentro del sistema (el traspaso crea el pedido; el contrato se hace entre las dos partes). Los textos legales son un borrador pendiente de revisión por un abogado.

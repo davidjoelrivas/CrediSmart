@@ -270,3 +270,11 @@ Registro honesto de cómo se usó un asistente de IA (Claude Code, de Anthropic)
 - **Límite que queda dicho:** todavía no se avisa a la persona cuando el prestamista decide su pedido; lo ve al entrar. Los pedidos aceptados antes de la 0023 no tienen seguimiento.
 - **Pruebas nuevas:** 14 (API 7 + integración 3 + web 4). Total: 1,124 (293 dominio, 465 API, 111 integración, 233 web, 14 contratos, 8 herramientas), E2E de 32 pasos sin fallas, cobertura 93.14 %.
 - **Migración nueva:** 0023. La aplica la persona en Supabase antes de fusionar.
+
+## 2026-12-05 (noche): plataforma que se opera (Bloque 3 del endurecimiento)
+
+- **Pedido de la persona:** seguir con el plan y dejar construido todo lo posible, sólido y bien probado.
+- **La IA hizo:** **planes con límites que se aplican** (migración 0024): préstamos abiertos y usuarios del equipo según el plan, al aprobar, al importar una cartera y al agregar a alguien al equipo; los negocios que ya existían quedan como Piloto sin límites para no frenar a nadie; los nuevos empiezan en Prueba; el administrador cambia el plan con bitácora; el dueño ve su plan y cuánto usa en Configuración; la página de Planes ahora dice que los límites se aplican pero el cobro no es automático. **Métricas del mercado** para la plataforma (solo agregados): verificados, solicitantes, % con oferta, % que terminó en elección, TEA promedio ofrecida y elegida, horas hasta la primera oferta, pedidos aprobados o rechazados y oferta y demanda por departamento. **Moderación**: la plataforma ve las solicitudes y cierra una con un motivo que la persona recibe. **Dependabot** semanal para librerías y mensual para las acciones del CI.
+- **Error que se evitó:** los errores de la API se traducen por su nombre; el error nuevo de plan habría salido como «error del servidor» (500). Se registró como 409 «PLAN_LIMIT» y una prueba lo comprueba.
+- **Pruebas nuevas:** 17 (API 8 + integración 5 + web 4) y 1 paso más en el E2E. Total: 1,141 (293 dominio, 473 API, 116 integración, 237 web, 14 contratos, 8 herramientas), E2E de 33 pasos sin fallas, cobertura 93.23 %.
+- **Migración nueva:** 0024. La aplica la persona en Supabase antes de fusionar.

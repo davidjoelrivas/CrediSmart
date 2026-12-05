@@ -54,13 +54,13 @@
 | Qué | Cuántas | Qué comprueba |
 |---|---|---|
 | Reglas del negocio | 293 | Cuotas, intereses, mora, TEA, pagos, contabilidad. Incluye pruebas de propiedades (miles de casos al azar). |
-| Servidor (API) | 465 | Cada acción del servidor y sus permisos; que nadie vea datos que no le tocan; que la arquitectura no se rompa. |
-| Integración | 111 | El servidor con una **base de datos PostgreSQL real**: candados, concurrencia, que lo inmutable no se pueda editar. |
-| Pantallas (web) | 233 | Que cada pantalla y cada formulario se comporten bien. Incluye una prueba de **legibilidad de los colores**. |
+| Servidor (API) | 473 | Cada acción del servidor y sus permisos; que nadie vea datos que no le tocan; que la arquitectura no se rompa. |
+| Integración | 116 | El servidor con una **base de datos PostgreSQL real**: candados, concurrencia, que lo inmutable no se pueda editar. |
+| Pantallas (web) | 237 | Que cada pantalla y cada formulario se comporten bien. Incluye una prueba de **legibilidad de los colores**. |
 | Contratos | 14 | Que las solicitudes al servidor se validen bien. |
 | Herramientas | 8 | El buscador de secretos y la unión de los reportes de cobertura. |
 | **Total** | **1047** | |
-| E2E (punta a punta) | 1 recorrido de 32 pasos | Un robot abre el sistema en un navegador real y hace todo el recorrido. |
+| E2E (punta a punta) | 1 recorrido de 33 pasos | Un robot abre el sistema en un navegador real y hace todo el recorrido. |
 | Carga | 1 prueba | Tiempos de respuesta con muchos usuarios. |
 
 Además hay una **guía de pruebas manuales** (`docs/guia-pruebas-manuales.md`) para que una persona pruebe el sistema paso a paso.
