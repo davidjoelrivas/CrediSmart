@@ -25,6 +25,7 @@ import {
 import {
   PlatformQueries,
   RejectLenderApplication,
+  ResetAccountPassword,
   SetLenderStatus,
   SubmitLenderApplication,
   VerifyLenderApplication,
@@ -33,10 +34,13 @@ import { InMemoryPlatformRepository } from "../modules/platform/infrastructure/m
 import {
   AcceptOffer,
   CancelCreditRequest,
+  DeleteApplicantAccount,
+  ExportApplicantData,
   MarketplaceQueries,
   Notifications,
   PublishCreditRequest,
   RegisterApplicant,
+  SetApplicantStatus,
   SubmitOffer,
   WithdrawOffer,
 } from "../modules/marketplace/application/marketplace-use-cases";
@@ -122,6 +126,10 @@ export function createMemoryServices(options: { today?: string; aprCapBp?: numbe
     verifyLenderApplication: new VerifyLenderApplication({ repository: platform, hasher, clock: harness.clock, instants, ids, audit: harness.repositories.audit }),
     rejectLenderApplication: new RejectLenderApplication({ repository: platform, clock: harness.clock, audit: harness.repositories.audit }),
     setLenderStatus: new SetLenderStatus({ repository: platform, clock: harness.clock, audit: harness.repositories.audit }),
+    resetAccountPassword: new ResetAccountPassword({ users, sessions, hasher, clock: harness.clock, instants, audit: harness.repositories.audit }),
+    setApplicantStatus: new SetApplicantStatus({ repository: market, users, sessions, clock: harness.clock, instants, audit: harness.repositories.audit }),
+    exportApplicantData: new ExportApplicantData({ users, repository: market, instants }),
+    deleteApplicantAccount: new DeleteApplicantAccount({ repository: market, users, sessions, hasher, clock: harness.clock, instants, audit: harness.repositories.audit }),
     registerApplicant: new RegisterApplicant({ createUser, ids }),
     publishCreditRequest: new PublishCreditRequest({ repository: market, instants, ids }),
     cancelCreditRequest: new CancelCreditRequest({ repository: market }),

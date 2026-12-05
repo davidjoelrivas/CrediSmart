@@ -66,6 +66,11 @@ export class InMemoryUserRepository implements UserRepository {
     const record = this.records.get(userId)!;
     this.records.set(userId, { ...record, status });
   }
+
+  async anonymize(userId: string, placeholderEmail: string): Promise<void> {
+    const record = this.records.get(userId)!;
+    this.records.set(userId, { ...record, fullName: "Cuenta eliminada", email: placeholderEmail, phone: null, status: "DISABLED" });
+  }
 }
 
 export class InMemorySessionRepository implements SessionRepository {

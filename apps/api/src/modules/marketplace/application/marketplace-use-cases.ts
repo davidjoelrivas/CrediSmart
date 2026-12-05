@@ -5,16 +5,19 @@ import {
   type ApplicantRegisterRequest,
   type CreditOfferRequest,
   type CreditOfferView,
+  type AccountExportView,
   type CreditRequestRequest,
   type LenderRequestView,
   type MyCreditRequestView,
   type NotificationView,
 } from "@app/contracts";
+import { randomBytes } from "node:crypto";
 import { ConflictError, NotFoundError, ValidationError } from "../../../shared/application/errors";
 import { PLATFORM_ORGANIZATION_ID } from "../../../shared/application/platform";
 import type { Clock, IdGenerator, InstantClock, RequestContext } from "../../../shared/application/ports";
 import { InvalidUserError } from "../../identity/domain/user";
-import { DuplicateUserError, type UserRepository } from "../../identity/application/ports";
+import { DuplicateUserError, type PasswordHasher, type SessionRepository, type UserRepository } from "../../identity/application/ports";
+import type { AuditLog } from "../../audit/application/ports";
 import type { CreateUser } from "../../identity/application/create-user";
 import type { BorrowerQueries, CreateBorrower } from "../../borrowers/application/borrower-use-cases";
 import type { LoanQueries } from "../../lending/application/loan-queries";
@@ -414,5 +417,109 @@ export class Notifications {
 
   async markRead(context: RequestContext, ids: string[] | undefined, at: Date): Promise<void> {
     await this.deps.repository.markRead(context.actorId, ids, at);
+  }
+}
+
+/** El solicitante no puede ser tratado como otra clase de cuenta: estas tres operaciones solo aplican a `APPLICANT`. */
+async function applicantOf(users: UserRepository, userId: string) {
+  const user = await users.findById(userId);
+  if (!user || user.role !== "APPLICANT") {
+    throw new NotFoundError("Solicitante", userId);
+  }
+  return user;
+}
+
+/**
+ * Moderación: el administrador de plataforma suspende (o reactiva) a un solicitante, por ejemplo por abuso. Al suspenderlo se
+ * cierran sus sesiones y se cancela su solicitud abierta, para que los prestamistas dejen de verla. Sus datos no se borran.
+ */
+export class SetApplicantStatus {
+  constructor(
+    private readonly deps: { repository: MarketplaceRepository; users: UserRepository; sessions: SessionRepository; clock: Clock; instants: InstantClock; audit: AuditLog },
+  ) {}
+
+  async execute(context: RequestContext, userId: string, status: "ACTIVE" | "DISABLED"): Promise<void> {
+    const user = await applicantOf(this.deps.users, userId);
+    if (user.status === status) {
+      return;
+    }
+    await this.deps.users.setStatus(user.id, status);
+    if (status === "DISABLED") {
+      await this.deps.sessions.revokeAllOfUser(user.id, this.deps.instants.now());
+      const open = await this.deps.repository.openRequestOfApplicant(user.id);
+      if (open) {
+        await this.deps.repository.cancelRequest(open.id);
+      }
+    }
+    await this.deps.audit.record({
+      organizationId: context.organizationId,
+      actorId: context.actorId,
+      action: status === "DISABLED" ? "APPLICANT_SUSPENDED" : "APPLICANT_REACTIVATED",
+      entity: "user",
+      entityId: user.id,
+      on: this.deps.clock.today(),
+      details: {},
+    });
+  }
+}
+
+/** La copia de los datos de quien pide crédito: su perfil, sus solicitudes con las ofertas recibidas y sus avisos. */
+export class ExportApplicantData {
+  constructor(private readonly deps: { users: UserRepository; repository: MarketplaceRepository; instants: InstantClock }) {}
+
+  async execute(context: RequestContext): Promise<AccountExportView> {
+    const user = await applicantOf(this.deps.users, context.actorId);
+    const queries = new MarketplaceQueries({ repository: this.deps.repository, instants: this.deps.instants });
+    const [requests, bell] = await Promise.all([queries.myRequests(context), new Notifications({ repository: this.deps.repository }).list(context)]);
+    return {
+      generatedAt: this.deps.instants.now().toISOString(),
+      profile: { id: user.id, fullName: user.fullName, phone: user.phone, email: user.email },
+      requests,
+      notifications: bell.notifications,
+    };
+  }
+}
+
+/**
+ * Eliminar la cuenta: el solicitante lo decide él mismo, confirmando con su contraseña. Se cancela su solicitud abierta, se
+ * borran su nombre, teléfono y avisos, se cierran sus sesiones y la cuenta queda inactiva. Lo que ya entregó a un prestamista
+ * al elegir su oferta (su ficha de cliente) es de ese prestamista y se rige por lo que acordaron entre ellos.
+ */
+export class DeleteApplicantAccount {
+  constructor(
+    private readonly deps: {
+      repository: MarketplaceRepository;
+      users: UserRepository;
+      sessions: SessionRepository;
+      hasher: PasswordHasher;
+      clock: Clock;
+      instants: InstantClock;
+      audit: AuditLog;
+    },
+  ) {}
+
+  async execute(context: RequestContext, password: string): Promise<void> {
+    const user = await applicantOf(this.deps.users, context.actorId);
+    if (user.status !== "ACTIVE" || !(await this.deps.hasher.verify(password, user.passwordHash))) {
+      throw new ValidationError("La contraseña no es correcta");
+    }
+    const open = await this.deps.repository.openRequestOfApplicant(user.id);
+    if (open) {
+      await this.deps.repository.cancelRequest(open.id);
+    }
+    await this.deps.repository.deleteNotificationsOf(user.id);
+    // La contraseña pasa a ser un valor al azar que nadie conoce: aunque la cuenta se reactivara, no se podría entrar con ella.
+    await this.deps.users.setPasswordHash(user.id, await this.deps.hasher.hash(randomBytes(24).toString("base64url")));
+    await this.deps.users.anonymize(user.id, `eliminada-${user.id}@cuenta-eliminada.invalid`);
+    await this.deps.sessions.revokeAllOfUser(user.id, this.deps.instants.now());
+    await this.deps.audit.record({
+      organizationId: context.organizationId,
+      actorId: user.id,
+      action: "APPLICANT_ACCOUNT_DELETED",
+      entity: "user",
+      entityId: user.id,
+      on: this.deps.clock.today(),
+      details: {},
+    });
   }
 }

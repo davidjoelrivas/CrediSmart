@@ -56,6 +56,7 @@ import {
 import {
   PlatformQueries,
   RejectLenderApplication,
+  ResetAccountPassword,
   SetLenderStatus,
   SubmitLenderApplication,
   VerifyLenderApplication,
@@ -64,10 +65,13 @@ import { PostgresPlatformRepository } from "../modules/platform/infrastructure/p
 import {
   AcceptOffer,
   CancelCreditRequest,
+  DeleteApplicantAccount,
+  ExportApplicantData,
   MarketplaceQueries,
   Notifications,
   PublishCreditRequest,
   RegisterApplicant,
+  SetApplicantStatus,
   SubmitOffer,
   WithdrawOffer,
 } from "../modules/marketplace/application/marketplace-use-cases";
@@ -180,6 +184,10 @@ export function composePostgresServices(
     verifyLenderApplication: new VerifyLenderApplication({ repository: platform, hasher, clock, instants, ids, audit }),
     rejectLenderApplication: new RejectLenderApplication({ repository: platform, clock, audit }),
     setLenderStatus: new SetLenderStatus({ repository: platform, clock, audit }),
+    resetAccountPassword: new ResetAccountPassword({ users, sessions, hasher, clock, instants, audit }),
+    setApplicantStatus: new SetApplicantStatus({ repository: market, users, sessions, clock, instants, audit }),
+    exportApplicantData: new ExportApplicantData({ users, repository: market, instants }),
+    deleteApplicantAccount: new DeleteApplicantAccount({ repository: market, users, sessions, hasher, clock, instants, audit }),
     registerApplicant: new RegisterApplicant({ createUser, ids }),
     publishCreditRequest: new PublishCreditRequest({ repository: market, instants, ids }),
     cancelCreditRequest: new CancelCreditRequest({ repository: market }),

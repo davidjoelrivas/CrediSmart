@@ -115,6 +115,14 @@ export class InMemoryMarketplaceRepository implements MarketplaceRepository {
     return [...this.notifications.values()].filter((item) => item.userId === userId).reverse().slice(0, limit);
   }
 
+  async deleteNotificationsOf(userId: string): Promise<void> {
+    for (const [id, item] of this.notifications) {
+      if (item.userId === userId) {
+        this.notifications.delete(id);
+      }
+    }
+  }
+
   async unreadCount(userId: string): Promise<number> {
     return [...this.notifications.values()].filter((item) => item.userId === userId && item.readAt === null).length;
   }

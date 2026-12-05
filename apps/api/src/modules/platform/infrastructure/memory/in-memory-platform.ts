@@ -3,7 +3,7 @@ import { PLATFORM_ORGANIZATION_ID } from "../../../../shared/application/platfor
 import { DuplicateUserError } from "../../../identity/application/ports";
 import type { UserRecord } from "../../../identity/domain/user";
 import type { LenderApplication, LenderApplicationStatus } from "../../domain/lender-application";
-import type { OrganizationStatusInfo, PlatformRepository } from "../../application/ports";
+import type { OrganizationStatusInfo, PlatformAccount, PlatformRepository } from "../../application/ports";
 
 interface MemoryOrganization extends OrganizationStatusInfo {
   name: string;
@@ -113,6 +113,27 @@ export class InMemoryPlatformRepository implements PlatformRepository {
     if (organization) {
       this.organizations.set(id, { ...organization, verificationStatus: status });
     }
+  }
+
+  async searchAccounts(term: string, limit: number): Promise<PlatformAccount[]> {
+    const needle = term.trim().toLowerCase();
+    const digits = needle.replace(/\D/g, "");
+    const found: PlatformAccount[] = [];
+    for (const user of this.users.records.values()) {
+      if (user.role !== "APPLICANT" && user.role !== "OWNER") {
+        continue;
+      }
+      const organizationName = user.organizationId === PLATFORM_ORGANIZATION_ID ? "CrediSmart (plataforma)" : (this.organizations.get(user.organizationId)?.name ?? "");
+      const matches =
+        user.fullName.toLowerCase().includes(needle) ||
+        (user.email ?? "").toLowerCase().includes(needle) ||
+        organizationName.toLowerCase().includes(needle) ||
+        (digits.length >= 2 && (user.phone ?? "").includes(digits));
+      if (matches) {
+        found.push({ id: user.id, organizationId: user.organizationId, organizationName, role: user.role, fullName: user.fullName, email: user.email, phone: user.phone, status: user.status });
+      }
+    }
+    return found.sort((a, b) => a.fullName.localeCompare(b.fullName)).slice(0, limit);
   }
 
   async isOrganizationActive(id: string): Promise<boolean> {

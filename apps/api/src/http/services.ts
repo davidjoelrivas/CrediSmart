@@ -51,16 +51,20 @@ import type { OrganizationRepository } from "../modules/organizations/applicatio
 import type {
   AcceptOffer,
   CancelCreditRequest,
+  DeleteApplicantAccount,
+  ExportApplicantData,
   MarketplaceQueries,
   Notifications,
   PublishCreditRequest,
   RegisterApplicant,
+  SetApplicantStatus,
   SubmitOffer,
   WithdrawOffer,
 } from "../modules/marketplace/application/marketplace-use-cases";
 import type {
   PlatformQueries,
   RejectLenderApplication,
+  ResetAccountPassword,
   SetLenderStatus,
   SubmitLenderApplication,
   VerifyLenderApplication,
@@ -139,6 +143,10 @@ export interface Services {
   verifyLenderApplication: VerifyLenderApplication;
   rejectLenderApplication: RejectLenderApplication;
   setLenderStatus: SetLenderStatus;
+  resetAccountPassword: ResetAccountPassword;
+  setApplicantStatus: SetApplicantStatus;
+  exportApplicantData: ExportApplicantData;
+  deleteApplicantAccount: DeleteApplicantAccount;
   registerApplicant: RegisterApplicant;
   publishCreditRequest: PublishCreditRequest;
   cancelCreditRequest: CancelCreditRequest;

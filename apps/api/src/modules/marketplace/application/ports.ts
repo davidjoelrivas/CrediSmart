@@ -58,6 +58,8 @@ export interface MarketplaceRepository {
   lenderInfo(organizationId: string): Promise<LenderInfo | null>;
 
   addNotifications(notifications: NewNotification[], at: Date): Promise<void>;
+  /** Borra todos los avisos de una persona (al eliminar su cuenta). */
+  deleteNotificationsOf(userId: string): Promise<void>;
   notificationsOf(userId: string, limit: number): Promise<NotificationRecord[]>;
   unreadCount(userId: string): Promise<number>;
   /** Sin ids, marca todas las de la persona. */

@@ -13,6 +13,7 @@ import { Link } from "react-router-dom";
 import { PublicShell } from "../components/PublicShell";
 import { Badge, Button, Card, EmptyState, ErrorNotice, Field, Loading, Modal, MoneyInput, PageHead, useToast } from "../components/ui";
 import { api, messageOf } from "../lib/api";
+import { useAuth } from "../lib/auth";
 import { FREQUENCY_ADJECTIVES, FREQUENCY_LABELS, INTEREST_METHOD_LABELS, formatBp, formatDate } from "../lib/format";
 import { dniText, integerText, phoneText } from "../lib/input-filters";
 import { parsePercentToBp, parseLempiras } from "../lib/money-input";
@@ -129,7 +130,93 @@ export function MarketApplicantPage() {
       {past.map((request) => (
         <RequestCard key={request.id} request={request} />
       ))}
+      <MyAccountCard />
     </div>
+  );
+}
+
+/** Mis datos: llevarse una copia o eliminar la cuenta. Es lo mínimo que se espera de quien guarda datos personales. */
+function MyAccountCard() {
+  const [deleting, setDeleting] = useState(false);
+  const toast = useToast();
+  const download = useMutation({
+    mutationFn: () => api<object>("/marketplace/account/export"),
+    onSuccess: (data) => {
+      const url = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: "application/json" }));
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = "mis-datos-credismart.json";
+      link.click();
+      URL.revokeObjectURL(url);
+      toast("Copia descargada.");
+    },
+  });
+
+  return (
+    <Card title="Mi cuenta y mis datos">
+      <p className="muted">Puedes llevarte una copia de todo lo que guardamos de ti, o eliminar tu cuenta cuando quieras.</p>
+      {download.isError ? (
+        <div className="notice danger" role="alert">
+          {messageOf(download.error)}
+        </div>
+      ) : null}
+      <div className="row">
+        <Button variant="secondary" loading={download.isPending} onClick={() => download.mutate()}>
+          Descargar mis datos
+        </Button>
+        <Button variant="secondary" onClick={() => setDeleting(true)}>
+          Eliminar mi cuenta
+        </Button>
+      </div>
+      {deleting ? <DeleteAccountModal onClose={() => setDeleting(false)} /> : null}
+    </Card>
+  );
+}
+
+function DeleteAccountModal({ onClose }: { onClose: () => void }) {
+  const [password, setPassword] = useState("");
+  const toast = useToast();
+  const { logout } = useAuth();
+  const remove = useMutation({
+    mutationFn: () => api("/marketplace/account/delete", { method: "POST", body: { password } }),
+    onSuccess: async () => {
+      // La sesión ya se cerró en el servidor: al cerrarla aquí también, la aplicación lleva sola al inicio de sesión.
+      toast("Tu cuenta fue eliminada.");
+      await logout().catch(() => undefined);
+    },
+  });
+
+  return (
+    <Modal title="Eliminar mi cuenta" onClose={onClose}>
+      <form
+        className="stack"
+        onSubmit={(event: FormEvent) => {
+          event.preventDefault();
+          remove.mutate();
+        }}
+        noValidate
+      >
+        <p>
+          Se cancela tu solicitud abierta y se borran tu nombre, tu teléfono y tus avisos. <strong>No se puede deshacer.</strong> Lo que ya le entregaste a un prestamista al elegir su oferta lo conserva ese prestamista.
+        </p>
+        {remove.isError ? (
+          <div className="notice danger" role="alert">
+            {messageOf(remove.error)}
+          </div>
+        ) : null}
+        <Field label="Escribe tu contraseña para confirmar">
+          {(props) => <input {...props} type="password" autoComplete="current-password" value={password} maxLength={200} onChange={(event) => setPassword(event.target.value)} />}
+        </Field>
+        <div className="row">
+          <Button type="submit" loading={remove.isPending} disabled={password.length === 0}>
+            Eliminar mi cuenta
+          </Button>
+          <Button type="button" variant="secondary" onClick={onClose}>
+            Volver
+          </Button>
+        </div>
+      </form>
+    </Modal>
   );
 }
 

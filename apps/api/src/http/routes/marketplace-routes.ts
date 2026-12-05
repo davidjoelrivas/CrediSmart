@@ -1,7 +1,7 @@
-import { acceptOfferRequest, applicantRegisterRequest, creditOfferRequest, creditRequestRequest, markNotificationsRequest } from "@app/contracts";
+import { acceptOfferRequest, applicantRegisterRequest, creditOfferRequest, creditRequestRequest, deleteAccountRequest, markNotificationsRequest } from "@app/contracts";
 import type { FastifyInstance } from "fastify";
 import { z } from "zod";
-import { authorize, contextOf, requireSession } from "../security";
+import { authorize, contextOf, requireSession, SESSION_COOKIE } from "../security";
 import type { Services } from "../services";
 
 const idParams = z.object({ id: z.uuid() });
@@ -38,6 +38,16 @@ export function registerMarketplaceRoutes(app: FastifyInstance, services: Servic
     const { id } = idParams.parse(request.params);
     const body = acceptOfferRequest.parse(request.body);
     return services.acceptOffer.execute(contextOf(request), id, body);
+  });
+
+  // ---- Mis datos: llevármelos o eliminar mi cuenta
+  app.get("/api/v1/marketplace/account/export", applicant, async (request) => services.exportApplicantData.execute(contextOf(request)));
+
+  app.post("/api/v1/marketplace/account/delete", { ...applicant, config: { rateLimit: { max: 5, timeWindow: "1 minute" } } }, async (request, reply) => {
+    const body = deleteAccountRequest.parse(request.body);
+    await services.deleteApplicantAccount.execute(contextOf(request), body.password);
+    void reply.clearCookie(SESSION_COOKIE, { path: "/" });
+    return { ok: true };
   });
 
   // ---- El prestamista (solo el dueño: es quien decide qué ofrece)

@@ -43,6 +43,12 @@ export interface UserRepository {
   registerSuccessfulLogin(userId: string, now: Date): Promise<void>;
   setPasswordHash(userId: string, passwordHash: string): Promise<void>;
   setStatus(userId: string, status: User["status"]): Promise<void>;
+  /**
+   * Borra los datos personales de una cuenta (nombre, teléfono, correo) y la deja inactiva. La fila se conserva porque la
+   * historia (solicitudes, ofertas, bitácora) apunta a ella, pero ya no identifica a nadie. `placeholderEmail` ocupa el lugar
+   * del correo, que la base exige cuando no hay teléfono.
+   */
+  anonymize(userId: string, placeholderEmail: string): Promise<void>;
 }
 
 export interface SessionRepository {

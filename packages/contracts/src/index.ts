@@ -614,3 +614,36 @@ export interface NotificationView {
   read: boolean;
   createdAt: string;
 }
+
+// ---------- Cuentas: soporte de la plataforma y datos personales ----------
+
+/** Una cuenta que el administrador de plataforma puede atender: solicitantes y dueños de prestamistas (nunca otros administradores). */
+export interface AccountView {
+  id: string;
+  fullName: string;
+  role: "APPLICANT" | "OWNER";
+  organizationName: string;
+  email: string | null;
+  phone: string | null;
+  status: "ACTIVE" | "DISABLED";
+}
+
+export const searchAccountsQuery = z.object({ q: text(80).min(2, "Escribe al menos 2 letras") });
+
+/** Contraseña provisional: se muestra UNA sola vez a quien restablece. */
+export interface PasswordResetView {
+  userId: string;
+  fullName: string;
+  temporaryPassword: string;
+}
+
+/** Para borrar su cuenta, el solicitante confirma con su contraseña. */
+export const deleteAccountRequest = z.object({ password: z.string().min(1, "Escribe tu contraseña").max(200) });
+
+/** Todo lo que el sistema guarda de un solicitante, para que se lo lleve (copia de sus datos). */
+export interface AccountExportView {
+  generatedAt: string;
+  profile: { id: string; fullName: string; phone: string | null; email: string | null };
+  requests: MyCreditRequestView[];
+  notifications: NotificationView[];
+}

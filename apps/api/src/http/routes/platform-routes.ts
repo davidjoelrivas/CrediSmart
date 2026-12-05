@@ -1,4 +1,4 @@
-import { LENDER_APPLICATION_STATUSES, lenderApplicationRequest, rejectLenderApplicationRequest } from "@app/contracts";
+import { LENDER_APPLICATION_STATUSES, lenderApplicationRequest, rejectLenderApplicationRequest, searchAccountsQuery } from "@app/contracts";
 import type { FastifyInstance } from "fastify";
 import { z } from "zod";
 import { authorize, contextOf } from "../security";
@@ -44,6 +44,29 @@ export function registerPlatformRoutes(app: FastifyInstance, services: Services)
   app.post("/api/v1/platform/organizations/:id/suspend", platform, async (request) => {
     const { id } = idParams.parse(request.params);
     await services.setLenderStatus.execute(contextOf(request), id, "SUSPENDED");
+    return { ok: true };
+  });
+
+  // Soporte de cuentas: encontrar a un solicitante o a un dueño, restablecer su contraseña y suspender solicitantes.
+  app.get("/api/v1/platform/accounts", platform, async (request) => {
+    const { q } = searchAccountsQuery.parse(request.query);
+    return { accounts: await services.platformQueries.accounts(q) };
+  });
+
+  app.post("/api/v1/platform/accounts/:id/reset-password", { ...platform, config: { rateLimit: { max: 20, timeWindow: "1 minute" } } }, async (request) => {
+    const { id } = idParams.parse(request.params);
+    return { reset: await services.resetAccountPassword.execute(contextOf(request), id) };
+  });
+
+  app.post("/api/v1/platform/accounts/:id/suspend", platform, async (request) => {
+    const { id } = idParams.parse(request.params);
+    await services.setApplicantStatus.execute(contextOf(request), id, "DISABLED");
+    return { ok: true };
+  });
+
+  app.post("/api/v1/platform/accounts/:id/reactivate", platform, async (request) => {
+    const { id } = idParams.parse(request.params);
+    await services.setApplicantStatus.execute(contextOf(request), id, "ACTIVE");
     return { ok: true };
   });
 
