@@ -82,4 +82,4 @@ jobs:
       # Análisis de calidad (SonarCloud): solo corre si el repositorio tiene el secreto SONAR_TOKEN configurado.
       - name: SonarCloud
         if: ${{ env.SONAR_TOKEN != '' }}
-        uses: SonarSource/sonarqube-scan-action@v5
+        uses: SonarSource/sonarqube-scan-action@v8
