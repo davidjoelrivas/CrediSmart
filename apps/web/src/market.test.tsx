@@ -27,6 +27,8 @@ function offer(over: Partial<CreditOfferView> = {}): CreditOfferView {
     requestId: "rrrrrrrr-rrrr-4rrr-8rrr-rrrrrrrrrrr1",
     lenderName: "Crédito Inteligente",
     lenderDepartment: "Copán",
+    lenderMunicipality: "Santa Rita",
+    lenderVerifiedSince: "2026-10-01",
     rateBp: 500,
     ratePeriod: "MONTHLY",
     interestMethod: "FLAT",
@@ -38,6 +40,7 @@ function offer(over: Partial<CreditOfferView> = {}): CreditOfferView {
     requirements: "DNI y recibo de agua",
     status: "SENT",
     createdOn: "2026-12-04",
+    revisedOn: null,
     ...over,
   };
 }
@@ -56,6 +59,7 @@ function myRequest(over: Partial<MyCreditRequestView> = {}): MyCreditRequestView
     expiresOn: "2026-12-11",
     offers: [],
     acceptedLenderName: null,
+    handoff: null,
     ...over,
   };
 }
@@ -288,5 +292,86 @@ describe("mis datos del solicitante", () => {
 
     expect(await screen.findByText("La contraseña no es correcta")).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Mi solicitud de crédito" })).toBeInTheDocument();
+  });
+});
+
+describe("perfil del prestamista, ofertas corregidas y seguimiento", () => {
+  it("cada oferta dice la zona del prestamista, desde cuándo está en CrediSmart y si la corrigió", async () => {
+    mockServer({
+      "GET /auth/me": { body: { user: applicant } },
+      "GET /marketplace/requests/mine": { body: { requests: [myRequest({ offers: [offer({ revisedOn: "2026-12-05" })] })] } },
+      ...noNotifications,
+    });
+
+    renderAt("/mercado");
+
+    expect(await screen.findByText(/Santa Rita, Copán · en CrediSmart desde 1 oct 2026/)).toBeInTheDocument();
+    expect(screen.getByText("Corregida el 5 dic 2026")).toBeInTheDocument();
+  });
+
+  it("después de elegir, muestra que el prestamista aprobó el pedido", async () => {
+    mockServer({
+      "GET /auth/me": { body: { user: applicant } },
+      "GET /marketplace/requests/mine": {
+        body: { requests: [myRequest({ status: "ACCEPTED", acceptedLenderName: "Crédito Inteligente", offers: [offer({ status: "ACCEPTED" })], handoff: { status: "APPROVED", decidedOn: "2026-12-06", note: null } })] },
+      },
+      ...noNotifications,
+    });
+
+    renderAt("/mercado");
+
+    expect(await screen.findByText(/aprobó tu pedido/)).toHaveTextContent("Crédito Inteligente aprobó tu pedido: te contactará para firmar el contrato y entregarte el dinero (6 dic 2026).");
+  });
+
+  it("si lo rechazó, muestra el motivo y que puede publicar otra solicitud", async () => {
+    mockServer({
+      "GET /auth/me": { body: { user: applicant } },
+      "GET /marketplace/requests/mine": {
+        body: {
+          requests: [
+            myRequest({ status: "ACCEPTED", acceptedLenderName: "Crédito Inteligente", offers: [offer({ status: "ACCEPTED" })], handoff: { status: "REJECTED", decidedOn: "2026-12-06", note: "No pudimos confirmar tus referencias" } }),
+          ],
+        },
+      },
+      ...noNotifications,
+    });
+
+    renderAt("/mercado");
+
+    expect(await screen.findByText(/no aprobó tu pedido/)).toHaveTextContent("Motivo: «No pudimos confirmar tus referencias». Puedes publicar una solicitud nueva.");
+  });
+
+  it("el prestamista corrige su oferta: la ventana empieza con sus condiciones y envía la corrección", async () => {
+    const user = userEvent.setup();
+    const zone: LenderRequestView = {
+      id: "rrrrrrrr-rrrr-4rrr-8rrr-rrrrrrrrrrr1",
+      amountCents: 1_500_000,
+      installments: 6,
+      paymentFrequency: "BIWEEKLY",
+      purpose: "Capital de trabajo",
+      department: "Copán",
+      municipality: null,
+      createdOn: "2026-12-04",
+      expiresOn: "2026-12-11",
+      offersCount: 1,
+      myOffer: offer(),
+    };
+    const server = mockServer({
+      "GET /auth/me": { body: { user: lenderOwner } },
+      "GET /marketplace/lender/requests": { body: { requests: [zone] } },
+      "POST /marketplace/lender/offers/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1/revise": { body: { offer: offer({ rateBp: 400 }) } },
+      ...noNotifications,
+    });
+
+    renderAt("/mercado");
+    await user.click(await screen.findByRole("button", { name: "Corregir oferta" }));
+    const rate = screen.getByLabelText("Tasa de interés (%)");
+    expect(rate).toHaveValue("5");
+    await user.clear(rate);
+    await user.type(rate, "4");
+    await user.click(screen.getByRole("button", { name: "Guardar corrección" }));
+
+    await screen.findByText("Oferta corregida. La persona recibió un aviso.");
+    expect(server.last("POST", "/marketplace/lender/offers/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1/revise")!.body).toMatchObject({ rateBp: 400, interestMethod: "FLAT", requirements: "DNI y recibo de agua" });
   });
 });

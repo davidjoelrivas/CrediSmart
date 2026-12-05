@@ -4,6 +4,7 @@ import {
   INTEREST_METHODS,
   formatCents,
   type CreditOfferView,
+  type HandoffView,
   type LenderRequestView,
   type MyCreditRequestView,
 } from "@app/contracts";
@@ -16,7 +17,7 @@ import { api, messageOf } from "../lib/api";
 import { useAuth } from "../lib/auth";
 import { FREQUENCY_ADJECTIVES, FREQUENCY_LABELS, INTEREST_METHOD_LABELS, formatBp, formatDate } from "../lib/format";
 import { dniText, integerText, phoneText } from "../lib/input-filters";
-import { parsePercentToBp, parseLempiras } from "../lib/money-input";
+import { bpToPercentInput, parsePercentToBp, parseLempiras } from "../lib/money-input";
 
 const STATUS_LABELS: Record<string, string> = { OPEN: "Abierta", ACCEPTED: "Aceptada", EXPIRED: "Caducó", CANCELLED: "Cancelada" };
 /** «6 cuotas quincenales»: el plural que corresponde a cada frecuencia. */
@@ -306,6 +307,24 @@ function PublishForm() {
   );
 }
 
+const HANDOFF_TEXT: Record<HandoffView["status"], string> = {
+  PENDING: "está revisando tu pedido",
+  APPROVED: "aprobó tu pedido: te contactará para firmar el contrato y entregarte el dinero",
+  REJECTED: "no aprobó tu pedido",
+  CANCELLED: "tu pedido se canceló",
+};
+
+/** En qué va el pedido que quedó en el negocio del prestamista elegido. */
+function HandoffLine({ handoff, lenderName }: { handoff: HandoffView; lenderName: string }) {
+  return (
+    <p style={{ margin: "8px 0 0" }}>
+      <strong>Estado de tu pedido:</strong> {handoff.status === "CANCELLED" ? "Tu pedido se canceló" : `${lenderName} ${HANDOFF_TEXT[handoff.status]}`}
+      {handoff.decidedOn ? ` (${formatDate(handoff.decidedOn)})` : ""}.
+      {handoff.status === "REJECTED" && handoff.note ? <> Motivo: «{handoff.note}». Puedes publicar una solicitud nueva.</> : null}
+    </p>
+  );
+}
+
 function RequestCard({ request }: { request: MyCreditRequestView }) {
   const client = useQueryClient();
   const toast = useToast();
@@ -333,6 +352,7 @@ function RequestCard({ request }: { request: MyCreditRequestView }) {
       {request.status === "ACCEPTED" && request.acceptedLenderName ? (
         <div className="notice ok" role="status">
           Elegiste a <strong>{request.acceptedLenderName}</strong>. Le entregaste tus datos solo a ese prestamista, que ya recibió tu pedido y te contactará. El contrato se hace entre ustedes dos.
+          {request.handoff ? <HandoffLine handoff={request.handoff} lenderName={request.acceptedLenderName} /> : null}
         </div>
       ) : null}
       {cancel.isError ? (
@@ -351,7 +371,13 @@ function RequestCard({ request }: { request: MyCreditRequestView }) {
               <div className="offer-head">
                 <div>
                   <strong>{offer.lenderName}</strong>
-                  <div className="muted">{offer.lenderDepartment}</div>
+                  <div className="muted">
+                    {[offer.lenderMunicipality, offer.lenderDepartment].filter(Boolean).join(", ")}
+                    {offer.lenderVerifiedSince ? ` · en CrediSmart desde ${formatDate(offer.lenderVerifiedSince)}` : ""}
+                  </div>
+                  {offer.revisedOn ? (
+                    <Badge tone="info">Corregida el {formatDate(offer.revisedOn)}</Badge>
+                  ) : null}
                 </div>
                 <div className="offer-apr">
                   <span className="muted">Costo real al año (TEA)</span>
@@ -534,9 +560,14 @@ export function MarketplacePage() {
                     </td>
                     <td>
                       {request.myOffer ? (
-                        <Button small variant="secondary" onClick={() => withdraw.mutate(request.myOffer!.id)}>
-                          Retirar oferta
-                        </Button>
+                        <div className="row">
+                          <Button small onClick={() => setOffering(request)}>
+                            Corregir oferta
+                          </Button>
+                          <Button small variant="secondary" onClick={() => withdraw.mutate(request.myOffer!.id)}>
+                            Retirar oferta
+                          </Button>
+                        </div>
                       ) : (
                         <Button small onClick={() => setOffering(request)}>
                           Hacer una oferta
@@ -558,7 +589,16 @@ export function MarketplacePage() {
 function OfferModal({ request, onClose }: { request: LenderRequestView; onClose: () => void }) {
   const client = useQueryClient();
   const toast = useToast();
-  const [form, setForm] = useState({ rate: "5", ratePeriod: "MONTHLY", interestMethod: "FLAT", installments: String(request.installments), paymentFrequency: request.paymentFrequency, requirements: "" });
+  // Si ya ofertó, la ventana sirve para corregir: empieza con sus condiciones actuales.
+  const existing = request.myOffer;
+  const [form, setForm] = useState({
+    rate: existing ? bpToPercentInput(existing.rateBp) : "5",
+    ratePeriod: String(existing?.ratePeriod ?? "MONTHLY"),
+    interestMethod: String(existing?.interestMethod ?? "FLAT"),
+    installments: String(existing?.installments ?? request.installments),
+    paymentFrequency: existing?.paymentFrequency ?? request.paymentFrequency,
+    requirements: existing?.requirements ?? "",
+  });
   const rateBp = parsePercentToBp(form.rate);
   const body = {
     rateBp: rateBp ?? 0,
@@ -569,16 +609,19 @@ function OfferModal({ request, onClose }: { request: LenderRequestView; onClose:
     requirements: form.requirements || undefined,
   };
   const send = useMutation({
-    mutationFn: () => api(`/marketplace/lender/requests/${request.id}/offers`, { method: "POST", body }),
+    mutationFn: () =>
+      existing
+        ? api(`/marketplace/lender/offers/${existing.id}/revise`, { method: "POST", body })
+        : api(`/marketplace/lender/requests/${request.id}/offers`, { method: "POST", body }),
     onSuccess: () => {
       void client.invalidateQueries({ queryKey: ["market"] });
-      toast("Oferta enviada. La persona la verá con su tasa efectiva anual.");
+      toast(existing ? "Oferta corregida. La persona recibió un aviso." : "Oferta enviada. La persona la verá con su tasa efectiva anual.");
       onClose();
     },
   });
 
   return (
-    <Modal title={`Oferta para ${formatCents(request.amountCents)}`} onClose={onClose}>
+    <Modal title={`${existing ? "Corregir la oferta" : "Oferta"} para ${formatCents(request.amountCents)}`} onClose={onClose}>
       <form
         className="stack"
         onSubmit={(event: FormEvent) => {
@@ -640,7 +683,7 @@ function OfferModal({ request, onClose }: { request: LenderRequestView; onClose:
         </div>
         <div className="row">
           <Button type="submit" loading={send.isPending}>
-            Enviar oferta
+            {existing ? "Guardar corrección" : "Enviar oferta"}
           </Button>
           <Button type="button" variant="secondary" onClick={onClose}>
             Cancelar
