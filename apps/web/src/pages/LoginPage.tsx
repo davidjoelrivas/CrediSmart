@@ -42,7 +42,7 @@ export function LoginPage() {
   }
 
   return (
-    <div className="login">
+    <main className="login">
       <div className="login-theme">
         <ThemeToggle />
       </div>
@@ -97,6 +97,6 @@ export function LoginPage() {
         </Button>
         <p className="muted small">Tu sesión se cierra sola a las 12 horas y tras 5 intentos fallidos la cuenta se bloquea 15 minutos. <Link to="/privacidad">Aviso de privacidad</Link></p>
       </form>
-    </div>
+    </main>
   );
 }

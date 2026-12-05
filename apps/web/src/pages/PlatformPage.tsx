@@ -35,7 +35,7 @@ export function PlatformPage() {
   return (
     <>
       <PageHead title="Plataforma" subtitle="Revisa a los prestamistas que piden acceso y administra a los que ya están dentro." />
-      <div className="row" role="tablist" aria-label="Secciones" style={{ marginBottom: 12 }}>
+      <div className="row tabs" role="tablist" aria-label="Secciones" style={{ marginBottom: 12 }}>
         <button role="tab" aria-selected={tab === "applications"} className={`btn small ${tab === "applications" ? "" : "secondary"}`} onClick={() => setTab("applications")}>
           Solicitudes
         </button>

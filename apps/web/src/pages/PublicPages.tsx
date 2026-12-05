@@ -174,7 +174,7 @@ export function PlansPage() {
       <div className="plans">
         {PLANS.map((plan) => (
           <Card key={plan.id} className={`plan${plan.highlight ? " highlight" : ""}`}>
-            <h3>{plan.name}</h3>
+            <h2>{plan.name}</h2>
             <p className="muted">{plan.forWhom}</p>
             <p>
               <strong>{plan.loans}</strong>

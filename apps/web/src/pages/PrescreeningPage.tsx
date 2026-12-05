@@ -270,7 +270,7 @@ export function PrescreeningPage() {
         </Button>
       </PageHead>
 
-      <div className="row" role="tablist" aria-label="Filtrar solicitudes">
+      <div className="row tabs" role="tablist" aria-label="Filtrar solicitudes">
         {(["NEW", "ALL"] as const).map((item) => (
           <button key={item} role="tab" aria-selected={filter === item} className={`btn small ${filter === item ? "" : "secondary"}`} onClick={() => setFilter(item)}>
             {item === "NEW" ? "Por revisar" : "Todas"}

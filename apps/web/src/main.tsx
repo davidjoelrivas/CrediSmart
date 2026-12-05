@@ -7,6 +7,8 @@ import { ToastProvider } from "./components/ui";
 import { ApiError } from "./lib/api";
 import { AuthProvider } from "./lib/auth";
 import { initTheme } from "./lib/theme";
+// Escucha desde el arranque el aviso del navegador de que la app se puede instalar.
+import "./lib/install";
 import "./styles.css";
 
 // Antes de pintar: así el modo elegido no parpadea.

@@ -314,7 +314,7 @@ function PlanCard() {
     <Card title={`Tu plan: ${data.planName}`}>
       <ul className="plan-usage">
         <li className={full(data.openLoans, data.maxOpenLoans) ? "full" : ""}>{usage(data.openLoans, data.maxOpenLoans, "préstamos abiertos (por firmar o activos)")}</li>
-        <li className={full(data.staffUsers, data.maxStaffUsers) ? "full" : ""}>{usage(data.staffUsers, data.maxStaffUsers, data.maxStaffUsers === 1 ? "usuario del equipo" : "usuarios del equipo")}</li>
+        <li className={full(data.staffUsers, data.maxStaffUsers) ? "full" : ""}>{usage(data.staffUsers, data.maxStaffUsers, (data.maxStaffUsers ?? data.staffUsers) === 1 ? "usuario del equipo" : "usuarios del equipo")}</li>
       </ul>
       <p className="muted">
         Al llegar al límite, el sistema no deja abrir más préstamos ni agregar personas al equipo; lo que ya tienes sigue funcionando. Para cambiar de plan, pídelo a CrediSmart. <Link to="/planes">Ver los planes</Link>

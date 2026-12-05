@@ -269,7 +269,8 @@ p {
   gap: 16px;
 }
 .grid.cols-2 {
-  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+  /* Dos columnas solo cuando caben tablas legibles; en tableta y teléfono, una. */
+  grid-template-columns: repeat(auto-fit, minmax(min(420px, 100%), 1fr));
 }
 .grid.cols-3 {
   grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
@@ -1093,7 +1094,7 @@ input[type="checkbox"] {
   border-color: var(--accent);
   box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 30%, transparent);
 }
-.plan h3 {
+.plan h2 {
   font-size: 1.15rem;
 }
 .plan ul {
@@ -1194,9 +1195,6 @@ input[type="checkbox"] {
   font-size: 0.85rem;
 }
 
-.mobile-bar .bell button {
-  color: #fff;
-}
 
 /* ---------- Ofertas del mercado: una tarjeta por oferta, legible también en el teléfono ---------- */
 .offers {
@@ -1262,4 +1260,203 @@ input[type="checkbox"] {
 .plan-usage li.full {
   color: var(--danger);
   font-weight: 600;
+}
+
+/* ---------- Barra superior (todas las pantallas) y menú de la cuenta ---------- */
+.topbar {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 56px;
+  padding: 8px clamp(12px, 3vw, 40px);
+  background: color-mix(in srgb, var(--bg) 88%, transparent);
+  backdrop-filter: blur(8px);
+  border-bottom: 1px solid var(--line);
+}
+.topbar-brand {
+  display: none;
+  align-items: center;
+  gap: 8px;
+  font-weight: 700;
+}
+.topbar-brand .brand-mark {
+  width: 28px;
+  height: 28px;
+}
+.topbar.portal .topbar-brand {
+  display: inline-flex;
+}
+.topbar-actions {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.topbar .menu-open,
+.topbar .theme-toggle {
+  color: var(--text);
+}
+.topbar .menu-open:hover,
+.topbar .theme-toggle:hover {
+  background: var(--surface-2);
+}
+@media (max-width: 860px) {
+  .topbar-brand {
+    display: inline-flex;
+  }
+}
+.user-menu {
+  position: relative;
+}
+.user-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 4px 12px 4px 4px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.user-button:hover {
+  background: var(--surface-2);
+}
+.avatar {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--brand-2);
+  color: #fff;
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+.user-name {
+  max-width: 140px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.user-panel {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 8px);
+  z-index: 40;
+  min-width: 230px;
+  padding: 6px;
+  display: grid;
+  gap: 2px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: 0 12px 32px rgb(0 0 0 / 0.22);
+}
+.user-who {
+  padding: 8px 10px 10px;
+  margin-bottom: 4px;
+  border-bottom: 1px solid var(--line);
+}
+.user-who strong,
+.user-who span {
+  display: block;
+}
+.user-who span {
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+.user-panel [role="menuitem"] {
+  text-align: left;
+  border: 0;
+  border-radius: 8px;
+  padding: 10px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.user-panel [role="menuitem"]:hover,
+.user-panel [role="menuitem"]:focus-visible {
+  background: var(--surface-2);
+}
+.user-panel .danger-item {
+  color: var(--danger);
+}
+/* La campana dentro de la barra: el panel se abre hacia abajo y a la izquierda, sin salirse de la pantalla. */
+.topbar .bell-panel {
+  right: 0;
+  top: calc(100% + 8px);
+}
+@media (max-width: 560px) {
+  .user-name {
+    display: none;
+  }
+  .user-button {
+    padding: 4px;
+  }
+  .topbar .bell-panel,
+  .user-panel {
+    position: fixed;
+    left: 8px;
+    right: 8px;
+    top: 60px;
+    width: auto;
+    min-width: 0;
+  }
+}
+@media print {
+  .topbar {
+    display: none !important;
+  }
+}
+
+/* Pestañas: en pantallas angostas se desplazan de lado en vez de saltar de línea. */
+.row.tabs {
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  scrollbar-width: none;
+  padding-bottom: 2px;
+}
+.row.tabs::-webkit-scrollbar {
+  display: none;
+}
+.row.tabs > * {
+  flex: none;
+}
+/* Fecha de cada aviso. */
+.bell-list li button time {
+  color: var(--muted);
+  font-size: 0.75rem;
+}
+@media (max-width: 560px) {
+  /* Las tarjetas de números van de dos en dos en el teléfono: se ve todo sin tanto desplazamiento. */
+  .grid.cols-3:has(> .stat),
+  .grid.cols-4:has(> .stat) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+  .stat {
+    padding: 14px;
+  }
+  .stat .value {
+    font-size: 1.15rem;
+    overflow-wrap: anywhere;
+  }
+  .topbar .bell-panel {
+    max-height: calc(100dvh - 80px);
+  }
+}
+@media (min-width: 561px) and (max-width: 1100px) {
+  /* En tableta, cuatro números quedan 2 y 2 (no 3 y 1). */
+  .grid.cols-4:has(> .stat) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }

@@ -187,7 +187,7 @@ export function AccountingPage() {
             <Stat label="Utilidad del periodo" value={formatCents(report.data.incomeStatement.netIncomeCents)} tone={report.data.incomeStatement.netIncomeCents >= 0 ? "ok" : "danger"} />
           </div>
 
-          <div className="row" role="tablist" aria-label="Reportes">
+          <div className="row tabs" role="tablist" aria-label="Reportes">
             {tabs.map(([id, label]) => (
               <button key={id} role="tab" aria-selected={tab === id} className={`btn small ${tab === id ? "" : "secondary"}`} onClick={() => setTab(id)}>
                 {label}

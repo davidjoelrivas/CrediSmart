@@ -103,7 +103,8 @@ describe("cuentas", () => {
     renderAt("/clientes");
     const user = userEvent.setup();
 
-    await user.click(await screen.findByRole("button", { name: "Cambiar contraseña" }));
+    await user.click(await screen.findByRole("button", { name: /^Cuenta de / }));
+    await user.click(screen.getByRole("menuitem", { name: "Cambiar contraseña" }));
     await user.type(screen.getByLabelText("Contraseña actual"), "la-clave-actual-1");
     await user.type(screen.getByLabelText("Contraseña nueva"), "una-clave-nueva-456");
     await user.type(screen.getByLabelText("Repite la contraseña nueva"), "otra-distinta-999");

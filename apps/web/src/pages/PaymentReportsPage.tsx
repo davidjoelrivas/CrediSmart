@@ -87,7 +87,7 @@ export function PaymentReportsPage() {
   return (
     <div className="stack">
       <PageHead title="Pagos reportados" subtitle="Clientes que avisan que ya pagaron. Revisa que el dinero llegó antes de aprobar." />
-      <div className="row" role="tablist" aria-label="Filtrar pagos reportados">
+      <div className="row tabs" role="tablist" aria-label="Filtrar pagos reportados">
         {(["PENDING", "ALL"] as const).map((item) => (
           <button key={item} role="tab" aria-selected={filter === item} className={`btn small ${filter === item ? "" : "secondary"}`} onClick={() => setFilter(item)}>
             {item === "PENDING" ? "Por revisar" : "Todos"}
