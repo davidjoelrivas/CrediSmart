@@ -33,8 +33,9 @@ import type { ChangePassword, CreatePortalAccess, ResetUserPassword } from "../m
 import type { CreateUser } from "../modules/identity/application/create-user";
 import type { EmailAccount, PasswordRecovery } from "../modules/identity/application/email-account";
 import type { Login } from "../modules/identity/application/login";
+import type { CompleteTwoFactorLogin, ResetTwoFactor, TwoFactorAccount } from "../modules/identity/application/two-factor";
 import type { Logout } from "../modules/identity/application/logout";
-import type { UserRepository } from "../modules/identity/application/ports";
+import type { TwoFactorRepository, UserRepository } from "../modules/identity/application/ports";
 import type { AccrueLateFees } from "../modules/lending/application/accrue-late-fees";
 import type { ApproveLoan } from "../modules/lending/application/approve-loan";
 import type { ContractQueries } from "../modules/lending/application/contract-queries";
@@ -107,6 +108,14 @@ export interface Services {
   emailAccount: EmailAccount;
   /** Hay un proveedor de correo configurado. */
   mailEnabled: boolean;
+  /** Segundo paso del inicio de sesión (el código de la app autenticadora). */
+  completeTwoFactorLogin: CompleteTwoFactorLogin;
+  /** La verificación en dos pasos de quien está conectado. */
+  twoFactorAccount: TwoFactorAccount;
+  /** Quitar la verificación en dos pasos a quien perdió su teléfono. */
+  resetTwoFactor: ResetTwoFactor;
+  /** Saber quién tiene la verificación en dos pasos (para mostrarlo en las listas de cuentas). */
+  twoFactor: TwoFactorRepository;
   users: UserRepository;
   createBorrower: CreateBorrower;
   updateBorrower: UpdateBorrower;

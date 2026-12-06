@@ -1,5 +1,5 @@
 import type { FastifyRequest } from "fastify";
-import { ForbiddenError, UnauthorizedError } from "../shared/application/errors";
+import { ForbiddenError, TwoFactorSetupRequiredError, UnauthorizedError } from "../shared/application/errors";
 import type { AuthenticatedUser } from "../modules/identity/application/authenticate-session";
 import { can, type Permission } from "../modules/identity/domain/user";
 import type { RequestContext } from "../shared/application/ports";
@@ -46,17 +46,27 @@ export function authorize(services: Services, permission: Permission) {
       if (!can(user.role, permission)) {
         throw new ForbiddenError();
       }
+      if (user.twoFactorSetupPending) {
+        throw new TwoFactorSetupRequiredError();
+      }
       request.auth = user;
     },
     { permission, session: true },
   );
 }
 
-/** Exige solo sesión válida (cualquier rol). */
-export function requireSession(services: Services) {
+/**
+ * Exige solo sesión válida (cualquier rol). Quien debe activar la verificación en dos pasos y no lo ha hecho solo puede usar las
+ * rutas que lo permiten expresamente (ver su estado, configurarla y su propio perfil).
+ */
+export function requireSession(services: Services, options: { allowTwoFactorSetup?: boolean } = {}) {
   return withAccess(
     async (request: FastifyRequest): Promise<void> => {
-      request.auth = await services.authenticate.execute(request.cookies[SESSION_COOKIE]);
+      const user = await services.authenticate.execute(request.cookies[SESSION_COOKIE]);
+      if (user.twoFactorSetupPending && !options.allowTwoFactorSetup) {
+        throw new TwoFactorSetupRequiredError();
+      }
+      request.auth = user;
     },
     { session: true },
   );

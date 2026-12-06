@@ -10,6 +10,9 @@ import {
   changePasswordRequest,
   emailCodeRequest,
   emailNotificationsRequest,
+  twoFactorConfirmRequest,
+  twoFactorDisableRequest,
+  twoFactorLoginRequest,
   emailVerifyRequest,
   passwordResetConfirmRequest,
   passwordResetRequest,
@@ -80,7 +83,8 @@ export const ROUTE_DOCS: Record<string, RouteDoc> = {
   "GET /api/v1/openapi.json": { tag: "Sistema", summary: "Esta documentación (OpenAPI 3.1)", public: true },
 
   // Cuenta y equipo
-  "POST /api/v1/auth/login": { tag: "Cuenta", summary: "Iniciar sesión con correo o teléfono (y el negocio, si el teléfono está en varios)", body: loginRequest, public: true },
+  "POST /api/v1/auth/login": { tag: "Cuenta", summary: "Iniciar sesión con correo o teléfono (y el negocio, si el teléfono está en varios). Si la cuenta tiene dos pasos responde twoFactorRequired y un reto", body: loginRequest, public: true },
+  "POST /api/v1/auth/login/two-factor": { tag: "Cuenta", summary: "Segundo paso del inicio de sesión: el código de la app autenticadora (o uno de respaldo)", body: twoFactorLoginRequest, public: true },
   "POST /api/v1/auth/logout": { tag: "Cuenta", summary: "Cerrar la sesión actual", public: true },
   "GET /api/v1/auth/me": { tag: "Cuenta", summary: "Quién soy: nombre, rol y permisos" },
   "POST /api/v1/auth/change-password": { tag: "Cuenta", summary: "Cambiar mi contraseña (cierra mis otras sesiones)", body: changePasswordRequest },
@@ -90,9 +94,15 @@ export const ROUTE_DOCS: Record<string, RouteDoc> = {
   "GET /api/v1/account/email": { tag: "Cuenta", summary: "Mi correo: cuál es, si está comprobado y si recibo avisos por correo" },
   "POST /api/v1/account/email/code": { tag: "Cuenta", summary: "Enviar un código de 6 dígitos para comprobar (o cambiar) mi correo", body: emailCodeRequest },
   "POST /api/v1/account/email/verify": { tag: "Cuenta", summary: "Comprobar mi correo con el código", body: emailVerifyRequest },
+  "GET /api/v1/account/two-factor": { tag: "Cuenta", summary: "Mi seguridad: si tengo la verificación en dos pasos y si mi rol la exige" },
+  "POST /api/v1/account/two-factor/setup": { tag: "Cuenta", summary: "Empezar a configurar la app autenticadora (devuelve el secreto y el enlace del código QR)" },
+  "POST /api/v1/account/two-factor/confirm": { tag: "Cuenta", summary: "Activar la verificación en dos pasos con el primer código de la app; devuelve los códigos de respaldo una sola vez", body: twoFactorConfirmRequest },
+  "POST /api/v1/account/two-factor/backup-codes": { tag: "Cuenta", summary: "Cambiar los códigos de respaldo por otros nuevos (pide un código de la app)", body: twoFactorConfirmRequest },
+  "POST /api/v1/account/two-factor/disable": { tag: "Cuenta", summary: "Desactivar la verificación en dos pasos (pide contraseña y código; no aplica a quien su rol la exige)", body: twoFactorDisableRequest },
   "PUT /api/v1/account/email/notifications": { tag: "Cuenta", summary: "Encender o apagar los avisos por correo", body: emailNotificationsRequest },
   "GET /api/v1/users": { tag: "Equipo", summary: "Personas del equipo del negocio" },
   "POST /api/v1/users": { tag: "Equipo", summary: "Agregar a alguien al equipo (con el límite de usuarios del plan)", body: createUserRequest },
+  "POST /api/v1/users/:id/two-factor/reset": { tag: "Equipo", summary: "Quitar la verificación en dos pasos de alguien del equipo que perdió su teléfono" },
   "POST /api/v1/users/:id/reset-password": { tag: "Equipo", summary: "Restablecer la contraseña de alguien del equipo o de un cliente del portal" },
 
   // Tablero, clientes y préstamos
@@ -202,6 +212,7 @@ export const ROUTE_DOCS: Record<string, RouteDoc> = {
   "POST /api/v1/platform/organizations/:id/reactivate": { tag: "Plataforma", summary: "Reactivar a un prestamista" },
   "POST /api/v1/platform/organizations/:id/plan": { tag: "Plataforma", summary: "Cambiar el plan de un prestamista (null = piloto)", body: setLenderPlanRequest },
   "GET /api/v1/platform/accounts": { tag: "Plataforma", summary: "Buscar solicitantes y dueños para darles soporte", query: searchAccountsQuery },
+  "POST /api/v1/platform/accounts/:id/two-factor/reset": { tag: "Plataforma", summary: "Quitar la verificación en dos pasos de quien perdió su teléfono" },
   "POST /api/v1/platform/accounts/:id/reset-password": { tag: "Plataforma", summary: "Restablecer la contraseña de un solicitante o dueño" },
   "POST /api/v1/platform/accounts/:id/suspend": { tag: "Plataforma", summary: "Suspender a un solicitante" },
   "POST /api/v1/platform/accounts/:id/reactivate": { tag: "Plataforma", summary: "Reactivar a un solicitante" },

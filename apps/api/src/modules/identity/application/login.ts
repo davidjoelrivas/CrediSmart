@@ -1,11 +1,14 @@
+import { createHash, randomBytes } from "node:crypto";
 import { ForbiddenError, UnauthorizedError } from "../../../shared/application/errors";
 import type { IdGenerator, InstantClock } from "../../../shared/application/ports";
-import { InvalidUserError, parseLoginIdentifier, type LoginIdentifier, type User } from "../domain/user";
+import { InvalidUserError, parseLoginIdentifier, type LoginIdentifier, type User, type UserRecord } from "../domain/user";
 import { newSessionToken } from "./session-token";
-import type { LockoutPolicy, OrganizationDirectory, OrganizationGate, PasswordHasher, SessionRepository, UserRepository } from "./ports";
+import type { LockoutPolicy, OrganizationDirectory, OrganizationGate, PasswordHasher, SessionRepository, TwoFactorRepository, UserRepository } from "./ports";
 
 export const DEFAULT_LOCKOUT: LockoutPolicy = { maxAttempts: 5, lockMinutes: 15 };
 export const SESSION_HOURS = 12;
+/** El reto de dos pasos vence pronto: la persona acaba de escribir su contraseña y tiene el teléfono en la mano. */
+export const CHALLENGE_MINUTES = 5;
 
 /** Mismo mensaje para "no existe" y "contraseña incorrecta": así no se averigua qué cuentas existen. */
 const INVALID_CREDENTIALS = "Credenciales incorrectas";
@@ -16,6 +19,22 @@ export class AccountLockedError extends Error {
     this.name = "AccountLockedError";
   }
 }
+
+/**
+ * La contraseña es correcta pero la cuenta tiene verificación en dos pasos: todavía NO hay sesión. Trae el reto que la persona
+ * resuelve con el código de su app autenticadora (o uno de respaldo). Así ningún camino crea una sesión sin el segundo paso.
+ */
+export class TwoFactorRequiredError extends Error {
+  constructor(
+    readonly challenge: string,
+    readonly expiresAt: Date,
+  ) {
+    super("Falta el código de verificación en dos pasos.");
+    this.name = "TwoFactorRequiredError";
+  }
+}
+
+export const challengeHashOf = (challenge: string): string => createHash("sha256").update(challenge).digest("hex");
 
 export interface LoginInput {
   /** Correo o teléfono. */
@@ -52,6 +71,8 @@ export class Login {
       organizationGate?: OrganizationGate;
       /** Para entrar por la dirección de un prestamista. */
       organizationDirectory?: OrganizationDirectory;
+      /** Si se indica, una cuenta con verificación en dos pasos recibe un reto en lugar de una sesión. */
+      twoFactor?: TwoFactorRepository;
     },
   ) {}
 
@@ -101,26 +122,42 @@ export class Login {
     if (this.deps.organizationGate && !(await this.deps.organizationGate.isOrganizationActive(record.organizationId))) {
       throw new ForbiddenError("Esta cuenta está suspendida. Escribe a CrediSmart para resolverlo.");
     }
+    if (this.deps.twoFactor && (await this.deps.twoFactor.isEnabled(record.id))) {
+      const challenge = randomBytes(32).toString("base64url");
+      const expiresAt = new Date(now.getTime() + CHALLENGE_MINUTES * 60_000);
+      await this.deps.twoFactor.saveChallenge({ id: this.deps.ids.newId(), userId: record.id, tokenHash: challengeHashOf(challenge), expiresAt }, now);
+      throw new TwoFactorRequiredError(challenge, expiresAt);
+    }
     await this.deps.users.registerSuccessfulLogin(record.id, now);
-    const { token, tokenHash } = newSessionToken();
-    const expiresAt = new Date(now.getTime() + (this.deps.sessionHours ?? SESSION_HOURS) * 3_600_000);
-    await this.deps.sessions.create(
-      { id: this.deps.ids.newId(), userId: record.id, tokenHash, expiresAt, revokedAt: null },
-      { userAgent: input.userAgent?.slice(0, 200) ?? null, ip: input.ip ?? null },
-    );
-    return {
-      token,
-      expiresAt,
-      user: {
-        id: record.id,
-        organizationId: record.organizationId,
-        role: record.role,
-        fullName: record.fullName,
-        email: record.email,
-        phone: record.phone,
-        borrowerId: record.borrowerId,
-        status: record.status,
-      },
-    };
+    return issueSession(this.deps, record, now, input);
   }
+}
+
+/** Crea la sesión de una persona que ya probó quién es (con la contraseña y, si la tiene, el segundo paso). */
+export async function issueSession(
+  deps: { sessions: SessionRepository; ids: IdGenerator; sessionHours?: number },
+  record: UserRecord,
+  now: Date,
+  meta: { userAgent?: string | null; ip?: string | null },
+): Promise<LoginResult> {
+  const { token, tokenHash } = newSessionToken();
+  const expiresAt = new Date(now.getTime() + (deps.sessionHours ?? SESSION_HOURS) * 3_600_000);
+  await deps.sessions.create(
+    { id: deps.ids.newId(), userId: record.id, tokenHash, expiresAt, revokedAt: null },
+    { userAgent: meta.userAgent?.slice(0, 200) ?? null, ip: meta.ip ?? null },
+  );
+  return {
+    token,
+    expiresAt,
+    user: {
+      id: record.id,
+      organizationId: record.organizationId,
+      role: record.role,
+      fullName: record.fullName,
+      email: record.email,
+      phone: record.phone,
+      borrowerId: record.borrowerId,
+      status: record.status,
+    },
+  };
 }

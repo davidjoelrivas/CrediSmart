@@ -30,6 +30,14 @@ export class ForbiddenError extends Error {
   }
 }
 
+/** Su rol exige verificación en dos pasos y todavía no la activó: solo puede configurarla. */
+export class TwoFactorSetupRequiredError extends Error {
+  constructor() {
+    super("Antes de continuar, activa la verificación en dos pasos en «Mi seguridad».");
+    this.name = "TwoFactorSetupRequiredError";
+  }
+}
+
 /** Los datos enviados no cumplen las reglas del negocio (distinto de un conflicto de estado). */
 export class ValidationError extends Error {
   constructor(message: string) {

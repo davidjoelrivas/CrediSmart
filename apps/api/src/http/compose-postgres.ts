@@ -37,6 +37,8 @@ import { PostgresAccountEmailRepository } from "../modules/identity/infrastructu
 import { withEmailCopies } from "../modules/marketplace/application/notification-mail";
 import { NO_MAILER, type Mailer } from "../shared/application/mail";
 import { Login } from "../modules/identity/application/login";
+import { CompleteTwoFactorLogin, ResetTwoFactor, TwoFactorAccount } from "../modules/identity/application/two-factor";
+import { PostgresTwoFactorRepository } from "../modules/identity/infrastructure/postgres/postgres-two-factor-repository";
 import { Logout } from "../modules/identity/application/logout";
 import type { PasswordHasher } from "../modules/identity/application/ports";
 import {
@@ -128,6 +130,8 @@ export function composePostgresServices(
   // Cada aviso de la campana sale también por correo a quien lo tiene comprobado (si hay proveedor de correo).
   const market = withEmailCopies(new PostgresMarketplaceRepository(pool), { mailer, recipients: (userIds) => accounts.mailRecipients(userIds), publicBaseUrl });
   const emailDeps = { users, accounts, mailer, ids, instants, clock, audit, publicBaseUrl };
+  const twoFactor = new PostgresTwoFactorRepository(pool, cipher);
+  const twoFactorDeps = { users, sessions, twoFactor, ids, instants, clock, audit };
   const billing = new PostgresBillingRepository(pool);
   const createUser = new CreateUser({ users, hasher, ids });
   const createBorrower = new CreateBorrower({ unitOfWork, clock, ids });
@@ -138,9 +142,9 @@ export function composePostgresServices(
 
   return {
     clock: instants,
-    login: new Login({ users, sessions, hasher, clock: instants, ids, organizationGate: platform, organizationDirectory: platform }),
+    login: new Login({ users, sessions, hasher, clock: instants, ids, organizationGate: platform, organizationDirectory: platform, twoFactor }),
     logout: new Logout({ sessions, clock: instants }),
-    authenticate: new AuthenticateSession({ users, sessions, clock: instants, organizationGate: platform }),
+    authenticate: new AuthenticateSession({ users, sessions, clock: instants, organizationGate: platform, twoFactor }),
     createUser: new CreateUser({ users, hasher, ids }),
     createStaffUser: new CreateStaffUser({ createUser: new CreateUser({ users, hasher, ids }), users, plans: platform }),
     changePassword: new ChangePassword({ users, sessions, hasher, clock: instants }),
@@ -149,6 +153,10 @@ export function composePostgresServices(
     passwordRecovery: new PasswordRecovery({ ...emailDeps, sessions, hasher }),
     emailAccount: new EmailAccount(emailDeps),
     mailEnabled: mailer.enabled,
+    completeTwoFactorLogin: new CompleteTwoFactorLogin({ ...twoFactorDeps, organizationGate: platform }),
+    twoFactorAccount: new TwoFactorAccount({ ...twoFactorDeps, hasher, enforced: true }),
+    resetTwoFactor: new ResetTwoFactor(twoFactorDeps),
+    twoFactor,
     users,
     createBorrower: new CreateBorrower({ unitOfWork, clock, ids }),
     updateBorrower: new UpdateBorrower({ unitOfWork, clock }),

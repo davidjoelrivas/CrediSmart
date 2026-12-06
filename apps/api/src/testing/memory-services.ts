@@ -23,6 +23,8 @@ import { InMemoryAccountEmails } from "../modules/identity/infrastructure/memory
 import { withEmailCopies } from "../modules/marketplace/application/notification-mail";
 import { NO_MAILER, type Mailer } from "../shared/application/mail";
 import { Login } from "../modules/identity/application/login";
+import { CompleteTwoFactorLogin, ResetTwoFactor, TwoFactorAccount } from "../modules/identity/application/two-factor";
+import { InMemoryTwoFactor } from "../modules/identity/infrastructure/memory/in-memory-two-factor";
 import { Logout } from "../modules/identity/application/logout";
 import {
   InMemorySessionRepository,
@@ -63,7 +65,7 @@ import { UuidV7Generator } from "../shared/infrastructure/postgres/uuid";
 import { createHarness } from "./harness";
 
 /** El sistema completo en memoria: sirve para probar la API HTTP en milisegundos y sin base de datos. */
-export function createMemoryServices(options: { today?: string; aprCapBp?: number | null; requireFunds?: boolean; mailer?: Mailer } = {}) {
+export function createMemoryServices(options: { today?: string; aprCapBp?: number | null; requireFunds?: boolean; mailer?: Mailer; twoFactorEnforced?: boolean } = {}) {
   const ids = new UuidV7Generator();
   // El plan vive en la plataforma, que se crea después: se le pregunta a través de esta referencia.
   const planRef: { gate: PlanGate } = { gate: NO_PLAN_LIMITS };
@@ -86,13 +88,16 @@ export function createMemoryServices(options: { today?: string; aprCapBp?: numbe
     { mailer, recipients: (userIds) => accounts.mailRecipients(userIds), publicBaseUrl },
   );
   const emailDeps = { users, accounts, mailer, ids, instants, clock: harness.clock, audit: harness.repositories.audit, publicBaseUrl };
+  const twoFactor = new InMemoryTwoFactor();
+  const twoFactorDeps = { users, sessions, twoFactor, ids, instants, clock: harness.clock, audit: harness.repositories.audit };
   const createUser = new CreateUser({ users, hasher, ids });
 
   const services: Services = {
     clock: instants,
-    login: new Login({ users, sessions, hasher, clock: instants, ids, organizationGate: platform, organizationDirectory: platform }),
+    login: new Login({ users, sessions, hasher, clock: instants, ids, organizationGate: platform, organizationDirectory: platform, twoFactor }),
     logout: new Logout({ sessions, clock: instants }),
-    authenticate: new AuthenticateSession({ users, sessions, clock: instants, organizationGate: platform }),
+    // Las pruebas rápidas no obligan a nadie a tener dos pasos (salvo las que lo piden); la verificación real sí lo exige.
+    authenticate: new AuthenticateSession({ users, sessions, clock: instants, organizationGate: platform, ...(options.twoFactorEnforced ? { twoFactor } : {}) }),
     createUser: new CreateUser({ users, hasher, ids }),
     createStaffUser: new CreateStaffUser({ createUser: new CreateUser({ users, hasher, ids }), users, plans: platform }),
     changePassword: new ChangePassword({ users, sessions, hasher, clock: instants }),
@@ -100,6 +105,10 @@ export function createMemoryServices(options: { today?: string; aprCapBp?: numbe
     createPortalAccess: new CreatePortalAccess({ users, hasher, ids, unitOfWork: harness.unitOfWork, clock: harness.clock }),
     passwordRecovery: new PasswordRecovery({ ...emailDeps, sessions, hasher }),
     emailAccount: new EmailAccount(emailDeps),
+    completeTwoFactorLogin: new CompleteTwoFactorLogin({ ...twoFactorDeps, organizationGate: platform }),
+    twoFactorAccount: new TwoFactorAccount({ ...twoFactorDeps, hasher, enforced: options.twoFactorEnforced ?? false }),
+    resetTwoFactor: new ResetTwoFactor(twoFactorDeps),
+    twoFactor,
     mailEnabled: mailer.enabled,
     users,
     createBorrower: harness.createBorrower,
@@ -184,5 +193,5 @@ export function createMemoryServices(options: { today?: string; aprCapBp?: numbe
     saveFormTemplate: new SaveFormTemplate({ unitOfWork: harness.unitOfWork, clock: harness.clock }),
     checkHealth: async () => undefined,
   };
-  return { services, harness, users, sessions, instants, platform, market, billing, accounts };
+  return { services, harness, users, sessions, instants, platform, market, billing, accounts, twoFactor };
 }
