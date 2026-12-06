@@ -7,6 +7,7 @@
  * Variables:
  *   E2E_BASE_URL   dirección del sistema (por defecto http://localhost:3200)
  *   E2E_OWNER      usuario del dueño (por defecto admin@credismart.app)
+ *   E2E_COLLECTOR  usuario de un cobrador de la demo (por defecto cobrador@credismart.app; entra con E2E_PASSWORD)
  *   E2E_PASSWORD   su contraseña (obligatoria)
  *   E2E_BROWSER    ruta de Chrome o Edge si no se encuentra solo
  *   E2E_SHOTS      carpeta donde guardar capturas (opcional)
@@ -24,6 +25,7 @@ import { chromium } from "playwright-core";
 const BASE = (process.env.E2E_BASE_URL ?? "http://localhost:3200").replace(/\/+$/, "");
 const OWNER = process.env.E2E_OWNER ?? "admin@credismart.app";
 const PASSWORD = process.env.E2E_PASSWORD;
+const COLLECTOR = process.env.E2E_COLLECTOR ?? "cobrador@credismart.app";
 const SHOTS = process.env.E2E_SHOTS;
 // Opcional: una cuenta de administrador de plataforma para recorrer el soporte de cuentas.
 const PLATFORM_ADMIN = process.env.E2E_PLATFORM_ADMIN;
@@ -706,6 +708,58 @@ await step("el dueño ve su plan y cuánto usa en Configuración", async () => {
   const plan = await api(owner, "GET", "/api/v1/plan");
   if (plan.status !== 200 || typeof plan.json.plan.openLoans !== "number") throw new Error("el plan no responde: " + plan.status);
   await noError(owner);
+});
+
+await step("el dueño asigna un cliente a un cobrador: el cobrador ve solo su cartera, y el dueño se la pasa a otro", async () => {
+  const team = (await api(owner, "GET", "/api/v1/users")).json?.users ?? [];
+  const person = team.find((member) => member.role === "COLLECTOR" && member.status === "ACTIVE" && member.email === COLLECTOR);
+  if (!person) throw new Error(`no hay un cobrador activo con el correo ${COLLECTOR} (cambia E2E_COLLECTOR)`);
+
+  // El dueño elige al cliente de esta corrida en Clientes y lo asigna.
+  await go("Clientes");
+  await owner.fill("#buscar", CLIENT_NAME);
+  const row = owner.locator("tr", { hasText: CLIENT_NAME });
+  await row.waitFor();
+  await row.getByRole("checkbox").check();
+  await owner.getByRole("button", { name: "Asignar a un cobrador" }).click();
+  const dialog = owner.getByRole("dialog");
+  await dialog.getByLabel("Cobrador").selectOption({ label: person.fullName });
+  await dialog.getByRole("button", { name: "Guardar" }).click();
+  await owner.locator("tr", { hasText: CLIENT_NAME }).getByText(person.fullName).waitFor();
+  await noError(owner);
+  await shot(owner, "02-cartera-asignada");
+
+  // El cobrador entra: ve solo su cartera, ni el tablero del negocio ni los clientes de los demás.
+  const collector = await loginPage(COLLECTOR, PASSWORD);
+  await collector.waitForSelector('button[aria-label^="Cuenta de"]');
+  const mine = await api(collector, "GET", "/api/v1/borrowers?limit=200");
+  const everyone = await api(owner, "GET", "/api/v1/borrowers?limit=200");
+  if (mine.status !== 200 || !mine.json.borrowers.some((borrower) => borrower.fullName === CLIENT_NAME)) throw new Error("el cobrador no ve a su cliente");
+  if (mine.json.borrowers.some((borrower) => borrower.collectorId !== person.id)) throw new Error("el cobrador ve clientes que no son suyos");
+  const foreign = everyone.json.borrowers.find((borrower) => borrower.collectorId !== person.id);
+  if (!foreign) throw new Error("la demo debía tener clientes de otras carteras para comparar");
+  if ((await api(collector, "GET", `/api/v1/borrowers/${foreign.id}`)).status !== 404) throw new Error("un cliente ajeno debía «no existir» para el cobrador");
+  if ((await api(collector, "GET", "/api/v1/dashboard")).status !== 403) throw new Error("el cobrador no debe ver el tablero del negocio");
+  await collector.click('nav[aria-label="Principal"] >> text="Clientes"');
+  await collector.getByText(CLIENT_NAME).first().waitFor();
+  await noError(collector);
+  await shot(collector, "02-cartera-del-cobrador");
+  await collector.context().close();
+
+  // Los resultados por cobrador están en Cobranza, y Equipo pasa la cartera a «sin cobrador».
+  await go("Cobranza");
+  await owner.waitForSelector("text=Resultados por cobrador");
+  await owner.locator(".card", { hasText: "Resultados por cobrador" }).getByText(person.fullName).first().waitFor();
+  await go("Equipo");
+  const team_row = owner.locator("tr", { hasText: person.email });
+  await team_row.getByRole("button", { name: "Pasar su cartera" }).click();
+  const reassign = owner.getByRole("dialog");
+  await reassign.getByLabel("Nuevo cobrador").selectOption({ label: "Sin cobrador" });
+  await reassign.getByRole("button", { name: "Pasar la cartera" }).click();
+  await team_row.getByText("0 clientes").waitFor();
+  await noError(owner);
+  const after = await api(owner, "GET", `/api/v1/borrowers?collector=${person.id}`);
+  if (after.json.page.total !== 0) throw new Error("tras pasar la cartera, el cobrador no debía quedar con clientes");
 });
 
 await step("la copia completa en JSON se descarga y no trae documentos completos", async () => {

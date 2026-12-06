@@ -13,7 +13,7 @@ Para probar el sistema de principio a fin con datos nuevos, paso a paso. Sirve p
 |---|---|---|
 | `admin@credismart.app` | Dueño | Todo |
 | `dueno@credismart.app` | Dueño | Todo |
-| `cobrador@credismart.app` | Cobrador | Cobrar, registrar clientes y contactos de cobranza. No aprueba, no desembolsa, no revierte, no ve contabilidad |
+| `cobrador@credismart.app` | Cobrador | Cobrar, registrar clientes y contactos de cobranza, solo de **su cartera** (los clientes que el dueño le asigna). No aprueba, no desembolsa, no revierte, no ve contabilidad ni el tablero |
 | `contador@credismart.app` | Contador | Solo consulta: cartera, contabilidad, bitácora y exportación. No escribe nada |
 
 - Empieza con el usuario **admin**. Los otros roles se prueban al final (paso 15).
@@ -148,7 +148,7 @@ Para probar el sistema de principio a fin con datos nuevos, paso a paso. Sirve p
 
 Cierra sesión y entra con cada usuario:
 
-- **Cobrador:** ve Clientes, Préstamos, Cobranza, Solicitudes y Simulador. Puede cobrar y registrar contactos. **No** debe ver Contabilidad, Importar, Exportar, Bitácora ni Equipo, y no puede aprobar, desembolsar ni revertir.
+- **Cobrador:** ve Clientes, Préstamos, Cobranza, Mi ruta de hoy, Solicitudes y Simulador, **solo de su cartera** (no ve el Tablero). Puede cobrar y registrar contactos. **No** debe ver Contabilidad, Importar, Exportar, Bitácora ni Equipo, y no puede aprobar, desembolsar ni revertir.
 - **Contador:** ve Contabilidad, Bitácora, Exportar y los listados (incluida Cobranza), pero **no puede cambiar nada**: no ve el botón de registrar contactos ni de cobrar.
 - Menú **Equipo** (dueño): crear usuarios nuevos. La contraseña inicial debe tener al menos 10 caracteres.
 - **Cambiar contraseña** (abajo a la izquierda) está disponible para cualquiera.
@@ -350,6 +350,15 @@ Necesitas una app autenticadora en el teléfono (Google Authenticator, Microsoft
 4. **Desactivarla** (solo si tu rol no la exige): **Mi seguridad → Desactivar**, con tu contraseña y un código.
 5. **Administrador de plataforma.** Entra con la cuenta de plataforma: antes de ver nada aparece **«Activa la verificación en dos pasos»**. Sin activarla no se puede usar nada más. Una vez activa, **no** se puede desactivar.
 6. **Perdió su teléfono.** Con la cuenta del dueño: **Equipo** → en la fila de alguien con «Activada» → **Quitar dos pasos** → confirmar. Esa persona queda sin sesiones y entra solo con su contraseña. Desde **Plataforma → Cuentas** la plataforma hace lo mismo con un dueño o solicitante. En la **Bitácora** queda anotado.
+
+## 34. Cartera de cada cobrador (6 de diciembre)
+
+Necesitas el dueño y un cobrador (en la demo: `cobrador@credismart.app`). Si cargaste el escenario con `db:reiniciar`, el cobrador ya tiene 6 de los 10 clientes y los otros 4 están sin cobrador.
+
+1. **Asignar.** Como dueño: **Clientes**. Cada fila dice quién cobra («Sin cobrador» si nadie). Marca varios clientes → **Asignar a un cobrador** → elige a la persona → **Guardar**. También se cambia de uno en uno desde la ficha del cliente (**Cobrador → Cambiar**). El filtro **Cartera** muestra solo los de un cobrador o los «Sin cobrador».
+2. **Lo que ve el cobrador.** Entra como cobrador: empieza en **Mi ruta de hoy** (no hay Tablero). En **Clientes**, **Préstamos** y **Cobranza** solo salen los de su cartera. Pega en la barra de direcciones el enlace de un cliente que no es suyo: dice que no existe. Si registra un cliente nuevo, queda en su cartera.
+3. **Pasar la cartera.** Como dueño: **Equipo** → en la fila del cobrador, **Pasar su cartera** → elige a otro (o «Sin cobrador»). Todos sus clientes cambian de golpe; el cobrador anterior ya no los ve. En la **Bitácora** queda «PORTFOLIO_REASSIGNED».
+4. **Resultados.** Como dueño o contador: **Cobranza**, al final, **Resultados por cobrador**: clientes, préstamos activos, lo que deben, lo atrasado y lo cobrado en el mes (cambia el mes con el selector). «Sin cobrador» junta lo que nadie tiene asignado, así las filas suman el negocio.
 
 ## Qué mirar para saber que todo está bien
 

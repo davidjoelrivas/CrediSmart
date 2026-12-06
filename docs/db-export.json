@@ -1,10 +1,10 @@
 {
-  "generado_at": "2026-12-06T18:31:42Z",
+  "generado_at": "2026-12-06T20:01:50Z",
   "motor": "postgres",
   "tablas": [
     {
       "nombre": "attachments",
-      "filas": 52,
+      "filas": 58,
       "columnas": [
         {
           "nombre": "id",
@@ -129,7 +129,7 @@
     },
     {
       "nombre": "audit_log",
-      "filas": 543,
+      "filas": 604,
       "columnas": [
         {
           "nombre": "id",
@@ -221,7 +221,7 @@
     },
     {
       "nombre": "borrower_references",
-      "filas": 27,
+      "filas": 29,
       "columnas": [
         {
           "nombre": "id",
@@ -290,7 +290,7 @@
     },
     {
       "nombre": "borrowers",
-      "filas": 28,
+      "filas": 30,
       "columnas": [
         {
           "nombre": "id",
@@ -357,15 +357,26 @@
           "tipo": "timestamp with time zone",
           "pk": false,
           "nulo": false
+        },
+        {
+          "nombre": "collector_id",
+          "tipo": "uuid",
+          "pk": false,
+          "nulo": true
         }
       ],
       "indices": [
         "borrowers_pkey",
+        "ix_borrowers_collector",
         "ix_borrowers_org_name",
         "uq_borrowers_org_id",
         "uq_borrowers_org_idhash"
       ],
       "relaciones": [
+        {
+          "columna": "collector_id",
+          "referencia": "users.id"
+        },
         {
           "columna": "organization_id",
           "referencia": "organizations.id"
@@ -377,7 +388,7 @@
     },
     {
       "nombre": "collection_contacts",
-      "filas": 21,
+      "filas": 23,
       "columnas": [
         {
           "nombre": "id",
@@ -593,7 +604,7 @@
     },
     {
       "nombre": "credit_requests",
-      "filas": 19,
+      "filas": 21,
       "columnas": [
         {
           "nombre": "id",
@@ -784,7 +795,7 @@
     },
     {
       "nombre": "installments",
-      "filas": 258,
+      "filas": 282,
       "columnas": [
         {
           "nombre": "loan_id",
@@ -920,7 +931,7 @@
     },
     {
       "nombre": "journal_entries",
-      "filas": 95,
+      "filas": 103,
       "columnas": [
         {
           "nombre": "id",
@@ -970,7 +981,7 @@
     },
     {
       "nombre": "journal_lines",
-      "filas": 220,
+      "filas": 238,
       "columnas": [
         {
           "nombre": "entry_id",
@@ -1026,7 +1037,7 @@
     },
     {
       "nombre": "lender_applications",
-      "filas": 22,
+      "filas": 24,
       "columnas": [
         {
           "nombre": "id",
@@ -1188,7 +1199,7 @@
     },
     {
       "nombre": "loan_guarantors",
-      "filas": 18,
+      "filas": 20,
       "columnas": [
         {
           "nombre": "id",
@@ -1269,7 +1280,7 @@
     },
     {
       "nombre": "loan_requests",
-      "filas": 26,
+      "filas": 28,
       "columnas": [
         {
           "nombre": "id",
@@ -1383,7 +1394,7 @@
     },
     {
       "nombre": "loans",
-      "filas": 26,
+      "filas": 28,
       "columnas": [
         {
           "nombre": "id",
@@ -1601,7 +1612,7 @@
     },
     {
       "nombre": "notifications",
-      "filas": 78,
+      "filas": 86,
       "columnas": [
         {
           "nombre": "id",
@@ -1919,7 +1930,7 @@
     },
     {
       "nombre": "payment_allocations",
-      "filas": 229,
+      "filas": 253,
       "columnas": [
         {
           "nombre": "payment_id",
@@ -1967,7 +1978,7 @@
     },
     {
       "nombre": "payments",
-      "filas": 48,
+      "filas": 52,
       "columnas": [
         {
           "nombre": "id",
@@ -2315,7 +2326,7 @@
     },
     {
       "nombre": "receipts",
-      "filas": 48,
+      "filas": 52,
       "columnas": [
         {
           "nombre": "id",
@@ -2382,7 +2393,7 @@
     },
     {
       "nombre": "reported_payments",
-      "filas": 17,
+      "filas": 19,
       "columnas": [
         {
           "nombre": "id",
@@ -2508,7 +2519,7 @@
     },
     {
       "nombre": "schema_migrations",
-      "filas": 27,
+      "filas": 28,
       "columnas": [
         {
           "nombre": "version",
@@ -2545,7 +2556,7 @@
     },
     {
       "nombre": "sessions",
-      "filas": 126,
+      "filas": 143,
       "columnas": [
         {
           "nombre": "id",
@@ -2721,7 +2732,7 @@
     },
     {
       "nombre": "two_factor_backup_codes",
-      "filas": 0,
+      "filas": 10,
       "columnas": [
         {
           "nombre": "id",
@@ -2771,7 +2782,7 @@
     },
     {
       "nombre": "two_factor_secrets",
-      "filas": 0,
+      "filas": 1,
       "columnas": [
         {
           "nombre": "user_id",
@@ -2819,7 +2830,7 @@
     },
     {
       "nombre": "users",
-      "filas": 86,
+      "filas": 94,
       "columnas": [
         {
           "nombre": "id",
