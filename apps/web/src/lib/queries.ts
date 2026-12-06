@@ -2,6 +2,8 @@ import type {
   AuditResponse,
   PageInfo,
   PublicFeaturesView,
+  TeamMemberView,
+  TwoFactorStatusView,
   BorrowerView,
   DashboardView,
   LoanDetailView,
@@ -29,6 +31,16 @@ export const useFeatures = () =>
     queryFn: () => api<{ features: PublicFeaturesView }>("/public/features"),
     select: (data) => data.features,
     staleTime: 5 * 60_000,
+    retry: false,
+  });
+
+/** La verificación en dos pasos de quien está conectado. */
+export const useTwoFactorStatus = (enabled = true) =>
+  useQuery({
+    queryKey: ["two-factor"],
+    queryFn: () => api<{ twoFactor: TwoFactorStatusView }>("/account/two-factor"),
+    select: (data) => data.twoFactor,
+    enabled,
     retry: false,
   });
 
@@ -105,6 +117,6 @@ export const useAudit = (offset = 0) =>
 export const useUsers = () =>
   useQuery({
     queryKey: keys.users,
-    queryFn: () => api<{ users: SessionUser[] }>("/users"),
+    queryFn: () => api<{ users: TeamMemberView[] }>("/users"),
     select: (data) => data.users,
   });

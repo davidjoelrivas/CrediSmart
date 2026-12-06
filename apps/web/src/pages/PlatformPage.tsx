@@ -1,9 +1,11 @@
 import { Pager } from "../components/Pager";
+import { ResetTwoFactorModal } from "../components/two-factor";
 import {
   formatCents,
   INVOICE_PAYMENT_METHODS,
   LENDER_PLANS,
   planName,
+  type AccountSupportView,
   type AccountView,
   type BillingSummaryView,
   type GenerateInvoicesResult,
@@ -382,11 +384,12 @@ function Accounts() {
   const [term, setTerm] = useState("");
   const [search, setSearch] = useState("");
   const [reset, setReset] = useState<PasswordResetView | null>(null);
+  const [resettingTwoFactor, setResettingTwoFactor] = useState<AccountSupportView | null>(null);
   const client = useQueryClient();
   const toast = useToast();
   const accounts = useQuery({
     queryKey: ["platform", "accounts", search],
-    queryFn: () => api<{ accounts: AccountView[] }>(`/platform/accounts?q=${encodeURIComponent(search)}`),
+    queryFn: () => api<{ accounts: AccountSupportView[] }>(`/platform/accounts?q=${encodeURIComponent(search)}`),
     select: (data) => data.accounts,
     enabled: search.length >= 2,
   });
@@ -459,6 +462,11 @@ function Accounts() {
                           Restablecer contraseña
                         </Button>
                       ) : null}
+                      {account.twoFactor ? (
+                        <Button small variant="secondary" onClick={() => setResettingTwoFactor(account)}>
+                          Quitar dos pasos
+                        </Button>
+                      ) : null}
                       {account.role === "APPLICANT" ? (
                         <Button small variant="secondary" onClick={() => setStatus.mutate({ id: account.id, suspend: account.status === "ACTIVE" })}>
                           {account.status === "ACTIVE" ? "Suspender" : "Reactivar"}
@@ -473,6 +481,9 @@ function Accounts() {
         </div>
       )}
       {reset ? <ResetResult reset={reset} onClose={() => setReset(null)} /> : null}
+      {resettingTwoFactor ? (
+        <ResetTwoFactorModal path={`/platform/accounts/${resettingTwoFactor.id}/two-factor/reset`} fullName={resettingTwoFactor.fullName} onClose={() => setResettingTwoFactor(null)} onDone={refresh} />
+      ) : null}
     </Card>
   );
 }
