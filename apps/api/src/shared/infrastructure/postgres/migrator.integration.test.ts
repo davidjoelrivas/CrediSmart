@@ -72,9 +72,10 @@ describe("runMigrations", () => {
       "0024_lender_plans.sql",
       "0025_subscription_billing.sql",
       "0026_email_accounts.sql",
+      "0027_two_factor.sql",
     ]);
     expect(second.applied).toEqual([]);
-    expect(second.alreadyApplied).toHaveLength(26);
+    expect(second.alreadyApplied).toHaveLength(27);
   });
 
   it("crea todas las tablas del esquema", async () => {
@@ -98,6 +99,7 @@ describe("runMigrations", () => {
         "loan_guarantors",
         "loan_requests",
         "loans",
+        "login_challenges",
         "notifications",
         "organizations",
         "password_reset_tokens",
@@ -113,6 +115,8 @@ describe("runMigrations", () => {
         "schema_migrations",
         "sessions",
         "subscription_invoices",
+        "two_factor_backup_codes",
+        "two_factor_secrets",
         "users",
       ].sort(),
     );
