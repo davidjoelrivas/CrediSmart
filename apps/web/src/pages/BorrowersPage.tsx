@@ -163,7 +163,7 @@ export function BorrowersPage() {
         ) : borrowers.isError ? (
           <ErrorNotice error={borrowers.error} />
         ) : borrowers.data.borrowers.length === 0 ? (
-          <EmptyState title={deferred ? "Sin resultados" : portfolio === "none" ? "Todos tus clientes tienen cobrador" : !canAssign ? "Aún no tienes clientes asignados" : "Aún no tienes clientes"}>
+          <EmptyState title={deferred ? "Sin resultados" : portfolio === "none" ? "No hay clientes sin cobrador" : !canAssign ? "Aún no tienes clientes asignados" : "Aún no tienes clientes"}>
             {deferred
               ? "Prueba con otro nombre o teléfono."
               : portfolio
