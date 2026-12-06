@@ -142,7 +142,7 @@ export class PostgresUserRepository implements UserRepository {
   }
 
   async anonymize(userId: string, placeholderEmail: string): Promise<void> {
-    await runStatement(this.db, "UPDATE users SET full_name = 'Cuenta eliminada', email = $2, phone = NULL, status = 'DISABLED' WHERE id = $1", [userId, placeholderEmail]);
+    await runStatement(this.db, "UPDATE users SET full_name = 'Cuenta eliminada', email = $2, phone = NULL, status = 'DISABLED', email_verified_at = NULL, email_notifications = false WHERE id = $1", [userId, placeholderEmail]);
   }
 }
 

@@ -5,7 +5,7 @@
  */
 
 /** Pantallas que cualquiera puede abrir sin iniciar sesión. */
-const PUBLIC_ROUTES = ["/", "/login", "/privacidad", "/planes"];
+const PUBLIC_ROUTES = ["/", "/login", "/privacidad", "/planes", "/recuperar", "/restablecer"];
 const PUBLIC_PREFIXES = ["/verificar", "/aplicar", "/prestamistas", "/l", "/credito"];
 
 /** Pantallas que requieren una cuenta (personal o cliente del portal). */

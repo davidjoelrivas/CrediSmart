@@ -1,4 +1,13 @@
-import { changePasswordRequest, createUserRequest, loginRequest } from "@app/contracts";
+import {
+  changePasswordRequest,
+  createUserRequest,
+  emailCodeRequest,
+  emailNotificationsRequest,
+  emailVerifyRequest,
+  loginRequest,
+  passwordResetConfirmRequest,
+  passwordResetRequest,
+} from "@app/contracts";
 import { z } from "zod";
 import type { FastifyInstance } from "fastify";
 import { sessionUserOf } from "../presenters";
@@ -51,6 +60,43 @@ export function registerAuthRoutes(app: FastifyInstance, services: Services, con
       newPassword: body.newPassword,
     });
     return { ok: true };
+  });
+
+  // Qué funciones opcionales están encendidas (la web muestra «¿Olvidaste tu contraseña?» solo si hay correo).
+  app.get("/api/v1/public/features", { config: { rateLimit: { max: 60, timeWindow: "1 minute" } } }, async () => ({ features: { email: services.mailEnabled } }));
+
+  // «¿Olvidaste tu contraseña?»: la respuesta es la misma exista o no la cuenta.
+  app.post("/api/v1/auth/password-reset", { config: { rateLimit: { max: 5, timeWindow: "15 minutes" } } }, async (request, reply) => {
+    const body = passwordResetRequest.parse(request.body);
+    await services.passwordRecovery.request(body.email);
+    void reply.status(202);
+    return { ok: true };
+  });
+
+  app.post("/api/v1/auth/password-reset/confirm", { config: { rateLimit: { max: 10, timeWindow: "15 minutes" } } }, async (request) => {
+    const body = passwordResetConfirmRequest.parse(request.body);
+    await services.passwordRecovery.confirm(body.token, body.newPassword);
+    return { ok: true };
+  });
+
+  // El correo de mi cuenta: agregarlo o cambiarlo con un código, y encender o apagar los avisos por correo.
+  app.get("/api/v1/account/email", { preHandler: requireSession(services) }, async (request) => ({ account: await services.emailAccount.status(request.auth!.userId) }));
+
+  app.post("/api/v1/account/email/code", { preHandler: requireSession(services), config: { rateLimit: { max: 5, timeWindow: "15 minutes" } } }, async (request, reply) => {
+    const body = emailCodeRequest.parse(request.body);
+    await services.emailAccount.sendCode(request.auth!.userId, body.email);
+    void reply.status(202);
+    return { ok: true };
+  });
+
+  app.post("/api/v1/account/email/verify", { preHandler: requireSession(services), config: { rateLimit: { max: 10, timeWindow: "15 minutes" } } }, async (request) => {
+    const body = emailVerifyRequest.parse(request.body);
+    return { account: await services.emailAccount.verify(request.auth!.userId, body.code) };
+  });
+
+  app.put("/api/v1/account/email/notifications", { preHandler: requireSession(services) }, async (request) => {
+    const body = emailNotificationsRequest.parse(request.body);
+    return { account: await services.emailAccount.setNotifications(request.auth!.userId, body.enabled) };
   });
 
   app.get("/api/v1/users", { preHandler: authorize(services, "users:manage") }, async (request) => {

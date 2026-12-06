@@ -18,6 +18,10 @@ import { ReceiptQueries } from "../modules/collections/application/receipt-queri
 import { ChangePassword, CreatePortalAccess, ResetUserPassword } from "../modules/identity/application/account-use-cases";
 import { AuthenticateSession } from "../modules/identity/application/authenticate-session";
 import { CreateUser } from "../modules/identity/application/create-user";
+import { EmailAccount, PasswordRecovery } from "../modules/identity/application/email-account";
+import { InMemoryAccountEmails } from "../modules/identity/infrastructure/memory/in-memory-account-emails";
+import { withEmailCopies } from "../modules/marketplace/application/notification-mail";
+import { NO_MAILER, type Mailer } from "../shared/application/mail";
 import { Login } from "../modules/identity/application/login";
 import { Logout } from "../modules/identity/application/logout";
 import {
@@ -59,7 +63,7 @@ import { UuidV7Generator } from "../shared/infrastructure/postgres/uuid";
 import { createHarness } from "./harness";
 
 /** El sistema completo en memoria: sirve para probar la API HTTP en milisegundos y sin base de datos. */
-export function createMemoryServices(options: { today?: string; aprCapBp?: number | null; requireFunds?: boolean } = {}) {
+export function createMemoryServices(options: { today?: string; aprCapBp?: number | null; requireFunds?: boolean; mailer?: Mailer } = {}) {
   const ids = new UuidV7Generator();
   // El plan vive en la plataforma, que se crea después: se le pregunta a través de esta referencia.
   const planRef: { gate: PlanGate } = { gate: NO_PLAN_LIMITS };
@@ -71,10 +75,17 @@ export function createMemoryServices(options: { today?: string; aprCapBp?: numbe
   const platform = new InMemoryPlatformRepository(users);
   planRef.gate = platform;
   const billing = new InMemoryBillingRepository(platform, users);
-  const market = new InMemoryMarketplaceRepository(platform, users, async (organizationId, id) => {
-    const found = await harness.repositories.loanRequests.findById(organizationId, id);
-    return found ? { status: found.status, decidedOn: found.decidedOn, note: found.decisionNote } : null;
-  });
+  const mailer = options.mailer ?? NO_MAILER;
+  const publicBaseUrl = "http://localhost:3000";
+  const accounts = new InMemoryAccountEmails(users);
+  const market = withEmailCopies(
+    new InMemoryMarketplaceRepository(platform, users, async (organizationId, id) => {
+      const found = await harness.repositories.loanRequests.findById(organizationId, id);
+      return found ? { status: found.status, decidedOn: found.decidedOn, note: found.decisionNote } : null;
+    }),
+    { mailer, recipients: (userIds) => accounts.mailRecipients(userIds), publicBaseUrl },
+  );
+  const emailDeps = { users, accounts, mailer, ids, instants, clock: harness.clock, audit: harness.repositories.audit, publicBaseUrl };
   const createUser = new CreateUser({ users, hasher, ids });
 
   const services: Services = {
@@ -87,6 +98,9 @@ export function createMemoryServices(options: { today?: string; aprCapBp?: numbe
     changePassword: new ChangePassword({ users, sessions, hasher, clock: instants }),
     resetUserPassword: new ResetUserPassword({ users, sessions, hasher, unitOfWork: harness.unitOfWork, clock: harness.clock, instants }),
     createPortalAccess: new CreatePortalAccess({ users, hasher, ids, unitOfWork: harness.unitOfWork, clock: harness.clock }),
+    passwordRecovery: new PasswordRecovery({ ...emailDeps, sessions, hasher }),
+    emailAccount: new EmailAccount(emailDeps),
+    mailEnabled: mailer.enabled,
     users,
     createBorrower: harness.createBorrower,
     updateBorrower: harness.updateBorrower,
@@ -170,5 +184,5 @@ export function createMemoryServices(options: { today?: string; aprCapBp?: numbe
     saveFormTemplate: new SaveFormTemplate({ unitOfWork: harness.unitOfWork, clock: harness.clock }),
     checkHealth: async () => undefined,
   };
-  return { services, harness, users, sessions, instants, platform, market, billing };
+  return { services, harness, users, sessions, instants, platform, market, billing, accounts };
 }

@@ -32,6 +32,10 @@ import { ReversePayment } from "../modules/collections/application/reverse-payme
 import { ChangePassword, CreatePortalAccess, ResetUserPassword } from "../modules/identity/application/account-use-cases";
 import { AuthenticateSession } from "../modules/identity/application/authenticate-session";
 import { CreateUser } from "../modules/identity/application/create-user";
+import { EmailAccount, PasswordRecovery } from "../modules/identity/application/email-account";
+import { PostgresAccountEmailRepository } from "../modules/identity/infrastructure/postgres/postgres-account-email-repository";
+import { withEmailCopies } from "../modules/marketplace/application/notification-mail";
+import { NO_MAILER, type Mailer } from "../shared/application/mail";
 import { Login } from "../modules/identity/application/login";
 import { Logout } from "../modules/identity/application/logout";
 import type { PasswordHasher } from "../modules/identity/application/ports";
@@ -104,7 +108,7 @@ export function composePostgresServices(
   pool: Pool,
   cipher: FieldCipher,
   /** `clock`: solo para cargar datos con fechas pasadas (el escenario de ejemplo); en producción siempre es el reloj real. */
-  options: { hasher?: PasswordHasher; clock?: Clock } = {},
+  options: { hasher?: PasswordHasher; clock?: Clock; mailer?: Mailer; publicBaseUrl?: string } = {},
 ): Services {
   const database = new PostgresDatabase(pool, cipher);
   const unitOfWork = database.unitOfWork();
@@ -118,7 +122,12 @@ export function composePostgresServices(
   const hasher = options.hasher ?? new ScryptPasswordHasher();
   const audit = new PostgresAuditLog(pool);
   const platform = new PostgresPlatformRepository(pool);
-  const market = new PostgresMarketplaceRepository(pool);
+  const mailer = options.mailer ?? NO_MAILER;
+  const publicBaseUrl = options.publicBaseUrl ?? "http://localhost:3000";
+  const accounts = new PostgresAccountEmailRepository(pool);
+  // Cada aviso de la campana sale también por correo a quien lo tiene comprobado (si hay proveedor de correo).
+  const market = withEmailCopies(new PostgresMarketplaceRepository(pool), { mailer, recipients: (userIds) => accounts.mailRecipients(userIds), publicBaseUrl });
+  const emailDeps = { users, accounts, mailer, ids, instants, clock, audit, publicBaseUrl };
   const billing = new PostgresBillingRepository(pool);
   const createUser = new CreateUser({ users, hasher, ids });
   const createBorrower = new CreateBorrower({ unitOfWork, clock, ids });
@@ -137,6 +146,9 @@ export function composePostgresServices(
     changePassword: new ChangePassword({ users, sessions, hasher, clock: instants }),
     resetUserPassword: new ResetUserPassword({ users, sessions, hasher, unitOfWork, clock, instants }),
     createPortalAccess: new CreatePortalAccess({ users, hasher, ids, unitOfWork, clock }),
+    passwordRecovery: new PasswordRecovery({ ...emailDeps, sessions, hasher }),
+    emailAccount: new EmailAccount(emailDeps),
+    mailEnabled: mailer.enabled,
     users,
     createBorrower: new CreateBorrower({ unitOfWork, clock, ids }),
     updateBorrower: new UpdateBorrower({ unitOfWork, clock }),
