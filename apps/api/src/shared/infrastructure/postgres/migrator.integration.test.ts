@@ -73,9 +73,10 @@ describe("runMigrations", () => {
       "0025_subscription_billing.sql",
       "0026_email_accounts.sql",
       "0027_two_factor.sql",
+      "0028_collector_portfolio.sql",
     ]);
     expect(second.applied).toEqual([]);
-    expect(second.alreadyApplied).toHaveLength(27);
+    expect(second.alreadyApplied).toHaveLength(28);
   });
 
   it("crea todas las tablas del esquema", async () => {
