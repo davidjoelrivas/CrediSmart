@@ -1,6 +1,5 @@
 import { useEffect, useState } from "react";
 import { NavLink, Outlet, useLocation } from "react-router-dom";
-import { ChangePasswordModal } from "./account-modals";
 import { useAuth } from "../lib/auth";
 import { OfflineBanner, SyncManager } from "../lib/offline";
 import { Icon } from "./ui";
@@ -49,7 +48,6 @@ function BrandMark() {
 
 export function Layout() {
   const { can } = useAuth();
-  const [changing, setChanging] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const location = useLocation();
   const items = NAV.filter((item) => can(item.permission));
@@ -93,7 +91,6 @@ export function Layout() {
         </nav>
       </aside>
       {menuOpen ? <div className="scrim" onClick={() => setMenuOpen(false)} aria-hidden="true" /> : null}
-      {changing ? <ChangePasswordModal onClose={() => setChanging(false)} /> : null}
       <div className="app-body">
         {/* Barra superior: en el teléfono abre el menú; en todos los tamaños, los avisos, el tema y la cuenta. */}
         <header className="topbar">
@@ -104,7 +101,7 @@ export function Layout() {
           <div className="topbar-actions">
             <NotificationBell />
             <ThemeToggle className="icon-only" />
-            <UserMenu onChangePassword={() => setChanging(true)} />
+            <UserMenu />
           </div>
         </header>
         <main className="main">
@@ -119,7 +116,6 @@ export function Layout() {
 
 /** Pantalla del cliente final: sin menú de gestión, solo lo suyo. */
 export function PortalLayout() {
-  const [changing, setChanging] = useState(false);
   return (
     <div>
       <header className="topbar portal">
@@ -130,13 +126,12 @@ export function PortalLayout() {
         <div className="topbar-actions">
           <NotificationBell />
           <ThemeToggle className="icon-only" />
-          <UserMenu onChangePassword={() => setChanging(true)} />
+          <UserMenu />
         </div>
       </header>
       <main className="main" style={{ margin: "0 auto" }}>
         <Outlet />
       </main>
-      {changing ? <ChangePasswordModal onClose={() => setChanging(false)} /> : null}
     </div>
   );
 }

@@ -27,6 +27,7 @@ import { SettingsPage } from "./pages/SettingsPage";
 import { UsersPage } from "./pages/UsersPage";
 import { VerifyPage } from "./pages/VerifyPage";
 import { PlatformPage } from "./pages/PlatformPage";
+import { ForgotPasswordPage, ResetPasswordPage } from "./pages/PasswordRecoveryPages";
 import { ApplicantRegisterPage, MarketApplicantPage, MarketplacePage } from "./pages/MarketPages";
 import { CreditDoorPage, LandingPage, LenderApplyPage, LenderEntryPage, LenderInfoPage, PlansPage } from "./pages/PublicPages";
 
@@ -60,6 +61,8 @@ export function App() {
       <Route path="/credito" element={<CreditDoorPage />} />
       <Route path="/credito/registro" element={<ApplicantRegisterPage />} />
       <Route path="/l/:slug" element={<LenderEntryPage />} />
+      <Route path="/recuperar" element={<ForgotPasswordPage />} />
+      <Route path="/restablecer" element={<ResetPasswordPage />} />
       <Route path="/login" element={user === undefined ? <Loading label="Abriendo CrediSmart…" /> : user ? <Navigate to="/" replace /> : <LoginPage />} />
 
       {user === undefined ? (

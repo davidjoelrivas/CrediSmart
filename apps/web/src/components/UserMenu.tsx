@@ -3,22 +3,26 @@ import { useAuth } from "../lib/auth";
 import { ROLE_LABELS, labelOf } from "../lib/format";
 import { useInstallPrompt } from "../lib/install";
 import { useDismiss } from "../lib/use-dismiss";
+import { ChangePasswordModal, EmailModal } from "./account-modals";
 
 function initialsOf(name: string): string {
   const parts = name.trim().split(/\s+/).filter(Boolean);
   return ((parts[0]?.[0] ?? "") + (parts.length > 1 ? (parts[parts.length - 1]?.[0] ?? "") : "")).toUpperCase() || "?";
 }
 
-/** El menú de la cuenta, arriba a la derecha: quién soy, instalar la app, cambiar la contraseña y cerrar sesión. */
-export function UserMenu({ onChangePassword }: { onChangePassword: () => void }) {
+/** El menú de la cuenta, arriba a la derecha: quién soy, instalar la app, mi correo, cambiar la contraseña y cerrar sesión. */
+export function UserMenu() {
   const { user, logout } = useAuth();
   const [open, setOpen] = useState(false);
+  const [dialog, setDialog] = useState<"password" | "email" | null>(null);
   const ref = useRef<HTMLDivElement>(null);
   const install = useInstallPrompt();
   const closeMenu = useCallback(() => setOpen(false), []);
 
   // Se cierra al tocar fuera o con Escape, como cualquier menú.
   useDismiss(ref, open, closeMenu);
+
+  const closeDialog = useCallback(() => setDialog(null), []);
 
   if (!user) return null;
   const firstName = user.fullName.split(/\s+/)[0] ?? user.fullName;
@@ -46,7 +50,10 @@ export function UserMenu({ onChangePassword }: { onChangePassword: () => void })
               Instalar la app
             </button>
           ) : null}
-          <button type="button" role="menuitem" onClick={choose(onChangePassword)}>
+          <button type="button" role="menuitem" onClick={choose(() => setDialog("email"))}>
+            Mi correo
+          </button>
+          <button type="button" role="menuitem" onClick={choose(() => setDialog("password"))}>
             Cambiar contraseña
           </button>
           <button type="button" role="menuitem" className="danger-item" onClick={choose(() => void logout())}>
@@ -54,6 +61,8 @@ export function UserMenu({ onChangePassword }: { onChangePassword: () => void })
           </button>
         </div>
       ) : null}
+      {dialog === "password" ? <ChangePasswordModal onClose={closeDialog} /> : null}
+      {dialog === "email" ? <EmailModal onClose={closeDialog} /> : null}
     </div>
   );
 }
