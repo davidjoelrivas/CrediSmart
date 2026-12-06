@@ -57,10 +57,10 @@ export const useBorrowers = (q: string) =>
   });
 
 /** La lista de clientes, de a una página (25 por omisión). */
-export const useBorrowersPage = (q: string, offset: number) =>
+export const useBorrowersPage = (q: string, offset: number, collector = "") =>
   useQuery({
-    queryKey: [...keys.borrowers(q), "page", offset],
-    queryFn: () => api<{ borrowers: BorrowerView[]; page: PageInfo }>(`/borrowers?q=${encodeURIComponent(q)}&offset=${offset}`),
+    queryKey: [...keys.borrowers(q), "page", offset, collector],
+    queryFn: () => api<{ borrowers: BorrowerView[]; page: PageInfo }>(`/borrowers?q=${encodeURIComponent(q)}&offset=${offset}${collector ? `&collector=${collector}` : ""}`),
     placeholderData: (previous) => previous,
   });
 
@@ -114,9 +114,10 @@ export const useLoan = (id: string) =>
 export const useAudit = (offset = 0) =>
   useQuery({ queryKey: [...keys.audit, offset], queryFn: () => api<AuditResponse>(`/audit?offset=${offset}`), placeholderData: (previous) => previous });
 
-export const useUsers = () =>
+export const useUsers = (enabled = true) =>
   useQuery({
     queryKey: keys.users,
     queryFn: () => api<{ users: TeamMemberView[] }>("/users"),
     select: (data) => data.users,
+    enabled,
   });

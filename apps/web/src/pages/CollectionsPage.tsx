@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Link } from "react-router-dom";
 import { CHANNEL_LABELS, ContactModal, OUTCOME_LABELS, PromiseNote } from "../components/contact-log";
 import { LoanStatusBadge } from "../components/loan-parts";
+import { CollectorResultsCard } from "../components/portfolio";
 import { Button, Card, EmptyState, ErrorNotice, Loading, PageHead, Stat } from "../components/ui";
 import { api } from "../lib/api";
 import { useAuth } from "../lib/auth";
@@ -44,7 +45,7 @@ export function CollectionsPage() {
 
   return (
     <div className="stack">
-      <PageHead title="Cobranza" subtitle="Préstamos atrasados, del más urgente al menos urgente." />
+      <PageHead title="Cobranza" subtitle={can("users:manage") ? "Préstamos atrasados, del más urgente al menos urgente." : "Los préstamos atrasados de tu cartera, del más urgente al menos urgente."} />
 
       <div className="grid cols-3">
         <Stat label="Préstamos en mora" value={loans.length} tone={loans.length > 0 ? "danger" : "ok"} />
@@ -127,6 +128,7 @@ export function CollectionsPage() {
           </div>
         )}
       </Card>
+      {can("accounting:read") ? <CollectorResultsCard /> : null}
       {contacting ? <ContactModal loanId={contacting.id} loanCode={contacting.code} suggestedCents={contacting.nextDueCents} onClose={() => setContacting(null)} /> : null}
     </div>
   );

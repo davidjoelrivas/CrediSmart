@@ -2,6 +2,7 @@ import type { CreateUserRequest } from "@app/contracts";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState, type FormEvent } from "react";
 import { PaymentAccountsCard } from "../components/payment-accounts";
+import { currentMonth, ReassignModal, useCollectorResults } from "../components/portfolio";
 import { ResetTwoFactorModal } from "../components/two-factor";
 import { Badge, Button, Card, ErrorNotice, Field, Loading, Modal, PageHead, useToast } from "../components/ui";
 import { api } from "../lib/api";
@@ -126,6 +127,10 @@ export function UsersPage() {
   const [creating, setCreating] = useState(false);
   const [resetting, setResetting] = useState<{ id: string; fullName: string } | null>(null);
   const [resettingTwoFactor, setResettingTwoFactor] = useState<{ id: string; fullName: string } | null>(null);
+  const [reassigning, setReassigning] = useState<{ id: string; fullName: string; clients: number } | null>(null);
+  // Cuántos clientes tiene cada cobrador (de los resultados del mes: el conteo no depende del mes).
+  const results = useCollectorResults(currentMonth());
+  const clientsOf = (id: string) => results.data?.rows.find((row) => row.collectorId === id)?.borrowers ?? 0;
   const queryClient = useQueryClient();
 
   return (
@@ -147,6 +152,7 @@ export function UsersPage() {
                   <th>Nombre</th>
                   <th>Rol</th>
                   <th>Acceso</th>
+                  <th>Cartera</th>
                   <th>Dos pasos</th>
                   <th />
                 </tr>
@@ -159,6 +165,7 @@ export function UsersPage() {
                       <Badge tone={user.role === "OWNER" ? "info" : "neutral"}>{labelOf(ROLE_LABELS, user.role)}</Badge>
                     </td>
                     <td>{user.email ?? user.phone}</td>
+                    <td>{user.role === "COLLECTOR" ? `${clientsOf(user.id)} cliente${clientsOf(user.id) === 1 ? "" : "s"}` : <span className="muted">—</span>}</td>
                     <td>{user.twoFactor ? <Badge tone="ok">Activada</Badge> : <span className="muted">No</span>}</td>
                     <td>
                       {user.id !== me?.id ? (
@@ -166,6 +173,11 @@ export function UsersPage() {
                           <Button variant="secondary" small onClick={() => setResetting({ id: user.id, fullName: user.fullName })}>
                             Restablecer contraseña
                           </Button>
+                          {user.role === "COLLECTOR" && clientsOf(user.id) > 0 ? (
+                            <Button variant="secondary" small onClick={() => setReassigning({ id: user.id, fullName: user.fullName, clients: clientsOf(user.id) })}>
+                              Pasar su cartera
+                            </Button>
+                          ) : null}
                           {user.twoFactor ? (
                             <Button variant="secondary" small onClick={() => setResettingTwoFactor({ id: user.id, fullName: user.fullName })}>
                               Quitar dos pasos
@@ -218,6 +230,7 @@ export function UsersPage() {
       </Card>
       {creating ? <NewUserModal onClose={() => setCreating(false)} /> : null}
       {resetting ? <ResetPasswordModal userId={resetting.id} fullName={resetting.fullName} onClose={() => setResetting(null)} /> : null}
+      {reassigning ? <ReassignModal from={reassigning} clients={reassigning.clients} onClose={() => setReassigning(null)} /> : null}
       {resettingTwoFactor ? (
         <ResetTwoFactorModal
           path={`/users/${resettingTwoFactor.id}/two-factor/reset`}

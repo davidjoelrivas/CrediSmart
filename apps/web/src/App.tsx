@@ -43,6 +43,10 @@ function Home() {
   if (can("reports:read")) {
     return <DashboardPage />;
   }
+  // El cobrador no ve el tablero del negocio: empieza por su ruta de hoy.
+  if (can("collections:contact")) {
+    return <Navigate to="/ruta" replace />;
+  }
   return <Navigate to="/clientes" replace />;
 }
 
