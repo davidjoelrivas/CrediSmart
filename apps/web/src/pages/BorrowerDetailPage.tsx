@@ -13,6 +13,7 @@ import { BORROWER_STATUS_LABELS, formatDate, labelOf, whatsappLink } from "../li
 import { useBorrower, useLoans } from "../lib/queries";
 import { statusTone } from "./BorrowersPage";
 import { PortalAccessModal } from "../components/account-modals";
+import { AssignModal, useCollectors } from "../components/portfolio";
 import { phoneText } from "../lib/input-filters";
 
 function EditModal({ borrower, onClose }: { borrower: BorrowerView; onClose: () => void }) {
@@ -92,6 +93,8 @@ export function BorrowerDetailPage() {
   const loans = useLoans({ borrowerId: id });
   const [editing, setEditing] = useState(false);
   const [access, setAccess] = useState(false);
+  const [assigning, setAssigning] = useState(false);
+  const { nameOf } = useCollectors(can("users:manage"));
 
   if (borrower.isPending) {
     return <Loading />;
@@ -147,6 +150,17 @@ export function BorrowerDetailPage() {
             <dd>
               <Badge tone={statusTone(data.status)}>{labelOf(BORROWER_STATUS_LABELS, data.status)}</Badge>
             </dd>
+            {can("users:manage") ? (
+              <>
+                <dt>Cobrador</dt>
+                <dd>
+                  {data.collectorId ? nameOf(data.collectorId) : <span className="muted">Sin cobrador</span>}{" "}
+                  <Button variant="secondary" small onClick={() => setAssigning(true)}>
+                    Cambiar
+                  </Button>
+                </dd>
+              </>
+            ) : null}
             <dt>Registrado</dt>
             <dd>{formatDate(data.createdOn)}</dd>
             <dt>Aviso de privacidad</dt>
@@ -176,6 +190,7 @@ export function BorrowerDetailPage() {
       </Card>
       {access ? <PortalAccessModal borrowerId={data.id} borrowerName={data.fullName} hasPhone={Boolean(data.phone)} onClose={() => setAccess(false)} /> : null}
       {editing ? <EditModal borrower={data} onClose={() => setEditing(false)} /> : null}
+      {assigning ? <AssignModal borrowerIds={[data.id]} subject={`Cobrador de ${data.fullName}`} current={data.collectorId} onClose={() => setAssigning(false)} /> : null}
     </div>
   );
 }

@@ -23,6 +23,7 @@ import { InMemoryAccountEmails } from "../modules/identity/infrastructure/memory
 import { withEmailCopies } from "../modules/marketplace/application/notification-mail";
 import { NO_MAILER, type Mailer } from "../shared/application/mail";
 import { Login } from "../modules/identity/application/login";
+import { AssignPortfolio, CollectorResults, PortfolioAccess, ReassignPortfolio } from "../modules/borrowers/application/portfolio";
 import { CompleteTwoFactorLogin, ResetTwoFactor, TwoFactorAccount } from "../modules/identity/application/two-factor";
 import { InMemoryTwoFactor } from "../modules/identity/infrastructure/memory/in-memory-two-factor";
 import { Logout } from "../modules/identity/application/logout";
@@ -111,6 +112,10 @@ export function createMemoryServices(options: { today?: string; aprCapBp?: numbe
     twoFactor,
     mailEnabled: mailer.enabled,
     users,
+    portfolio: new PortfolioAccess({ repositories: harness.repositories }),
+    assignPortfolio: new AssignPortfolio({ unitOfWork: harness.unitOfWork, users, clock: harness.clock }),
+    reassignPortfolio: new ReassignPortfolio({ unitOfWork: harness.unitOfWork, users, clock: harness.clock }),
+    collectorResults: new CollectorResults({ repositories: harness.repositories, users, clock: harness.clock }),
     createBorrower: harness.createBorrower,
     updateBorrower: harness.updateBorrower,
     borrowerQueries: harness.borrowerQueries,

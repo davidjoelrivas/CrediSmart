@@ -8,7 +8,8 @@ export interface LoanRepository {
   findById(organizationId: string, id: string): Promise<Loan | null>;
   listByOrganization(organizationId: string): Promise<Loan[]>;
   /** Una página de préstamos (los más nuevos primero) y cuántos hay en total con ese filtro. */
-  listPage(organizationId: string, filter: { status?: LoanStatus; borrowerId?: string }, limit: number, offset: number): Promise<{ loans: Loan[]; total: number }>;
+  /** `collectorId`: solo los préstamos de los clientes de la cartera de ese cobrador. */
+  listPage(organizationId: string, filter: { status?: LoanStatus; borrowerId?: string; collectorId?: string }, limit: number, offset: number): Promise<{ loans: Loan[]; total: number }>;
 }
 
 export interface GuarantorRepository {

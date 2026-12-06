@@ -129,7 +129,24 @@ export const borrowerSearchQuery = z.object({
   q: text(100).optional(),
   limit: z.coerce.number().int().min(1).max(200).optional(),
   offset: z.coerce.number().int().min(0).optional(),
+  /** Solo la cartera de ese cobrador, o `none` = los clientes sin cobrador. Quien es cobrador siempre ve solo la suya. */
+  collector: z.union([z.literal("none"), z.uuid()]).optional(),
 });
+
+// ---------- Cartera de los cobradores ----------
+
+/** El dueño asigna clientes a un cobrador (o los deja sin cobrador con `collectorId: null`). */
+export const assignPortfolioRequest = z.object({
+  borrowerIds: z.array(z.uuid()).min(1, "Elige al menos un cliente").max(500, "Elige hasta 500 clientes por vez"),
+  collectorId: z.uuid().nullable(),
+});
+export type AssignPortfolioRequest = z.infer<typeof assignPortfolioRequest>;
+
+/** Toda la cartera de un cobrador pasa a otro (o queda sin cobrador). */
+export const reassignPortfolioRequest = z.object({ toCollectorId: z.uuid().nullable() });
+export type ReassignPortfolioRequest = z.infer<typeof reassignPortfolioRequest>;
+
+export const collectorResultsQuery = z.object({ month: z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/, "El mes debe ser AAAA-MM").optional() });
 
 // ---------- Préstamos ----------
 
@@ -461,6 +478,8 @@ export interface SessionUser {
 /** Una persona del equipo tal como la ve el dueño, con el estado de su verificación en dos pasos. */
 export interface TeamMemberView extends SessionUser {
   twoFactor: boolean;
+  /** Una persona inactiva no puede entrar ni recibir clientes, pero puede tener una cartera por reasignar. */
+  status: "ACTIVE" | "DISABLED";
 }
 
 export interface ApiError {

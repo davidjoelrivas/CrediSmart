@@ -39,7 +39,7 @@ describe("clientes", () => {
     await user.type(screen.getByLabelText("Nombre completo"), "Carlos Alberto Reyes");
     await user.type(screen.getByLabelText("DNI"), "0501-1985-00077");
     expect(save).toBeDisabled();
-    await user.click(screen.getByRole("checkbox"));
+    await user.click(within(screen.getByRole("dialog")).getByRole("checkbox"));
     expect(save).toBeEnabled();
     await user.click(save);
 

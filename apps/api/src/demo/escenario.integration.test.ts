@@ -191,6 +191,10 @@ describe("limpiar los datos del negocio y cargar el negocio de ejemplo", () => {
     expect(registros.some((registro) => registro.action === "CAPITAL_CONTRIBUTED")).toBe(true);
     // Las cuentas del personal siguen siendo las mismas.
     expect([ownerId, collectorId, accountantId].length).toBe(3);
+    // Seis clientes en la cartera del cobrador; los otros cuatro, sin cobrador.
+    expect(resumen.clientesDelCobrador).toBe(6);
+    expect(await cifra(`SELECT count(*)::int AS total FROM borrowers WHERE collector_id = '${collectorId}'`)).toBe(6);
+    expect(await cifra("SELECT count(*)::int AS total FROM borrowers WHERE collector_id IS NULL")).toBe(4);
   });
 
   it("después de limpiar y cargar, repetir todo da el mismo resultado", async () => {

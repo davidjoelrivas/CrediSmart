@@ -91,6 +91,7 @@ Una **migración** es un archivo `.sql` que hace **un cambio** en la estructura 
 | 0023 | Seguimiento del mercado: en la solicitud aceptada se guarda **qué pedido** se creó en el negocio del prestamista (para que la persona vea si lo aprobaron o rechazaron), y en las ofertas la **fecha de corrección**. Solo agrega columnas que aceptan vacío. |
 | 0024 | **Plan de cada prestamista** (Prueba, Básico, Profesional, Empresarial). Vacío = piloto sin límites (así quedan los negocios que ya existían). El sistema aplica sus límites de préstamos abiertos y de usuarios del equipo. |
 | 0025 | **Facturación de la suscripción**: el precio mensual de cada plan (`plan_prices`) y las facturas mensuales de cada prestamista (`subscription_invoices`), que se pagan o se anulan con motivo, nunca se borran. |
+| 0028 | **Cartera de cada cobrador**: en `borrowers`, el cobrador a cargo del cliente (`collector_id`, apunta a `users`; vacío = sin cobrador, solo lo ve el dueño). Sin tablas nuevas. |
 | 0027 | **Verificación en dos pasos**: el secreto de la app autenticadora de cada cuenta, **cifrado** (`two_factor_secrets`), los **códigos de respaldo** de un solo uso (`two_factor_backup_codes`) y los **retos de inicio de sesión** (`login_challenges`) que se crean al escribir bien la contraseña de una cuenta con dos pasos. De los códigos de respaldo y de los retos solo se guarda su resumen (hash). |
 | 0026 | **Correo de las cuentas**: en `users`, si el correo se comprobó (`email_verified_at`) y si la persona quiere avisos por correo (`email_notifications`); los **enlaces para recuperar la contraseña** (`password_reset_tokens`) y los **códigos para comprobar un correo** (`email_verification_codes`). De los enlaces y códigos solo se guarda su resumen (hash), nunca el valor. |
 
@@ -107,7 +108,7 @@ Son **36 tablas de datos** (más `schema_migrations`). Las agrupo por tema. Una 
 | **`organizations`** | **El negocio** (Crédito Inteligente). Casi todo lo demás cuelga de aquí. | `name`, `kind` (`LENDER` o `PLATFORM`), `verification_status` (`PENDING`, `VERIFIED`, `SUSPENDED`), `department`, `municipality`, `currency` (moneda), `timezone`, `rtn`, `permit_number`, `address`, `phone`, `legal_apr_cap_bp` (tope legal de la tasa), `loan_defaults` (valores iniciales de un préstamo), `risk_limits` (límites de alerta). |
 | **`users`** | **Las cuentas** que entran al sistema: dueño, cobrador, contador, **administrador de plataforma, solicitante** y los clientes del portal. | `role` (`OWNER`, `COLLECTOR`, `ACCOUNTANT`, `CLIENT`, `PLATFORM_ADMIN`, `APPLICANT`), `full_name`, `email`, `phone`, `password_hash` (la contraseña **cifrada**, nunca en texto), `status`, `failed_logins`, `locked_until` (bloqueo), `borrower_id` (si es un cliente, a quién corresponde). |
 | **`sessions`** | **Las sesiones abiertas** (quién está dentro ahora). | `user_id`, `token_hash` (se guarda solo la huella del token), `expires_at`, `revoked_at`. |
-| **`borrowers`** | **Los clientes** (a quienes se presta). | `full_name`, `national_id_enc` (el **DNI cifrado**), `national_id_hash` (una huella para buscar sin descifrar), `phone`, `address`, `status`, `privacy_consent_at` (cuándo aceptó el aviso de privacidad). |
+| **`borrowers`** | **Los clientes** (a quienes se presta). | `full_name`, `national_id_enc` (el **DNI cifrado**), `national_id_hash` (una huella para buscar sin descifrar), `phone`, `address`, `status`, `privacy_consent_at` (cuándo aceptó el aviso de privacidad), `collector_id` (el cobrador a cargo: su cartera; vacío = sin cobrador). |
 | **`borrower_references`** | Las **referencias** de cada cliente (máximo 5). | `borrower_id`, `full_name`, `phone`, `relationship`. |
 | **`lender_applications`** | **Las solicitudes de acceso** que mandan los prestamistas desde la portada pública. No pertenecen a ningún negocio hasta que se verifican. | `business_name`, `owner_name`, `email`, `phone`, `rtn`, `permit_number`, `department`, `status` (`REQUESTED`, `IN_REVIEW`, `VERIFIED`, `REJECTED`), `reviewed_by`, `review_note`, `organization_id` (el negocio que nació al verificar). |
 
@@ -365,9 +366,9 @@ El comando `db:reiniciar` **borra todos los datos** del negocio y recarga el eje
 
 **¿Qué pasa si se borra una fila a mano?** En las tablas inmutables, la base lo rechaza. En las demás se puede, y por eso **no se debe editar a mano**.
 
-**¿Qué es `schema_migrations`?** La tabla que anota qué migraciones ya se aplicaron. Hoy dice 27 de 27.
+**¿Qué es `schema_migrations`?** La tabla que anota qué migraciones ya se aplicaron. Hoy dice 28 de 28.
 
-**¿Cómo sabemos que la base está bien?** El comando `db:check` comprueba la conexión cifrada, que las 27 migraciones estén aplicadas y que la seguridad por fila esté activa en todas las tablas; debe terminar con «Todo en orden».
+**¿Cómo sabemos que la base está bien?** El comando `db:check` comprueba la conexión cifrada, que las 28 migraciones estén aplicadas y que la seguridad por fila esté activa en todas las tablas; debe terminar con «Todo en orden».
 
 ---
 

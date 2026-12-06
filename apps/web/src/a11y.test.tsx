@@ -75,6 +75,19 @@ describe("accesibilidad de las pantallas principales", () => {
     expect(await violationsOf()).toEqual([]);
   });
 
+  it("la lista de clientes del dueño, con la cartera de cada cobrador y las casillas para asignar, no tiene fallas", async () => {
+    mockServer({
+      "GET /auth/me": { body: { user: owner } },
+      "GET /notifications": { body: { unread: 0, notifications: [] } },
+      "GET /users": { body: { users: [{ ...owner, twoFactor: false, status: "ACTIVE" }, { id: "u-ana", fullName: "Ana", role: "COLLECTOR", email: null, phone: "99887766", permissions: [], twoFactor: false, status: "ACTIVE" }] } },
+      "GET /borrowers": { body: { borrowers: [{ id: "b-1", fullName: "María López", nationalIdMasked: "****-****-12345", phone: "99887766", address: null, status: "ACTIVE", privacyConsentOn: null, createdOn: "2026-11-27", collectorId: "u-ana" }], page: { total: 1, limit: 25, offset: 0 } } },
+    });
+    renderAt("/clientes");
+    await screen.findByText("María López");
+
+    expect(await violationsOf()).toEqual([]);
+  });
+
   it("la pantalla del solicitante no tiene fallas", async () => {
     mockServer({
       "GET /auth/me": { body: { user: applicant } },

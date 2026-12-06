@@ -360,6 +360,7 @@ export class ImportPortfolio {
         status: "ACTIVE",
         // Los clientes que vienen del cuaderno todavía no han firmado el aviso de privacidad.
         privacyConsentOn: null,
+        collectorId: null,
         createdOn: today,
       };
       await repositories.borrowers.save(borrower);

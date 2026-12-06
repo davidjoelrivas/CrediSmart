@@ -27,7 +27,8 @@
     "0024_lender_plans.sql",
     "0025_subscription_billing.sql",
     "0026_email_accounts.sql",
-    "0027_two_factor.sql"
+    "0027_two_factor.sql",
+    "0028_collector_portfolio.sql"
   ],
   "tables": [
     {
@@ -623,6 +624,12 @@
           "type": "timestamp with time zone",
           "nullable": false,
           "default": "now()"
+        },
+        {
+          "name": "collector_id",
+          "type": "uuid",
+          "nullable": true,
+          "default": null
         }
       ],
       "constraints": [
@@ -630,6 +637,11 @@
           "name": "ck_borrowers_status",
           "kind": "CHECK",
           "definition": "CHECK (((status)::text = ANY ((ARRAY['ACTIVE'::character varying, 'INACTIVE'::character varying, 'BLOCKED'::character varying])::text[])))"
+        },
+        {
+          "name": "borrowers_collector_id_fkey",
+          "kind": "FOREIGN KEY",
+          "definition": "FOREIGN KEY (collector_id) REFERENCES users(id)"
         },
         {
           "name": "borrowers_organization_id_fkey",
@@ -696,6 +708,10 @@
         {
           "name": "borrowers_pkey",
           "definition": "CREATE UNIQUE INDEX borrowers_pkey ON public.borrowers USING btree (id)"
+        },
+        {
+          "name": "ix_borrowers_collector",
+          "definition": "CREATE INDEX ix_borrowers_collector ON public.borrowers USING btree (organization_id, collector_id) WHERE (collector_id IS NOT NULL)"
         },
         {
           "name": "ix_borrowers_org_name",

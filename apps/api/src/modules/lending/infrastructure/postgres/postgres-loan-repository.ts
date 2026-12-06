@@ -173,21 +173,22 @@ export class PostgresLoanRepository implements LoanRepository {
   /** Una página de préstamos (los más nuevos primero), con su total, sin cargar los demás. */
   async listPage(
     organizationId: string,
-    filter: { status?: LoanStatus; borrowerId?: string },
+    filter: { status?: LoanStatus; borrowerId?: string; collectorId?: string },
     limit: number,
     offset: number,
   ): Promise<{ loans: Loan[]; total: number }> {
-    const params = [organizationId, filter.status ?? null, filter.borrowerId ?? null];
+    const params = [organizationId, filter.status ?? null, filter.borrowerId ?? null, filter.collectorId ?? null];
+    // Con cobrador ($4): solo los préstamos de los clientes de su cartera.
     const [count] = await selectRows(
       this.db,
-      "SELECT count(*)::int AS total FROM loans WHERE organization_id = $1 AND ($2::text IS NULL OR status = $2) AND ($3::uuid IS NULL OR borrower_id = $3)",
+      `SELECT count(*)::int AS total FROM loans WHERE organization_id = $1 AND ($2::text IS NULL OR status = $2) AND ($3::uuid IS NULL OR borrower_id = $3) AND ($4::uuid IS NULL OR borrower_id IN (SELECT id FROM borrowers WHERE organization_id = $1 AND collector_id = $4))`,
       params,
     );
     const loans = await selectRows(
       this.db,
       `SELECT ${LOAN_COLUMNS} FROM loans
-       WHERE organization_id = $1 AND ($2::text IS NULL OR status = $2) AND ($3::uuid IS NULL OR borrower_id = $3)
-       ORDER BY code DESC LIMIT $4 OFFSET $5`,
+       WHERE organization_id = $1 AND ($2::text IS NULL OR status = $2) AND ($3::uuid IS NULL OR borrower_id = $3) AND ($4::uuid IS NULL OR borrower_id IN (SELECT id FROM borrowers WHERE organization_id = $1 AND collector_id = $4))
+       ORDER BY code DESC LIMIT $5 OFFSET $6`,
       [...params, limit, offset],
     );
     if (loans.length === 0) {

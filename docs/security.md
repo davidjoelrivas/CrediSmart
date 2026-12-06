@@ -39,6 +39,7 @@ Este documento resume cómo está protegido el sistema, ordenado según el está
 ### V4 Control de acceso
 - Cada ruta declara el **permiso** que exige (por ejemplo `loans:approve`) y el rol se vuelve a leer en cada solicitud: quitar un permiso surte efecto al instante.
 - Roles: dueño, cobrador, contador y cliente. El cliente solo ve su propio préstamo, recibo, contrato, constancia y comprobantes; para lo ajeno, el recurso «no existe» (404).
+- **Cartera del cobrador:** el cobrador ve y toca solo los clientes que el dueño le asignó (y sus préstamos, cobros, recibos, contactos, ruta, avisos de pago y archivos). Lo demás responde 404, igual que lo de otro negocio; un cliente sin cobrador lo ve solo quien ve todo. El cobrador no ve el tablero del negocio (capital, ingresos y clientes de los demás). Asignar y reasignar son del dueño y quedan en la bitácora.
 - **Aislamiento entre organizaciones:** toda consulta lleva la organización; hay pruebas automáticas de acceso cruzado en préstamos, clientes, archivos, pedidos y cuentas. Una de esas pruebas encontró un fallo real el 28 de noviembre y se corrigió.
 - Las decisiones sobre personas (aprobar, rechazar, castigar) son siempre de una persona con permiso, nunca automáticas.
 - La **guía de riesgo** usa solo cómo ha pagado la persona en el negocio (nunca edad, sexo, lugar ni nada personal), enseña sus motivos y sus reglas, y no decide nada. El cliente no ve la suya.

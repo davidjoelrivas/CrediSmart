@@ -15,6 +15,8 @@ export interface PaymentRepository {
   listRecent(organizationId: string, limit: number): Promise<Payment[]>;
   /** Neto recibido (pagos menos reversos) con fecha de cobro entre `from` y `to`, ambas inclusive. */
   netReceivedBetween(organizationId: string, from: string, to: string): Promise<Money>;
+  /** Lo mismo, pero por préstamo (solo los que tuvieron movimiento en esas fechas). */
+  netReceivedByLoanBetween(organizationId: string, from: string, to: string): Promise<Map<string, Money>>;
 }
 
 export interface ReceiptRepository {

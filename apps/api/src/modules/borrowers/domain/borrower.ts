@@ -18,6 +18,8 @@ export interface Borrower {
   /** Fecha en que aceptó el aviso de privacidad (AAAA-MM-DD). */
   privacyConsentOn: string | null;
   createdOn: string;
+  /** El cobrador a cargo de este cliente (su cartera). Sin cobrador, solo lo ve el dueño. */
+  collectorId: string | null;
 }
 
 /** DNI hondureño: 13 dígitos (se acepta con guiones o espacios: 0801-1990-12345). */
@@ -71,5 +73,6 @@ export function viewOf(borrower: Borrower): BorrowerView {
     status: borrower.status,
     privacyConsentOn: borrower.privacyConsentOn,
     createdOn: borrower.createdOn,
+    collectorId: borrower.collectorId,
   };
 }

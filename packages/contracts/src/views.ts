@@ -23,6 +23,8 @@ export interface BorrowerView {
   status: "ACTIVE" | "INACTIVE" | "BLOCKED";
   privacyConsentOn: string | null;
   createdOn: string;
+  /** El cobrador a cargo de este cliente; null = sin cobrador (solo lo ve el dueño). */
+  collectorId: string | null;
 }
 
 // ---------- Préstamos ----------
@@ -655,4 +657,27 @@ export interface RouteStopView {
   promisedAmountCents: number | null;
   /** Por qué va en este lugar de la ruta. */
   reason: "PROMISED_TODAY" | "OVERDUE" | "DUE_TODAY";
+}
+
+// ---------- Cartera de los cobradores ----------
+
+/** Lo que logra la cartera de un cobrador (o la de «Sin cobrador», con `collectorId` en null). */
+export interface CollectorResultView {
+  collectorId: string | null;
+  collectorName: string;
+  /** Falso si la persona ya no está activa pero todavía tiene clientes por reasignar. */
+  active: boolean;
+  borrowers: number;
+  activeLoans: number;
+  outstandingCents: number;
+  overdueLoans: number;
+  overdueCents: number;
+  /** Lo cobrado en el mes (pagos menos reversos) de los préstamos de su cartera. */
+  collectedCents: number;
+}
+
+export interface CollectorResultsView {
+  /** AAAA-MM */
+  month: string;
+  rows: CollectorResultView[];
 }

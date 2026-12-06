@@ -79,7 +79,7 @@ export const collector: SessionUser = {
   role: "COLLECTOR",
   email: "cobrador@credismart.app",
   phone: null,
-  permissions: ["borrowers:read", "borrowers:write", "loans:read", "loans:simulate", "payments:register", "reports:read", "prescreening:read", "collections:contact", "requests:read"],
+  permissions: ["borrowers:read", "borrowers:write", "loans:read", "loans:simulate", "payments:register", "prescreening:read", "collections:contact", "requests:read"],
 };
 
 export const client: SessionUser = {

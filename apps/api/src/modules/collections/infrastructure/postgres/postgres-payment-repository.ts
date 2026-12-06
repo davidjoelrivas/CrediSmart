@@ -118,6 +118,16 @@ export class PostgresPaymentRepository implements PaymentRepository {
     return Money.fromCents(asNumber(row!.total));
   }
 
+  async netReceivedByLoanBetween(organizationId: string, from: string, to: string): Promise<Map<string, Money>> {
+    const rows = await selectRows(
+      this.db,
+      `SELECT loan_id, SUM(amount) AS total FROM payments
+       WHERE organization_id = $1 AND received_on BETWEEN $2 AND $3 GROUP BY loan_id`,
+      [organizationId, from, to],
+    );
+    return new Map(rows.map((row) => [asString(row.loan_id), Money.fromCents(asNumber(row.total))]));
+  }
+
   private async findOne(condition: string, params: unknown[]): Promise<Payment | null> {
     const [row] = await selectRows(this.db, `SELECT ${PAYMENT_COLUMNS} FROM payments WHERE ${condition}`, params);
     return row ? paymentOf(row, await this.allocationsOf(asString(row.id))) : null;

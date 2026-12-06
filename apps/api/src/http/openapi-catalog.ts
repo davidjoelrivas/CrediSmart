@@ -1,4 +1,7 @@
 import {
+  assignPortfolioRequest,
+  collectorResultsQuery,
+  reassignPortfolioRequest,
   acceptOfferRequest,
   accountingReportQuery,
   addPaymentAccountRequest,
@@ -107,7 +110,10 @@ export const ROUTE_DOCS: Record<string, RouteDoc> = {
 
   // Tablero, clientes y préstamos
   "GET /api/v1/dashboard": { tag: "Tablero", summary: "Resumen del negocio: capital, intereses, cobrado, vencido y alertas" },
-  "GET /api/v1/borrowers": { tag: "Clientes", summary: "Buscar clientes por nombre, teléfono o DNI completo (paginado)", query: borrowerSearchQuery },
+  "GET /api/v1/borrowers": { tag: "Clientes", summary: "Buscar clientes por nombre, teléfono o DNI completo (paginado). Un cobrador ve solo su cartera; el dueño puede filtrar por cobrador o por «sin cobrador»", query: borrowerSearchQuery },
+  "POST /api/v1/borrowers/assign": { tag: "Clientes", summary: "Asignar clientes a un cobrador (o dejarlos sin cobrador)", body: assignPortfolioRequest },
+  "POST /api/v1/collectors/:id/reassign": { tag: "Equipo", summary: "Pasar toda la cartera de un cobrador a otro (o dejarla sin cobrador)", body: reassignPortfolioRequest },
+  "GET /api/v1/collectors/results": { tag: "Cobranza", summary: "Resultados por cobrador en un mes: clientes, préstamos, saldo, atraso y cobrado", query: collectorResultsQuery },
   "POST /api/v1/borrowers": { tag: "Clientes", summary: "Registrar un cliente (el DNI se guarda cifrado)", body: createBorrowerRequest },
   "GET /api/v1/borrowers/:id": { tag: "Clientes", summary: "Ficha de un cliente" },
   "PATCH /api/v1/borrowers/:id": { tag: "Clientes", summary: "Corregir datos de un cliente", body: updateBorrowerRequest },

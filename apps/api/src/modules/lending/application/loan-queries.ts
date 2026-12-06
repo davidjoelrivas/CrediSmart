@@ -56,14 +56,15 @@ export class LoanQueries {
 
   async list(
     context: RequestContext,
-    filter: { status?: LoanStatus; borrowerId?: string; overdueOnly?: boolean } = {},
+    filter: { status?: LoanStatus; borrowerId?: string; overdueOnly?: boolean; /** Solo los préstamos de estos clientes (la cartera de un cobrador). */ borrowerIds?: ReadonlySet<string> } = {},
   ): Promise<LoanSummaryView[]> {
     const { repositories } = this.deps;
     const asOf = this.deps.clock.today();
     const loans = (await repositories.loans.listByOrganization(context.organizationId)).filter(
       (loan) =>
         (!filter.status || loan.status === filter.status) &&
-        (!filter.borrowerId || loan.borrowerId === filter.borrowerId),
+        (!filter.borrowerId || loan.borrowerId === filter.borrowerId) &&
+        (!filter.borrowerIds || filter.borrowerIds.has(loan.borrowerId)),
     );
     const names = await repositories.borrowers.namesByIds(context.organizationId, [
       ...new Set(loans.map((loan) => loan.borrowerId)),
@@ -77,7 +78,7 @@ export class LoanQueries {
   /** Una página de préstamos para la pantalla «Préstamos»: solo se cargan y calculan los de esa página. */
   async page(
     context: RequestContext,
-    filter: { status?: LoanStatus; borrowerId?: string },
+    filter: { status?: LoanStatus; borrowerId?: string; collectorId?: string },
     limit: number,
     offset: number,
   ): Promise<{ loans: LoanSummaryView[]; total: number }> {

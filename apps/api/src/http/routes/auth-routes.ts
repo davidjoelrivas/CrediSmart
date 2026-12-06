@@ -157,7 +157,7 @@ export function registerAuthRoutes(app: FastifyInstance, services: Services, con
   app.get("/api/v1/users", { preHandler: authorize(services, "users:manage") }, async (request) => {
     const users = await services.users.listByOrganization(contextOf(request).organizationId);
     const withTwoFactor = await services.twoFactor.enabledAmong(users.map((user) => user.id));
-    return { users: users.map((user) => ({ ...sessionUserOf(user), twoFactor: withTwoFactor.has(user.id) })) };
+    return { users: users.map((user) => ({ ...sessionUserOf(user), twoFactor: withTwoFactor.has(user.id), status: user.status })) };
   });
 
   // El dueño quita la verificación en dos pasos de alguien de su equipo que perdió su teléfono.

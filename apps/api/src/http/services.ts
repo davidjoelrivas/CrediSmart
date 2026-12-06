@@ -20,6 +20,7 @@ import type { WriteOffLoan } from "../modules/lending/application/write-off-loan
 import type { PaymentAccountQueries, PaymentAccounts } from "../modules/organizations/application/payment-accounts";
 import type { ContactQueries, LogContact } from "../modules/collections/application/contact-log";
 import type { BackupData } from "../modules/reporting/application/backup-data";
+import type { AssignPortfolio, CollectorResults, PortfolioAccess, ReassignPortfolio } from "../modules/borrowers/application/portfolio";
 import type { ExportData } from "../modules/reporting/application/export-data";
 import type { ReceiptQueries } from "../modules/collections/application/receipt-queries";
 import type { EarlySettlement } from "../modules/collections/application/early-settlement";
@@ -117,6 +118,11 @@ export interface Services {
   /** Saber quién tiene la verificación en dos pasos (para mostrarlo en las listas de cuentas). */
   twoFactor: TwoFactorRepository;
   users: UserRepository;
+  /** La cartera de cada cobrador: quién ve qué y los resultados de cada uno. */
+  portfolio: PortfolioAccess;
+  assignPortfolio: AssignPortfolio;
+  reassignPortfolio: ReassignPortfolio;
+  collectorResults: CollectorResults;
   createBorrower: CreateBorrower;
   updateBorrower: UpdateBorrower;
   borrowerQueries: BorrowerQueries;
