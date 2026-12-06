@@ -14,7 +14,8 @@ const ownerHome = {
   "GET /notifications": { body: { notifications: [], unread: 0 } },
 };
 const admin: SessionUser = { id: "u-admin", fullName: "Admin Plataforma", role: "PLATFORM_ADMIN", email: "admin@plataforma.test", phone: null, permissions: ["platform:manage"] };
-const setupReply = { body: { setup: { secret: "JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP", otpauthUri: "otpauth://totp/CrediSmart:duena%40ejemplo.com?secret=JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP&issuer=CrediSmart" } } };
+// Clave de ejemplo inventada para la prueba (no es de ninguna cuenta).
+const setupReply = { body: { setup: { secret: "JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP", otpauthUri: "otpauth://totp/CrediSmart:duena%40ejemplo.com?secret=JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP&issuer=CrediSmart" } } }; // secret-scan: allow
 const CODES = ["ABCDE-FGHJK", "MNPQR-STUVW", "XYZ23-45678"];
 
 describe("iniciar sesión con dos pasos", () => {

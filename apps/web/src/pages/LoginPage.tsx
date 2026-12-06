@@ -1,6 +1,6 @@
 import type { PublicFormView } from "@app/contracts";
 import { useQuery } from "@tanstack/react-query";
-import { useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { Button, Field } from "../components/ui";
 import { api, messageOf } from "../lib/api";
@@ -31,6 +31,11 @@ export function LoginPage() {
   // Si la cuenta tiene verificación en dos pasos, la contraseña da un reto y la persona escribe el código de su app.
   const [challenge, setChallenge] = useState<string | null>(null);
   const [code, setCode] = useState("");
+  const codeInput = useRef<HTMLInputElement>(null);
+  // Al pasar al segundo paso, el cursor va al campo del código: es el cambio de pantalla que la persona acaba de provocar.
+  useEffect(() => {
+    if (challenge) codeInput.current?.focus();
+  }, [challenge]);
 
   async function submit(event: FormEvent) {
     event.preventDefault();
@@ -97,7 +102,7 @@ export function LoginPage() {
             </div>
           ) : null}
           <Field label="Código de verificación" hint="¿Perdiste tu teléfono? Escribe uno de tus códigos de respaldo.">
-            {(props) => <input {...props} type="text" inputMode="text" autoComplete="one-time-code" autoCapitalize="characters" autoFocus maxLength={20} value={code} onChange={(event) => setCode(event.target.value)} />}
+            {(props) => <input {...props} ref={codeInput} type="text" inputMode="text" autoComplete="one-time-code" autoCapitalize="characters" maxLength={20} value={code} onChange={(event) => setCode(event.target.value)} />}
           </Field>
           <Button type="submit" loading={busy} disabled={code.trim().length < 6}>
             Verificar
