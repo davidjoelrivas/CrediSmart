@@ -41,6 +41,39 @@ export const changePasswordRequest = z.object({
 });
 export type ChangePasswordRequest = z.infer<typeof changePasswordRequest>;
 
+// ---------- Verificación en dos pasos ----------
+
+/** Lo que responde el inicio de sesión: la sesión, o el reto que se resuelve con el código de la app autenticadora. */
+export type LoginResponse = { user: SessionUser } | { twoFactorRequired: true; challenge: string };
+
+/** Segundo paso del inicio de sesión: el reto y el código de 6 dígitos de la app (o uno de respaldo). */
+export const twoFactorLoginRequest = z.object({
+  challenge: z.string().min(20, "Vuelve a escribir tu contraseña").max(200),
+  code: z.string().trim().min(6, "Escribe el código").max(20, "El código es demasiado largo"),
+});
+export type TwoFactorLoginRequest = z.infer<typeof twoFactorLoginRequest>;
+
+/** Confirmar la configuración con el primer código que muestra la app. */
+export const twoFactorConfirmRequest = z.object({ code: z.string().trim().min(6, "Escribe el código de 6 dígitos").max(12) });
+/** Desactivarla pide la contraseña y un código: no basta con tener la sesión abierta. */
+export const twoFactorDisableRequest = z.object({
+  password: z.string().min(1, "Escribe tu contraseña").max(200),
+  code: z.string().trim().min(6, "Escribe un código de tu app o de respaldo").max(20),
+});
+
+export interface TwoFactorStatusView {
+  enabled: boolean;
+  /** Su rol la exige: no se puede desactivar y, sin ella, solo puede configurarla. */
+  required: boolean;
+  backupCodesLeft: number;
+}
+
+/** Lo que se muestra para configurar la app: el secreto (para escribirlo) y la dirección que lee el código QR. */
+export interface TwoFactorSetupView {
+  secret: string;
+  otpauthUri: string;
+}
+
 // ---------- Correo de la cuenta ----------
 
 /** «¿Olvidaste tu contraseña?»: el correo de la cuenta. La respuesta es la misma exista o no. */
@@ -425,6 +458,11 @@ export interface SessionUser {
   permissions: string[];
 }
 
+/** Una persona del equipo tal como la ve el dueño, con el estado de su verificación en dos pasos. */
+export interface TeamMemberView extends SessionUser {
+  twoFactor: boolean;
+}
+
 export interface ApiError {
   error: { code: string; message: string; details?: unknown };
 }
@@ -672,6 +710,9 @@ export interface AccountView {
   phone: string | null;
   status: "ACTIVE" | "DISABLED";
 }
+
+/** Una cuenta que la plataforma encontró, con el estado de su verificación en dos pasos. */
+export type AccountSupportView = AccountView & { twoFactor: boolean };
 
 export const searchAccountsQuery = z.object({ q: text(80).min(2, "Escribe al menos 2 letras") });
 

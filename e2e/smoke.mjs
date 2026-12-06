@@ -11,11 +11,13 @@
  *   E2E_BROWSER    ruta de Chrome o Edge si no se encuentra solo
  *   E2E_SHOTS      carpeta donde guardar capturas (opcional)
  *   E2E_PLATFORM_ADMIN / E2E_PLATFORM_PASSWORD   cuenta de administrador de plataforma (opcional: activa el paso de soporte de cuentas)
+ *   E2E_PLATFORM_TOTP_SECRET   solo si esa cuenta YA tiene la verificación en dos pasos (la clave de su app); si no la tiene, la
+ *                              prueba la activa sola. Para empezar de cero: pnpm --filter @app/api users:reset-two-factor --email <cuenta>
  *
  * IMPORTANTE: crea datos (un cliente, préstamos, pagos). Úsala solo contra una base de pruebas o la demo; nunca contra datos reales.
  * Cada corrida usa nombres y documentos únicos, así que se puede repetir sin limpiar.
  */
-import { randomBytes } from "node:crypto";
+import { createHmac, randomBytes } from "node:crypto";
 import { existsSync, mkdirSync } from "node:fs";
 import { chromium } from "playwright-core";
 
@@ -26,6 +28,7 @@ const SHOTS = process.env.E2E_SHOTS;
 // Opcional: una cuenta de administrador de plataforma para recorrer el soporte de cuentas.
 const PLATFORM_ADMIN = process.env.E2E_PLATFORM_ADMIN;
 const PLATFORM_PASSWORD = process.env.E2E_PLATFORM_PASSWORD;
+const PLATFORM_TOTP_SECRET = process.env.E2E_PLATFORM_TOTP_SECRET;
 
 if (!PASSWORD) {
   console.error("Falta E2E_PASSWORD (la contraseña del usuario dueño).");
@@ -61,6 +64,28 @@ const CLIENT_PHONE = `99${stamp.slice(-6)}`;
 const pdf = Buffer.from("%PDF-1.4\n1 0 obj\n<<>>\nendobj\ntrailer\n<<>>\n%%EOF\n");
 // Un PNG real de 1×1 píxel: el navegador tiene que poder abrirlo para reducirlo antes de enviarlo.
 const png = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==", "base64");
+
+// El código de 6 dígitos que mostraría una app autenticadora (RFC 6238); `ahead` = periodos de 30 s hacia adelante (el servidor acepta ±1).
+function totp(secret, ahead = 0) {
+  const alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
+  const bytes = [];
+  let bits = 0;
+  let value = 0;
+  for (const char of secret.replace(/\s/g, "").toUpperCase()) {
+    value = (value << 5) | alphabet.indexOf(char);
+    bits += 5;
+    if (bits >= 8) {
+      bytes.push((value >>> (bits - 8)) & 255);
+      bits -= 8;
+    }
+  }
+  const counter = Buffer.alloc(8);
+  counter.writeBigUInt64BE(BigInt(Math.floor(Date.now() / 30_000) + ahead));
+  const digest = createHmac("sha1", Buffer.from(bytes)).update(counter).digest();
+  const offset = digest[digest.length - 1] & 15;
+  const binary = ((digest[offset] & 127) << 24) | (digest[offset + 1] << 16) | (digest[offset + 2] << 8) | digest[offset + 3];
+  return String(binary % 1_000_000).padStart(6, "0");
+}
 
 const browser = await chromium.launch({ executablePath, headless: true });
 const problems = [];
@@ -117,6 +142,34 @@ const api = (page, method, url, body) =>
     },
     [method, url, body],
   );
+
+/** Activa la verificación en dos pasos desde la pantalla (dentro de `root`): escanea (lee la clave), escribe el código y guarda los códigos de respaldo. */
+async function enrollTwoFactor(page, root) {
+  await root.getByRole("button", { name: "Empezar" }).click();
+  await root.getByRole("img", { name: "Código QR para tu app autenticadora" }).waitFor();
+  const secret = ((await root.locator("details p").nth(1).textContent()) ?? "").replace(/\s/g, "");
+  if (!/^[A-Z2-7]{32}$/.test(secret)) throw new Error("no se leyó la clave de configuración: " + secret);
+  await root.locator('input[autocomplete="one-time-code"]').fill(totp(secret));
+  await root.getByRole("button", { name: "Activar" }).click();
+  await root.getByText("no se vuelven a mostrar").waitFor();
+  const backupCodes = await root.getByRole("list", { name: "Códigos de respaldo" }).locator("li").allTextContents();
+  if (backupCodes.length !== 10) throw new Error("debían ser 10 códigos de respaldo: " + backupCodes.length);
+  await root.getByRole("checkbox", { name: /Ya guardé/ }).check();
+  await root.getByRole("button", { name: "Listo" }).click();
+  return { secret, backupCodes };
+}
+
+/** Inicia sesión en una pantalla nueva; devuelve la página lista en la pantalla del segundo paso (si la cuenta lo tiene). */
+async function loginPage(login, password) {
+  const page = await (await browser.newContext({ viewport: { width: 1280, height: 900 }, locale: "es-HN" })).newPage();
+  page.setDefaultTimeout(8000);
+  watch(page, "dos pasos");
+  await page.goto(`${BASE}/login`);
+  await page.fill('input[autocomplete="username"]', login);
+  await page.fill('input[type="password"]', password);
+  await page.click('button[type="submit"]');
+  return page;
+}
 
 let loanId = "";
 let clientPassword = "";
@@ -176,6 +229,55 @@ await step("«Mi correo» abre desde el menú de la cuenta y dice la verdad sobr
   await owner.waitForSelector(features.features.email ? '.modal button:has-text("Enviarme un código"), .modal button:has-text("Ya está comprobado")' : ".modal >> text=todavía no está activo");
   await noError(owner);
   await owner.click('.modal button:has-text("Cerrar")');
+});
+
+await step("el dueño activa los dos pasos y entra con el código de su app, con uno de respaldo (una sola vez) y la desactiva", async () => {
+  await owner.click('button[aria-label^="Cuenta de"]');
+  await owner.click('[role="menuitem"]:has-text("Mi seguridad")');
+  const modal = owner.locator(".modal", { hasText: "Mi seguridad" });
+  await modal.waitFor();
+  const { secret, backupCodes } = await enrollTwoFactor(owner, modal);
+  await modal.getByText("Activada").waitFor();
+  await noError(owner);
+  await shot(owner, "02-dos-pasos-activada");
+  await modal.getByRole("button", { name: "Cerrar" }).click();
+  await modal.waitFor({ state: "detached" });
+
+  // La contraseña sola ya no da sesión: pide el código. El de la app sirve; uno de respaldo sirve una sola vez.
+  const withApp = await loginPage(OWNER, PASSWORD);
+  await withApp.getByRole("heading", { name: "Verificación en dos pasos", exact: true }).waitFor();
+  await withApp.fill('input[autocomplete="one-time-code"]', totp(secret, 1));
+  await withApp.click('button[type="submit"]');
+  await withApp.waitForSelector('button[aria-label^="Cuenta de"]');
+  await withApp.context().close();
+
+  const withBackup = await loginPage(OWNER, PASSWORD);
+  await withBackup.fill('input[autocomplete="one-time-code"]', backupCodes[0].toLowerCase().replace("-", ""));
+  await withBackup.click('button[type="submit"]');
+  await withBackup.waitForSelector('button[aria-label^="Cuenta de"]');
+  await withBackup.context().close();
+
+  const reused = await loginPage(OWNER, PASSWORD);
+  await reused.fill('input[autocomplete="one-time-code"]', backupCodes[0]);
+  await reused.click('button[type="submit"]');
+  await reused.locator(".notice.danger").waitFor();
+  await reused.context().close();
+
+  // Desactivarla pide contraseña y un código (aquí, otro de respaldo).
+  await owner.click('button[aria-label^="Cuenta de"]');
+  await owner.click('[role="menuitem"]:has-text("Mi seguridad")');
+  await owner.locator(".modal button:has-text(\"Desactivar\")").click();
+  const ask = owner.getByRole("dialog", { name: "Desactivar la verificación en dos pasos" });
+  await ask.getByLabel("Tu contraseña").fill(PASSWORD);
+  await ask.getByLabel(/Código de tu app/).fill(backupCodes[1]);
+  await ask.getByRole("button", { name: "Desactivar" }).click();
+  await owner.locator(".badge", { hasText: "Desactivada" }).waitFor();
+  await owner.keyboard.press("Escape");
+  await owner.locator(".modal").waitFor({ state: "detached" });
+
+  // Sin dos pasos, la contraseña sola vuelve a dar sesión.
+  const plain = await api(owner, "POST", "/api/v1/auth/login", { login: OWNER, password: PASSWORD });
+  if (plain.status !== 200 || !plain.json?.user) throw new Error("tras desactivarla debía entrar solo con la contraseña: " + plain.status);
 });
 
 await step("se registra capital para poder prestar", async () => {
@@ -544,7 +646,22 @@ if (PLATFORM_ADMIN && PLATFORM_PASSWORD) {
     await admin.fill('input[autocomplete="username"]', PLATFORM_ADMIN);
     await admin.fill('input[type="password"]', PLATFORM_PASSWORD);
     await admin.click('button[type="submit"]');
-    await admin.waitForSelector("text=Plataforma");
+    // El administrador de plataforma no usa nada sin la verificación en dos pasos: o la configura ahora, o escribe el código de su app.
+    const gate = admin.getByRole("heading", { name: "Activa la verificación en dos pasos" });
+    const secondStep = admin.getByRole("heading", { name: "Verificación en dos pasos", exact: true });
+    const panel = admin.getByRole("tab", { name: "Cuentas" });
+    const arrived = await Promise.race([gate.waitFor().then(() => "gate"), secondStep.waitFor().then(() => "second"), panel.waitFor().then(() => "panel")]);
+    if (arrived === "gate") {
+      const blocked = await api(admin, "GET", "/api/v1/platform/applications");
+      if (blocked.status !== 403 || blocked.json?.error?.code !== "TWO_FACTOR_SETUP_REQUIRED") throw new Error("sin los dos pasos el panel debía estar bloqueado: " + blocked.status);
+      await shot(admin, "04-dos-pasos-obligatoria");
+      await enrollTwoFactor(admin, admin.locator(".login-card"));
+    } else if (arrived === "second") {
+      if (!PLATFORM_TOTP_SECRET) throw new Error("la cuenta de plataforma ya tiene dos pasos: da E2E_PLATFORM_TOTP_SECRET o quítalos con users:reset-two-factor");
+      await admin.fill('input[autocomplete="one-time-code"]', totp(PLATFORM_TOTP_SECRET, 1));
+      await admin.click('button[type="submit"]');
+    }
+    await admin.getByRole("tab", { name: "Cuentas" }).waitFor();
     await admin.getByRole("tab", { name: "Cuentas" }).click();
     await admin.getByLabel("Nombre, teléfono, correo o negocio").fill(`Soporte E2E ${stamp}`);
     await admin.getByRole("button", { name: "Buscar" }).click();

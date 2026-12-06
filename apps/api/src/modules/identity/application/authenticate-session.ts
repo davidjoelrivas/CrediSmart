@@ -2,7 +2,8 @@ import { UnauthorizedError } from "../../../shared/application/errors";
 import type { InstantClock } from "../../../shared/application/ports";
 import type { Role } from "../domain/user";
 import { hashSessionToken } from "./session-token";
-import type { OrganizationGate, SessionRepository, UserRepository } from "./ports";
+import type { OrganizationGate, SessionRepository, TwoFactorRepository, UserRepository } from "./ports";
+import { TWO_FACTOR_REQUIRED_ROLES } from "./two-factor";
 
 /** La persona que hace una solicitud, ya verificada. */
 export interface AuthenticatedUser {
@@ -12,12 +13,21 @@ export interface AuthenticatedUser {
   fullName: string;
   borrowerId: string | null;
   sessionId: string;
+  /** Su rol exige verificación en dos pasos y todavía no la activó: solo puede configurarla. */
+  twoFactorSetupPending: boolean;
 }
 
 /** Convierte el token de la cookie en la persona autenticada; falla si la sesión venció, se cerró o el usuario se desactivó. */
 export class AuthenticateSession {
   constructor(
-    private readonly deps: { users: UserRepository; sessions: SessionRepository; clock: InstantClock; organizationGate?: OrganizationGate },
+    private readonly deps: {
+      users: UserRepository;
+      sessions: SessionRepository;
+      clock: InstantClock;
+      organizationGate?: OrganizationGate;
+      /** Si se indica, los roles obligados a tener dos pasos (el administrador de plataforma) no pueden hacer nada más hasta activarla. */
+      twoFactor?: TwoFactorRepository;
+    },
   ) {}
 
   async execute(token: string | undefined): Promise<AuthenticatedUser> {
@@ -43,6 +53,7 @@ export class AuthenticateSession {
       fullName: user.fullName,
       borrowerId: user.borrowerId,
       sessionId: session.id,
+      twoFactorSetupPending: Boolean(this.deps.twoFactor) && TWO_FACTOR_REQUIRED_ROLES.includes(user.role) && !(await this.deps.twoFactor!.isEnabled(user.id)),
     };
   }
 }

@@ -1,4 +1,4 @@
-import type { LoginRequest, SessionUser } from "@app/contracts";
+import type { LoginRequest, LoginResponse, SessionUser, TwoFactorLoginRequest } from "@app/contracts";
 import { useQueryClient } from "@tanstack/react-query";
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import { api, ApiError, onUnauthorized } from "./api";
@@ -6,7 +6,10 @@ import { api, ApiError, onUnauthorized } from "./api";
 interface AuthState {
   /** undefined = todavía comprobando la sesión; null = sin sesión. */
   user: SessionUser | null | undefined;
-  login(credentials: LoginRequest): Promise<SessionUser>;
+  /** Con la contraseña correcta: la sesión, o el reto que se resuelve con el código de la app autenticadora. */
+  login(credentials: LoginRequest): Promise<{ user: SessionUser } | { challenge: string }>;
+  /** Segundo paso del inicio de sesión (la cuenta tiene verificación en dos pasos). */
+  completeTwoFactor(input: TwoFactorLoginRequest): Promise<SessionUser>;
   logout(): Promise<void>;
   can(permission: string): boolean;
 }
@@ -75,15 +78,34 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     [queryClient],
   );
 
-  const login = useCallback(
-    async (credentials: LoginRequest) => {
-      const result = await api<{ user: SessionUser }>("/auth/login", { method: "POST", body: credentials });
+  const startSession = useCallback(
+    (sessionUser: SessionUser) => {
       queryClient.clear();
-      saveProfile(result.user);
-      setUser(result.user);
-      return result.user;
+      saveProfile(sessionUser);
+      setUser(sessionUser);
     },
     [queryClient],
+  );
+
+  const login = useCallback(
+    async (credentials: LoginRequest) => {
+      const result = await api<LoginResponse>("/auth/login", { method: "POST", body: credentials });
+      if ("twoFactorRequired" in result) {
+        return { challenge: result.challenge };
+      }
+      startSession(result.user);
+      return { user: result.user };
+    },
+    [startSession],
+  );
+
+  const completeTwoFactor = useCallback(
+    async (input: TwoFactorLoginRequest) => {
+      const result = await api<{ user: SessionUser }>("/auth/login/two-factor", { method: "POST", body: input });
+      startSession(result.user);
+      return result.user;
+    },
+    [startSession],
   );
 
   const logout = useCallback(async () => {
@@ -97,8 +119,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [queryClient]);
 
   const value = useMemo<AuthState>(
-    () => ({ user, login, logout, can: (permission) => user?.permissions.includes(permission) ?? false }),
-    [user, login, logout],
+    () => ({ user, login, completeTwoFactor, logout, can: (permission) => user?.permissions.includes(permission) ?? false }),
+    [user, login, completeTwoFactor, logout],
   );
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }

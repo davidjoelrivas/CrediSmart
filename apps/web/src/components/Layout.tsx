@@ -6,6 +6,7 @@ import { Icon } from "./ui";
 import { NotificationBell } from "./NotificationBell";
 import { ThemeToggle } from "./theme-toggle";
 import { UserMenu } from "./UserMenu";
+import { RequireTwoFactor } from "./two-factor";
 
 interface NavItem {
   to: string;
@@ -46,7 +47,19 @@ function BrandMark() {
   );
 }
 
+/** El personal de un prestamista y la plataforma. El administrador de plataforma no entra sin su verificación en dos pasos. */
 export function Layout() {
+  const { user } = useAuth();
+  return user?.role === "PLATFORM_ADMIN" ? (
+    <RequireTwoFactor>
+      <AppShell />
+    </RequireTwoFactor>
+  ) : (
+    <AppShell />
+  );
+}
+
+function AppShell() {
   const { can } = useAuth();
   const [menuOpen, setMenuOpen] = useState(false);
   const location = useLocation();

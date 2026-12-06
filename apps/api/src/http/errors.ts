@@ -30,6 +30,7 @@ const BY_NAME: Record<string, { status: number; code: string }> = {
   InvalidLoanTransitionError: { status: 409, code: "CONFLICT" },
   UnauthorizedError: { status: 401, code: "UNAUTHORIZED" },
   ForbiddenError: { status: 403, code: "FORBIDDEN" },
+  TwoFactorSetupRequiredError: { status: 403, code: "TWO_FACTOR_SETUP_REQUIRED" },
 };
 
 function fieldName(path: ReadonlyArray<PropertyKey>): string {

@@ -340,6 +340,17 @@ Solo con el correo encendido (variables de Brevo en el servidor). Sin ellas, «�
 2. **Avisos por correo.** Con el correo comprobado, marca **Recibir mis avisos también por correo**. Provoca un aviso (por ejemplo, que un prestamista haga una oferta a tu solicitud): llega a la campana **y** al correo, con un botón que abre CrediSmart. Desmárcalo y ya no llegan por correo.
 3. **¿Olvidaste tu contraseña?** Cierra sesión. En el inicio de sesión, **¿Olvidaste tu contraseña?** → tu correo → **Enviarme el enlace**. Con un correo que no existe la pantalla dice exactamente lo mismo (no delata quién está registrado). Abre el enlace del correo, elige una contraseña nueva: la vieja deja de servir, se cierran las sesiones abiertas y llega un correo avisando del cambio. El mismo enlace no sirve dos veces, ni después de 30 minutos.
 
+## 33. Verificación en dos pasos (6 de diciembre)
+
+Necesitas una app autenticadora en el teléfono (Google Authenticator, Microsoft Authenticator, Authy, 1Password o Bitwarden). No necesita correo ni ninguna cuenta externa.
+
+1. **Activarla.** Entra con una cuenta de dueño, abre el menú de la cuenta → **Mi seguridad** → **Empezar**. Escanea el código QR con la app (o escribe la clave a mano) y escribe el código de 6 dígitos → **Activar**. Aparecen **10 códigos de respaldo**: cópialos o descárgalos, marca «Ya guardé…» y **Listo**. No se vuelven a mostrar.
+2. **Entrar con ella.** Cierra sesión y entra de nuevo: después de la contraseña pide el **código de verificación**. Un código equivocado lo rechaza; con 5 equivocados la cuenta se bloquea 15 minutos. El código de la app cambia cada 30 segundos y **no sirve dos veces** (si acabas de usar uno, espera al siguiente).
+3. **Código de respaldo.** Vuelve a entrar y, en lugar del código de la app, escribe uno de los de respaldo (con o sin guion). Entra; ese código ya no sirve. En **Mi seguridad** ves cuántos te quedan y puedes crear otros nuevos (los anteriores dejan de servir).
+4. **Desactivarla** (solo si tu rol no la exige): **Mi seguridad → Desactivar**, con tu contraseña y un código.
+5. **Administrador de plataforma.** Entra con la cuenta de plataforma: antes de ver nada aparece **«Activa la verificación en dos pasos»**. Sin activarla no se puede usar nada más. Una vez activa, **no** se puede desactivar.
+6. **Perdió su teléfono.** Con la cuenta del dueño: **Equipo** → en la fila de alguien con «Activada» → **Quitar dos pasos** → confirmar. Esa persona queda sin sesiones y entra solo con su contraseña. Desde **Plataforma → Cuentas** la plataforma hace lo mismo con un dueño o solicitante. En la **Bitácora** queda anotado.
+
 ## Qué mirar para saber que todo está bien
 
 - El **Tablero** siempre cuadra: *Capital total = caja y bancos + prestado*.

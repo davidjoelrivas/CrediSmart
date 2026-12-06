@@ -2,6 +2,7 @@ import type { CreateUserRequest } from "@app/contracts";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState, type FormEvent } from "react";
 import { PaymentAccountsCard } from "../components/payment-accounts";
+import { ResetTwoFactorModal } from "../components/two-factor";
 import { Badge, Button, Card, ErrorNotice, Field, Loading, Modal, PageHead, useToast } from "../components/ui";
 import { api } from "../lib/api";
 import { useAuth } from "../lib/auth";
@@ -124,6 +125,8 @@ export function UsersPage() {
   const { user: me } = useAuth();
   const [creating, setCreating] = useState(false);
   const [resetting, setResetting] = useState<{ id: string; fullName: string } | null>(null);
+  const [resettingTwoFactor, setResettingTwoFactor] = useState<{ id: string; fullName: string } | null>(null);
+  const queryClient = useQueryClient();
 
   return (
     <div className="stack">
@@ -144,6 +147,7 @@ export function UsersPage() {
                   <th>Nombre</th>
                   <th>Rol</th>
                   <th>Acceso</th>
+                  <th>Dos pasos</th>
                   <th />
                 </tr>
               </thead>
@@ -155,11 +159,19 @@ export function UsersPage() {
                       <Badge tone={user.role === "OWNER" ? "info" : "neutral"}>{labelOf(ROLE_LABELS, user.role)}</Badge>
                     </td>
                     <td>{user.email ?? user.phone}</td>
+                    <td>{user.twoFactor ? <Badge tone="ok">Activada</Badge> : <span className="muted">No</span>}</td>
                     <td>
                       {user.id !== me?.id ? (
-                        <Button variant="secondary" small onClick={() => setResetting({ id: user.id, fullName: user.fullName })}>
-                          Restablecer contraseña
-                        </Button>
+                        <div className="row">
+                          <Button variant="secondary" small onClick={() => setResetting({ id: user.id, fullName: user.fullName })}>
+                            Restablecer contraseña
+                          </Button>
+                          {user.twoFactor ? (
+                            <Button variant="secondary" small onClick={() => setResettingTwoFactor({ id: user.id, fullName: user.fullName })}>
+                              Quitar dos pasos
+                            </Button>
+                          ) : null}
+                        </div>
                       ) : null}
                     </td>
                   </tr>
@@ -206,6 +218,14 @@ export function UsersPage() {
       </Card>
       {creating ? <NewUserModal onClose={() => setCreating(false)} /> : null}
       {resetting ? <ResetPasswordModal userId={resetting.id} fullName={resetting.fullName} onClose={() => setResetting(null)} /> : null}
+      {resettingTwoFactor ? (
+        <ResetTwoFactorModal
+          path={`/users/${resettingTwoFactor.id}/two-factor/reset`}
+          fullName={resettingTwoFactor.fullName}
+          onClose={() => setResettingTwoFactor(null)}
+          onDone={() => void queryClient.invalidateQueries({ queryKey: keys.users })}
+        />
+      ) : null}
     </div>
   );
 }

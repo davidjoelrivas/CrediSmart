@@ -1,6 +1,6 @@
 import type { PublicFormView } from "@app/contracts";
 import { useQuery } from "@tanstack/react-query";
-import { useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { Button, Field } from "../components/ui";
 import { api, messageOf } from "../lib/api";
@@ -11,7 +11,7 @@ import { BrandMark } from "../components/PublicShell";
 import { useFeatures } from "../lib/queries";
 
 export function LoginPage() {
-  const { login } = useAuth();
+  const { login, completeTwoFactor } = useAuth();
   const navigate = useNavigate();
   // Un cliente entra por la dirección de su prestamista: /l/<prestamista> lo trae aquí con ?negocio=<prestamista>.
   const [params] = useSearchParams();
@@ -28,13 +28,26 @@ export function LoginPage() {
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const features = useFeatures();
+  // Si la cuenta tiene verificación en dos pasos, la contraseña da un reto y la persona escribe el código de su app.
+  const [challenge, setChallenge] = useState<string | null>(null);
+  const [code, setCode] = useState("");
+  const codeInput = useRef<HTMLInputElement>(null);
+  // Al pasar al segundo paso, el cursor va al campo del código: es el cambio de pantalla que la persona acaba de provocar.
+  useEffect(() => {
+    if (challenge) codeInput.current?.focus();
+  }, [challenge]);
 
   async function submit(event: FormEvent) {
     event.preventDefault();
     setError(null);
     setBusy(true);
     try {
-      await login({ login: identifier, password, organization: lenderSlug });
+      const outcome = await login({ login: identifier, password, organization: lenderSlug });
+      if ("challenge" in outcome) {
+        setChallenge(outcome.challenge);
+        setPassword("");
+        return;
+      }
       navigate("/", { replace: true });
     } catch (caught) {
       setError(messageOf(caught));
@@ -42,6 +55,64 @@ export function LoginPage() {
     } finally {
       setBusy(false);
     }
+  }
+
+  async function submitCode(event: FormEvent) {
+    event.preventDefault();
+    setError(null);
+    setBusy(true);
+    try {
+      await completeTwoFactor({ challenge: challenge!, code });
+      navigate("/", { replace: true });
+    } catch (caught) {
+      const message = messageOf(caught);
+      setError(message);
+      setCode("");
+      // El reto venció o se agotaron los intentos: hay que escribir la contraseña de nuevo.
+      if (message.includes("venció")) setChallenge(null);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  function backToPassword() {
+    setChallenge(null);
+    setCode("");
+    setError(null);
+  }
+
+  if (challenge) {
+    return (
+      <main className="login">
+        <div className="login-theme">
+          <ThemeToggle />
+        </div>
+        <form className="login-card" onSubmit={submitCode} noValidate>
+          <div className="brand">
+            <BrandMark />
+            CrediSmart
+          </div>
+          <div>
+            <h1 style={{ fontSize: "1.35rem" }}>Verificación en dos pasos</h1>
+            <p className="muted">Abre tu app autenticadora y escribe el código de 6 dígitos de CrediSmart.</p>
+          </div>
+          {error ? (
+            <div className="notice danger" role="alert">
+              {error}
+            </div>
+          ) : null}
+          <Field label="Código de verificación" hint="¿Perdiste tu teléfono? Escribe uno de tus códigos de respaldo.">
+            {(props) => <input {...props} ref={codeInput} type="text" inputMode="text" autoComplete="one-time-code" autoCapitalize="characters" maxLength={20} value={code} onChange={(event) => setCode(event.target.value)} />}
+          </Field>
+          <Button type="submit" loading={busy} disabled={code.trim().length < 6}>
+            Verificar
+          </Button>
+          <Button variant="secondary" type="button" onClick={backToPassword}>
+            Volver
+          </Button>
+        </form>
+      </main>
+    );
   }
 
   return (

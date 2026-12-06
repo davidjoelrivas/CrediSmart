@@ -1,5 +1,6 @@
 import type { SessionUser } from "@app/contracts";
 import { screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import axe from "axe-core";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { mockServer, owner, renderAt } from "./test-utils";
@@ -34,6 +35,29 @@ describe("accesibilidad de las pantallas principales", () => {
     mockServer(noSession);
     renderAt(path);
     await screen.findAllByText(text);
+
+    expect(await violationsOf()).toEqual([]);
+  });
+
+  it("el segundo paso del inicio de sesión (código de la app) no tiene fallas", async () => {
+    const user = userEvent.setup();
+    mockServer({ ...noSession, "POST /auth/login": { body: { twoFactorRequired: true, challenge: "reto-de-prueba-0123456789" } } });
+    renderAt("/login");
+    await user.type(await screen.findByLabelText("Correo o teléfono"), "duena@ejemplo.com");
+    await user.type(screen.getByLabelText("Contraseña"), "una-clave-larga-123");
+    await user.click(screen.getByRole("button", { name: "Entrar" }));
+    await screen.findByLabelText("Código de verificación");
+
+    expect(await violationsOf()).toEqual([]);
+  });
+
+  it("la pantalla que obliga al administrador a activar los dos pasos no tiene fallas", async () => {
+    mockServer({
+      "GET /auth/me": { body: { user: admin } },
+      "GET /account/two-factor": { body: { twoFactor: { enabled: false, required: true, backupCodesLeft: 0 } } },
+    });
+    renderAt("/");
+    await screen.findByRole("heading", { name: "Activa la verificación en dos pasos" });
 
     expect(await violationsOf()).toEqual([]);
   });

@@ -28,7 +28,8 @@ Este documento resume cómo está protegido el sistema, ordenado según el está
 - **Bloqueo de la cuenta** tras 5 intentos fallidos durante 15 minutos, y **límite de inicios de sesión por minuto y por dirección IP**.
 - El mensaje de error es el mismo si el usuario no existe o la clave está mal («Credenciales incorrectas»).
 - Cambiar la contraseña exige la actual y cierra las demás sesiones. El dueño puede **restablecer la contraseña de otra persona**: se crea una provisional que se ve una sola vez, se cierran sus sesiones y queda en la bitácora (sin la contraseña).
-- ⬜ **Segundo factor (2FA) y recuperación por correo:** previstos en R2; hoy la recuperación la hace el dueño o el comando `users:reset-password`.
+- ✅ **Verificación en dos pasos (TOTP, RFC 6238):** con una app autenticadora; el secreto se guarda **cifrado** (AES-256-GCM, la misma llave de campos que el DNI) y cada código se acepta **una sola vez** (también si dos solicitudes llegan a la vez). Con la contraseña correcta no nace la sesión: se crea un **reto** que vence a los 5 minutos y admite 5 intentos, y los códigos equivocados cuentan para el bloqueo de la cuenta igual que las contraseñas equivocadas. Hay 10 **códigos de respaldo** de un solo uso (se guarda solo su resumen). **Obligatoria para el administrador de plataforma**: sin ella el servidor bloquea todo menos configurarla. Desactivarla exige contraseña y un código; quien perdió su teléfono se la pide al dueño (equipo), a la plataforma o al operador (`users:reset-two-factor`), y queda en la bitácora.
+- ✅ **Recuperación por correo:** enlace de un solo uso (ver más abajo); además, el dueño o el comando `users:reset-password`.
 
 ### V3 Sesiones
 - El identificador de sesión es aleatorio; en la base solo se guarda su **huella**, no el valor.

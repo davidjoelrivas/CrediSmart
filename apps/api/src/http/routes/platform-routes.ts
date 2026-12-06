@@ -58,7 +58,15 @@ export function registerPlatformRoutes(app: FastifyInstance, services: Services)
   // Soporte de cuentas: encontrar a un solicitante o a un dueño, restablecer su contraseña y suspender solicitantes.
   app.get("/api/v1/platform/accounts", platform, async (request) => {
     const { q } = searchAccountsQuery.parse(request.query);
-    return { accounts: await services.platformQueries.accounts(q) };
+    const accounts = await services.platformQueries.accounts(q);
+    const withTwoFactor = await services.twoFactor.enabledAmong(accounts.map((account) => account.id));
+    return { accounts: accounts.map((account) => ({ ...account, twoFactor: withTwoFactor.has(account.id) })) };
+  });
+
+  // Quitar la verificación en dos pasos de quien perdió su teléfono (queda en la bitácora y se cierran sus sesiones).
+  app.post("/api/v1/platform/accounts/:id/two-factor/reset", { ...platform, config: { rateLimit: { max: 20, timeWindow: "1 minute" } } }, async (request) => {
+    const { id } = idParams.parse(request.params);
+    return services.resetTwoFactor.execute(contextOf(request), id, "PLATFORM");
   });
 
   app.post("/api/v1/platform/accounts/:id/reset-password", { ...platform, config: { rateLimit: { max: 20, timeWindow: "1 minute" } } }, async (request) => {

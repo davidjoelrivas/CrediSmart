@@ -4,6 +4,7 @@ import { ROLE_LABELS, labelOf } from "../lib/format";
 import { useInstallPrompt } from "../lib/install";
 import { useDismiss } from "../lib/use-dismiss";
 import { ChangePasswordModal, EmailModal } from "./account-modals";
+import { SecurityModal } from "./two-factor";
 
 function initialsOf(name: string): string {
   const parts = name.trim().split(/\s+/).filter(Boolean);
@@ -14,7 +15,7 @@ function initialsOf(name: string): string {
 export function UserMenu() {
   const { user, logout } = useAuth();
   const [open, setOpen] = useState(false);
-  const [dialog, setDialog] = useState<"password" | "email" | null>(null);
+  const [dialog, setDialog] = useState<"password" | "email" | "security" | null>(null);
   const ref = useRef<HTMLDivElement>(null);
   const install = useInstallPrompt();
   const closeMenu = useCallback(() => setOpen(false), []);
@@ -56,6 +57,9 @@ export function UserMenu() {
           <button type="button" role="menuitem" onClick={choose(() => setDialog("password"))}>
             Cambiar contraseña
           </button>
+          <button type="button" role="menuitem" onClick={choose(() => setDialog("security"))}>
+            Mi seguridad
+          </button>
           <button type="button" role="menuitem" className="danger-item" onClick={choose(() => void logout())}>
             Cerrar sesión
           </button>
@@ -63,6 +67,7 @@ export function UserMenu() {
       ) : null}
       {dialog === "password" ? <ChangePasswordModal onClose={closeDialog} /> : null}
       {dialog === "email" ? <EmailModal onClose={closeDialog} /> : null}
+      {dialog === "security" ? <SecurityModal onClose={closeDialog} /> : null}
     </div>
   );
 }

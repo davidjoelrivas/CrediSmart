@@ -104,3 +104,50 @@ export interface SessionRepository {
   /** Cierra todas las sesiones de la persona menos la indicada (la que está usando ahora). */
   revokeOthers(userId: string, keepSessionId: string, now: Date): Promise<void>;
 }
+
+/** El secreto de la app autenticadora de una cuenta, ya descifrado. */
+export interface TwoFactorRecord {
+  userId: string;
+  secret: string;
+  /** Falso mientras la persona la está configurando: todavía no se le exige. */
+  confirmed: boolean;
+  /** Último periodo de 30 segundos aceptado: un mismo código no sirve dos veces. */
+  lastStep: number | null;
+}
+
+/** El reto que se crea al escribir bien la contraseña de una cuenta con dos pasos: sin resolverlo no hay sesión. */
+export interface LoginChallenge {
+  id: string;
+  userId: string;
+  attempts: number;
+}
+
+/** La verificación en dos pasos (app autenticadora y códigos de respaldo) y los retos de inicio de sesión. */
+export interface TwoFactorRepository {
+  find(userId: string): Promise<TwoFactorRecord | null>;
+  /** Tiene la verificación en dos pasos activa (configurada y confirmada). */
+  isEnabled(userId: string): Promise<boolean>;
+  /** Cuáles de estas cuentas la tienen activa. */
+  enabledAmong(userIds: string[]): Promise<Set<string>>;
+  /** Guarda un secreto sin confirmar; reemplaza otro sin confirmar. No toca uno ya confirmado. */
+  saveUnconfirmed(userId: string, secret: string, now: Date): Promise<void>;
+  /** Confirma el secreto y guarda los códigos de respaldo, todo junto. */
+  activate(userId: string, backupCodes: Array<{ id: string; codeHash: string }>, now: Date): Promise<void>;
+  /** Marca un periodo como usado. Falso si ya se había usado ese periodo o uno posterior (el código se repitió). */
+  acceptStep(userId: string, step: number): Promise<boolean>;
+  /** Gasta un código de respaldo. Falso si no existe o ya se usó. */
+  useBackupCode(userId: string, codeHash: string, now: Date): Promise<boolean>;
+  backupCodesLeft(userId: string): Promise<number>;
+  /** Cambia todos los códigos de respaldo por otros nuevos. */
+  replaceBackupCodes(userId: string, backupCodes: Array<{ id: string; codeHash: string }>, now: Date): Promise<void>;
+  /** Borra todo rastro de la verificación en dos pasos (secreto, códigos de respaldo y retos pendientes). Verdadero si estaba activa. */
+  remove(userId: string): Promise<boolean>;
+
+  saveChallenge(challenge: { id: string; userId: string; tokenHash: string; expiresAt: Date }, now: Date): Promise<void>;
+  /** El reto vigente (sin usar y sin vencer) de ese token. */
+  findChallenge(tokenHash: string, now: Date): Promise<LoginChallenge | null>;
+  /** Suma un intento fallido y devuelve cuántos lleva. */
+  registerChallengeFailure(challengeId: string): Promise<number>;
+  /** Usa el reto de una sola vez. Falso si ya estaba usado o venció. */
+  consumeChallenge(challengeId: string, now: Date): Promise<boolean>;
+}
