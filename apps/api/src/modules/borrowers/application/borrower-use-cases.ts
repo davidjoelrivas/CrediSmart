@@ -19,6 +19,8 @@ export interface CreateBorrowerInput {
   address?: string;
   /** El cliente aceptó el aviso de privacidad (obligatorio para guardar sus datos). */
   privacyConsent: boolean;
+  /** Quien lo registra es un cobrador: el cliente nace en su cartera. El dueño lo deja sin cobrador y lo asigna después. */
+  collectorId?: string | null;
 }
 
 /** Registra un cliente nuevo. El DNI no se puede repetir dentro de la organización. */
@@ -46,6 +48,7 @@ export class CreateBorrower {
         status: "ACTIVE",
         privacyConsentOn: today,
         createdOn: today,
+        collectorId: input.collectorId ?? null,
       };
       await repositories.borrowers.save(borrower);
       await repositories.audit.record({
@@ -117,17 +120,17 @@ export class BorrowerQueries {
 
   /** Busca por nombre o teléfono, o por DNI completo si el texto tiene 13 dígitos. */
   /** Cuántos clientes coinciden con la búsqueda (para paginar la lista). */
-  async count(context: RequestContext, text?: string): Promise<number> {
+  async count(context: RequestContext, text?: string, collectorId?: string | null): Promise<number> {
     const trimmed = text?.trim() ?? "";
     if (/^[\d\s-]{13,17}$/.test(trimmed) && trimmed.replace(/[\s-]/g, "").length === 13) {
-      return (await this.search(context, { text: trimmed })).length;
+      return (await this.search(context, { text: trimmed, collectorId })).length;
     }
-    return this.deps.repositories.borrowers.count(context.organizationId, trimmed === "" ? undefined : trimmed);
+    return this.deps.repositories.borrowers.count(context.organizationId, trimmed === "" ? undefined : trimmed, collectorId);
   }
 
   async search(
     context: RequestContext,
-    input: { text?: string; limit?: number; offset?: number },
+    input: { text?: string; limit?: number; offset?: number; collectorId?: string | null },
   ): Promise<BorrowerView[]> {
     const text = input.text?.trim() ?? "";
     const limit = Math.min(Math.max(input.limit ?? 50, 1), 200);
@@ -138,10 +141,12 @@ export class BorrowerQueries {
         context.organizationId,
         text.replace(/[\s-]/g, ""),
       );
-      return found ? [viewOf(found)] : [];
+      // Quien solo ve su cartera no encuentra por DNI a un cliente de otro.
+      return found && (input.collectorId === undefined || found.collectorId === input.collectorId) ? [viewOf(found)] : [];
     }
     const borrowers = await this.deps.repositories.borrowers.search(context.organizationId, {
       text: text === "" ? undefined : text,
+      collectorId: input.collectorId,
       limit,
       offset,
     });

@@ -4,6 +4,8 @@ import type { BorrowerReference } from "../domain/reference";
 export interface BorrowerSearch {
   /** Texto que se busca dentro del nombre o del teléfono. */
   text?: string;
+  /** Solo los de la cartera de ese cobrador; `null` = solo los que no tienen cobrador; sin indicar = todos. */
+  collectorId?: string | null;
   limit: number;
   offset: number;
 }
@@ -26,5 +28,9 @@ export interface BorrowerRepository {
   namesByIds(organizationId: string, ids: readonly string[]): Promise<Map<string, string>>;
   search(organizationId: string, search: BorrowerSearch): Promise<Borrower[]>;
   /** Cuántos clientes coinciden con la búsqueda (para paginar). */
-  count(organizationId: string, text?: string): Promise<number>;
+  count(organizationId: string, text?: string, collectorId?: string | null): Promise<number>;
+  /** Pone (o quita, con null) el cobrador de varios clientes a la vez. Devuelve a cuántos cambió. */
+  assignCollector(organizationId: string, borrowerIds: readonly string[], collectorId: string | null): Promise<number>;
+  /** Quién cobra a cada cliente (null = sin cobrador). */
+  collectorAssignments(organizationId: string): Promise<Map<string, string | null>>;
 }

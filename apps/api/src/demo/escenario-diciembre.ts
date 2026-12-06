@@ -30,6 +30,8 @@ export interface ResumenDelEscenario {
   prestamosActivos: number;
   prestamosPagados: number;
   prestamosEnMora: number;
+  /** Cuántos clientes quedaron en la cartera del cobrador (los demás quedan sin cobrador, para que el dueño los asigne). */
+  clientesDelCobrador: number;
 }
 
 interface Persona {
@@ -57,6 +59,7 @@ export async function cargarEscenarioDeDiciembre(
   const dueno: RequestContext = { organizationId: ids.organizationId, actorId: ids.ownerId };
   const cobrador: RequestContext = { organizationId: ids.organizationId, actorId: ids.collectorId ?? ids.ownerId };
   const clientes: ClienteDelEscenario[] = [];
+  const borrowerIds: string[] = [];
 
   /** Ejecuta algo «ese día»: el reloj del sistema marca esa fecha mientras dura. */
   const el = async <T>(fecha: string, trabajo: () => Promise<T>): Promise<T> => {
@@ -133,7 +136,10 @@ export async function cargarEscenarioDeDiciembre(
 
   const mora = (porDiaBp: number): LateFeeConfig => ({ type: "PERCENT_PER_DAY", rateBp: porDiaBp });
   const moraSobreAtraso = (bp: number): LateFeeConfig => ({ type: "PERCENT_OF_OVERDUE", rateBp: bp });
-  const anotar = (persona: Persona, c: Awaited<ReturnType<typeof darDeAlta>>, situacion: string) => clientes.push({ nombre: persona.nombre, acceso: c.acceso, contrasenaProvisional: c.contrasena, situacion });
+  const anotar = (persona: Persona, c: Awaited<ReturnType<typeof darDeAlta>>, situacion: string) => {
+    borrowerIds.push(c.borrowerId);
+    clientes.push({ nombre: persona.nombre, acceso: c.acceso, contrasenaProvisional: c.contrasena, situacion });
+  };
 
   // ---------------------------------------------------------------------------------------------
   // 1 de octubre: el dueño aporta el capital con el que va a prestar.
@@ -275,6 +281,12 @@ export async function cargarEscenarioDeDiciembre(
   const tablero = await el(CORTE_DEL_ESCENARIO, () => services.getDashboard.execute(dueno));
   const capacidad = await services.loanQueries.capacity(dueno);
 
+  // La cartera del cobrador: los seis primeros clientes. Los otros cuatro quedan sin cobrador, a la vista del dueño, para mostrar cómo se asignan.
+  const carteraDelCobrador = ids.collectorId ? borrowerIds.slice(0, 6) : [];
+  if (ids.collectorId) {
+    await services.assignPortfolio.execute(dueno, { borrowerIds: carteraDelCobrador, collectorId: ids.collectorId });
+  }
+
   return {
     clientes,
     capitalCents: tablero.capital.totalCents,
@@ -283,5 +295,6 @@ export async function cargarEscenarioDeDiciembre(
     prestamosActivos: tablero.loans.active,
     prestamosPagados: tablero.loans.paidOff,
     prestamosEnMora: tablero.risk.overdueLoans,
+    clientesDelCobrador: carteraDelCobrador.length,
   };
 }

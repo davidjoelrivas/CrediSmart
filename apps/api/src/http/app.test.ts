@@ -75,7 +75,11 @@ async function createBorrower(cookie: string, nationalId = "0801-1990-12345") {
     privacyConsent: true,
   });
   expect(response.statusCode).toBe(201);
-  return response.json().borrower as { id: string };
+  const borrower = response.json().borrower as { id: string };
+  // Estas pruebas de roles dan por hecho que el cobrador tiene a este cliente en su cartera (lo que la cartera restringe se prueba en portfolio.test.ts).
+  const collector = (await system.users.findByLogin({ email: "cobrador@ejemplo.com" }))!;
+  await system.services.assignPortfolio.execute({ organizationId: ORGANIZATION, actorId: collector.id }, { borrowerIds: [borrower.id], collectorId: collector.id }).catch(() => undefined); // (si el cliente es de otro negocio, no hay nada que asignar)
+  return borrower;
 }
 
 async function activeLoan(cookie: string, nationalId?: string) {

@@ -1,6 +1,10 @@
 import { describe, expect, it } from "vitest";
 import {
   addPaymentAccountRequest,
+  assignPortfolioRequest,
+  borrowerSearchQuery,
+  collectorResultsQuery,
+  reassignPortfolioRequest,
   addReferenceRequest,
   createLoanRequestRequest,
   decideLoanRequestRequest,
@@ -56,5 +60,39 @@ describe("contratos de las funciones de cierre de R1", () => {
   it("castigo: pide un motivo", () => {
     expect(writeOffLoanRequest.safeParse({ reason: "Se fue del país" }).success).toBe(true);
     expect(writeOffLoanRequest.safeParse({ reason: "no" }).success).toBe(false);
+  });
+});
+
+describe("cartera de los cobradores", () => {
+  const id = "01900000-0000-7000-8000-000000000001";
+
+  it("asignar: de 1 a 500 clientes, a un cobrador o a nadie (null)", () => {
+    expect(assignPortfolioRequest.safeParse({ borrowerIds: [id], collectorId: id }).success).toBe(true);
+    expect(assignPortfolioRequest.safeParse({ borrowerIds: [id], collectorId: null }).success).toBe(true);
+    expect(assignPortfolioRequest.safeParse({ borrowerIds: [], collectorId: id }).success).toBe(false);
+    expect(assignPortfolioRequest.safeParse({ borrowerIds: Array.from({ length: 501 }, () => id), collectorId: id }).success).toBe(false);
+    expect(assignPortfolioRequest.safeParse({ borrowerIds: ["no-es-un-id"], collectorId: id }).success).toBe(false);
+    expect(assignPortfolioRequest.safeParse({ borrowerIds: [id] }).success).toBe(false);
+  });
+
+  it("reasignar: a un cobrador o a nadie (null)", () => {
+    expect(reassignPortfolioRequest.safeParse({ toCollectorId: id }).success).toBe(true);
+    expect(reassignPortfolioRequest.safeParse({ toCollectorId: null }).success).toBe(true);
+    expect(reassignPortfolioRequest.safeParse({ toCollectorId: "alguien" }).success).toBe(false);
+  });
+
+  it("buscar clientes de una cartera: un cobrador, «none» o nada", () => {
+    expect(borrowerSearchQuery.parse({ collector: "none" }).collector).toBe("none");
+    expect(borrowerSearchQuery.parse({ collector: id }).collector).toBe(id);
+    expect(borrowerSearchQuery.parse({}).collector).toBeUndefined();
+    expect(borrowerSearchQuery.safeParse({ collector: "todos" }).success).toBe(false);
+  });
+
+  it("resultados: el mes es AAAA-MM", () => {
+    expect(collectorResultsQuery.parse({ month: "2026-12" }).month).toBe("2026-12");
+    expect(collectorResultsQuery.parse({}).month).toBeUndefined();
+    for (const month of ["2026-13", "2026-00", "diciembre", "2026-1"]) {
+      expect(collectorResultsQuery.safeParse({ month }).success).toBe(false);
+    }
   });
 });

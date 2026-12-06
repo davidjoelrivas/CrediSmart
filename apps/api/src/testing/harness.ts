@@ -74,6 +74,7 @@ export function createHarness(
         address: null,
         status: "ACTIVE",
         privacyConsentOn: "2026-01-01",
+        collectorId: null,
         createdOn: "2026-01-01",
       });
     }

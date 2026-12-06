@@ -159,14 +159,14 @@ const PERMISSIONS_BY_ROLE: Record<Role, ReadonlySet<Permission>> = {
     "payments:locate",
     "marketplace:offer",
   ]),
-  // El cobrador atiende clientes y cobra, pero no mueve el capital ni corrige pagos.
+  // El cobrador atiende clientes y cobra, pero no mueve el capital ni corrige pagos. Ve solo SU cartera (los clientes que el dueño le
+  // asigna) y no el tablero del negocio: ahí están el capital, los ingresos y los clientes de los demás.
   COLLECTOR: new Set<Permission>([
     "borrowers:read",
     "borrowers:write",
     "loans:read",
     "loans:simulate",
     "payments:register",
-    "reports:read",
     "prescreening:read",
     "collections:contact",
     "requests:read",

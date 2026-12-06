@@ -116,6 +116,11 @@ export class InMemoryDatabase {
   /** Enlaces públicos de las organizaciones (texto a id); no forman parte de las transacciones. */
   readonly slugs = new Map<string, string>();
 
+  /** Los clientes de la cartera de un cobrador. */
+  async borrowerIdsOf(organizationId: string, collectorId: string): Promise<Set<string>> {
+    return new Set([...this.state.borrowers.values()].filter((borrower) => borrower.organizationId === organizationId && borrower.collectorId === collectorId).map((borrower) => borrower.id));
+  }
+
   repositories(): Repositories {
     return {
       organizations: new InMemoryOrganizationRepository(this),
@@ -418,14 +423,31 @@ class InMemoryBorrowerRepository implements BorrowerRepository {
     return this.ofOrganization(organizationId)
       .filter(
         (borrower) =>
-          !text || borrower.fullName.toLowerCase().includes(text) || (borrower.phone ?? "").includes(text),
+          (!text || borrower.fullName.toLowerCase().includes(text) || (borrower.phone ?? "").includes(text)) &&
+          (search.collectorId === undefined || borrower.collectorId === search.collectorId),
       )
       .sort((a, b) => a.fullName.localeCompare(b.fullName))
       .slice(search.offset, search.offset + search.limit);
   }
 
-  async count(organizationId: string, text?: string): Promise<number> {
-    return (await this.search(organizationId, { text, limit: Number.MAX_SAFE_INTEGER, offset: 0 })).length;
+  async count(organizationId: string, text?: string, collectorId?: string | null): Promise<number> {
+    return (await this.search(organizationId, { text, collectorId, limit: Number.MAX_SAFE_INTEGER, offset: 0 })).length;
+  }
+
+  async assignCollector(organizationId: string, borrowerIds: readonly string[], collectorId: string | null): Promise<number> {
+    let changed = 0;
+    for (const id of borrowerIds) {
+      const borrower = this.database.state.borrowers.get(`${organizationId}:${id}`);
+      if (borrower) {
+        this.database.state.borrowers.set(`${organizationId}:${id}`, { ...borrower, collectorId });
+        changed += 1;
+      }
+    }
+    return changed;
+  }
+
+  async collectorAssignments(organizationId: string): Promise<Map<string, string | null>> {
+    return new Map(this.ofOrganization(organizationId).map((borrower) => [borrower.id, borrower.collectorId]));
   }
 }
 
@@ -450,12 +472,13 @@ class InMemoryLoanRepository implements LoanRepository {
 
   async listPage(
     organizationId: string,
-    filter: { status?: Loan["status"]; borrowerId?: string },
+    filter: { status?: Loan["status"]; borrowerId?: string; collectorId?: string },
     limit: number,
     offset: number,
   ): Promise<{ loans: Loan[]; total: number }> {
+    const mine = filter.collectorId ? await this.database.borrowerIdsOf(organizationId, filter.collectorId) : null;
     const matching = (await this.listByOrganization(organizationId))
-      .filter((loan) => (!filter.status || loan.status === filter.status) && (!filter.borrowerId || loan.borrowerId === filter.borrowerId))
+      .filter((loan) => (!filter.status || loan.status === filter.status) && (!filter.borrowerId || loan.borrowerId === filter.borrowerId) && (!mine || mine.has(loan.borrowerId)))
       .sort((first, second) => second.code.localeCompare(first.code));
     return { loans: matching.slice(offset, offset + limit), total: matching.length };
   }
@@ -518,6 +541,16 @@ class InMemoryPaymentRepository implements PaymentRepository {
           payment.organizationId === organizationId && payment.receivedOn >= from && payment.receivedOn <= to,
       )
       .reduce((sum, payment) => sum.add(payment.amount), Money.zero());
+  }
+
+  async netReceivedByLoanBetween(organizationId: string, from: string, to: string): Promise<Map<string, Money>> {
+    const totals = new Map<string, Money>();
+    for (const payment of this.database.state.payments) {
+      if (payment.organizationId === organizationId && payment.receivedOn >= from && payment.receivedOn <= to) {
+        totals.set(payment.loanId, (totals.get(payment.loanId) ?? Money.zero()).add(payment.amount));
+      }
+    }
+    return totals;
   }
 
   async listByLoan(organizationId: string, loanId: string): Promise<Payment[]> {

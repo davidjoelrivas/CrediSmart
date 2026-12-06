@@ -8,6 +8,7 @@ import {
   UpdateBorrower,
 } from "../modules/borrowers/application/borrower-use-cases";
 import { PostgresAuditLog } from "../modules/audit/infrastructure/postgres/postgres-audit-log";
+import { AssignPortfolio, CollectorResults, PortfolioAccess, ReassignPortfolio } from "../modules/borrowers/application/portfolio";
 import { AccountingQueries, RecordCapitalMovement } from "../modules/accounting/application/accounting-use-cases";
 import { ReceiptQueries } from "../modules/collections/application/receipt-queries";
 import { EarlySettlement } from "../modules/collections/application/early-settlement";
@@ -158,6 +159,10 @@ export function composePostgresServices(
     resetTwoFactor: new ResetTwoFactor(twoFactorDeps),
     twoFactor,
     users,
+    portfolio: new PortfolioAccess({ repositories }),
+    assignPortfolio: new AssignPortfolio({ unitOfWork, users, clock }),
+    reassignPortfolio: new ReassignPortfolio({ unitOfWork, users, clock }),
+    collectorResults: new CollectorResults({ repositories, users, clock }),
     createBorrower: new CreateBorrower({ unitOfWork, clock, ids }),
     updateBorrower: new UpdateBorrower({ unitOfWork, clock }),
     borrowerQueries: new BorrowerQueries({ repositories }),

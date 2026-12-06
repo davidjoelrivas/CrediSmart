@@ -13,7 +13,7 @@ import type { Borrower, BorrowerStatus } from "../../domain/borrower";
 
 const COLUMNS = `id, organization_id, full_name, national_id_enc, phone, address, status,
   to_char(privacy_consent_at AT TIME ZONE 'America/Tegucigalpa', 'YYYY-MM-DD') AS privacy_consent_on,
-  to_char(created_at AT TIME ZONE 'America/Tegucigalpa', 'YYYY-MM-DD') AS created_on`;
+  to_char(created_at AT TIME ZONE 'America/Tegucigalpa', 'YYYY-MM-DD') AS created_on, collector_id`;
 
 /** Escapa los comodines de LIKE para que lo que escribe el usuario se busque literalmente. */
 function likePattern(text: string): string {
@@ -38,6 +38,7 @@ export class PostgresBorrowerRepository implements BorrowerRepository {
       status: asString(row.status) as BorrowerStatus,
       privacyConsentOn: asNullableString(row.privacy_consent_on),
       createdOn: asString(row.created_on),
+      collectorId: asNullableString(row.collector_id),
     };
   }
 
@@ -45,10 +46,11 @@ export class PostgresBorrowerRepository implements BorrowerRepository {
     await runStatement(
       this.db,
       `INSERT INTO borrowers
-         (id, organization_id, full_name, national_id_enc, national_id_hash, phone, address, status, privacy_consent_at)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9::date)
+         (id, organization_id, full_name, national_id_enc, national_id_hash, phone, address, status, privacy_consent_at, collector_id)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9::date, $10)
        ON CONFLICT (id) DO UPDATE SET full_name = EXCLUDED.full_name, phone = EXCLUDED.phone,
          address = EXCLUDED.address, status = EXCLUDED.status`,
+      // Al corregir un cliente NO se toca su cobrador: eso solo cambia con asignar o reasignar la cartera.
       [
         borrower.id,
         borrower.organizationId,
@@ -59,6 +61,7 @@ export class PostgresBorrowerRepository implements BorrowerRepository {
         borrower.address,
         borrower.status,
         borrower.privacyConsentOn,
+        borrower.collectorId,
       ],
     );
   }
@@ -102,27 +105,48 @@ export class PostgresBorrowerRepository implements BorrowerRepository {
     return new Map(rows.map((row) => [asString(row.id), asString(row.full_name)]));
   }
 
+  /**
+   * Los parámetros del filtro de la lista: el texto (en nombre o teléfono) y la cartera. `$3` dice si se filtra por cobrador y `$4` cuál
+   * (null = los que no tienen cobrador). Las consultas son siempre las mismas, con parámetros: nada se arma con texto.
+   */
+  private filterParams(organizationId: string, text: string | undefined, collectorId: string | null | undefined): unknown[] {
+    return [organizationId, text ? likePattern(text) : null, collectorId === undefined, collectorId ?? null];
+  }
+
   async search(organizationId: string, search: BorrowerSearch): Promise<Borrower[]> {
-    const rows = search.text
-      ? await selectRows(
-          this.db,
-          `SELECT ${COLUMNS} FROM borrowers
-           WHERE organization_id = $1 AND (full_name ILIKE $2 OR phone ILIKE $2)
-           ORDER BY full_name LIMIT $3 OFFSET $4`,
-          [organizationId, likePattern(search.text), search.limit, search.offset],
-        )
-      : await selectRows(
-          this.db,
-          `SELECT ${COLUMNS} FROM borrowers WHERE organization_id = $1
-           ORDER BY full_name LIMIT $2 OFFSET $3`,
-          [organizationId, search.limit, search.offset],
-        );
+    const rows = await selectRows(
+      this.db,
+      `SELECT ${COLUMNS} FROM borrowers
+       WHERE organization_id = $1
+         AND ($2::text IS NULL OR full_name ILIKE $2 OR phone ILIKE $2)
+         AND ($3::boolean OR ($4::uuid IS NULL AND collector_id IS NULL) OR collector_id = $4::uuid)
+       ORDER BY full_name LIMIT $5 OFFSET $6`,
+      [...this.filterParams(organizationId, search.text, search.collectorId), search.limit, search.offset],
+    );
     return rows.map((row) => this.borrowerOf(row));
   }
-  async count(organizationId: string, text?: string): Promise<number> {
-    const [row] = text
-      ? await selectRows(this.db, "SELECT count(*)::int AS total FROM borrowers WHERE organization_id = $1 AND (full_name ILIKE $2 OR phone ILIKE $2)", [organizationId, likePattern(text)])
-      : await selectRows(this.db, "SELECT count(*)::int AS total FROM borrowers WHERE organization_id = $1", [organizationId]);
+
+  async count(organizationId: string, text?: string, collectorId?: string | null): Promise<number> {
+    const [row] = await selectRows(
+      this.db,
+      `SELECT count(*)::int AS total FROM borrowers
+       WHERE organization_id = $1
+         AND ($2::text IS NULL OR full_name ILIKE $2 OR phone ILIKE $2)
+         AND ($3::boolean OR ($4::uuid IS NULL AND collector_id IS NULL) OR collector_id = $4::uuid)`,
+      this.filterParams(organizationId, text, collectorId),
+    );
     return asNumber(row?.total ?? 0);
+  }
+
+  async assignCollector(organizationId: string, borrowerIds: readonly string[], collectorId: string | null): Promise<number> {
+    if (borrowerIds.length === 0) {
+      return 0;
+    }
+    return runStatement(this.db, "UPDATE borrowers SET collector_id = $3 WHERE organization_id = $1 AND id = ANY($2::uuid[])", [organizationId, [...borrowerIds], collectorId]);
+  }
+
+  async collectorAssignments(organizationId: string): Promise<Map<string, string | null>> {
+    const rows = await selectRows(this.db, "SELECT id, collector_id FROM borrowers WHERE organization_id = $1", [organizationId]);
+    return new Map(rows.map((row) => [asString(row.id), asNullableString(row.collector_id)]));
   }
 }
