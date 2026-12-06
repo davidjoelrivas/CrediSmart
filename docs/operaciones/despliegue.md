@@ -11,6 +11,8 @@ CrediSmart corre como **un único servicio Node**: la API (`/api/v1/*`) y la apl
 | `NODE_ENV=production` | Sí | Cookies seguras, HSTS y registros en JSON |
 | `PUBLIC_BASE_URL` | Sí | Dirección `https://…` pública. Es la que lleva el QR de los recibos |
 | `PORT` | No | Lo define la plataforma |
+| `BREVO_API_KEY` + `MAIL_FROM_ADDRESS` | No | Encienden el correo («¿Olvidaste tu contraseña?», «Mi correo» y los avisos por correo). Sin ellas el correo queda apagado y todo lo demás funciona igual. La clave se crea en Brevo (*SMTP & API → API Keys*); el remitente debe estar verificado en Brevo (*Senders*). Se usa la API web de Brevo porque Render gratis bloquea SMTP |
+| `MAIL_FROM_NAME` | No | Nombre del remitente (por omisión, «CrediSmart») |
 
 En producción el servidor se niega a arrancar si `PUBLIC_BASE_URL` no empieza con `https://`.
 

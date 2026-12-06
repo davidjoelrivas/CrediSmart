@@ -91,12 +91,13 @@ Una **migración** es un archivo `.sql` que hace **un cambio** en la estructura 
 | 0023 | Seguimiento del mercado: en la solicitud aceptada se guarda **qué pedido** se creó en el negocio del prestamista (para que la persona vea si lo aprobaron o rechazaron), y en las ofertas la **fecha de corrección**. Solo agrega columnas que aceptan vacío. |
 | 0024 | **Plan de cada prestamista** (Prueba, Básico, Profesional, Empresarial). Vacío = piloto sin límites (así quedan los negocios que ya existían). El sistema aplica sus límites de préstamos abiertos y de usuarios del equipo. |
 | 0025 | **Facturación de la suscripción**: el precio mensual de cada plan (`plan_prices`) y las facturas mensuales de cada prestamista (`subscription_invoices`), que se pagan o se anulan con motivo, nunca se borran. |
+| 0026 | **Correo de las cuentas**: en `users`, si el correo se comprobó (`email_verified_at`) y si la persona quiere avisos por correo (`email_notifications`); los **enlaces para recuperar la contraseña** (`password_reset_tokens`) y los **códigos para comprobar un correo** (`email_verification_codes`). De los enlaces y códigos solo se guarda su resumen (hash), nunca el valor. |
 
 ---
 
 ## 5. Las tablas: qué hay y qué guarda cada una
 
-Son **31 tablas de datos** (más `schema_migrations`). Las agrupo por tema. Una **`*`** al lado de un dato significa que es obligatorio.
+Son **33 tablas de datos** (más `schema_migrations`). Las agrupo por tema. Una **`*`** al lado de un dato significa que es obligatorio.
 
 ### 5.1 El negocio y las personas
 
@@ -160,6 +161,15 @@ Son **31 tablas de datos** (más `schema_migrations`). Las agrupo por tema. Una 
 |---|---|---|
 | **`plan_prices`** | **El precio mensual de cada plan**, en centavos. Un plan sin fila queda «por confirmar» y no se factura. | `plan`, `monthly_price`, `updated_by`. |
 | **`subscription_invoices`** | **Las facturas mensuales** de cada prestamista: una por mes. Se pagan (con método y referencia) o se anulan con motivo. | `organization_id`, `period` (AAAA-MM), `plan`, `amount`, `status` (`PENDING`, `PAID`, `VOID`), `issued_on`, `due_on`, `paid_on`, `payment_method`, `void_reason`. |
+
+### 5.5d Correo de las cuentas (migración 0026)
+
+| Tabla | Qué guarda | Datos principales |
+|---|---|---|
+| **`password_reset_tokens`** | **Los enlaces de «¿Olvidaste tu contraseña?»**. Sirven una sola vez y vencen a los 30 minutos; pedir otro deja sin efecto el anterior. Se guarda solo el resumen del enlace. | `user_id`, `token_hash` (único), `expires_at`, `used_at`. |
+| **`email_verification_codes`** | **Los códigos de 6 dígitos** para comprobar un correo. Vencen a los 15 minutos, admiten 5 intentos y cada persona tiene a lo sumo uno pendiente. Se guarda solo su resumen. | `user_id`, `email`, `code_hash`, `attempts`, `expires_at`, `used_at`. |
+
+En **`users`** se agregan `email_verified_at` (el correo se comprobó con un código o con el enlace de recuperación; solo a correos comprobados se envían avisos) y `email_notifications` (la persona puede apagar los avisos por correo; la campana sigue igual).
 
 ### 5.6 Archivos y contadores
 
@@ -346,9 +356,9 @@ El comando `db:reiniciar` **borra todos los datos** del negocio y recarga el eje
 
 **¿Qué pasa si se borra una fila a mano?** En las tablas inmutables, la base lo rechaza. En las demás se puede, y por eso **no se debe editar a mano**.
 
-**¿Qué es `schema_migrations`?** La tabla que anota qué migraciones ya se aplicaron. Hoy dice 25 de 25.
+**¿Qué es `schema_migrations`?** La tabla que anota qué migraciones ya se aplicaron. Hoy dice 26 de 26.
 
-**¿Cómo sabemos que la base está bien?** El comando `db:check` comprueba la conexión cifrada, que las 25 migraciones estén aplicadas y que la seguridad por fila esté activa en todas las tablas; debe terminar con «Todo en orden».
+**¿Cómo sabemos que la base está bien?** El comando `db:check` comprueba la conexión cifrada, que las 26 migraciones estén aplicadas y que la seguridad por fila esté activa en todas las tablas; debe terminar con «Todo en orden».
 
 ---
 

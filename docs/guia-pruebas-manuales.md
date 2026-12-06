@@ -332,6 +332,14 @@ Necesitas al menos dos prestamistas verificados **del mismo departamento** (ver 
 6. **Anular.** **Anular** exige un motivo; una anulada ya no se cobra.
 7. **Vencidas.** Una factura pendiente que pasó su fecha (10 días después de emitida) aparece como **Vencida** para el administrador y para el dueño. **Nadie se suspende solo**: el administrador decide en «Prestamistas».
 
+## 32. Correo: recuperar la contraseña y avisos (5 de diciembre)
+
+Solo con el correo encendido (variables de Brevo en el servidor). Sin ellas, «¿Olvidaste tu contraseña?» no aparece y «Mi correo» dice que el envío todavía no está activo.
+
+1. **Mi correo.** Entra con cualquier cuenta, abre el menú de la cuenta (arriba a la derecha) → **Mi correo**. Escribe un correo tuyo → **Enviarme un código**. Llega un correo con 6 dígitos (revisa spam). Escríbelo → **Comprobar**: aparece «Comprobado». Un código equivocado lo rechaza; después de 5 intentos hay que pedir otro.
+2. **Avisos por correo.** Con el correo comprobado, marca **Recibir mis avisos también por correo**. Provoca un aviso (por ejemplo, que un prestamista haga una oferta a tu solicitud): llega a la campana **y** al correo, con un botón que abre CrediSmart. Desmárcalo y ya no llegan por correo.
+3. **¿Olvidaste tu contraseña?** Cierra sesión. En el inicio de sesión, **¿Olvidaste tu contraseña?** → tu correo → **Enviarme el enlace**. Con un correo que no existe la pantalla dice exactamente lo mismo (no delata quién está registrado). Abre el enlace del correo, elige una contraseña nueva: la vieja deja de servir, se cierran las sesiones abiertas y llega un correo avisando del cambio. El mismo enlace no sirve dos veces, ni después de 30 minutos.
+
 ## Qué mirar para saber que todo está bien
 
 - El **Tablero** siempre cuadra: *Capital total = caja y bancos + prestado*.
