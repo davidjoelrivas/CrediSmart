@@ -104,6 +104,20 @@ Con las variables de Brevo configuradas en el servidor (ver `despliegue.md`): en
 
 Sin dominio propio, Brevo puede mostrar otra dirección como remitente y algunos correos pueden caer en spam; con un dominio propio verificado en Brevo eso se resuelve.
 
+## Verificación en dos pasos (migración 0027)
+
+Cualquier persona puede activarla en el menú de su cuenta → **Mi seguridad**: escanea un código QR con una app autenticadora (Google Authenticator, Microsoft Authenticator, Authy, 1Password o Bitwarden), escribe el primer código de 6 dígitos y guarda sus **10 códigos de respaldo** (se muestran una sola vez; cada uno sirve una vez). Desde entonces, al iniciar sesión pide la contraseña y después el código. No cuesta nada ni usa cuentas externas.
+
+- **Obligatoria para el administrador de plataforma.** Al entrar por primera vez, antes de ver nada, el sistema le muestra la pantalla para activarla; mientras no lo haga, el servidor rechaza todo lo demás (código `TWO_FACTOR_SETUP_REQUIRED`). No puede desactivarla.
+- **Quien perdió su teléfono y sus códigos de respaldo:**
+  - el **dueño** le quita los dos pasos a alguien de su equipo (**Equipo → Quitar dos pasos**);
+  - la **plataforma** se los quita a un dueño o solicitante (**Cuentas → Quitar dos pasos**) después de confirmar que es esa persona;
+  - si fuera un administrador de plataforma y no hay otro, el operador usa `pnpm --filter @app/api users:reset-two-factor --email <cuenta>`.
+
+  En los tres casos se cierran las sesiones de esa persona y queda en la bitácora; quien está obligado a tenerlos (el administrador de plataforma) los configura de nuevo al volver a entrar.
+- Un código equivocado cuenta para el bloqueo de la cuenta (5 intentos, 15 minutos), igual que una contraseña equivocada. Un código de la app solo sirve una vez.
+- El secreto de la app se guarda cifrado con la misma llave de campos que el DNI (`FIELD_ENCRYPTION_KEY`): **si esa llave se pierde o cambia, los secretos guardados ya no se pueden leer** y habrá que quitar los dos pasos a quien los tenga.
+
 ## Lo que todavía NO existe
 
 Documentos adjuntos en la solicitud (por ahora se piden fuera del sistema), el cobro automático con tarjeta de la suscripción, y el contrato entre solicitante y prestamista dentro del sistema (el traspaso crea el pedido; el contrato se hace entre las dos partes). Los textos legales son un borrador pendiente de revisión por un abogado.

@@ -54,5 +54,5 @@ cloudflared tunnel --url http://localhost:3000
 
 - **Mora:** el servidor la recalcula solo cada hora (y también con el botón "Recalcular mora" del tablero).
 - **Salud de la base de datos:** `pnpm --filter @app/api db:check`.
-- **Nuevo usuario / contraseña olvidada:** `users:create` y `users:reset-password` (cierra las sesiones abiertas de esa persona).
+- **Nuevo usuario / contraseña olvidada:** `users:create` y `users:reset-password` (cierra las sesiones abiertas de esa persona). **Perdió su teléfono y sus códigos de respaldo:** `users:reset-two-factor --email <cuenta>` quita la verificación en dos pasos y cierra sus sesiones (si es administrador de plataforma, tendrá que configurarla de nuevo al entrar).
 - **Respaldo:** `pnpm --filter @app/api db:backup` (queda en `backups/`, fuera de Git).

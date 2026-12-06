@@ -2,17 +2,17 @@
 
 Todas las pruebas se corren desde la carpeta del proyecto. En Windows, si `pnpm` no responde, usa `node "$env:APPDATA\npm\node_modules\pnpm\bin\pnpm.mjs"` en lugar de `pnpm`.
 
-## Resumen de lo que hay (5 de diciembre de 2026)
+## Resumen de lo que hay (6 de diciembre de 2026)
 
 | Tipo | Cantidad | Qué comprueba | Cómo se corre |
 |---|---|---|---|
 | Dominio | 293 | Cuotas, intereses, mora, pagos, contabilidad, TEA y precalificación, incluidas pruebas de propiedades (fast-check) | `pnpm --filter @app/domain test` |
-| API (unitarias) | 502 | Casos de uso y rutas con adaptadores en memoria; acceso indebido entre roles y organizaciones; arquitectura hexagonal | `pnpm --filter @app/api test` |
-| Integración | 129 | La API y la base con **PostgreSQL real**: migraciones, restricciones, concurrencia, inmutabilidad y la carga del negocio de ejemplo | `pnpm --filter @app/api test:integration` |
-| Web | 262 | Pantallas y flujos con un servidor simulado; auditoría de accesibilidad (axe-core) de las pantallas principales | `pnpm --filter @app/web test` |
+| API (unitarias) | 541 | Casos de uso y rutas con adaptadores en memoria; acceso indebido entre roles y organizaciones; arquitectura hexagonal | `pnpm --filter @app/api test` |
+| Integración | 137 | La API y la base con **PostgreSQL real**: migraciones, restricciones, concurrencia, inmutabilidad y la carga del negocio de ejemplo | `pnpm --filter @app/api test:integration` |
+| Web | 274 | Pantallas y flujos con un servidor simulado; auditoría de accesibilidad (axe-core) de las pantallas principales | `pnpm --filter @app/web test` |
 | Contratos | 14 | Validación de las solicitudes de la API | `pnpm --filter @app/contracts test` |
 | Herramientas | 9 | El buscador de secretos, la unión de los reportes de cobertura y el generador de la presentación | `pnpm test:tools` |
-| **Total** | **1209** | | |
+| **Total** | **1268** | | |
 | E2E | 1 recorrido | Todo el sistema en un navegador real | `pnpm e2e` |
 | Carga | 1 prueba | Tiempo de respuesta con muchos usuarios | `pnpm load` |
 
@@ -20,7 +20,7 @@ Las pruebas de integración necesitan un PostgreSQL **local** (`postgres://postg
 
 ## Recorrido E2E (`e2e/smoke.mjs`)
 
-Abre un navegador de verdad (Chrome o Edge) y hace, como el dueño y como un cliente: iniciar sesión, abrir cada pantalla, registrar capital, crear un cliente con referencia y documento, aprobar un préstamo con fiador, subir el contrato firmado, desembolsar, cobrar y abrir el recibo, registrar un contacto con promesa, dar acceso al portal, descargar contrato y recibo como cliente, avisar un pago con comprobante, pedir un préstamo y aprobarlo, liquidar y bajar la constancia de cancelación, descargar la copia JSON y verificar que la bitácora sigue íntegra.
+Abre un navegador de verdad (Chrome o Edge) y hace, como el dueño y como un cliente: iniciar sesión, abrir cada pantalla, activar la verificación en dos pasos y entrar con el código de la app y con uno de respaldo (que solo sirve una vez), registrar capital, crear un cliente con referencia y documento, aprobar un préstamo con fiador, subir el contrato firmado, desembolsar, cobrar y abrir el recibo, registrar un contacto con promesa, dar acceso al portal, descargar contrato y recibo como cliente, avisar un pago con comprobante, pedir un préstamo y aprobarlo, liquidar y bajar la constancia de cancelación, descargar la copia JSON y verificar que la bitácora sigue íntegra.
 
 ```powershell
 # 1. Con el servidor local corriendo y la demo cargada:
@@ -28,7 +28,7 @@ $env:E2E_PASSWORD = "la-clave-de-la-demo"
 node e2e/smoke.mjs
 ```
 
-Variables opcionales: `E2E_BASE_URL` (por defecto `http://localhost:3200`), `E2E_OWNER`, `E2E_BROWSER` (ruta de Chrome o Edge) y `E2E_SHOTS` (carpeta para guardar capturas). Con `E2E_PLATFORM_ADMIN` y `E2E_PLATFORM_PASSWORD` (una cuenta de administrador de plataforma de la base de pruebas) también recorre el soporte de cuentas.
+Variables opcionales: `E2E_BASE_URL` (por defecto `http://localhost:3200`), `E2E_OWNER`, `E2E_BROWSER` (ruta de Chrome o Edge) y `E2E_SHOTS` (carpeta para guardar capturas). Con `E2E_PLATFORM_ADMIN` y `E2E_PLATFORM_PASSWORD` (una cuenta de administrador de plataforma de la base de pruebas) también recorre el soporte de cuentas. Esa cuenta debe empezar **sin** la verificación en dos pasos (el paso de plataforma la activa sola, porque es obligatoria); si ya la tiene, quítala antes con `pnpm --filter @app/api users:reset-two-factor --email <cuenta>` o indica la clave de su app en `E2E_PLATFORM_TOTP_SECRET`. Lo mismo vale para la cuenta del dueño: el E2E activa y desactiva sus dos pasos, y si una corrida se corta a la mitad hay que quitarlos con ese mismo comando.
 
 > **Crea datos** (un cliente nuevo, préstamos y pagos con nombres únicos). Úsalo solo contra una base de pruebas o la demo, **nunca contra datos reales**. Se puede repetir sin limpiar.
 

@@ -1,10 +1,10 @@
 {
-  "generado_at": "2026-12-05T21:00:33Z",
+  "generado_at": "2026-12-06T18:31:42Z",
   "motor": "postgres",
   "tablas": [
     {
       "nombre": "attachments",
-      "filas": 39,
+      "filas": 52,
       "columnas": [
         {
           "nombre": "id",
@@ -129,7 +129,7 @@
     },
     {
       "nombre": "audit_log",
-      "filas": 410,
+      "filas": 543,
       "columnas": [
         {
           "nombre": "id",
@@ -221,7 +221,7 @@
     },
     {
       "nombre": "borrower_references",
-      "filas": 22,
+      "filas": 27,
       "columnas": [
         {
           "nombre": "id",
@@ -290,7 +290,7 @@
     },
     {
       "nombre": "borrowers",
-      "filas": 23,
+      "filas": 28,
       "columnas": [
         {
           "nombre": "id",
@@ -377,7 +377,7 @@
     },
     {
       "nombre": "collection_contacts",
-      "filas": 17,
+      "filas": 21,
       "columnas": [
         {
           "nombre": "id",
@@ -593,7 +593,7 @@
     },
     {
       "nombre": "credit_requests",
-      "filas": 14,
+      "filas": 19,
       "columnas": [
         {
           "nombre": "id",
@@ -784,7 +784,7 @@
     },
     {
       "nombre": "installments",
-      "filas": 198,
+      "filas": 258,
       "columnas": [
         {
           "nombre": "loan_id",
@@ -920,7 +920,7 @@
     },
     {
       "nombre": "journal_entries",
-      "filas": 76,
+      "filas": 95,
       "columnas": [
         {
           "nombre": "id",
@@ -970,7 +970,7 @@
     },
     {
       "nombre": "journal_lines",
-      "filas": 178,
+      "filas": 220,
       "columnas": [
         {
           "nombre": "entry_id",
@@ -1026,7 +1026,7 @@
     },
     {
       "nombre": "lender_applications",
-      "filas": 16,
+      "filas": 22,
       "columnas": [
         {
           "nombre": "id",
@@ -1188,7 +1188,7 @@
     },
     {
       "nombre": "loan_guarantors",
-      "filas": 13,
+      "filas": 18,
       "columnas": [
         {
           "nombre": "id",
@@ -1269,7 +1269,7 @@
     },
     {
       "nombre": "loan_requests",
-      "filas": 23,
+      "filas": 26,
       "columnas": [
         {
           "nombre": "id",
@@ -1383,7 +1383,7 @@
     },
     {
       "nombre": "loans",
-      "filas": 21,
+      "filas": 26,
       "columnas": [
         {
           "nombre": "id",
@@ -1538,8 +1538,70 @@
       ]
     },
     {
+      "nombre": "login_challenges",
+      "filas": 0,
+      "columnas": [
+        {
+          "nombre": "id",
+          "tipo": "uuid",
+          "pk": true,
+          "nulo": false
+        },
+        {
+          "nombre": "user_id",
+          "tipo": "uuid",
+          "pk": false,
+          "nulo": false
+        },
+        {
+          "nombre": "token_hash",
+          "tipo": "character",
+          "pk": false,
+          "nulo": false
+        },
+        {
+          "nombre": "attempts",
+          "tipo": "integer",
+          "pk": false,
+          "nulo": false
+        },
+        {
+          "nombre": "expires_at",
+          "tipo": "timestamp with time zone",
+          "pk": false,
+          "nulo": false
+        },
+        {
+          "nombre": "used_at",
+          "tipo": "timestamp with time zone",
+          "pk": false,
+          "nulo": true
+        },
+        {
+          "nombre": "created_at",
+          "tipo": "timestamp with time zone",
+          "pk": false,
+          "nulo": false
+        }
+      ],
+      "indices": [
+        "ix_login_challenges_user",
+        "login_challenges_pkey",
+        "uq_login_challenges_hash"
+      ],
+      "relaciones": [
+        {
+          "columna": "user_id",
+          "referencia": "users.id"
+        }
+      ],
+      "politicas_rls": [
+        "login_challenges_sin_acceso_directo"
+      ]
+    },
+    {
       "nombre": "notifications",
-      "filas": 58,
+      "filas": 78,
       "columnas": [
         {
           "nombre": "id",
@@ -1857,7 +1919,7 @@
     },
     {
       "nombre": "payment_allocations",
-      "filas": 169,
+      "filas": 229,
       "columnas": [
         {
           "nombre": "payment_id",
@@ -1905,7 +1967,7 @@
     },
     {
       "nombre": "payments",
-      "filas": 39,
+      "filas": 48,
       "columnas": [
         {
           "nombre": "id",
@@ -2253,7 +2315,7 @@
     },
     {
       "nombre": "receipts",
-      "filas": 39,
+      "filas": 48,
       "columnas": [
         {
           "nombre": "id",
@@ -2320,7 +2382,7 @@
     },
     {
       "nombre": "reported_payments",
-      "filas": 14,
+      "filas": 17,
       "columnas": [
         {
           "nombre": "id",
@@ -2446,7 +2508,7 @@
     },
     {
       "nombre": "schema_migrations",
-      "filas": 26,
+      "filas": 27,
       "columnas": [
         {
           "nombre": "version",
@@ -2483,7 +2545,7 @@
     },
     {
       "nombre": "sessions",
-      "filas": 90,
+      "filas": 126,
       "columnas": [
         {
           "nombre": "id",
@@ -2658,8 +2720,106 @@
       ]
     },
     {
+      "nombre": "two_factor_backup_codes",
+      "filas": 0,
+      "columnas": [
+        {
+          "nombre": "id",
+          "tipo": "uuid",
+          "pk": true,
+          "nulo": false
+        },
+        {
+          "nombre": "user_id",
+          "tipo": "uuid",
+          "pk": false,
+          "nulo": false
+        },
+        {
+          "nombre": "code_hash",
+          "tipo": "character",
+          "pk": false,
+          "nulo": false
+        },
+        {
+          "nombre": "used_at",
+          "tipo": "timestamp with time zone",
+          "pk": false,
+          "nulo": true
+        },
+        {
+          "nombre": "created_at",
+          "tipo": "timestamp with time zone",
+          "pk": false,
+          "nulo": false
+        }
+      ],
+      "indices": [
+        "ix_two_factor_backup_codes_user",
+        "two_factor_backup_codes_pkey",
+        "uq_two_factor_backup_codes_hash"
+      ],
+      "relaciones": [
+        {
+          "columna": "user_id",
+          "referencia": "users.id"
+        }
+      ],
+      "politicas_rls": [
+        "two_factor_backup_codes_sin_acceso_directo"
+      ]
+    },
+    {
+      "nombre": "two_factor_secrets",
+      "filas": 0,
+      "columnas": [
+        {
+          "nombre": "user_id",
+          "tipo": "uuid",
+          "pk": true,
+          "nulo": false
+        },
+        {
+          "nombre": "secret_encrypted",
+          "tipo": "bytea",
+          "pk": false,
+          "nulo": false
+        },
+        {
+          "nombre": "confirmed_at",
+          "tipo": "timestamp with time zone",
+          "pk": false,
+          "nulo": true
+        },
+        {
+          "nombre": "last_step",
+          "tipo": "bigint",
+          "pk": false,
+          "nulo": true
+        },
+        {
+          "nombre": "created_at",
+          "tipo": "timestamp with time zone",
+          "pk": false,
+          "nulo": false
+        }
+      ],
+      "indices": [
+        "two_factor_secrets_pkey"
+      ],
+      "relaciones": [
+        {
+          "columna": "user_id",
+          "referencia": "users.id"
+        }
+      ],
+      "politicas_rls": [
+        "two_factor_secrets_sin_acceso_directo"
+      ]
+    },
+    {
       "nombre": "users",
-      "filas": 66,
+      "filas": 86,
       "columnas": [
         {
           "nombre": "id",

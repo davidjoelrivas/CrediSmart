@@ -91,13 +91,14 @@ Una **migración** es un archivo `.sql` que hace **un cambio** en la estructura 
 | 0023 | Seguimiento del mercado: en la solicitud aceptada se guarda **qué pedido** se creó en el negocio del prestamista (para que la persona vea si lo aprobaron o rechazaron), y en las ofertas la **fecha de corrección**. Solo agrega columnas que aceptan vacío. |
 | 0024 | **Plan de cada prestamista** (Prueba, Básico, Profesional, Empresarial). Vacío = piloto sin límites (así quedan los negocios que ya existían). El sistema aplica sus límites de préstamos abiertos y de usuarios del equipo. |
 | 0025 | **Facturación de la suscripción**: el precio mensual de cada plan (`plan_prices`) y las facturas mensuales de cada prestamista (`subscription_invoices`), que se pagan o se anulan con motivo, nunca se borran. |
+| 0027 | **Verificación en dos pasos**: el secreto de la app autenticadora de cada cuenta, **cifrado** (`two_factor_secrets`), los **códigos de respaldo** de un solo uso (`two_factor_backup_codes`) y los **retos de inicio de sesión** (`login_challenges`) que se crean al escribir bien la contraseña de una cuenta con dos pasos. De los códigos de respaldo y de los retos solo se guarda su resumen (hash). |
 | 0026 | **Correo de las cuentas**: en `users`, si el correo se comprobó (`email_verified_at`) y si la persona quiere avisos por correo (`email_notifications`); los **enlaces para recuperar la contraseña** (`password_reset_tokens`) y los **códigos para comprobar un correo** (`email_verification_codes`). De los enlaces y códigos solo se guarda su resumen (hash), nunca el valor. |
 
 ---
 
 ## 5. Las tablas: qué hay y qué guarda cada una
 
-Son **33 tablas de datos** (más `schema_migrations`). Las agrupo por tema. Una **`*`** al lado de un dato significa que es obligatorio.
+Son **36 tablas de datos** (más `schema_migrations`). Las agrupo por tema. Una **`*`** al lado de un dato significa que es obligatorio.
 
 ### 5.1 El negocio y las personas
 
@@ -170,6 +171,14 @@ Son **33 tablas de datos** (más `schema_migrations`). Las agrupo por tema. Una 
 | **`email_verification_codes`** | **Los códigos de 6 dígitos** para comprobar un correo. Vencen a los 15 minutos, admiten 5 intentos y cada persona tiene a lo sumo uno pendiente. Se guarda solo su resumen. | `user_id`, `email`, `code_hash`, `attempts`, `expires_at`, `used_at`. |
 
 En **`users`** se agregan `email_verified_at` (el correo se comprobó con un código o con el enlace de recuperación; solo a correos comprobados se envían avisos) y `email_notifications` (la persona puede apagar los avisos por correo; la campana sigue igual).
+
+### 5.5e Verificación en dos pasos (migración 0027)
+
+| Tabla | Qué guarda | Datos principales |
+|---|---|---|
+| **`two_factor_secrets`** | **El secreto de la app autenticadora** de cada cuenta, **cifrado** con la llave de campos (como el DNI). Mientras `confirmed_at` está vacío la persona la está configurando y todavía no se le exige. | `user_id` (una fila por cuenta), `secret_encrypted`, `confirmed_at`, `last_step` (el último periodo de 30 segundos aceptado: un código no sirve dos veces). |
+| **`two_factor_backup_codes`** | **Los 10 códigos de respaldo** de quien pierde el teléfono. Cada uno sirve una vez; se guarda solo su resumen. | `user_id`, `code_hash` (único por cuenta), `used_at`. |
+| **`login_challenges`** | **El «reto»** que se crea al escribir bien la contraseña de una cuenta con dos pasos: sin resolverlo con el código no hay sesión. Vence a los 5 minutos y admite 5 intentos; se guarda solo su resumen. | `user_id`, `token_hash` (único), `attempts`, `expires_at`, `used_at`. |
 
 ### 5.6 Archivos y contadores
 
@@ -356,9 +365,9 @@ El comando `db:reiniciar` **borra todos los datos** del negocio y recarga el eje
 
 **¿Qué pasa si se borra una fila a mano?** En las tablas inmutables, la base lo rechaza. En las demás se puede, y por eso **no se debe editar a mano**.
 
-**¿Qué es `schema_migrations`?** La tabla que anota qué migraciones ya se aplicaron. Hoy dice 26 de 26.
+**¿Qué es `schema_migrations`?** La tabla que anota qué migraciones ya se aplicaron. Hoy dice 27 de 27.
 
-**¿Cómo sabemos que la base está bien?** El comando `db:check` comprueba la conexión cifrada, que las 26 migraciones estén aplicadas y que la seguridad por fila esté activa en todas las tablas; debe terminar con «Todo en orden».
+**¿Cómo sabemos que la base está bien?** El comando `db:check` comprueba la conexión cifrada, que las 27 migraciones estén aplicadas y que la seguridad por fila esté activa en todas las tablas; debe terminar con «Todo en orden».
 
 ---
 
