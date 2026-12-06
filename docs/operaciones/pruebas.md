@@ -11,8 +11,8 @@ Todas las pruebas se corren desde la carpeta del proyecto. En Windows, si `pnpm`
 | Integración | 142 | La API y la base con **PostgreSQL real**: migraciones, restricciones, concurrencia, inmutabilidad y la carga del negocio de ejemplo | `pnpm --filter @app/api test:integration` |
 | Web | 285 | Pantallas y flujos con un servidor simulado; auditoría de accesibilidad (axe-core) de las pantallas principales | `pnpm --filter @app/web test` |
 | Contratos | 18 | Validación de las solicitudes de la API | `pnpm --filter @app/contracts test` |
-| Herramientas | 9 | El buscador de secretos, la unión de los reportes de cobertura y el generador de la presentación | `pnpm test:tools` |
-| **Total** | **1305** | | |
+| Herramientas | 10 | El buscador de secretos, la unión de los reportes de cobertura y el generador de la presentación | `pnpm test:tools` |
+| **Total** | **1306** | | |
 | E2E | 1 recorrido | Todo el sistema en un navegador real | `pnpm e2e` |
 | Carga | 1 prueba | Tiempo de respuesta con muchos usuarios | `pnpm load` |
 
@@ -55,6 +55,7 @@ En producción (Render gratis + Supabase gratis) los tiempos serán mayores por 
 
 ## En GitHub
 
+- **Acciones fijadas por huella:** las acciones de los flujos (`actions/checkout`, `setup-node`, `pnpm/action-setup`, `upload-artifact` y la de SonarCloud) van fijadas por el SHA de un commit, con su versión en un comentario, para que nadie pueda cambiar lo que corre con nuestros permisos moviendo una etiqueta. Una prueba (`scripts/workflows-pinned.test.mjs`) falla si una queda con etiqueta suelta, y Dependabot (mensual) abre una pull request para actualizar cada huella.
 - **CI** (cada pull request y cada cambio a `main`): búsqueda de secretos, pruebas de las herramientas, tipos, pruebas unitarias con cobertura, pruebas de integración contra PostgreSQL y compilación de la web.
 - **SonarCloud:** hoy analiza en **modo automático** (no hay `SONAR_TOKEN` en GitHub, por eso el paso del CI sale «skipped»): en ese modo **no lee `sonar-project.properties`**. Lo que se excluye se configura en SonarCloud → el proyecto → *Administration → Analysis Scope → Source File Exclusions*; ahí está `db/migrations/**`, porque son scripts de PostgreSQL y Sonar les aplica una regla de Oracle (`plsql:CharVarchar`: pide VARCHAR2 en lugar de `char(64)`) que no corresponde. Las migraciones ya aplicadas no se pueden editar (el migrador compara su checksum).
 - **Pruebas completas (manual):** en la pestaña *Actions* → *Pruebas completas (manual)* → *Run workflow*. Levanta un PostgreSQL temporal, carga la demo, corre el E2E y la prueba de carga, y guarda las capturas. No toca producción. *(Este flujo reproduce los mismos pasos que se probaron en la computadora local; la primera corrida en GitHub puede pedir algún ajuste.)*

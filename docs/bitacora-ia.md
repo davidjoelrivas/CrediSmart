@@ -347,3 +347,10 @@ Registro honesto de cómo se usó un asistente de IA (Claude Code, de Anthropic)
 - **Errores de la IA durante la sesión:** la prueba de arquitectura atrapó SQL armado con texto interpolado (se reescribió con parámetros fijos); varias pruebas viejas daban por hecho que el cobrador veía clientes que el dueño no le había asignado (se les asigna el cliente); un campo de código de pruebas con claves falsas; y una corrida del E2E se llenó el límite de inicios de sesión local (se arranca el servidor de pruebas con el límite alto, como ya hace el flujo de GitHub).
 - **Pruebas nuevas:** 37 (API 17 + integración 5 + web 11 + contratos 4) y un paso del E2E. Total: 1,305 (293 dominio, 558 API, 142 integración, 285 web, 18 contratos, 9 herramientas), E2E de 36 pasos sin fallas, cobertura 93.6 %.
 - **Migración nueva:** 0028 (una columna; sin tablas nuevas). La aplica la persona en Supabase antes de fusionar.
+
+## 2026-12-06: acciones del CI fijadas por huella
+
+- **Pedido de la persona:** seguir con el plan de cierre (bloque B, la parte que es archivo).
+- **La IA hizo:** las 9 acciones de los dos flujos de GitHub (`checkout`, `setup-node`, `pnpm/action-setup`, `upload-artifact` y la de SonarCloud) pasaron de una etiqueta móvil (`@v7`) a la huella (SHA) del commit exacto, con la versión en un comentario; las huellas se sacaron de la API pública de GitHub, siguiendo las etiquetas anotadas hasta su commit. Una prueba nueva (`scripts/workflows-pinned.test.mjs`) falla si una acción vuelve a quedar con etiqueta suelta. Dependabot (mensual, ya configurado) actualiza cada huella con su pull request. También se corrigió un texto: con el filtro «Sin cobrador» y ningún cliente, la pantalla decía «Todos tus clientes tienen cobrador», que es falso si no hay clientes; ahora dice «No hay clientes sin cobrador».
+- **Pruebas nuevas:** 1 (herramientas). Total: 1,306 (293 dominio, 558 API, 142 integración, 285 web, 18 contratos, 10 herramientas).
+- **Sin migración.** Lo que sigue siendo de la persona en GitHub: correr «Pruebas completas (manual)», activar CodeQL y los commits firmados.
