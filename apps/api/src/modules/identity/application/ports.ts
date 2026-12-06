@@ -51,6 +51,51 @@ export interface UserRepository {
   anonymize(userId: string, placeholderEmail: string): Promise<void>;
 }
 
+/** El correo de una cuenta: cuál es, si ya se comprobó y si la persona quiere avisos por correo. */
+export interface EmailSettings {
+  email: string | null;
+  verified: boolean;
+  notifications: boolean;
+}
+
+export interface PendingEmailCode {
+  id: string;
+  email: string;
+  codeHash: string;
+  attempts: number;
+  expiresAt: Date;
+}
+
+/** A quién se le envía un aviso por correo: cuentas activas con el correo comprobado y los avisos encendidos. */
+export interface MailRecipient {
+  userId: string;
+  email: string;
+  fullName: string;
+}
+
+/** Enlaces para recuperar la contraseña, códigos para comprobar el correo y preferencias de correo de cada cuenta. */
+export interface AccountEmailRepository {
+  /** Guarda un enlace nuevo y deja sin efecto los anteriores sin usar de la misma persona. */
+  saveResetToken(token: { id: string; userId: string; tokenHash: string; expiresAt: Date }, now: Date): Promise<void>;
+  /** De quién es un enlace vigente (sin usarlo). */
+  activeResetToken(tokenHash: string, now: Date): Promise<string | null>;
+  /** Usa el enlace de una sola vez: si existe, no se usó y no venció, lo marca usado y devuelve de quién es. */
+  consumeResetToken(tokenHash: string, now: Date): Promise<string | null>;
+
+  /** Guarda un código nuevo; el pendiente anterior de la persona (si había) deja de servir. */
+  saveEmailCode(code: { id: string; userId: string; email: string; codeHash: string; expiresAt: Date }, now: Date): Promise<void>;
+  pendingEmailCode(userId: string): Promise<PendingEmailCode | null>;
+  registerFailedCodeAttempt(codeId: string): Promise<void>;
+  /** Marca el código como usado y deja el correo como el de la cuenta, comprobado. Lanza DuplicateUserError si otra cuenta lo tiene. */
+  confirmEmail(codeId: string, userId: string, email: string, now: Date): Promise<void>;
+
+  settingsOf(userId: string): Promise<EmailSettings | null>;
+  /** El correo actual quedó comprobado (por ejemplo, al restablecer la contraseña desde un enlace enviado a él). */
+  markEmailVerified(userId: string, now: Date): Promise<void>;
+  setNotifications(userId: string, enabled: boolean): Promise<void>;
+  mailRecipients(userIds: string[]): Promise<MailRecipient[]>;
+}
+
 export interface SessionRepository {
   create(session: Session, meta: { userAgent: string | null; ip: string | null }): Promise<void>;
   findByTokenHash(tokenHash: string): Promise<Session | null>;

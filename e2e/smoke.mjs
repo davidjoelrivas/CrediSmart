@@ -129,6 +129,11 @@ await step("la portada pública muestra las dos puertas y la página de planes e
   await shot(owner, "00-portada");
   await owner.goto(`${BASE}/planes`);
   await owner.waitForSelector("text=ya aplica los límites de cada plan");
+  // Las pantallas de recuperar la contraseña existen para el servidor (no dan 404) aunque el correo esté apagado.
+  await owner.goto(`${BASE}/recuperar`);
+  await owner.waitForSelector("text=¿Olvidaste tu contraseña?");
+  await owner.goto(`${BASE}/restablecer`);
+  await owner.waitForSelector("text=Enlace incompleto");
   await owner.goto(`${BASE}/ruta-que-no-existe`);
   await noError(owner);
 });
@@ -161,6 +166,16 @@ await step("todas las pantallas del menú cargan sin errores", async () => {
     await go(label);
     await noError(owner);
   }
+});
+
+await step("«Mi correo» abre desde el menú de la cuenta y dice la verdad sobre el envío de correos", async () => {
+  const features = await (await owner.request.get(`${BASE}/api/v1/public/features`)).json();
+  await owner.click('button[aria-label^="Cuenta de"]');
+  await owner.click('[role="menuitem"]:has-text("Mi correo")');
+  await owner.waitForSelector('.modal:has-text("Mi correo")');
+  await owner.waitForSelector(features.features.email ? '.modal button:has-text("Enviarme un código"), .modal button:has-text("Ya está comprobado")' : ".modal >> text=todavía no está activo");
+  await noError(owner);
+  await owner.click('.modal button:has-text("Cerrar")');
 });
 
 await step("se registra capital para poder prestar", async () => {

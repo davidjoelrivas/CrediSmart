@@ -1,10 +1,10 @@
 {
-  "generado_at": "2026-12-05T20:26:54Z",
+  "generado_at": "2026-12-05T21:00:33Z",
   "motor": "postgres",
   "tablas": [
     {
       "nombre": "attachments",
-      "filas": 33,
+      "filas": 39,
       "columnas": [
         {
           "nombre": "id",
@@ -129,7 +129,7 @@
     },
     {
       "nombre": "audit_log",
-      "filas": 360,
+      "filas": 410,
       "columnas": [
         {
           "nombre": "id",
@@ -221,7 +221,7 @@
     },
     {
       "nombre": "borrower_references",
-      "filas": 20,
+      "filas": 22,
       "columnas": [
         {
           "nombre": "id",
@@ -290,7 +290,7 @@
     },
     {
       "nombre": "borrowers",
-      "filas": 21,
+      "filas": 23,
       "columnas": [
         {
           "nombre": "id",
@@ -377,7 +377,7 @@
     },
     {
       "nombre": "collection_contacts",
-      "filas": 15,
+      "filas": 17,
       "columnas": [
         {
           "nombre": "id",
@@ -593,7 +593,7 @@
     },
     {
       "nombre": "credit_requests",
-      "filas": 12,
+      "filas": 14,
       "columnas": [
         {
           "nombre": "id",
@@ -716,8 +716,75 @@
       ]
     },
     {
+      "nombre": "email_verification_codes",
+      "filas": 0,
+      "columnas": [
+        {
+          "nombre": "id",
+          "tipo": "uuid",
+          "pk": true,
+          "nulo": false
+        },
+        {
+          "nombre": "user_id",
+          "tipo": "uuid",
+          "pk": false,
+          "nulo": false
+        },
+        {
+          "nombre": "email",
+          "tipo": "character varying",
+          "pk": false,
+          "nulo": false
+        },
+        {
+          "nombre": "code_hash",
+          "tipo": "character",
+          "pk": false,
+          "nulo": false
+        },
+        {
+          "nombre": "attempts",
+          "tipo": "integer",
+          "pk": false,
+          "nulo": false
+        },
+        {
+          "nombre": "expires_at",
+          "tipo": "timestamp with time zone",
+          "pk": false,
+          "nulo": false
+        },
+        {
+          "nombre": "used_at",
+          "tipo": "timestamp with time zone",
+          "pk": false,
+          "nulo": true
+        },
+        {
+          "nombre": "created_at",
+          "tipo": "timestamp with time zone",
+          "pk": false,
+          "nulo": false
+        }
+      ],
+      "indices": [
+        "email_verification_codes_pkey",
+        "uq_email_verification_codes_pending"
+      ],
+      "relaciones": [
+        {
+          "columna": "user_id",
+          "referencia": "users.id"
+        }
+      ],
+      "politicas_rls": [
+        "email_verification_codes_sin_acceso_directo"
+      ]
+    },
+    {
       "nombre": "installments",
-      "filas": 174,
+      "filas": 198,
       "columnas": [
         {
           "nombre": "loan_id",
@@ -853,7 +920,7 @@
     },
     {
       "nombre": "journal_entries",
-      "filas": 68,
+      "filas": 76,
       "columnas": [
         {
           "nombre": "id",
@@ -903,7 +970,7 @@
     },
     {
       "nombre": "journal_lines",
-      "filas": 160,
+      "filas": 178,
       "columnas": [
         {
           "nombre": "entry_id",
@@ -959,7 +1026,7 @@
     },
     {
       "nombre": "lender_applications",
-      "filas": 14,
+      "filas": 16,
       "columnas": [
         {
           "nombre": "id",
@@ -1121,7 +1188,7 @@
     },
     {
       "nombre": "loan_guarantors",
-      "filas": 11,
+      "filas": 13,
       "columnas": [
         {
           "nombre": "id",
@@ -1202,7 +1269,7 @@
     },
     {
       "nombre": "loan_requests",
-      "filas": 21,
+      "filas": 23,
       "columnas": [
         {
           "nombre": "id",
@@ -1316,7 +1383,7 @@
     },
     {
       "nombre": "loans",
-      "filas": 19,
+      "filas": 21,
       "columnas": [
         {
           "nombre": "id",
@@ -1472,7 +1539,7 @@
     },
     {
       "nombre": "notifications",
-      "filas": 50,
+      "filas": 58,
       "columnas": [
         {
           "nombre": "id",
@@ -1666,6 +1733,62 @@
       ]
     },
     {
+      "nombre": "password_reset_tokens",
+      "filas": 0,
+      "columnas": [
+        {
+          "nombre": "id",
+          "tipo": "uuid",
+          "pk": true,
+          "nulo": false
+        },
+        {
+          "nombre": "user_id",
+          "tipo": "uuid",
+          "pk": false,
+          "nulo": false
+        },
+        {
+          "nombre": "token_hash",
+          "tipo": "character",
+          "pk": false,
+          "nulo": false
+        },
+        {
+          "nombre": "expires_at",
+          "tipo": "timestamp with time zone",
+          "pk": false,
+          "nulo": false
+        },
+        {
+          "nombre": "used_at",
+          "tipo": "timestamp with time zone",
+          "pk": false,
+          "nulo": true
+        },
+        {
+          "nombre": "created_at",
+          "tipo": "timestamp with time zone",
+          "pk": false,
+          "nulo": false
+        }
+      ],
+      "indices": [
+        "ix_password_reset_tokens_user",
+        "password_reset_tokens_pkey",
+        "uq_password_reset_tokens_hash"
+      ],
+      "relaciones": [
+        {
+          "columna": "user_id",
+          "referencia": "users.id"
+        }
+      ],
+      "politicas_rls": [
+        "password_reset_tokens_sin_acceso_directo"
+      ]
+    },
+    {
       "nombre": "payment_accounts",
       "filas": 0,
       "columnas": [
@@ -1734,7 +1857,7 @@
     },
     {
       "nombre": "payment_allocations",
-      "filas": 145,
+      "filas": 169,
       "columnas": [
         {
           "nombre": "payment_id",
@@ -1782,7 +1905,7 @@
     },
     {
       "nombre": "payments",
-      "filas": 35,
+      "filas": 39,
       "columnas": [
         {
           "nombre": "id",
@@ -2130,7 +2253,7 @@
     },
     {
       "nombre": "receipts",
-      "filas": 35,
+      "filas": 39,
       "columnas": [
         {
           "nombre": "id",
@@ -2197,7 +2320,7 @@
     },
     {
       "nombre": "reported_payments",
-      "filas": 12,
+      "filas": 14,
       "columnas": [
         {
           "nombre": "id",
@@ -2323,7 +2446,7 @@
     },
     {
       "nombre": "schema_migrations",
-      "filas": 25,
+      "filas": 26,
       "columnas": [
         {
           "nombre": "version",
@@ -2360,7 +2483,7 @@
     },
     {
       "nombre": "sessions",
-      "filas": 80,
+      "filas": 90,
       "columnas": [
         {
           "nombre": "id",
@@ -2536,7 +2659,7 @@
     },
     {
       "nombre": "users",
-      "filas": 58,
+      "filas": 66,
       "columnas": [
         {
           "nombre": "id",
@@ -2619,6 +2742,18 @@
         {
           "nombre": "updated_at",
           "tipo": "timestamp with time zone",
+          "pk": false,
+          "nulo": false
+        },
+        {
+          "nombre": "email_verified_at",
+          "tipo": "timestamp with time zone",
+          "pk": false,
+          "nulo": true
+        },
+        {
+          "nombre": "email_notifications",
+          "tipo": "boolean",
           "pk": false,
           "nulo": false
         }

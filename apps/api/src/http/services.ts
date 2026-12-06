@@ -31,6 +31,7 @@ import type { ReversePayment } from "../modules/collections/application/reverse-
 import type { AuthenticateSession } from "../modules/identity/application/authenticate-session";
 import type { ChangePassword, CreatePortalAccess, ResetUserPassword } from "../modules/identity/application/account-use-cases";
 import type { CreateUser } from "../modules/identity/application/create-user";
+import type { EmailAccount, PasswordRecovery } from "../modules/identity/application/email-account";
 import type { Login } from "../modules/identity/application/login";
 import type { Logout } from "../modules/identity/application/logout";
 import type { UserRepository } from "../modules/identity/application/ports";
@@ -100,6 +101,12 @@ export interface Services {
   changePassword: ChangePassword;
   resetUserPassword: ResetUserPassword;
   createPortalAccess: CreatePortalAccess;
+  /** Recuperar la contraseña con un enlace enviado por correo. */
+  passwordRecovery: PasswordRecovery;
+  /** El correo de la cuenta de quien está conectado y sus avisos por correo. */
+  emailAccount: EmailAccount;
+  /** Hay un proveedor de correo configurado. */
+  mailEnabled: boolean;
   users: UserRepository;
   createBorrower: CreateBorrower;
   updateBorrower: UpdateBorrower;

@@ -44,3 +44,17 @@ export function DepartmentField({ label, value, onChange }: { label: string; val
     </Field>
   );
 }
+
+/** La contraseña nueva y su repetición (cambiar la contraseña y elegir una nueva desde el enlace del correo). */
+export function NewPasswordFields({ value, repeat, onChange, onRepeatChange, hint }: { value: string; repeat: string; onChange: (value: string) => void; onRepeatChange: (value: string) => void; hint?: string }) {
+  return (
+    <>
+      <Field label="Contraseña nueva" hint={hint}>
+        {(props) => <input {...props} type="password" autoComplete="new-password" value={value} onChange={(event) => onChange(event.target.value)} />}
+      </Field>
+      <Field label="Repite la contraseña nueva" error={repeat !== "" && repeat !== value ? "No coincide" : null}>
+        {(props) => <input {...props} type="password" autoComplete="new-password" value={repeat} onChange={(event) => onRepeatChange(event.target.value)} />}
+      </Field>
+    </>
+  );
+}

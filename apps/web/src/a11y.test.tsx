@@ -28,6 +28,8 @@ describe("accesibilidad de las pantallas principales", () => {
     ["crear cuenta de solicitante", "/credito/registro", "Crear mi cuenta"],
     ["solicitar acceso de prestamista", "/prestamistas/solicitar", "Enviar solicitud"],
     ["el inicio de sesión", "/login", "Inicia sesión"],
+    ["olvidé mi contraseña", "/recuperar", "Enviarme el enlace"],
+    ["elegir una contraseña nueva", "/restablecer#codigo-del-enlace-0123456789", "Guardar contraseña"],
   ])("%s no tiene fallas de accesibilidad", async (_name, path, text) => {
     mockServer(noSession);
     renderAt(path);

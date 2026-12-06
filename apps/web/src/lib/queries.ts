@@ -1,6 +1,7 @@
 import type {
   AuditResponse,
   PageInfo,
+  PublicFeaturesView,
   BorrowerView,
   DashboardView,
   LoanDetailView,
@@ -20,6 +21,16 @@ export const keys = {
   users: ["users"] as const,
   portalLoans: ["portal-loans"] as const,
 };
+
+/** Qué funciones opcionales tiene encendidas el servidor (por ejemplo, el correo). */
+export const useFeatures = () =>
+  useQuery({
+    queryKey: ["features"],
+    queryFn: () => api<{ features: PublicFeaturesView }>("/public/features"),
+    select: (data) => data.features,
+    staleTime: 5 * 60_000,
+    retry: false,
+  });
 
 export const useDashboard = () =>
   useQuery({ queryKey: keys.dashboard, queryFn: () => api<DashboardView>("/dashboard") });

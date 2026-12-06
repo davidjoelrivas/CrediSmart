@@ -7,6 +7,8 @@ import { api, messageOf } from "../lib/api";
 import { useAuth } from "../lib/auth";
 
 import { ThemeToggle } from "../components/theme-toggle";
+import { BrandMark } from "../components/PublicShell";
+import { useFeatures } from "../lib/queries";
 
 export function LoginPage() {
   const { login } = useAuth();
@@ -25,6 +27,7 @@ export function LoginPage() {
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const features = useFeatures();
 
   async function submit(event: FormEvent) {
     event.preventDefault();
@@ -48,11 +51,7 @@ export function LoginPage() {
       </div>
       <form className="login-card" onSubmit={submit} noValidate>
         <div className="brand">
-          <svg className="brand-mark" viewBox="0 0 64 64" aria-hidden="true">
-            <rect width="64" height="64" rx="14" fill="#0f3d3e" />
-            <path d="M38 20a14 14 0 1 0 0 24" fill="none" stroke="#7ee0c3" strokeWidth="7" strokeLinecap="round" />
-            <circle cx="43" cy="32" r="4" fill="#7ee0c3" />
-          </svg>
+          <BrandMark />
           CrediSmart
         </div>
         <div>
@@ -95,6 +94,11 @@ export function LoginPage() {
         <Button type="submit" loading={busy} disabled={!identifier || !password}>
           Entrar
         </Button>
+        {features.data?.email ? (
+          <p className="small" style={{ margin: 0, textAlign: "center" }}>
+            <Link to="/recuperar">¿Olvidaste tu contraseña?</Link>
+          </p>
+        ) : null}
         <p className="muted small">Tu sesión se cierra sola a las 12 horas y tras 5 intentos fallidos la cuenta se bloquea 15 minutos. <Link to="/privacidad">Aviso de privacidad</Link></p>
       </form>
     </main>

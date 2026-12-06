@@ -41,6 +41,34 @@ export const changePasswordRequest = z.object({
 });
 export type ChangePasswordRequest = z.infer<typeof changePasswordRequest>;
 
+// ---------- Correo de la cuenta ----------
+
+/** «¿Olvidaste tu contraseña?»: el correo de la cuenta. La respuesta es la misma exista o no. */
+export const passwordResetRequest = z.object({ email: z.string().trim().min(3, "Escribe tu correo").max(190) });
+/** El enlace del correo trae el código; la persona elige su contraseña nueva. */
+export const passwordResetConfirmRequest = z.object({
+  token: z.string().min(20).max(200),
+  newPassword: z.string().min(10, "La contraseña nueva debe tener al menos 10 caracteres").max(200),
+});
+export const emailCodeRequest = z.object({ email: z.string().trim().min(3, "Escribe tu correo").max(190) });
+export const emailVerifyRequest = z.object({ code: z.string().trim().regex(/^\d{6}$/, "El código tiene 6 dígitos") });
+export const emailNotificationsRequest = z.object({ enabled: z.boolean() });
+
+export interface AccountEmailView {
+  email: string | null;
+  /** El correo se comprobó (con un código o con el enlace de recuperar la contraseña). */
+  verified: boolean;
+  /** La persona quiere los avisos también por correo. */
+  notifications: boolean;
+  /** El sistema tiene configurado un proveedor de correo. */
+  mailEnabled: boolean;
+}
+
+/** Qué funciones opcionales están encendidas en este servidor (para mostrar u ocultar opciones en la web). */
+export interface PublicFeaturesView {
+  email: boolean;
+}
+
 export const portalAccessRequest = z.object({ email: text(190).optional() });
 
 // ---------- Clientes ----------

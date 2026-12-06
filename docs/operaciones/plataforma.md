@@ -98,9 +98,15 @@ Agrega, **sin borrar nada**, dos prestamistas del piloto (Financiera Occidente y
 
 En **Plataforma → Mercado** el administrador ve los números del mercado (solo conteos y promedios, ningún dato de una persona) y la oferta y demanda por departamento, y modera las solicitudes: puede **cerrar** una con un motivo que la persona recibe (por ejemplo, si escribió datos personales en el texto).
 
+## Correo (migración 0026)
+
+Con las variables de Brevo configuradas en el servidor (ver `despliegue.md`): en el inicio de sesión aparece **«¿Olvidaste tu contraseña?»** (enlace de un solo uso al correo de la cuenta, vence en 30 minutos); en el menú de la cuenta, **«Mi correo»** para agregar o cambiar el correo con un código de 6 dígitos; y **cada aviso de la campana sale también por correo** a quien tiene su correo comprobado y no apagó los avisos. Un solicitante que entra con su teléfono puede agregar su correo para recuperar su contraseña solo. Sin las variables, nada de esto aparece y el soporte de cuentas sigue como antes.
+
+Sin dominio propio, Brevo puede mostrar otra dirección como remitente y algunos correos pueden caer en spam; con un dominio propio verificado en Brevo eso se resuelve.
+
 ## Lo que todavía NO existe
 
-Documentos adjuntos en la solicitud (por ahora se piden fuera del sistema), avisos automáticos por correo, el cobro automático con tarjeta de la suscripción, y el contrato entre solicitante y prestamista dentro del sistema (el traspaso crea el pedido; el contrato se hace entre las dos partes). Los textos legales son un borrador pendiente de revisión por un abogado.
+Documentos adjuntos en la solicitud (por ahora se piden fuera del sistema), el cobro automático con tarjeta de la suscripción, y el contrato entre solicitante y prestamista dentro del sistema (el traspaso crea el pedido; el contrato se hace entre las dos partes). Los textos legales son un borrador pendiente de revisión por un abogado.
 
 ## Cómo entra un cliente (desde la migración 0021)
 
