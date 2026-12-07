@@ -109,6 +109,32 @@ const slides = [
   <p class="muted">Clientes y préstamos · contrato y pagaré en PDF · cobros con recibo QR · mora automática · contabilidad de partida doble · conciliación bancaria · ruta de cobro · guía de riesgo explicada · portal para sus clientes · cobro sin internet.</p>
 </section>`,
 
+  // 6b. Equipo y marca
+  `<section class="slide">
+  <h2>Tu negocio, con tu marca y tu equipo</h2>
+  <div class="shots">
+    ${shot("56-marca-del-negocio.png", "Marca del negocio", "Logo y color del prestamista: salen en la página de sus clientes, en los recibos y en el contrato")}
+    ${shot("60-resultados-por-cobrador.png", "Resultados por cobrador", "Resultados del mes por cobrador: cada uno ve solo su cartera; el dueño ve las de todos")}
+  </div>
+  <p class="muted">Verificación en dos pasos con la app autenticadora (obligatoria para el administrador de la plataforma) · cada cobrador solo ve y toca los clientes que se le asignaron.</p>
+</section>`,
+
+  // 6c. Menos papeleo
+  `<section class="slide">
+  <h2>Menos papeleo, más confianza</h2>
+  <div class="two">
+    ${shot("61-lector-de-comprobantes.png", "Lector de comprobantes", "El cliente sube la foto del comprobante; el sistema sugiere monto, fecha y referencia y él confirma")}
+    <div>
+      <ul>
+        <li><strong>Lee comprobantes en el propio equipo:</strong> la foto no sale del teléfono para leerla; es una sugerencia que la persona revisa, no un dato automático.</li>
+        <li><strong>Constancia de pagos que controla el cliente:</strong> un papel con código verificable que él decide a quién enseñar y puede anular. No hay historial compartido entre prestamistas.</li>
+        <li><strong>Conexión con la contabilidad:</strong> claves de solo lectura para que otro programa lea los datos del negocio, sin teléfonos ni direcciones, y que se revocan al instante.</li>
+        <li><strong>Pagar la suscripción por transferencia:</strong> el prestamista avisa su pago con el comprobante y la plataforma lo confirma.</li>
+      </ul>
+    </div>
+  </div>
+</section>`,
+
   // 7. Confianza
   `<section class="slide">
   <h2>Confianza que se puede comprobar</h2>
@@ -150,8 +176,8 @@ const slides = [
         <tr><td>Profesional</td><td>300</td><td>6 personas</td></tr>
         <tr><td>Empresarial</td><td>sin tope</td><td>a medida</td></tr>
       </table>
-      <p>Los límites <strong>ya se aplican</strong> en el sistema. Complementos: avisos por WhatsApp, lectura de comprobantes, marca propia y migración del cuaderno.</p>
-      <p><span class="tag warn">Honesto</span> Los precios se confirman con los prestamistas piloto y el cobro de la suscripción todavía no es automático.</p>
+      <p>Los límites <strong>ya se aplican</strong> en el sistema. La marca propia, la lectura de comprobantes y las claves de API ya existen; qué plan incluye cada una se define con los prestamistas piloto. Complementos por venir: avisos por WhatsApp y migración asistida del cuaderno.</p>
+      <p><span class="tag warn">Honesto</span> Los precios se confirman con los prestamistas piloto. Hoy el prestamista paga por transferencia y la plataforma confirma el pago; el cobro automático con tarjeta todavía no existe.</p>
     </div>
     ${shot("54-planes.png", "Planes", "La página pública de planes")}
   </div>
@@ -177,6 +203,7 @@ const slides = [
     <tr><td>Cobro sin internet</td><td>sí (en papel)</td><td>no</td><td class="good">sí, sin duplicar pagos</td></tr>
     <tr><td>Trae clientes nuevos</td><td>no</td><td>no</td><td class="good">sí, el mercado de ofertas</td></tr>
     <tr><td>Quien pide compara el costo real</td><td>no</td><td>no</td><td class="good">sí, misma fórmula para todos</td></tr>
+    <tr><td>Constancia de pagos que controla el cliente</td><td>no</td><td>no</td><td class="good">sí, con código verificable y anulable</td></tr>
   </table>
 </section>`,
 
@@ -198,12 +225,12 @@ const slides = [
   `<section class="slide">
   <h2>Calidad en números</h2>
   <div class="grid">
-    <div class="card"><div class="big">1,151</div><p>pruebas automáticas (dominio, API, integración con PostgreSQL real, web y contratos)</p></div>
-    <div class="card"><div class="big">33</div><p>pasos de una prueba de punta a punta en un navegador real</p></div>
-    <div class="card"><div class="big">93 %</div><p>cobertura de líneas en todo el proyecto</p></div>
+    <div class="card"><div class="big">1,434</div><p>pruebas automáticas (dominio, API, integración con PostgreSQL real, web, contratos y herramientas)</p></div>
+    <div class="card"><div class="big">40</div><p>pasos de una prueba de punta a punta en un navegador real</p></div>
+    <div class="card"><div class="big">94 %</div><p>cobertura de líneas en todo el proyecto</p></div>
     <div class="card"><div class="big">0</div><p>violaciones de arquitectura: una prueba hace cumplir los límites entre módulos</p></div>
   </div>
-  <p class="muted">Análisis de calidad con SonarCloud en cada cambio · integración continua en GitHub · accesibilidad revisada con axe-core · 24 migraciones de base de datos versionadas · en producción en la nube.</p>
+  <p class="muted">Análisis de calidad con SonarCloud en cada cambio · integración continua en GitHub · accesibilidad revisada con axe-core · 32 migraciones de base de datos versionadas · en producción en la nube.</p>
 </section>`,
 
   // 14. Arquitectura
@@ -239,9 +266,9 @@ const slides = [
       <li>Sumar más prestamistas piloto reales, con su permiso.</li>
       <li>Pasar los servidores a un plan pagado (el gratuito se duerme si no se usa).</li></ul></div>
     <div class="card"><h3>Siguientes funciones</h3><ul>
-      <li>Avisos por correo y WhatsApp (hoy los avisos están dentro del sistema).</li>
-      <li>Cobro automático de la suscripción.</li>
-      <li>Recuperar la contraseña por correo sin ayuda de soporte.</li></ul></div>
+      <li>Avisos por WhatsApp o SMS (los avisos por correo y la recuperación de contraseña por correo ya están construidos; se encienden al conectar el proveedor de correo, que tiene plan gratuito).</li>
+      <li>Cobro automático con tarjeta de la suscripción (hoy se paga por transferencia).</li>
+      <li>Un dominio propio y revisión legal de los textos.</li></ul></div>
   </div>
 </section>`,
 
