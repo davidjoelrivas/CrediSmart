@@ -42,3 +42,6 @@ Thumbs.db
 
 # Herramientas locales de IA (preferencias personales)
 .claude/settings.local.json
+
+# El lector de comprobantes (OCR) se copia de node_modules al construir
+/apps/web/public/ocr/
