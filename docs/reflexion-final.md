@@ -6,7 +6,7 @@
 
 Empezamos el 17 de noviembre de 2026 con un cliente real, un prestamista de Copán (Crédito Inteligente) que llevaba su cartera en un cuaderno y una calculadora. Terminamos, tres semanas después, con **CrediSmart**: un sistema para prestamistas formales (cartera, cobros con recibo verificable por QR, mora automática, contabilidad de partida doble, cobro sin internet, portal del cliente) y un **mercado de ofertas** donde quien necesita crédito compara el costo real (la tasa efectiva anual, calculada igual para todos) y nunca paga nada.
 
-En números, al 7 de diciembre: 1,434 pruebas automáticas, un recorrido de punta a punta de 40 pasos en un navegador real, 32 migraciones de base de datos, 181 operaciones de API documentadas, 61 capturas de evidencia y una bitácora con cada sesión de trabajo.
+En números, al 7 de diciembre: 1,439 pruebas automáticas, un recorrido de punta a punta de 40 pasos en un navegador real, 32 migraciones de base de datos, 181 operaciones de API documentadas, 61 capturas de evidencia y una bitácora con cada sesión de trabajo.
 
 ## 2. Cómo trabajamos con la inteligencia artificial
 

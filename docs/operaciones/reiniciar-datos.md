@@ -11,8 +11,11 @@ terminal, no existe ningún botón en el sistema que lo haga.
 2. Guarda una **copia de todo lo que había** en la carpeta `backups/` (no se sube a GitHub).
 3. **Borra** clientes, préstamos, pagos, recibos, contabilidad, bitácora, pedidos, archivos y las cuentas de clientes del
    portal. Todo en una sola transacción: si algo falla, no se borra nada.
-4. **Conserva** el negocio (nombre y configuración) y las cuentas del personal (dueño, cobrador, contador) **con sus
-   mismas contraseñas**. Las sesiones abiertas se cierran: hay que volver a entrar.
+4. **Conserva** el negocio (nombre y configuración, incluido su color de marca y su logo) y las cuentas del personal (dueño,
+   cobrador, contador, administrador de plataforma) **con sus mismas contraseñas**. También conserva **lo de la plataforma**: los
+   precios de los planes, las solicitudes de acceso de prestamistas y las cuentas de banco donde CrediSmart cobra la suscripción
+   (las cuentas de banco del propio prestamista sí se borran: son parte de su negocio). Las sesiones abiertas se cierran: hay que
+   volver a entrar.
 5. Carga un negocio de ejemplo **usando los mismos casos de uso que usa el sistema** (no inserta filas a mano): la
    contabilidad cuadra, la bitácora queda encadenada y los recibos existen.
 
@@ -52,12 +55,18 @@ antes de esa fecha, porque no se puede contar una historia que todavía no pasó
   uno fue aprobado y espera firma y entrega del dinero; otro tiene un pedido nuevo por revisar.
 - **Lo prestado nunca pasa del capital:** unos L 59,500 entregados y L 8,000 comprometidos; sobra caja de sobra y el
   control de capital sigue activo.
+- **Lo que se construyó después también trae datos:** dos **constancias de pagos** emitidas (la de Luis Enrique, que pagó todo, y la
+  de Carlos Alberto, que va al día; se verifican en `/constancia/<código>`), el **color de la marca** del negocio (si todavía no
+  había elegido uno; si ya lo había elegido, se respeta el suyo; el logo lo sube el dueño) y una **clave de API de solo lectura**
+  llamada «Contabilidad (ejemplo)», que se muestra **una sola vez** (después solo queda su resumen). Si no la anotas, se revoca en
+  Configuración y se crea otra.
 - Al terminar imprime el capital, la caja, lo disponible para prestar y los accesos de cada cliente.
 
 ## Cómo se comprobó
 
-- `escenario.integration.test.ts` (8 pruebas, contra una base de PostgreSQL aparte): limpia sin tocar al personal,
-  se niega con dos organizaciones, carga el escenario, la contabilidad cuadra, la bitácora verifica, los recibos
+- `escenario.integration.test.ts` (10 pruebas, contra una base de PostgreSQL aparte): limpia sin tocar al personal ni a lo de la
+  plataforma (precios, solicitudes, cuenta donde se cobra), se niega con dos organizaciones, las constancias y la clave de API del
+  ejemplo funcionan, carga el escenario, la contabilidad cuadra, la bitácora verifica, los recibos
   existen, ningún préstamo excede el capital y lo prometido coincide con lo que se imprime.
 - Corrida completa en la base local y revisión en un navegador real: tablero, préstamos, pedidos, ruta, cobranza,
   bitácora y contabilidad coinciden con lo cargado.

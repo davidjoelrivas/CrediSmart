@@ -31,7 +31,7 @@ Cada punto es una pantalla que ya existe (ver [`guia-pruebas-manuales.md`](guia-
 
 - **Su marca (§36):** en **Configuración → Marca de tu negocio** sube un logo y elige un color; muestra `/l/su-direccion` y un recibo con su marca. Quita el logo al terminar.
 - **Cobradores con su cartera (§34):** en **Cobranza → Resultados por cobrador** se ve lo que logra cada uno; un cobrador solo ve sus clientes.
-- **Constancia de pagos (§37):** en la ficha de un cliente con historial, **Emitir constancia**; abre `/constancia/<código>` sin iniciar sesión: «sin DNI ni teléfono; el cliente la puede anular».
+- **Constancia de pagos (§37):** (el negocio de ejemplo ya trae dos, de Luis Enrique y Carlos Alberto; el comando las imprime al reiniciar) en la ficha de un cliente con historial, **Emitir constancia**; abre `/constancia/<código>` sin iniciar sesión: «sin DNI ni teléfono; el cliente la puede anular».
 - **Comprobante que se lee (§39):** en el portal de un cliente, **Reportar un pago**, sube la foto de una transferencia y toca **Leer el comprobante**. Di la verdad: «sugiere, la persona confirma; las fotos malas se leen mal; la foto no sale de su teléfono».
 - **Conexión con la contabilidad (§38):** en **Configuración → Conexión con otros sistemas** crea una clave (se muestra una sola vez) y úsala con el ejemplo para copiar; revócala y vuelve a probar: deja de servir.
 
