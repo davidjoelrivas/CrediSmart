@@ -13,6 +13,7 @@ import { BORROWER_STATUS_LABELS, formatDate, labelOf, whatsappLink } from "../li
 import { useBorrower, useLoans } from "../lib/queries";
 import { statusTone } from "./BorrowersPage";
 import { PortalAccessModal } from "../components/account-modals";
+import { CertificatesCard } from "../components/certificates";
 import { AssignModal, useCollectors } from "../components/portfolio";
 import { phoneText } from "../lib/input-filters";
 
@@ -170,6 +171,8 @@ export function BorrowerDetailPage() {
       </div>
 
       <RiskCard borrowerId={data.id} />
+
+      <CertificatesCard borrowerId={data.id} canIssue={can("loans:approve")} />
 
       <ReferencesCard borrowerId={data.id} canEdit={can("borrowers:write")} />
 

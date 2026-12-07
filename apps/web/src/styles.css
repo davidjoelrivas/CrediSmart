@@ -1476,3 +1476,12 @@ input[type="checkbox"] {
 .plan-price strong {
   font-size: 1.4rem;
 }
+
+/* La constancia de pagos se imprime sola: sin el encabezado ni el pie de la página pública. */
+@media print {
+  .public-header,
+  .public-footer,
+  .no-print {
+    display: none !important;
+  }
+}

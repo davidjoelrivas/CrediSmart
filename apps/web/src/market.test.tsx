@@ -48,6 +48,7 @@ function offer(over: Partial<CreditOfferView> = {}): CreditOfferView {
 function myRequest(over: Partial<MyCreditRequestView> = {}): MyCreditRequestView {
   return {
     id: "rrrrrrrr-rrrr-4rrr-8rrr-rrrrrrrrrrr1",
+    certificate: null,
     amountCents: 1_500_000,
     installments: 6,
     paymentFrequency: "BIWEEKLY",
@@ -169,6 +170,7 @@ describe("quien pide crédito", () => {
 describe("el prestamista", () => {
   const zone: LenderRequestView = {
     id: "rrrrrrrr-rrrr-4rrr-8rrr-rrrrrrrrrrr1",
+    certificate: null,
     amountCents: 1_500_000,
     installments: 6,
     paymentFrequency: "BIWEEKLY",
@@ -345,6 +347,7 @@ describe("perfil del prestamista, ofertas corregidas y seguimiento", () => {
     const user = userEvent.setup();
     const zone: LenderRequestView = {
       id: "rrrrrrrr-rrrr-4rrr-8rrr-rrrrrrrrrrr1",
+      certificate: null,
       amountCents: 1_500_000,
       installments: 6,
       paymentFrequency: "BIWEEKLY",

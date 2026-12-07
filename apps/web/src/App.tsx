@@ -14,6 +14,7 @@ import { LoginPage } from "./pages/LoginPage";
 import { AccountingPage } from "./pages/AccountingPage";
 import { ExportPage } from "./pages/ExportPage";
 import { ImportPage } from "./pages/ImportPage";
+import { CertificatePage } from "./pages/CertificatePage";
 import { PrivacyPage } from "./pages/PrivacyPage";
 import { PaymentReportsPage } from "./pages/PaymentReportsPage";
 import { ApplyPage } from "./pages/ApplyPage";
@@ -57,6 +58,7 @@ export function App() {
     <Routes>
       {/* Pública: cualquiera que escanee el QR de un recibo puede comprobarlo. */}
       <Route path="/verificar/:code" element={<VerifyPage />} />
+      <Route path="/constancia/:code" element={<CertificatePage />} />
       <Route path="/aplicar/:slug" element={<ApplyPage />} />
       <Route path="/privacidad" element={<PrivacyPage />} />
       <Route path="/planes" element={<PlansPage />} />

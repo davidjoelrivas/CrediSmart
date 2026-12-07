@@ -104,6 +104,9 @@ describe("la suscripción del prestamista y los precios públicos", () => {
       "GET /settings": { body: { settings: { name: "Créditos Uno", rtn: null, permitNumber: null, address: null, phone: null, aprCapBp: null, loanDefaults: null, riskLimits: null } } },
       "GET /plan": { body: { plan: { plan: "BASICO", planName: "Básico", maxOpenLoans: 50, maxStaffUsers: 2, openLoans: 3, staffUsers: 1 } } },
       "GET /billing": { body: { subscription: { plan: "BASICO", planName: "Básico", monthlyPriceCents: 50_000, dueCents: 50_000, overdueCount: 1, invoices: [{ ...invoice, overdue: true }] } } },
+      "GET /branding": { body: { branding: { color: null, hasLogo: false } } },
+      "GET /billing/notices": { body: { notices: [] } },
+      "GET /billing/payment-accounts": { body: { accounts: [] } },
     });
 
     renderAt("/configuracion");

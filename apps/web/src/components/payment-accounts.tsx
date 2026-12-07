@@ -13,16 +13,16 @@ export const ACCOUNT_TYPE_LABELS: Record<string, string> = {
 const OWNER_KEY = ["payment-accounts"] as const;
 const PORTAL_KEY = ["portal-payment-accounts"] as const;
 
-function AddAccountModal({ onClose }: { onClose: () => void }) {
+function AddAccountModal({ onClose, base, queryKey, doneText }: { onClose: () => void; base: string; queryKey: readonly unknown[]; doneText: string }) {
   const queryClient = useQueryClient();
   const toast = useToast();
   const [form, setForm] = useState<AddPaymentAccountRequest>({ bankName: "", holderName: "", accountNumber: "", accountType: "SAVINGS" });
 
   const add = useMutation({
-    mutationFn: () => api("/payment-accounts", { method: "POST", body: form }),
+    mutationFn: () => api(base, { method: "POST", body: form }),
     onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: OWNER_KEY });
-      toast("Cuenta agregada. Tus clientes ya la ven en su portal.");
+      void queryClient.invalidateQueries({ queryKey });
+      toast(doneText);
       onClose();
     },
   });
@@ -71,41 +71,47 @@ function AddAccountModal({ onClose }: { onClose: () => void }) {
   );
 }
 
-/** El dueño administra a qué cuentas pueden pagar sus clientes. */
-export function PaymentAccountsCard() {
+/**
+ * El dueño administra a qué cuentas pueden pagar sus clientes. Con `scope="platform"`, el administrador de la plataforma administra las
+ * cuentas de CrediSmart donde los prestamistas pagan su suscripción.
+ */
+export function PaymentAccountsCard({ scope = "business" }: { scope?: "business" | "platform" }) {
+  const platform = scope === "platform";
+  const base = platform ? "/platform/payment-accounts" : "/payment-accounts";
+  const queryKey = platform ? (["platform", "payment-accounts"] as const) : OWNER_KEY;
   const queryClient = useQueryClient();
   const toast = useToast();
   const [adding, setAdding] = useState(false);
   const accounts = useQuery({
-    queryKey: OWNER_KEY,
-    queryFn: () => api<{ accounts: PaymentAccountView[] }>("/payment-accounts"),
+    queryKey,
+    queryFn: () => api<{ accounts: PaymentAccountView[] }>(base),
     select: (data) => data.accounts,
   });
   const deactivate = useMutation({
-    mutationFn: (id: string) => api(`/payment-accounts/${id}`, { method: "DELETE" }),
+    mutationFn: (id: string) => api(`${base}/${id}`, { method: "DELETE" }),
     onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: OWNER_KEY });
-      toast("Cuenta desactivada. Tus clientes ya no la ven.");
+      void queryClient.invalidateQueries({ queryKey });
+      toast(platform ? "Cuenta desactivada. Los prestamistas ya no la ven." : "Cuenta desactivada. Tus clientes ya no la ven.");
     },
   });
 
   return (
     <Card
-      title="Cuentas para recibir pagos"
+      title={platform ? "Cuentas de CrediSmart para recibir pagos" : "Cuentas para recibir pagos"}
       action={
         <Button variant="secondary" small onClick={() => setAdding(true)}>
           Agregar cuenta
         </Button>
       }
     >
-      <p className="muted small">Tus clientes ven estas cuentas en su portal para saber a dónde depositar o transferir.</p>
+      <p className="muted small">{platform ? "Los prestamistas ven estas cuentas en «Mi suscripción» para saber a dónde pagar. Cuando pagan, te avisan y tú confirmas el pago." : "Tus clientes ven estas cuentas en su portal para saber a dónde depositar o transferir."}</p>
       {deactivate.isError ? <ErrorNotice error={deactivate.error} /> : null}
       {accounts.isPending ? (
         <Loading />
       ) : accounts.isError ? (
         <ErrorNotice error={accounts.error} />
       ) : accounts.data.length === 0 ? (
-        <EmptyState title="Todavía no hay cuentas">Agrega la cuenta de banco o billetera donde recibes los pagos.</EmptyState>
+        <EmptyState title="Todavía no hay cuentas">{platform ? "Agrega la cuenta de banco de CrediSmart donde los prestamistas pagan su suscripción." : "Agrega la cuenta de banco o billetera donde recibes los pagos."}</EmptyState>
       ) : (
         <div className="table-wrap">
           <table>
@@ -127,7 +133,7 @@ export function PaymentAccountsCard() {
                   </td>
                   <td>{account.holderName}</td>
                   <td>{account.accountNumber}</td>
-                  <td>{account.active ? <Badge tone="ok">Visible al cliente</Badge> : <Badge tone="neutral">Desactivada</Badge>}</td>
+                  <td>{account.active ? <Badge tone="ok">{platform ? "Visible a los prestamistas" : "Visible al cliente"}</Badge> : <Badge tone="neutral">Desactivada</Badge>}</td>
                   <td>
                     {account.active ? (
                       <Button variant="secondary" small loading={deactivate.isPending && deactivate.variables === account.id} onClick={() => deactivate.mutate(account.id)}>
@@ -141,7 +147,7 @@ export function PaymentAccountsCard() {
           </table>
         </div>
       )}
-      {adding ? <AddAccountModal onClose={() => setAdding(false)} /> : null}
+      {adding ? <AddAccountModal onClose={() => setAdding(false)} base={base} queryKey={queryKey} doneText={platform ? "Cuenta agregada. Los prestamistas ya la ven en «Mi suscripción»." : "Cuenta agregada. Tus clientes ya la ven en su portal."} /> : null}
     </Card>
   );
 }

@@ -88,6 +88,35 @@ describe("accesibilidad de las pantallas principales", () => {
     expect(await violationsOf()).toEqual([]);
   });
 
+  it("la página pública de una constancia de pagos no tiene fallas", async () => {
+    mockServer({
+      ...noSession,
+      "GET /public/certificates/ABCDEFGH2345": { body: { certificate: { valid: true, status: "VALID", borrowerLabel: "María L.", lenderName: "Créditos Uno", issuedOn: "2026-12-05", expiresOn: "2027-03-05", stats: { dueInstallments: 4, paidOnTime: 3, paidLate: 1, unpaidOverdue: 0, worstDaysLate: 5, paidOffLoans: 1, writtenOffLoans: 0 } } } },
+    });
+    renderAt("/constancia/ABCDEFGH2345");
+    await screen.findByRole("heading", { name: "María L." });
+
+    expect(await violationsOf()).toEqual([]);
+  });
+
+  it("Configuración, con la suscripción y la marca del negocio, no tiene fallas", async () => {
+    mockServer({
+      "GET /auth/me": { body: { user: owner } },
+      "GET /notifications": { body: { unread: 0, notifications: [] } },
+      "GET /settings": { body: { settings: { name: "Créditos Uno", rtn: null, permitNumber: null, address: null, phone: null, aprCapBp: null, loanDefaults: null, riskLimits: null } } },
+      "GET /plan": { body: { plan: { plan: "BASICO", planName: "Básico", maxOpenLoans: 50, maxStaffUsers: 2, openLoans: 3, staffUsers: 1 } } },
+      "GET /branding": { body: { branding: { color: "#1a237e", hasLogo: true } } },
+      "GET /billing": { body: { subscription: { plan: "BASICO", planName: "Básico", monthlyPriceCents: 50_000, dueCents: 50_000, overdueCount: 0, invoices: [{ id: "i-1", organizationId: "o", organizationName: "Créditos Uno", period: "2026-12", plan: "BASICO", planName: "Básico", amountCents: 50_000, status: "PENDING", overdue: false, issuedOn: "2026-12-05", dueOn: "2026-12-15", paidOn: null, paymentMethod: null, paymentReference: null, voidReason: null }] } } },
+      "GET /billing/notices": { body: { notices: [] } },
+      "GET /billing/payment-accounts": { body: { accounts: [{ id: "a-1", bankName: "Banco Atlántida", holderName: "CrediSmart", accountNumber: "1234", accountType: "CHECKING", active: true }] } },
+    });
+    renderAt("/configuracion");
+    await screen.findByText("Marca de tu negocio");
+    await screen.findByRole("button", { name: "Ya pagué" });
+
+    expect(await violationsOf()).toEqual([]);
+  });
+
   it("la pantalla del solicitante no tiene fallas", async () => {
     mockServer({
       "GET /auth/me": { body: { user: applicant } },

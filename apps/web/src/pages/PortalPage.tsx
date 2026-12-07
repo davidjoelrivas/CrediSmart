@@ -12,6 +12,7 @@ import { REPORT_STATUS } from "./PaymentReportsPage";
 import { api } from "../lib/api";
 import { INSTALLMENT_STATUS_LABELS, PAYMENT_METHOD_LABELS, formatCents, formatDate, labelOf } from "../lib/format";
 import { keys } from "../lib/queries";
+import { MyCertificatesCard } from "../components/certificates";
 
 /** Lo que ve el cliente final: sus préstamos, cuánto debe y cuándo paga. Nada de otros clientes. */
 export function PortalPage() {
@@ -48,6 +49,7 @@ export function PortalPage() {
         <LoansTable loans={loans.data} hrefBase="/portal/prestamos" showBorrower={false} />
       </Card>
       <MyLoanRequestsCard />
+      <MyCertificatesCard />
       {requesting ? <RequestLoanModal onClose={() => setRequesting(false)} /> : null}
     </div>
   );

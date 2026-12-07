@@ -29,6 +29,8 @@ import { Badge, Button, Card, EmptyState, ErrorNotice, Field, Loading, Modal, Mo
 import { centsToInput, parseLempiras } from "../lib/money-input";
 import { api, messageOf } from "../lib/api";
 import { formatBp, formatDate } from "../lib/format";
+import { PaymentAccountsCard } from "../components/payment-accounts";
+import { NoticesQueue } from "../components/subscription-payments";
 
 const STATUS_LABELS: Record<LenderApplicationStatus, string> = {
   REQUESTED: "Por revisar",
@@ -717,7 +719,7 @@ function Billing() {
   return (
     <div className="stack">
       <p className="notice info-box">
-        El cobro todavía no es automático (no hay pasarela de pago): emite las facturas del mes, y cuando un prestamista pague, registra el pago aquí. Nadie se suspende solo por una factura vencida: tú decides en «Prestamistas».
+        El cobro todavía no es automático (no hay pasarela de pago): emite las facturas del mes. El prestamista paga a una de tus cuentas y te avisa; tú confirmas el aviso (o, si te pagó por otro medio, registras el pago en la factura). Nadie se suspende solo por una factura vencida: tú decides en «Prestamistas».
       </p>
       {summary.data ? (
         <div className="grid cols-3">
@@ -726,6 +728,8 @@ function Billing() {
           <Stat label="Cobrado este mes" value={formatCents(summary.data.paidThisMonthCents)} />
         </div>
       ) : null}
+      <NoticesQueue />
+      <PaymentAccountsCard scope="platform" />
       <PlanPrices />
       <GenerateInvoices />
       <Invoices />
