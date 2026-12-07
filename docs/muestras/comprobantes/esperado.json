@@ -1,0 +1,50 @@
+{
+  "01-transferencia-app.png": {
+    "descripcion": "Pantalla de una aplicación bancaria: transferencia exitosa, monto con coma de miles y saldo al final.",
+    "amountCents": 235000,
+    "paidOn": "2026-12-03",
+    "reference": "7741209"
+  },
+  "02-boleta-deposito.png": {
+    "descripcion": "Boleta de depósito de ventanilla: fecha con año primero, «Lps.» y número de transacción.",
+    "amountCents": 120000,
+    "paidOn": "2026-12-04",
+    "reference": "55120987"
+  },
+  "03-fecha-en-letras.png": {
+    "descripcion": "Fecha escrita con el mes en letras, una comisión aparte y el monto como «Total transferido».",
+    "amountCents": 500000,
+    "paidOn": "2026-12-05",
+    "reference": "TRX-889900"
+  },
+  "04-billetera-movil.png": {
+    "descripcion": "Billetera móvil: «Pago enviado», fecha con mes abreviado y código de confirmación.",
+    "amountCents": 80000,
+    "paidOn": "2026-12-06",
+    "reference": "658420"
+  },
+  "05-ticket-angosto.png": {
+    "descripcion": "Ticket estrecho de letra monoespaciada, como el de un cajero automático.",
+    "amountCents": 150000,
+    "paidOn": "2026-11-28",
+    "reference": "30091275"
+  },
+  "06-foto-torcida.jpg": {
+    "descripcion": "Foto de un comprobante impreso, con una pequeña inclinación y ruido, guardada como JPG.",
+    "amountCents": 320000,
+    "paidOn": "2026-12-02",
+    "reference": "90417733"
+  },
+  "07-texto-gris-claro.png": {
+    "descripcion": "Captura con letra gris sobre blanco (poco contraste) y los datos en columnas.",
+    "amountCents": 45050,
+    "paidOn": "2026-12-01",
+    "reference": "20481156"
+  },
+  "08-monto-grande.png": {
+    "descripcion": "Monto grande con espacio entre miles y la palabra «Referencia» sola en una línea.",
+    "amountCents": 1250000,
+    "paidOn": "2026-11-30",
+    "reference": "11203948"
+  }
+}
