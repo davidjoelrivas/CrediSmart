@@ -360,6 +360,28 @@ Necesitas el dueño y un cobrador (en la demo: `cobrador@credismart.app`). Si ca
 3. **Pasar la cartera.** Como dueño: **Equipo** → en la fila del cobrador, **Pasar su cartera** → elige a otro (o «Sin cobrador»). Todos sus clientes cambian de golpe; el cobrador anterior ya no los ve. En la **Bitácora** queda «PORTFOLIO_REASSIGNED».
 4. **Resultados.** Como dueño o contador: **Cobranza**, al final, **Resultados por cobrador**: clientes, préstamos activos, lo que deben, lo atrasado y lo cobrado en el mes (cambia el mes con el selector). «Sin cobrador» junta lo que nadie tiene asignado, así las filas suman el negocio.
 
+## 35. Pagar la suscripción por transferencia (6 de diciembre)
+
+Necesitas el administrador de plataforma y un prestamista con plan de precio mayor que cero y una factura emitida (Plataforma → Facturación → Emitir las facturas del mes).
+
+1. **Cuentas.** Como administrador: Facturación → **Cuentas de CrediSmart para recibir pagos** → Agregar cuenta (banco, titular, número).
+2. **Avisar.** Como dueño del prestamista: Configuración → **Mi suscripción**. Aparece **Cómo pagar** con la cuenta y su botón *Copiar número*. En la factura pendiente toca **Ya pagué**: fecha, número de la transferencia y, si quieres, la foto del comprobante → **Avisar mi pago**. La factura muestra «Aviso por revisar» y ya no ofrece avisar otra vez.
+3. **Revisar.** Como administrador: la campana avisa y en Facturación → **Avisos de pago por revisar** ves el aviso con su comprobante («Ver comprobante»). **Confirmar pago**: la factura queda pagada y el dueño recibe «Tu pago fue confirmado». O **Rechazar** con un motivo: el dueño lo lee y puede avisar de nuevo.
+
+## 36. Marca del prestamista (6 de diciembre)
+
+1. Como dueño: Configuración → **Marca de tu negocio**. Elige un color (si es muy claro, el sistema lo rechaza porque el texto blanco no se leería) y **Guardar color**. Sube tu logo (PNG o JPG): un SVG o un PDF se rechazan.
+2. Abre `/l/tu-direccion` (sin iniciar sesión, por ejemplo en una ventana privada): sale tu logo y tu color; también en el inicio de sesión de ese enlace.
+3. Registra un cobro y baja el recibo en PDF: lleva tu logo y tu color. Igual el contrato y la constancia de cancelación.
+4. **Usar el de CrediSmart** y **Quitar el logo** vuelven todo a como estaba.
+
+## 37. Constancia de pagos (6 de diciembre)
+
+1. Como dueño: la ficha de un cliente con cuotas vencidas o un préstamo pagado → **Constancia de pagos → Emitir constancia**. Sale un código de 12 caracteres. Un cliente sin historial da un aviso claro.
+2. **Ver e imprimir** abre `/constancia/<código>`: nombre de pila con inicial, quién la emitió y los hechos; sin DNI ni teléfono. Ábrela sin iniciar sesión: funciona igual.
+3. Dale acceso al portal a ese cliente: en **Mis constancias de pagos** ve su código y puede **Anular**; el enlace público pasa a «Constancia anulada».
+4. Como solicitante del mercado, con una solicitud abierta: escribe el código en **¿Tienes una constancia de pagos?** → **Adjuntar**. Un prestamista de la zona la ve en el Mercado (hechos y quién la emitió, nunca el nombre). **Quitar mi constancia** la retira.
+
 ## Qué mirar para saber que todo está bien
 
 - El **Tablero** siempre cuadra: *Capital total = caja y bancos + prestado*.

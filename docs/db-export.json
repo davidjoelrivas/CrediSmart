@@ -1,10 +1,10 @@
 {
-  "generado_at": "2026-12-06T20:01:50Z",
+  "generado_at": "2026-12-06T20:37:12Z",
   "motor": "postgres",
   "tablas": [
     {
       "nombre": "attachments",
-      "filas": 58,
+      "filas": 61,
       "columnas": [
         {
           "nombre": "id",
@@ -129,7 +129,7 @@
     },
     {
       "nombre": "audit_log",
-      "filas": 604,
+      "filas": 641,
       "columnas": [
         {
           "nombre": "id",
@@ -221,7 +221,7 @@
     },
     {
       "nombre": "borrower_references",
-      "filas": 29,
+      "filas": 30,
       "columnas": [
         {
           "nombre": "id",
@@ -290,7 +290,7 @@
     },
     {
       "nombre": "borrowers",
-      "filas": 30,
+      "filas": 31,
       "columnas": [
         {
           "nombre": "id",
@@ -388,7 +388,7 @@
     },
     {
       "nombre": "collection_contacts",
-      "filas": 23,
+      "filas": 24,
       "columnas": [
         {
           "nombre": "id",
@@ -603,8 +603,48 @@
       ]
     },
     {
+      "nombre": "credit_request_certificates",
+      "filas": 0,
+      "columnas": [
+        {
+          "nombre": "request_id",
+          "tipo": "uuid",
+          "pk": true,
+          "nulo": false
+        },
+        {
+          "nombre": "certificate_id",
+          "tipo": "uuid",
+          "pk": false,
+          "nulo": false
+        },
+        {
+          "nombre": "attached_at",
+          "tipo": "timestamp with time zone",
+          "pk": false,
+          "nulo": false
+        }
+      ],
+      "indices": [
+        "credit_request_certificates_pkey"
+      ],
+      "relaciones": [
+        {
+          "columna": "certificate_id",
+          "referencia": "payment_certificates.id"
+        },
+        {
+          "columna": "request_id",
+          "referencia": "credit_requests.id"
+        }
+      ],
+      "politicas_rls": [
+        "credit_request_certificates_sin_acceso_directo"
+      ]
+    },
+    {
       "nombre": "credit_requests",
-      "filas": 21,
+      "filas": 22,
       "columnas": [
         {
           "nombre": "id",
@@ -795,7 +835,7 @@
     },
     {
       "nombre": "installments",
-      "filas": 282,
+      "filas": 294,
       "columnas": [
         {
           "nombre": "loan_id",
@@ -931,7 +971,7 @@
     },
     {
       "nombre": "journal_entries",
-      "filas": 103,
+      "filas": 107,
       "columnas": [
         {
           "nombre": "id",
@@ -981,7 +1021,7 @@
     },
     {
       "nombre": "journal_lines",
-      "filas": 238,
+      "filas": 247,
       "columnas": [
         {
           "nombre": "entry_id",
@@ -1037,7 +1077,7 @@
     },
     {
       "nombre": "lender_applications",
-      "filas": 24,
+      "filas": 25,
       "columnas": [
         {
           "nombre": "id",
@@ -1199,7 +1239,7 @@
     },
     {
       "nombre": "loan_guarantors",
-      "filas": 20,
+      "filas": 21,
       "columnas": [
         {
           "nombre": "id",
@@ -1280,7 +1320,7 @@
     },
     {
       "nombre": "loan_requests",
-      "filas": 28,
+      "filas": 29,
       "columnas": [
         {
           "nombre": "id",
@@ -1394,7 +1434,7 @@
     },
     {
       "nombre": "loans",
-      "filas": 28,
+      "filas": 29,
       "columnas": [
         {
           "nombre": "id",
@@ -1612,7 +1652,7 @@
     },
     {
       "nombre": "notifications",
-      "filas": 86,
+      "filas": 90,
       "columnas": [
         {
           "nombre": "id",
@@ -1794,6 +1834,24 @@
           "tipo": "character varying",
           "pk": false,
           "nulo": true
+        },
+        {
+          "nombre": "brand_color",
+          "tipo": "character varying",
+          "pk": false,
+          "nulo": true
+        },
+        {
+          "nombre": "logo",
+          "tipo": "bytea",
+          "pk": false,
+          "nulo": true
+        },
+        {
+          "nombre": "logo_content_type",
+          "tipo": "character varying",
+          "pk": false,
+          "nulo": true
         }
       ],
       "indices": [
@@ -1930,7 +1988,7 @@
     },
     {
       "nombre": "payment_allocations",
-      "filas": 253,
+      "filas": 265,
       "columnas": [
         {
           "nombre": "payment_id",
@@ -1977,8 +2035,112 @@
       ]
     },
     {
+      "nombre": "payment_certificates",
+      "filas": 1,
+      "columnas": [
+        {
+          "nombre": "id",
+          "tipo": "uuid",
+          "pk": true,
+          "nulo": false
+        },
+        {
+          "nombre": "organization_id",
+          "tipo": "uuid",
+          "pk": false,
+          "nulo": false
+        },
+        {
+          "nombre": "borrower_id",
+          "tipo": "uuid",
+          "pk": false,
+          "nulo": false
+        },
+        {
+          "nombre": "issued_by",
+          "tipo": "uuid",
+          "pk": false,
+          "nulo": false
+        },
+        {
+          "nombre": "code",
+          "tipo": "character varying",
+          "pk": false,
+          "nulo": false
+        },
+        {
+          "nombre": "borrower_label",
+          "tipo": "character varying",
+          "pk": false,
+          "nulo": false
+        },
+        {
+          "nombre": "stats",
+          "tipo": "jsonb",
+          "pk": false,
+          "nulo": false
+        },
+        {
+          "nombre": "issued_on",
+          "tipo": "date",
+          "pk": false,
+          "nulo": false
+        },
+        {
+          "nombre": "expires_on",
+          "tipo": "date",
+          "pk": false,
+          "nulo": false
+        },
+        {
+          "nombre": "revoked_at",
+          "tipo": "timestamp with time zone",
+          "pk": false,
+          "nulo": true
+        },
+        {
+          "nombre": "revoked_by",
+          "tipo": "uuid",
+          "pk": false,
+          "nulo": true
+        },
+        {
+          "nombre": "created_at",
+          "tipo": "timestamp with time zone",
+          "pk": false,
+          "nulo": false
+        }
+      ],
+      "indices": [
+        "ix_payment_certificates_borrower",
+        "payment_certificates_pkey",
+        "uq_payment_certificates_code"
+      ],
+      "relaciones": [
+        {
+          "columna": "borrower_id",
+          "referencia": "borrowers.id"
+        },
+        {
+          "columna": "issued_by",
+          "referencia": "users.id"
+        },
+        {
+          "columna": "organization_id",
+          "referencia": "organizations.id"
+        },
+        {
+          "columna": "revoked_by",
+          "referencia": "users.id"
+        }
+      ],
+      "politicas_rls": [
+        "payment_certificates_sin_acceso_directo"
+      ]
+    },
+    {
       "nombre": "payments",
-      "filas": 52,
+      "filas": 54,
       "columnas": [
         {
           "nombre": "id",
@@ -2326,7 +2488,7 @@
     },
     {
       "nombre": "receipts",
-      "filas": 52,
+      "filas": 54,
       "columnas": [
         {
           "nombre": "id",
@@ -2393,7 +2555,7 @@
     },
     {
       "nombre": "reported_payments",
-      "filas": 19,
+      "filas": 20,
       "columnas": [
         {
           "nombre": "id",
@@ -2519,7 +2681,7 @@
     },
     {
       "nombre": "schema_migrations",
-      "filas": 28,
+      "filas": 31,
       "columnas": [
         {
           "nombre": "version",
@@ -2556,7 +2718,7 @@
     },
     {
       "nombre": "sessions",
-      "filas": 143,
+      "filas": 152,
       "columnas": [
         {
           "nombre": "id",
@@ -2731,6 +2893,141 @@
       ]
     },
     {
+      "nombre": "subscription_payment_notices",
+      "filas": 0,
+      "columnas": [
+        {
+          "nombre": "id",
+          "tipo": "uuid",
+          "pk": true,
+          "nulo": false
+        },
+        {
+          "nombre": "organization_id",
+          "tipo": "uuid",
+          "pk": false,
+          "nulo": false
+        },
+        {
+          "nombre": "invoice_id",
+          "tipo": "uuid",
+          "pk": false,
+          "nulo": false
+        },
+        {
+          "nombre": "reported_by",
+          "tipo": "uuid",
+          "pk": false,
+          "nulo": false
+        },
+        {
+          "nombre": "amount",
+          "tipo": "bigint",
+          "pk": false,
+          "nulo": false
+        },
+        {
+          "nombre": "method",
+          "tipo": "character varying",
+          "pk": false,
+          "nulo": false
+        },
+        {
+          "nombre": "reference",
+          "tipo": "character varying",
+          "pk": false,
+          "nulo": false
+        },
+        {
+          "nombre": "paid_on",
+          "tipo": "date",
+          "pk": false,
+          "nulo": false
+        },
+        {
+          "nombre": "note",
+          "tipo": "character varying",
+          "pk": false,
+          "nulo": true
+        },
+        {
+          "nombre": "voucher",
+          "tipo": "bytea",
+          "pk": false,
+          "nulo": true
+        },
+        {
+          "nombre": "voucher_filename",
+          "tipo": "character varying",
+          "pk": false,
+          "nulo": true
+        },
+        {
+          "nombre": "voucher_content_type",
+          "tipo": "character varying",
+          "pk": false,
+          "nulo": true
+        },
+        {
+          "nombre": "status",
+          "tipo": "character varying",
+          "pk": false,
+          "nulo": false
+        },
+        {
+          "nombre": "decided_by",
+          "tipo": "uuid",
+          "pk": false,
+          "nulo": true
+        },
+        {
+          "nombre": "decided_on",
+          "tipo": "date",
+          "pk": false,
+          "nulo": true
+        },
+        {
+          "nombre": "decision_note",
+          "tipo": "character varying",
+          "pk": false,
+          "nulo": true
+        },
+        {
+          "nombre": "created_at",
+          "tipo": "timestamp with time zone",
+          "pk": false,
+          "nulo": false
+        }
+      ],
+      "indices": [
+        "ix_notices_organization",
+        "ix_notices_status",
+        "subscription_payment_notices_pkey",
+        "uq_notices_pending_invoice"
+      ],
+      "relaciones": [
+        {
+          "columna": "decided_by",
+          "referencia": "users.id"
+        },
+        {
+          "columna": "invoice_id",
+          "referencia": "subscription_invoices.id"
+        },
+        {
+          "columna": "organization_id",
+          "referencia": "organizations.id"
+        },
+        {
+          "columna": "reported_by",
+          "referencia": "users.id"
+        }
+      ],
+      "politicas_rls": [
+        "subscription_payment_notices_sin_acceso_directo"
+      ]
+    },
+    {
       "nombre": "two_factor_backup_codes",
       "filas": 10,
       "columnas": [
@@ -2830,7 +3127,7 @@
     },
     {
       "nombre": "users",
-      "filas": 94,
+      "filas": 98,
       "columnas": [
         {
           "nombre": "id",

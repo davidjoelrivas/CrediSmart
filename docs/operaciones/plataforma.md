@@ -118,6 +118,27 @@ Cualquier persona puede activarla en el menú de su cuenta → **Mi seguridad**:
 - Un código equivocado cuenta para el bloqueo de la cuenta (5 intentos, 15 minutos), igual que una contraseña equivocada. Un código de la app solo sirve una vez.
 - El secreto de la app se guarda cifrado con la misma llave de campos que el DNI (`FIELD_ENCRYPTION_KEY`): **si esa llave se pierde o cambia, los secretos guardados ya no se pueden leer** y habrá que quitar los dos pasos a quien los tenga.
 
+## Pagar la suscripción por transferencia (migración 0029)
+
+1. En **Plataforma → Facturación → Cuentas de CrediSmart para recibir pagos**, el administrador registra las cuentas de banco de CrediSmart.
+2. El prestamista las ve en **Configuración → Mi suscripción → Cómo pagar**, transfiere o deposita y toca **Ya pagué** en la factura: escribe la fecha, el número de la transferencia o del depósito y, si quiere, sube la foto o el PDF del comprobante.
+3. El administrador recibe un aviso en la campana y ve el aviso en **Facturación → Avisos de pago por revisar**. Lo compara con su banco y toca **Confirmar pago** (la factura queda pagada con esa referencia y el dueño recibe un aviso) o **Rechazar** con un motivo (el dueño lo lee y puede avisar de nuevo).
+
+Nada se paga solo: un aviso no es un pago hasta que una persona lo confirma. Si la factura se anuló antes, confirmar no la paga.
+
+## Marca del prestamista (migración 0030)
+
+En **Configuración → Marca de tu negocio** el dueño sube su logo (PNG o JPG, hasta 256 KB; no se aceptan SVG ni PDF) y elige el color de su negocio (tiene que ser lo bastante oscuro para que el texto blanco se lea encima). Se ven en la página de sus clientes (`/l/su-direccion`), en el inicio de sesión de esa dirección y en los recibos, el contrato y la constancia de cancelación que imprime. Un logo dañado nunca impide imprimir.
+
+## Constancia de pagos (migración 0031)
+
+En la ficha de un cliente, el dueño toca **Emitir constancia**: se crea un papel con los hechos de cómo le ha pagado (cuotas vencidas, a tiempo, con atraso, sin pagar, mayor atraso y préstamos pagados) y un **código**. Vale 90 días; emitir otra anula la anterior. Necesita historial: sin una cuota vencida ni un préstamo pagado, no hay nada que constatar.
+
+- **El cliente la controla:** la ve en su portal con el código, la comparte con quien quiera y la **anula** cuando quiera.
+- **Cualquiera la comprueba** en `/constancia/<código>` sin iniciar sesión; ahí solo salen el nombre de pila con la inicial, el prestamista que la emitió y los hechos (ni DNI, ni teléfono, ni dirección).
+- **En el mercado:** quien pide crédito puede adjuntarla a su solicitud abierta; los prestamistas ven los hechos y quién los emitió, **nunca su nombre**. Si la anula o vence, deja de verse.
+- No es un historial compartido: cada constancia solo dice lo que ese prestamista sabe de su propio cliente. No es una calificación ni una recomendación, y el sistema no decide nada con ella.
+
 ## Lo que todavía NO existe
 
 Documentos adjuntos en la solicitud (por ahora se piden fuera del sistema), el cobro automático con tarjeta de la suscripción, y el contrato entre solicitante y prestamista dentro del sistema (el traspaso crea el pedido; el contrato se hace entre las dos partes). Los textos legales son un borrador pendiente de revisión por un abogado.
