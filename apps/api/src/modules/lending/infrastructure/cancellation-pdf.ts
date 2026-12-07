@@ -1,5 +1,6 @@
 import { lempirasInWords, Money } from "@app/domain";
 import PDFDocument from "pdfkit";
+import { brandColor, type PdfBrand } from "../../../shared/infrastructure/pdf-brand";
 import { longDate } from "../../../shared/infrastructure/spanish-dates";
 import type { CancellationData } from "../application/cancellation-queries";
 
@@ -9,7 +10,8 @@ const money = (cents: number) => Money.fromCents(cents).format();
  * Constancia de cancelación de un préstamo (paz y salvo). Como el contrato, el texto es un BORRADOR pendiente de revisión
  * legal, y cada página lo dice al pie.
  */
-export function renderCancellationPdf(data: CancellationData): Promise<Buffer> {
+export function renderCancellationPdf(data: CancellationData, brand?: PdfBrand | null): Promise<Buffer> {
+  const color = brandColor(brand);
   const document = new PDFDocument({
     size: "LETTER",
     margins: { top: 64, bottom: 64, left: 72, right: 72 },
@@ -24,7 +26,15 @@ export function renderCancellationPdf(data: CancellationData): Promise<Buffer> {
   const left = document.page.margins.left;
   const width = document.page.width - left - document.page.margins.right;
 
-  document.font("Helvetica-Bold").fontSize(18).fillColor("#0f3d3e").text(data.organizationName, { align: "center" });
+  if (brand?.logo) {
+    try {
+      document.image(brand.logo.content, { fit: [150, 52], align: "center" });
+      document.moveDown(0.6);
+    } catch {
+      // Un logo dañado no impide imprimir la constancia.
+    }
+  }
+  document.font("Helvetica-Bold").fontSize(18).fillColor(color).text(data.organizationName, { align: "center" });
   const details = [
     data.lender.rtn ? `RTN ${data.lender.rtn}` : null,
     data.lender.permitNumber ? `Permiso municipal ${data.lender.permitNumber}` : null,

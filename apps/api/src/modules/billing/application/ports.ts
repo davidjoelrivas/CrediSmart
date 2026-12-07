@@ -1,5 +1,6 @@
-import type { InvoiceFilter, InvoicePaymentMethod, LenderPlan } from "@app/contracts";
+import type { InvoiceFilter, InvoicePaymentMethod, LenderPlan, NoticeStatus } from "@app/contracts";
 import type { SubscriptionInvoice } from "../domain/invoice";
+import type { NoticeVoucher, PaymentNotice, PaymentNoticeDetail } from "../domain/notice";
 
 /** Un prestamista verificado que se puede facturar, con los dueños que reciben el aviso. */
 export interface BillableLender {
@@ -35,4 +36,19 @@ export interface BillingRepository {
 /** Aviso dentro del sistema (la campana). Lo implementa el mercado, que ya guarda los avisos. */
 export interface BillingNotifier {
   notify(items: Array<{ userId: string; kind: string; title: string; body?: string | null; link?: string | null }>, at: Date): Promise<void>;
+}
+
+/** Avisos de pago de la suscripción (el prestamista dice «ya pagué»; la plataforma confirma o rechaza). */
+export interface PaymentNoticeRepository {
+  /** Guarda el aviso. Falso si esa factura ya tiene uno pendiente. */
+  save(notice: PaymentNotice, voucher: NoticeVoucher | null): Promise<boolean>;
+  find(id: string): Promise<PaymentNoticeDetail | null>;
+  /** Más recientes primero. */
+  list(filter: { organizationId?: string; status?: NoticeStatus }, limit: number, offset: number): Promise<{ notices: PaymentNoticeDetail[]; total: number }>;
+  /** Solo si sigue pendiente. Devuelve si cambió. */
+  decide(id: string, decision: { status: Exclude<NoticeStatus, "PENDING">; decidedBy: string; decidedOn: string; note: string | null }): Promise<boolean>;
+  voucher(id: string): Promise<NoticeVoucher | null>;
+  /** A quién avisar: los administradores de plataforma activos y los dueños activos de un prestamista. */
+  adminUserIds(): Promise<string[]>;
+  ownerUserIds(organizationId: string): Promise<string[]>;
 }

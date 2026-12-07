@@ -91,6 +91,9 @@ Una **migración** es un archivo `.sql` que hace **un cambio** en la estructura 
 | 0023 | Seguimiento del mercado: en la solicitud aceptada se guarda **qué pedido** se creó en el negocio del prestamista (para que la persona vea si lo aprobaron o rechazaron), y en las ofertas la **fecha de corrección**. Solo agrega columnas que aceptan vacío. |
 | 0024 | **Plan de cada prestamista** (Prueba, Básico, Profesional, Empresarial). Vacío = piloto sin límites (así quedan los negocios que ya existían). El sistema aplica sus límites de préstamos abiertos y de usuarios del equipo. |
 | 0025 | **Facturación de la suscripción**: el precio mensual de cada plan (`plan_prices`) y las facturas mensuales de cada prestamista (`subscription_invoices`), que se pagan o se anulan con motivo, nunca se borran. |
+| 0031 | **Constancia de pagos que controla el cliente**: lo que un prestamista emite a su cliente con un código (`payment_certificates`: los hechos de cómo pagó, vigencia de 90 días, anulable) y la constancia que la persona adjunta a su solicitud del mercado (`credit_request_certificates`). Ninguna base se comparte entre prestamistas. |
+| 0030 | **Marca del prestamista**: en `organizations`, el color (`brand_color`, validado) y el logo (`logo`, solo PNG o JPEG de hasta 256 KB). Sin tablas nuevas. |
+| 0029 | **Pagar la suscripción por transferencia**: los avisos de pago de los prestamistas (`subscription_payment_notices`), con su comprobante opcional; un solo aviso pendiente por factura. |
 | 0028 | **Cartera de cada cobrador**: en `borrowers`, el cobrador a cargo del cliente (`collector_id`, apunta a `users`; vacío = sin cobrador, solo lo ve el dueño). Sin tablas nuevas. |
 | 0027 | **Verificación en dos pasos**: el secreto de la app autenticadora de cada cuenta, **cifrado** (`two_factor_secrets`), los **códigos de respaldo** de un solo uso (`two_factor_backup_codes`) y los **retos de inicio de sesión** (`login_challenges`) que se crean al escribir bien la contraseña de una cuenta con dos pasos. De los códigos de respaldo y de los retos solo se guarda su resumen (hash). |
 | 0026 | **Correo de las cuentas**: en `users`, si el correo se comprobó (`email_verified_at`) y si la persona quiere avisos por correo (`email_notifications`); los **enlaces para recuperar la contraseña** (`password_reset_tokens`) y los **códigos para comprobar un correo** (`email_verification_codes`). De los enlaces y códigos solo se guarda su resumen (hash), nunca el valor. |
@@ -99,7 +102,7 @@ Una **migración** es un archivo `.sql` que hace **un cambio** en la estructura 
 
 ## 5. Las tablas: qué hay y qué guarda cada una
 
-Son **36 tablas de datos** (más `schema_migrations`). Las agrupo por tema. Una **`*`** al lado de un dato significa que es obligatorio.
+Son **39 tablas de datos** (más `schema_migrations`). Las agrupo por tema. Una **`*`** al lado de un dato significa que es obligatorio.
 
 ### 5.1 El negocio y las personas
 
@@ -180,6 +183,16 @@ En **`users`** se agregan `email_verified_at` (el correo se comprobó con un có
 | **`two_factor_secrets`** | **El secreto de la app autenticadora** de cada cuenta, **cifrado** con la llave de campos (como el DNI). Mientras `confirmed_at` está vacío la persona la está configurando y todavía no se le exige. | `user_id` (una fila por cuenta), `secret_encrypted`, `confirmed_at`, `last_step` (el último periodo de 30 segundos aceptado: un código no sirve dos veces). |
 | **`two_factor_backup_codes`** | **Los 10 códigos de respaldo** de quien pierde el teléfono. Cada uno sirve una vez; se guarda solo su resumen. | `user_id`, `code_hash` (único por cuenta), `used_at`. |
 | **`login_challenges`** | **El «reto»** que se crea al escribir bien la contraseña de una cuenta con dos pasos: sin resolverlo con el código no hay sesión. Vence a los 5 minutos y admite 5 intentos; se guarda solo su resumen. | `user_id`, `token_hash` (único), `attempts`, `expires_at`, `used_at`. |
+
+### 5.5f Pagos de la suscripción, marca y constancias (migraciones 0029 a 0031)
+
+| Tabla | Qué guarda | Datos principales |
+|---|---|---|
+| **`subscription_payment_notices`** | **El aviso «ya pagué»** de un prestamista sobre una factura de su suscripción. La plataforma lo confirma (la factura queda pagada) o lo rechaza con motivo. Una factura tiene a lo sumo un aviso pendiente. | `organization_id`, `invoice_id`, `amount`, `method` (`TRANSFER`, `DEPOSIT`), `reference`, `paid_on`, `voucher` (foto o PDF, opcional), `status` (`PENDING`, `CONFIRMED`, `REJECTED`), `decided_by`, `decision_note`. |
+| **`payment_certificates`** | **La constancia de pagos** que un prestamista emite a su cliente, con un código de verificación. Es un papel con los hechos de cómo pagó; vale 90 días y se puede anular. | `organization_id`, `borrower_id`, `code` (único), `borrower_label` (nombre de pila e inicial), `stats` (los hechos), `issued_on`, `expires_on`, `revoked_at`. |
+| **`credit_request_certificates`** | **La constancia que una persona adjunta** a su solicitud abierta del mercado (una por solicitud). | `request_id`, `certificate_id`. |
+
+En **`organizations`** se agregan `brand_color` (el color del negocio, `#rrggbb`), `logo` y `logo_content_type` (solo PNG o JPEG, hasta 256 KB; la base lo hace cumplir).
 
 ### 5.6 Archivos y contadores
 
@@ -366,9 +379,9 @@ El comando `db:reiniciar` **borra todos los datos** del negocio y recarga el eje
 
 **¿Qué pasa si se borra una fila a mano?** En las tablas inmutables, la base lo rechaza. En las demás se puede, y por eso **no se debe editar a mano**.
 
-**¿Qué es `schema_migrations`?** La tabla que anota qué migraciones ya se aplicaron. Hoy dice 28 de 28.
+**¿Qué es `schema_migrations`?** La tabla que anota qué migraciones ya se aplicaron. Hoy dice 31 de 31.
 
-**¿Cómo sabemos que la base está bien?** El comando `db:check` comprueba la conexión cifrada, que las 28 migraciones estén aplicadas y que la seguridad por fila esté activa en todas las tablas; debe terminar con «Todo en orden».
+**¿Cómo sabemos que la base está bien?** El comando `db:check` comprueba la conexión cifrada, que las 31 migraciones estén aplicadas y que la seguridad por fila esté activa en todas las tablas; debe terminar con «Todo en orden».
 
 ---
 

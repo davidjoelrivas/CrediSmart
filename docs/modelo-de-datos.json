@@ -28,7 +28,10 @@
     "0025_subscription_billing.sql",
     "0026_email_accounts.sql",
     "0027_two_factor.sql",
-    "0028_collector_portfolio.sql"
+    "0028_collector_portfolio.sql",
+    "0029_subscription_payment_notices.sql",
+    "0030_lender_branding.sql",
+    "0031_payment_certificates.sql"
   ],
   "tables": [
     {
@@ -1131,6 +1134,69 @@
         {
           "name": "uq_credit_offers_one_per_lender",
           "definition": "CREATE UNIQUE INDEX uq_credit_offers_one_per_lender ON public.credit_offers USING btree (request_id, lender_organization_id)"
+        }
+      ],
+      "triggers": []
+    },
+    {
+      "name": "credit_request_certificates",
+      "rowSecurity": true,
+      "columns": [
+        {
+          "name": "request_id",
+          "type": "uuid",
+          "nullable": false,
+          "default": null
+        },
+        {
+          "name": "certificate_id",
+          "type": "uuid",
+          "nullable": false,
+          "default": null
+        },
+        {
+          "name": "attached_at",
+          "type": "timestamp with time zone",
+          "nullable": false,
+          "default": "now()"
+        }
+      ],
+      "constraints": [
+        {
+          "name": "credit_request_certificates_certificate_id_fkey",
+          "kind": "FOREIGN KEY",
+          "definition": "FOREIGN KEY (certificate_id) REFERENCES payment_certificates(id)"
+        },
+        {
+          "name": "credit_request_certificates_request_id_fkey",
+          "kind": "FOREIGN KEY",
+          "definition": "FOREIGN KEY (request_id) REFERENCES credit_requests(id)"
+        },
+        {
+          "name": "credit_request_certificates_attached_at_not_null",
+          "kind": "n",
+          "definition": "NOT NULL attached_at"
+        },
+        {
+          "name": "credit_request_certificates_certificate_id_not_null",
+          "kind": "n",
+          "definition": "NOT NULL certificate_id"
+        },
+        {
+          "name": "credit_request_certificates_request_id_not_null",
+          "kind": "n",
+          "definition": "NOT NULL request_id"
+        },
+        {
+          "name": "credit_request_certificates_pkey",
+          "kind": "PRIMARY KEY",
+          "definition": "PRIMARY KEY (request_id)"
+        }
+      ],
+      "indexes": [
+        {
+          "name": "credit_request_certificates_pkey",
+          "definition": "CREATE UNIQUE INDEX credit_request_certificates_pkey ON public.credit_request_certificates USING btree (request_id)"
         }
       ],
       "triggers": []
@@ -3183,9 +3249,32 @@
           "type": "character varying(20)",
           "nullable": true,
           "default": null
+        },
+        {
+          "name": "brand_color",
+          "type": "character varying(7)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "logo",
+          "type": "bytea",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "logo_content_type",
+          "type": "character varying(12)",
+          "nullable": true,
+          "default": null
         }
       ],
       "constraints": [
+        {
+          "name": "ck_organizations_brand_color",
+          "kind": "CHECK",
+          "definition": "CHECK (((brand_color IS NULL) OR ((brand_color)::text ~ '^#[0-9a-f]{6}$'::text)))"
+        },
         {
           "name": "ck_organizations_cap",
           "kind": "CHECK",
@@ -3200,6 +3289,11 @@
           "name": "ck_organizations_loan_defaults",
           "kind": "CHECK",
           "definition": "CHECK (((loan_defaults IS NULL) OR (jsonb_typeof(loan_defaults) = 'object'::text)))"
+        },
+        {
+          "name": "ck_organizations_logo",
+          "kind": "CHECK",
+          "definition": "CHECK ((((logo IS NULL) AND (logo_content_type IS NULL)) OR ((logo IS NOT NULL) AND (logo_content_type IS NOT NULL) AND ((logo_content_type)::text = ANY ((ARRAY['image/png'::character varying, 'image/jpeg'::character varying])::text[])) AND (octet_length(logo) <= 262144))))"
         },
         {
           "name": "ck_organizations_plan",
@@ -3609,6 +3703,191 @@
           "definition": "CREATE TRIGGER trg_allocations_immutable BEFORE DELETE OR UPDATE ON public.payment_allocations FOR EACH ROW EXECUTE FUNCTION prevent_modification()"
         }
       ]
+    },
+    {
+      "name": "payment_certificates",
+      "rowSecurity": true,
+      "columns": [
+        {
+          "name": "id",
+          "type": "uuid",
+          "nullable": false,
+          "default": null
+        },
+        {
+          "name": "organization_id",
+          "type": "uuid",
+          "nullable": false,
+          "default": null
+        },
+        {
+          "name": "borrower_id",
+          "type": "uuid",
+          "nullable": false,
+          "default": null
+        },
+        {
+          "name": "issued_by",
+          "type": "uuid",
+          "nullable": false,
+          "default": null
+        },
+        {
+          "name": "code",
+          "type": "character varying(16)",
+          "nullable": false,
+          "default": null
+        },
+        {
+          "name": "borrower_label",
+          "type": "character varying(60)",
+          "nullable": false,
+          "default": null
+        },
+        {
+          "name": "stats",
+          "type": "jsonb",
+          "nullable": false,
+          "default": null
+        },
+        {
+          "name": "issued_on",
+          "type": "date",
+          "nullable": false,
+          "default": null
+        },
+        {
+          "name": "expires_on",
+          "type": "date",
+          "nullable": false,
+          "default": null
+        },
+        {
+          "name": "revoked_at",
+          "type": "timestamp with time zone",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "revoked_by",
+          "type": "uuid",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "nullable": false,
+          "default": "now()"
+        }
+      ],
+      "constraints": [
+        {
+          "name": "ck_payment_certificates_expiry",
+          "kind": "CHECK",
+          "definition": "CHECK ((expires_on > issued_on))"
+        },
+        {
+          "name": "ck_payment_certificates_revocation",
+          "kind": "CHECK",
+          "definition": "CHECK (((revoked_at IS NULL) = (revoked_by IS NULL)))"
+        },
+        {
+          "name": "payment_certificates_borrower_id_fkey",
+          "kind": "FOREIGN KEY",
+          "definition": "FOREIGN KEY (borrower_id) REFERENCES borrowers(id)"
+        },
+        {
+          "name": "payment_certificates_issued_by_fkey",
+          "kind": "FOREIGN KEY",
+          "definition": "FOREIGN KEY (issued_by) REFERENCES users(id)"
+        },
+        {
+          "name": "payment_certificates_organization_id_fkey",
+          "kind": "FOREIGN KEY",
+          "definition": "FOREIGN KEY (organization_id) REFERENCES organizations(id)"
+        },
+        {
+          "name": "payment_certificates_revoked_by_fkey",
+          "kind": "FOREIGN KEY",
+          "definition": "FOREIGN KEY (revoked_by) REFERENCES users(id)"
+        },
+        {
+          "name": "payment_certificates_borrower_id_not_null",
+          "kind": "n",
+          "definition": "NOT NULL borrower_id"
+        },
+        {
+          "name": "payment_certificates_borrower_label_not_null",
+          "kind": "n",
+          "definition": "NOT NULL borrower_label"
+        },
+        {
+          "name": "payment_certificates_code_not_null",
+          "kind": "n",
+          "definition": "NOT NULL code"
+        },
+        {
+          "name": "payment_certificates_created_at_not_null",
+          "kind": "n",
+          "definition": "NOT NULL created_at"
+        },
+        {
+          "name": "payment_certificates_expires_on_not_null",
+          "kind": "n",
+          "definition": "NOT NULL expires_on"
+        },
+        {
+          "name": "payment_certificates_id_not_null",
+          "kind": "n",
+          "definition": "NOT NULL id"
+        },
+        {
+          "name": "payment_certificates_issued_by_not_null",
+          "kind": "n",
+          "definition": "NOT NULL issued_by"
+        },
+        {
+          "name": "payment_certificates_issued_on_not_null",
+          "kind": "n",
+          "definition": "NOT NULL issued_on"
+        },
+        {
+          "name": "payment_certificates_organization_id_not_null",
+          "kind": "n",
+          "definition": "NOT NULL organization_id"
+        },
+        {
+          "name": "payment_certificates_stats_not_null",
+          "kind": "n",
+          "definition": "NOT NULL stats"
+        },
+        {
+          "name": "payment_certificates_pkey",
+          "kind": "PRIMARY KEY",
+          "definition": "PRIMARY KEY (id)"
+        },
+        {
+          "name": "uq_payment_certificates_code",
+          "kind": "UNIQUE",
+          "definition": "UNIQUE (code)"
+        }
+      ],
+      "indexes": [
+        {
+          "name": "ix_payment_certificates_borrower",
+          "definition": "CREATE INDEX ix_payment_certificates_borrower ON public.payment_certificates USING btree (organization_id, borrower_id, issued_on DESC)"
+        },
+        {
+          "name": "payment_certificates_pkey",
+          "definition": "CREATE UNIQUE INDEX payment_certificates_pkey ON public.payment_certificates USING btree (id)"
+        },
+        {
+          "name": "uq_payment_certificates_code",
+          "definition": "CREATE UNIQUE INDEX uq_payment_certificates_code ON public.payment_certificates USING btree (code)"
+        }
+      ],
+      "triggers": []
     },
     {
       "name": "payments",
@@ -4957,6 +5236,240 @@
         {
           "name": "uq_subscription_invoices_period",
           "definition": "CREATE UNIQUE INDEX uq_subscription_invoices_period ON public.subscription_invoices USING btree (organization_id, period)"
+        }
+      ],
+      "triggers": []
+    },
+    {
+      "name": "subscription_payment_notices",
+      "rowSecurity": true,
+      "columns": [
+        {
+          "name": "id",
+          "type": "uuid",
+          "nullable": false,
+          "default": null
+        },
+        {
+          "name": "organization_id",
+          "type": "uuid",
+          "nullable": false,
+          "default": null
+        },
+        {
+          "name": "invoice_id",
+          "type": "uuid",
+          "nullable": false,
+          "default": null
+        },
+        {
+          "name": "reported_by",
+          "type": "uuid",
+          "nullable": false,
+          "default": null
+        },
+        {
+          "name": "amount",
+          "type": "bigint",
+          "nullable": false,
+          "default": null
+        },
+        {
+          "name": "method",
+          "type": "character varying(10)",
+          "nullable": false,
+          "default": null
+        },
+        {
+          "name": "reference",
+          "type": "character varying(80)",
+          "nullable": false,
+          "default": null
+        },
+        {
+          "name": "paid_on",
+          "type": "date",
+          "nullable": false,
+          "default": null
+        },
+        {
+          "name": "note",
+          "type": "character varying(300)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "voucher",
+          "type": "bytea",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "voucher_filename",
+          "type": "character varying(120)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "voucher_content_type",
+          "type": "character varying(20)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "status",
+          "type": "character varying(10)",
+          "nullable": false,
+          "default": "'PENDING'::character varying"
+        },
+        {
+          "name": "decided_by",
+          "type": "uuid",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "decided_on",
+          "type": "date",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "decision_note",
+          "type": "character varying(300)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "nullable": false,
+          "default": "now()"
+        }
+      ],
+      "constraints": [
+        {
+          "name": "ck_notices_amount",
+          "kind": "CHECK",
+          "definition": "CHECK ((amount > 0))"
+        },
+        {
+          "name": "ck_notices_decision",
+          "kind": "CHECK",
+          "definition": "CHECK (((((status)::text = 'PENDING'::text) AND (decided_by IS NULL) AND (decided_on IS NULL)) OR (((status)::text <> 'PENDING'::text) AND (decided_by IS NOT NULL) AND (decided_on IS NOT NULL))))"
+        },
+        {
+          "name": "ck_notices_method",
+          "kind": "CHECK",
+          "definition": "CHECK (((method)::text = ANY ((ARRAY['TRANSFER'::character varying, 'DEPOSIT'::character varying])::text[])))"
+        },
+        {
+          "name": "ck_notices_rejection",
+          "kind": "CHECK",
+          "definition": "CHECK ((((status)::text <> 'REJECTED'::text) OR (decision_note IS NOT NULL)))"
+        },
+        {
+          "name": "ck_notices_status",
+          "kind": "CHECK",
+          "definition": "CHECK (((status)::text = ANY ((ARRAY['PENDING'::character varying, 'CONFIRMED'::character varying, 'REJECTED'::character varying])::text[])))"
+        },
+        {
+          "name": "ck_notices_voucher",
+          "kind": "CHECK",
+          "definition": "CHECK (((voucher IS NULL) = ((voucher_filename IS NULL) AND (voucher_content_type IS NULL))))"
+        },
+        {
+          "name": "subscription_payment_notices_decided_by_fkey",
+          "kind": "FOREIGN KEY",
+          "definition": "FOREIGN KEY (decided_by) REFERENCES users(id)"
+        },
+        {
+          "name": "subscription_payment_notices_invoice_id_fkey",
+          "kind": "FOREIGN KEY",
+          "definition": "FOREIGN KEY (invoice_id) REFERENCES subscription_invoices(id)"
+        },
+        {
+          "name": "subscription_payment_notices_organization_id_fkey",
+          "kind": "FOREIGN KEY",
+          "definition": "FOREIGN KEY (organization_id) REFERENCES organizations(id)"
+        },
+        {
+          "name": "subscription_payment_notices_reported_by_fkey",
+          "kind": "FOREIGN KEY",
+          "definition": "FOREIGN KEY (reported_by) REFERENCES users(id)"
+        },
+        {
+          "name": "subscription_payment_notices_amount_not_null",
+          "kind": "n",
+          "definition": "NOT NULL amount"
+        },
+        {
+          "name": "subscription_payment_notices_created_at_not_null",
+          "kind": "n",
+          "definition": "NOT NULL created_at"
+        },
+        {
+          "name": "subscription_payment_notices_id_not_null",
+          "kind": "n",
+          "definition": "NOT NULL id"
+        },
+        {
+          "name": "subscription_payment_notices_invoice_id_not_null",
+          "kind": "n",
+          "definition": "NOT NULL invoice_id"
+        },
+        {
+          "name": "subscription_payment_notices_method_not_null",
+          "kind": "n",
+          "definition": "NOT NULL method"
+        },
+        {
+          "name": "subscription_payment_notices_organization_id_not_null",
+          "kind": "n",
+          "definition": "NOT NULL organization_id"
+        },
+        {
+          "name": "subscription_payment_notices_paid_on_not_null",
+          "kind": "n",
+          "definition": "NOT NULL paid_on"
+        },
+        {
+          "name": "subscription_payment_notices_reference_not_null",
+          "kind": "n",
+          "definition": "NOT NULL reference"
+        },
+        {
+          "name": "subscription_payment_notices_reported_by_not_null",
+          "kind": "n",
+          "definition": "NOT NULL reported_by"
+        },
+        {
+          "name": "subscription_payment_notices_status_not_null",
+          "kind": "n",
+          "definition": "NOT NULL status"
+        },
+        {
+          "name": "subscription_payment_notices_pkey",
+          "kind": "PRIMARY KEY",
+          "definition": "PRIMARY KEY (id)"
+        }
+      ],
+      "indexes": [
+        {
+          "name": "ix_notices_organization",
+          "definition": "CREATE INDEX ix_notices_organization ON public.subscription_payment_notices USING btree (organization_id, created_at DESC)"
+        },
+        {
+          "name": "ix_notices_status",
+          "definition": "CREATE INDEX ix_notices_status ON public.subscription_payment_notices USING btree (status, created_at DESC)"
+        },
+        {
+          "name": "subscription_payment_notices_pkey",
+          "definition": "CREATE UNIQUE INDEX subscription_payment_notices_pkey ON public.subscription_payment_notices USING btree (id)"
+        },
+        {
+          "name": "uq_notices_pending_invoice",
+          "definition": "CREATE UNIQUE INDEX uq_notices_pending_invoice ON public.subscription_payment_notices USING btree (invoice_id) WHERE ((status)::text = 'PENDING'::text)"
         }
       ],
       "triggers": []

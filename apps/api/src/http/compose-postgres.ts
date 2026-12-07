@@ -1,4 +1,6 @@
 import { BillingAdmin, MySubscription } from "../modules/billing/application/billing-use-cases";
+import { SubscriptionNotices } from "../modules/billing/application/notices";
+import { PostgresNoticeRepository } from "../modules/billing/infrastructure/postgres/postgres-notice-repository";
 import { PostgresBillingRepository } from "../modules/billing/infrastructure/postgres/postgres-billing-repository";
 import { CreateStaffUser } from "../modules/identity/application/create-staff-user";
 import type { Pool } from "pg";
@@ -8,6 +10,10 @@ import {
   UpdateBorrower,
 } from "../modules/borrowers/application/borrower-use-cases";
 import { PostgresAuditLog } from "../modules/audit/infrastructure/postgres/postgres-audit-log";
+import { PaymentCertificates } from "../modules/certificates/application/certificates";
+import { PostgresCertificateRepository } from "../modules/certificates/infrastructure/postgres/postgres-certificate-repository";
+import { Branding } from "../modules/organizations/application/branding";
+import { PostgresBrandingRepository } from "../modules/organizations/infrastructure/postgres/postgres-branding-repository";
 import { AssignPortfolio, CollectorResults, PortfolioAccess, ReassignPortfolio } from "../modules/borrowers/application/portfolio";
 import { AccountingQueries, RecordCapitalMovement } from "../modules/accounting/application/accounting-use-cases";
 import { ReceiptQueries } from "../modules/collections/application/receipt-queries";
@@ -130,10 +136,22 @@ export function composePostgresServices(
   const accounts = new PostgresAccountEmailRepository(pool);
   // Cada aviso de la campana sale también por correo a quien lo tiene comprobado (si hay proveedor de correo).
   const market = withEmailCopies(new PostgresMarketplaceRepository(pool), { mailer, recipients: (userIds) => accounts.mailRecipients(userIds), publicBaseUrl });
+  const certificates = new PaymentCertificates({
+    repository: new PostgresCertificateRepository(pool),
+    repositories,
+    organizationName: async (organizationId) => (await repositories.organizations.findById(organizationId))?.name ?? "Prestamista",
+    requests: market,
+    audit,
+    clock,
+    instants,
+    ids,
+  });
   const emailDeps = { users, accounts, mailer, ids, instants, clock, audit, publicBaseUrl };
   const twoFactor = new PostgresTwoFactorRepository(pool, cipher);
   const twoFactorDeps = { users, sessions, twoFactor, ids, instants, clock, audit };
   const billing = new PostgresBillingRepository(pool);
+  const notifier = { notify: (items: Array<{ userId: string; kind: string; title: string; body?: string | null; link?: string | null }>, at: Date) => market.addNotifications(items, at) };
+  const billingAdmin = new BillingAdmin({ repository: billing, notifier, clock, instants, ids, audit });
   const createUser = new CreateUser({ users, hasher, ids });
   const createBorrower = new CreateBorrower({ unitOfWork, clock, ids });
   const borrowerQueries = new BorrowerQueries({ repositories });
@@ -159,6 +177,8 @@ export function composePostgresServices(
     resetTwoFactor: new ResetTwoFactor(twoFactorDeps),
     twoFactor,
     users,
+    certificates,
+    branding: new Branding({ repository: new PostgresBrandingRepository(pool), directory: platform, audit, clock }),
     portfolio: new PortfolioAccess({ repositories }),
     assignPortfolio: new AssignPortfolio({ unitOfWork, users, clock }),
     reassignPortfolio: new ReassignPortfolio({ unitOfWork, users, clock }),
@@ -229,13 +249,14 @@ export function composePostgresServices(
     registerApplicant: new RegisterApplicant({ createUser, ids }),
     publishCreditRequest: new PublishCreditRequest({ repository: market, instants, ids }),
     cancelCreditRequest: new CancelCreditRequest({ repository: market }),
-    marketplaceQueries: new MarketplaceQueries({ repository: market, instants }),
+    marketplaceQueries: new MarketplaceQueries({ repository: market, instants, certificates }),
     submitOffer: new SubmitOffer({ repository: market, organizations: repositories.organizations, clock, instants, ids }),
     withdrawOffer: new WithdrawOffer({ repository: market }),
     reviseOffer: new ReviseOffer({ repository: market, organizations: repositories.organizations, clock, instants }),
     acceptOffer: new AcceptOffer({ repository: market, users, createBorrower, borrowerQueries, loanRequests, loanQueries, clock, instants }),
     notifications: new Notifications({ repository: market }),
-    billingAdmin: new BillingAdmin({ repository: billing, notifier: { notify: (items, at) => market.addNotifications(items, at) }, clock, instants, ids, audit }),
+    billingAdmin,
+    subscriptionNotices: new SubscriptionNotices({ notices: new PostgresNoticeRepository(pool), billing, billingAdmin, notifier, clock, instants, ids, audit }),
     mySubscription: new MySubscription({ repository: billing, plans: platform, clock }),
     marketMetrics: new MarketMetrics({ repository: market, instants }),
     moderateCreditRequests: new ModerateCreditRequests({ repository: market, clock, instants, audit }),

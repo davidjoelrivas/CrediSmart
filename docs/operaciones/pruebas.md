@@ -7,12 +7,12 @@ Todas las pruebas se corren desde la carpeta del proyecto. En Windows, si `pnpm`
 | Tipo | Cantidad | Qué comprueba | Cómo se corre |
 |---|---|---|---|
 | Dominio | 293 | Cuotas, intereses, mora, pagos, contabilidad, TEA y precalificación, incluidas pruebas de propiedades (fast-check) | `pnpm --filter @app/domain test` |
-| API (unitarias) | 558 | Casos de uso y rutas con adaptadores en memoria; acceso indebido entre roles y organizaciones; arquitectura hexagonal | `pnpm --filter @app/api test` |
-| Integración | 142 | La API y la base con **PostgreSQL real**: migraciones, restricciones, concurrencia, inmutabilidad y la carga del negocio de ejemplo | `pnpm --filter @app/api test:integration` |
-| Web | 285 | Pantallas y flujos con un servidor simulado; auditoría de accesibilidad (axe-core) de las pantallas principales | `pnpm --filter @app/web test` |
-| Contratos | 18 | Validación de las solicitudes de la API | `pnpm --filter @app/contracts test` |
+| API (unitarias) | 592 | Casos de uso y rutas con adaptadores en memoria; acceso indebido entre roles y organizaciones; arquitectura hexagonal | `pnpm --filter @app/api test` |
+| Integración | 148 | La API y la base con **PostgreSQL real**: migraciones, restricciones, concurrencia, inmutabilidad y la carga del negocio de ejemplo | `pnpm --filter @app/api test:integration` |
+| Web | 300 | Pantallas y flujos con un servidor simulado; auditoría de accesibilidad (axe-core) de las pantallas principales | `pnpm --filter @app/web test` |
+| Contratos | 21 | Validación de las solicitudes de la API | `pnpm --filter @app/contracts test` |
 | Herramientas | 10 | El buscador de secretos, la unión de los reportes de cobertura y el generador de la presentación | `pnpm test:tools` |
-| **Total** | **1306** | | |
+| **Total** | **1364** | | |
 | E2E | 1 recorrido | Todo el sistema en un navegador real | `pnpm e2e` |
 | Carga | 1 prueba | Tiempo de respuesta con muchos usuarios | `pnpm load` |
 
@@ -20,7 +20,7 @@ Las pruebas de integración necesitan un PostgreSQL **local** (`postgres://postg
 
 ## Recorrido E2E (`e2e/smoke.mjs`)
 
-Abre un navegador de verdad (Chrome o Edge) y hace, como el dueño y como un cliente: iniciar sesión, abrir cada pantalla, activar la verificación en dos pasos y entrar con el código de la app y con uno de respaldo (que solo sirve una vez), asignar un cliente a un cobrador y comprobar que el cobrador solo ve su cartera (y no el tablero), registrar capital, crear un cliente con referencia y documento, aprobar un préstamo con fiador, subir el contrato firmado, desembolsar, cobrar y abrir el recibo, registrar un contacto con promesa, dar acceso al portal, descargar contrato y recibo como cliente, avisar un pago con comprobante, pedir un préstamo y aprobarlo, liquidar y bajar la constancia de cancelación, descargar la copia JSON y verificar que la bitácora sigue íntegra.
+Abre un navegador de verdad (Chrome o Edge) y hace, como el dueño y como un cliente: iniciar sesión, abrir cada pantalla, activar la verificación en dos pasos y entrar con el código de la app y con uno de respaldo (que solo sirve una vez), asignar un cliente a un cobrador y comprobar que el cobrador solo ve su cartera (y no el tablero), poner el logo y el color del negocio y sacar un recibo con su marca, emitir una constancia de pagos, comprobarla sin iniciar sesión y anularla, registrar capital, crear un cliente con referencia y documento, aprobar un préstamo con fiador, subir el contrato firmado, desembolsar, cobrar y abrir el recibo, registrar un contacto con promesa, dar acceso al portal, descargar contrato y recibo como cliente, avisar un pago con comprobante, pedir un préstamo y aprobarlo, liquidar y bajar la constancia de cancelación, descargar la copia JSON y verificar que la bitácora sigue íntegra.
 
 ```powershell
 # 1. Con el servidor local corriendo y la demo cargada:

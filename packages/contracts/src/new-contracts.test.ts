@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest";
 import {
   addPaymentAccountRequest,
+  attachCertificateRequest,
+  brandColorRequest,
+  brandLogoRequest,
+  rejectNoticeRequest,
+  reportPaymentNoticeRequest,
   assignPortfolioRequest,
   borrowerSearchQuery,
   collectorResultsQuery,
@@ -94,5 +99,33 @@ describe("cartera de los cobradores", () => {
     for (const month of ["2026-13", "2026-00", "diciembre", "2026-1"]) {
       expect(collectorResultsQuery.safeParse({ month }).success).toBe(false);
     }
+  });
+});
+
+describe("pagar la suscripción, marca y constancia", () => {
+  const notice = { paidOn: "2026-12-05", method: "TRANSFER", reference: "TRX-889900" };
+
+  it("aviso de pago: fecha, forma y referencia; el comprobante es opcional", () => {
+    expect(reportPaymentNoticeRequest.safeParse(notice).success).toBe(true);
+    expect(reportPaymentNoticeRequest.safeParse({ ...notice, method: "DEPOSIT", note: "Desde la cuenta de la empresa", voucher: { filename: "c.png", dataBase64: "iVBORw0KGgo=" } }).success).toBe(true);
+    expect(reportPaymentNoticeRequest.safeParse({ ...notice, reference: "x" }).success).toBe(false);
+    expect(reportPaymentNoticeRequest.safeParse({ ...notice, method: "CARD" }).success).toBe(false);
+    expect(reportPaymentNoticeRequest.safeParse({ ...notice, paidOn: "ayer" }).success).toBe(false);
+    expect(rejectNoticeRequest.safeParse({ note: "no" }).success).toBe(false);
+    expect(rejectNoticeRequest.safeParse({ note: "No aparece en el banco" }).success).toBe(true);
+  });
+
+  it("marca: el color es texto o null; el logo trae nombre y archivo", () => {
+    expect(brandColorRequest.safeParse({ color: "#1a237e" }).success).toBe(true);
+    expect(brandColorRequest.safeParse({ color: null }).success).toBe(true);
+    expect(brandColorRequest.safeParse({}).success).toBe(false);
+    expect(brandLogoRequest.safeParse({ filename: "logo.png", dataBase64: "iVBORw0KGgo=" }).success).toBe(true);
+    expect(brandLogoRequest.safeParse({ filename: "", dataBase64: "iVBORw0KGgo=" }).success).toBe(false);
+    expect(brandLogoRequest.safeParse({ filename: "logo.png", dataBase64: "x".repeat(400_001) }).success).toBe(false);
+  });
+
+  it("constancia: el código tiene al menos 8 caracteres", () => {
+    expect(attachCertificateRequest.safeParse({ code: "ABCD EFGH 2345" }).success).toBe(true);
+    expect(attachCertificateRequest.safeParse({ code: "corto" }).success).toBe(false);
   });
 });

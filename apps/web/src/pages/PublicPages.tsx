@@ -9,6 +9,7 @@ import { Badge, Button, Card, Field, Loading } from "../components/ui";
 import { ApiError, api, messageOf } from "../lib/api";
 import { phoneText, rtnText } from "../lib/input-filters";
 import { ADD_ONS, PLANS } from "../lib/plans";
+import { brandStyle, LenderLogo, useLenderBrand } from "../lib/brand";
 
 /** Portada: dos puertas, una para quien presta y otra para quien necesita un crédito. */
 export function LandingPage() {
@@ -340,6 +341,7 @@ export function LenderApplyPage() {
 /** `/l/<prestamista>`: la puerta de entrada de un prestamista para sus clientes (enlace y QR que él comparte). */
 export function LenderEntryPage() {
   const { slug = "" } = useParams();
+  const brand = useLenderBrand(slug);
   const lender = useQuery({
     queryKey: ["apply", slug],
     queryFn: () => api<PublicFormView>(`/public/apply/${encodeURIComponent(slug)}`),
@@ -365,7 +367,9 @@ export function LenderEntryPage() {
   }
   return (
     <PublicShell>
+      <div style={brandStyle(brand.data?.color)}>
       <section className="pub-hero">
+        {brand.data ? <LenderLogo slug={slug} name={brand.data.name} hasLogo={brand.data.hasLogo} height={72} /> : null}
         <h1>{lender.data.organizationName}</h1>
         <p>Pide tu préstamo o entra a tu portal. Verás tus cuotas y el costo total con claridad.</p>
         <div className="pub-hero-actions">
@@ -378,6 +382,7 @@ export function LenderEntryPage() {
         </div>
       </section>
       <p className="notice info-box">Este negocio usa CrediSmart como plataforma. El contrato es entre tú y {lender.data.organizationName}.</p>
+      </div>
     </PublicShell>
   );
 }

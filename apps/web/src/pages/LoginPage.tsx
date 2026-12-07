@@ -8,6 +8,7 @@ import { useAuth } from "../lib/auth";
 
 import { ThemeToggle } from "../components/theme-toggle";
 import { BrandMark } from "../components/PublicShell";
+import { brandStyle, LenderLogo, useLenderBrand } from "../lib/brand";
 import { useFeatures } from "../lib/queries";
 
 export function LoginPage() {
@@ -23,6 +24,7 @@ export function LoginPage() {
     enabled: Boolean(lenderSlug) && !isPlatform,
     retry: false,
   });
+  const brand = useLenderBrand(isPlatform ? undefined : lenderSlug);
   const [identifier, setIdentifier] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -120,11 +122,15 @@ export function LoginPage() {
       <div className="login-theme">
         <ThemeToggle />
       </div>
-      <form className="login-card" onSubmit={submit} noValidate>
-        <div className="brand">
-          <BrandMark />
-          CrediSmart
-        </div>
+      <form className="login-card" onSubmit={submit} noValidate style={brandStyle(brand.data?.color)}>
+        {brand.data?.hasLogo && lenderSlug ? (
+          <LenderLogo slug={lenderSlug} name={brand.data.name} hasLogo height={48} />
+        ) : (
+          <div className="brand">
+            <BrandMark />
+            CrediSmart
+          </div>
+        )}
         <div>
           <h1 style={{ fontSize: "1.35rem" }}>Inicia sesión</h1>
           <p className="muted">{isPlatform ? "Entras como solicitante de crédito." : lender.data ? `Entras a ${lender.data.organizationName}.` : "Control de préstamos, cobros y capital."}</p>

@@ -1,4 +1,5 @@
 import { z } from "zod";
+import type { CertificateSummaryView } from "./views";
 
 // Los mensajes de validación por defecto salen en español.
 z.config(z.locales.es());
@@ -131,6 +132,22 @@ export const borrowerSearchQuery = z.object({
   offset: z.coerce.number().int().min(0).optional(),
   /** Solo la cartera de ese cobrador, o `none` = los clientes sin cobrador. Quien es cobrador siempre ve solo la suya. */
   collector: z.union([z.literal("none"), z.uuid()]).optional(),
+});
+
+// ---------- Constancia de pagos ----------
+
+/** El código que la persona recibió con su constancia (letras y números, sin guiones). */
+export const attachCertificateRequest = z.object({ code: text(24).min(8, "Escribe el código completo de tu constancia") });
+export type AttachCertificateRequest = z.infer<typeof attachCertificateRequest>;
+
+// ---------- Marca del prestamista ----------
+
+/** El color de la marca (#rrggbb) o null para volver a los colores de CrediSmart. */
+export const brandColorRequest = z.object({ color: text(7).nullable() });
+export const brandLogoRequest = z.object({
+  filename: text(120).min(1, "Falta el nombre del archivo"),
+  /** El logo en base64 (PNG o JPG, hasta 256 KB). */
+  dataBase64: z.string().min(8, "Falta el archivo").max(400_000),
 });
 
 // ---------- Cartera de los cobradores ----------
@@ -676,6 +693,8 @@ export interface HandoffView {
 /** Lo que ve quien pidió el crédito: su solicitud y las ofertas que recibió. */
 export interface MyCreditRequestView {
   id: string;
+  /** La constancia de pagos que adjuntaste a esta solicitud, o null. */
+  certificate: CertificateSummaryView | null;
   amountCents: number;
   installments: number;
   paymentFrequency: Frequency;
@@ -695,6 +714,8 @@ export interface MyCreditRequestView {
 /** Lo que ve un prestamista de una solicitud de su zona: datos mínimos, nunca el nombre, el teléfono ni el DNI. */
 export interface LenderRequestView {
   id: string;
+  /** La constancia de pagos que la persona adjuntó (vigente), o null. Sin nombre ni datos personales. */
+  certificate: CertificateSummaryView | null;
   amountCents: number;
   installments: number;
   paymentFrequency: Frequency;
@@ -857,6 +878,24 @@ export const payInvoiceRequest = z.object({
   reference: text(100).optional(),
 });
 export const voidInvoiceRequest = z.object({ reason: text(300).min(5, "Explica por qué se anula") });
+
+// ---------- Aviso de pago de la suscripción (por transferencia) ----------
+
+export const NOTICE_METHODS = ["TRANSFER", "DEPOSIT"] as const;
+export type NoticeMethod = (typeof NOTICE_METHODS)[number];
+export const NOTICE_STATUSES = ["PENDING", "CONFIRMED", "REJECTED"] as const;
+export type NoticeStatus = (typeof NOTICE_STATUSES)[number];
+
+/** El prestamista avisa que ya pagó una factura: cómo, cuándo, la referencia del banco y, si quiere, el comprobante. */
+export const reportPaymentNoticeRequest = z.object({
+  paidOn: z.iso.date("La fecha debe tener la forma AAAA-MM-DD"),
+  method: z.enum(NOTICE_METHODS),
+  reference: text(80).min(3, "Escribe el número de la transferencia o del depósito"),
+  note: text(300).optional(),
+  voucher: z.object({ filename: text(120).min(1, "Falta el nombre del archivo"), dataBase64: z.string().min(8, "Falta el archivo").max(2_900_000) }).optional(),
+});
+export type ReportPaymentNoticeRequest = z.infer<typeof reportPaymentNoticeRequest>;
+export const rejectNoticeRequest = z.object({ note: text(300).min(5, "Explica por qué no se acepta") });
 
 export const INVOICE_FILTERS = ["PENDING", "OVERDUE", "PAID", "VOID"] as const;
 export type InvoiceFilter = (typeof INVOICE_FILTERS)[number];

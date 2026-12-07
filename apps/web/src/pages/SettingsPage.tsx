@@ -1,4 +1,4 @@
-import { FREQUENCIES, INTEREST_METHODS, formatCents, type LoanDefaultsView, type MySubscriptionView, type PlanUsageView, type SettingsView, type UpdateSettingsRequest } from "@app/contracts";
+import { FREQUENCIES, INTEREST_METHODS, formatCents, type LoanDefaultsView, type MySubscriptionView, type PlanUsageView, type SubscriptionInvoiceView, type SettingsView, type UpdateSettingsRequest } from "@app/contracts";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
@@ -7,6 +7,8 @@ import { api } from "../lib/api";
 import { FREQUENCY_LABELS, INTEREST_METHOD_LABELS, formatDate } from "../lib/format";
 import { bpToPercentInput, centsToInput, parseLempiras, parsePercentToBp } from "../lib/money-input";
 import { decimalText, integerText, phoneText, rtnText } from "../lib/input-filters";
+import { BrandingCard } from "../components/branding";
+import { NoticeState, PayHere, ReportPaymentModal, useMyNotices } from "../components/subscription-payments";
 
 const LATE_FEE_LABELS: Record<LoanDefaultsView["lateFee"]["type"], string> = {
   NONE: "Sin mora",
@@ -165,16 +167,20 @@ export function SettingsPage() {
     save.mutate(request);
   }
 
+  // El botón de guardar está arriba pero guarda el formulario de abajo (atributo form). Las tarjetas con sus propias ventanas (plan,
+  // suscripción y marca) quedan FUERA del formulario: un formulario dentro de otro enviaría los dos.
   return (
-    <form className="stack" onSubmit={submit}>
+    <div className="stack">
       <PageHead title="Configuración" subtitle="Los datos de tu negocio y cómo se abre un préstamo nuevo.">
-        <Button type="submit" variant="accent" loading={save.isPending}>
+        <Button type="submit" form="ajustes-del-negocio" variant="accent" loading={save.isPending}>
           Guardar cambios
         </Button>
       </PageHead>
       {problem ? <div className="notice danger">{problem}</div> : null}
       <PlanCard />
       <SubscriptionCard />
+      <BrandingCard />
+      <form id="ajustes-del-negocio" className="stack" onSubmit={submit}>
       {save.isError ? <ErrorNotice error={save.error} /> : null}
 
       <Card title="Datos de tu negocio">
@@ -299,7 +305,8 @@ export function SettingsPage() {
           Las cuentas donde tus clientes depositan se administran en <Link to="/usuarios">Equipo</Link>.
         </p>
       </Card>
-    </form>
+      </form>
+    </div>
   );
 }
 
@@ -326,6 +333,8 @@ function PlanCard() {
 
 /** La suscripción del prestamista: cuánto cuesta su plan, cuánto debe y sus últimas facturas. */
 function SubscriptionCard() {
+  const [reporting, setReporting] = useState<SubscriptionInvoiceView | null>(null);
+  const notices = useMyNotices();
   const subscription = useQuery({ queryKey: ["billing"], queryFn: () => api<{ subscription: MySubscriptionView }>("/billing"), select: (data) => data.subscription });
   if (subscription.isPending) return null;
   if (subscription.isError) return <ErrorNotice error={subscription.error} />;
@@ -341,13 +350,14 @@ function SubscriptionCard() {
       </p>
       {data.overdueCount > 0 ? (
         <div className="notice danger" role="alert">
-          Tienes {data.overdueCount === 1 ? "una factura vencida" : `${data.overdueCount} facturas vencidas`}. Para pagar, comunícate con CrediSmart.
+          Tienes {data.overdueCount === 1 ? "una factura vencida" : `${data.overdueCount} facturas vencidas`}. Paga a una de las cuentas de abajo y avisa tu pago.
         </div>
       ) : data.dueCents > 0 ? (
         <p>
           Saldo pendiente: <strong>{formatCents(data.dueCents)}</strong>
         </p>
       ) : null}
+      {data.dueCents > 0 ? <PayHere /> : null}
       {data.invoices.length > 0 ? (
         <div className="table-wrap">
           <table>
@@ -357,6 +367,9 @@ function SubscriptionCard() {
                 <th className="num">Monto</th>
                 <th>Vence</th>
                 <th>Estado</th>
+                <th>
+                  <span className="sr-only">Aviso de pago</span>
+                </th>
               </tr>
             </thead>
             <tbody>
@@ -370,12 +383,30 @@ function SubscriptionCard() {
                       {invoice.overdue ? "Vencida" : invoice.status === "PAID" ? "Pagada" : invoice.status === "VOID" ? "Anulada" : "Pendiente"}
                     </Badge>
                   </td>
+                  <td>
+                    {invoice.status === "PENDING" ? (
+                      (() => {
+                        const latest = notices.data?.find((notice) => notice.invoiceId === invoice.id);
+                        return latest?.status === "PENDING" ? (
+                          <NoticeState notice={latest} />
+                        ) : (
+                          <>
+                            {latest ? <NoticeState notice={latest} /> : null}{" "}
+                            <Button variant="secondary" small onClick={() => setReporting(invoice)}>
+                              Ya pagué
+                            </Button>
+                          </>
+                        );
+                      })()
+                    ) : null}
+                  </td>
                 </tr>
               ))}
             </tbody>
           </table>
         </div>
       ) : null}
+      {reporting ? <ReportPaymentModal invoice={reporting} onClose={() => setReporting(null)} /> : null}
     </Card>
   );
 }

@@ -20,6 +20,7 @@ import { useAuth } from "../lib/auth";
 import { FREQUENCY_ADJECTIVES, FREQUENCY_LABELS, INTEREST_METHOD_LABELS, formatBp, formatDate } from "../lib/format";
 import { dniText, integerText, phoneText } from "../lib/input-filters";
 import { bpToPercentInput, parsePercentToBp, parseLempiras } from "../lib/money-input";
+import { ApplicantCertificate, CertificateSummary } from "../components/certificates";
 
 const STATUS_LABELS: Record<string, string> = { OPEN: "Abierta", ACCEPTED: "Aceptada", EXPIRED: "Caducó", CANCELLED: "Cancelada" };
 /** «6 cuotas quincenales»: el plural que corresponde a cada frecuencia. */
@@ -340,6 +341,7 @@ function RequestCard({ request }: { request: MyCreditRequestView }) {
           {messageOf(cancel.error)}
         </div>
       ) : null}
+      <ApplicantCertificate request={request} />
       {request.offers.length === 0 ? (
         request.status === "OPEN" ? (
           <EmptyState title="Todavía no hay ofertas">Los prestamistas verificados de tu zona ya fueron avisados. Cuando respondan, las verás aquí ordenadas de la más barata a la más cara.</EmptyState>
@@ -519,6 +521,7 @@ export function MarketplacePage() {
                     <td>
                       <strong>{formatCents(request.amountCents)}</strong>
                       <div className="muted">caduca {formatDate(request.expiresOn)}</div>
+                      {request.certificate ? <CertificateSummary certificate={request.certificate} /> : null}
                     </td>
                     <td>
                       {request.installments} cuotas {PLURAL[request.paymentFrequency]}

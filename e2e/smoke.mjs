@@ -762,6 +762,71 @@ await step("el dueño asigna un cliente a un cobrador: el cobrador ve solo su ca
   if (after.json.page.total !== 0) throw new Error("tras pasar la cartera, el cobrador no debía quedar con clientes");
 });
 
+await step("el dueño pone su logo y su color, y los recibos salen con su marca (y los quita al terminar)", async () => {
+  await go("Configuración");
+  const card = owner.locator(".card", { hasText: "Marca de tu negocio" });
+  await card.waitFor();
+  await card.locator('input[type="color"]').fill("#1a237e");
+  await card.getByRole("button", { name: "Guardar color" }).click();
+  await owner.getByText("Color guardado.").waitFor();
+  await card.locator('input[type="file"]').setInputFiles({ name: "logo.png", mimeType: "image/png", buffer: png });
+  await owner.getByText("Logo guardado.").waitFor();
+  await card.getByAltText("El logo de tu negocio").waitFor();
+  await noError(owner);
+  await shot(owner, "02-marca-del-negocio");
+
+  const brand = await api(owner, "GET", "/api/v1/branding");
+  if (brand.json?.branding?.color !== "#1a237e" || brand.json?.branding?.hasLogo !== true) throw new Error("la marca no quedó guardada: " + JSON.stringify(brand.json));
+  // El recibo de un pago real sale como PDF con la marca puesta.
+  const loans = await api(owner, "GET", "/api/v1/loans?limit=50");
+  const withPayment = [];
+  for (const loan of loans.json.loans.slice(0, 15)) {
+    const detail = await api(owner, "GET", `/api/v1/loans/${loan.id}`);
+    const payment = detail.json?.loan?.payments?.find((item) => !item.isReversal);
+    if (payment) {
+      withPayment.push(payment.id);
+      break;
+    }
+  }
+  if (withPayment.length === 0) throw new Error("no hay un pago para sacar su recibo");
+  const pdf = await owner.request.get(`${BASE}/api/v1/payments/${withPayment[0]}/receipt.pdf`);
+  const body = await pdf.body();
+  if (pdf.status() !== 200 || body.subarray(0, 5).toString() !== "%PDF-") throw new Error("el recibo con marca no salió en PDF: " + pdf.status());
+
+  await card.getByRole("button", { name: "Quitar el logo" }).click();
+  await owner.getByText("Logo quitado.").waitFor();
+  await card.getByRole("button", { name: "Usar el de CrediSmart" }).click();
+  await owner.getByText("Vuelves a los colores de CrediSmart.").waitFor();
+});
+
+await step("el prestamista emite la constancia de pagos de su cliente, cualquiera la comprueba con el código y se puede anular", async () => {
+  const found = await api(owner, "GET", `/api/v1/borrowers?q=${encodeURIComponent(CLIENT_NAME)}`);
+  const borrowerId = found.json?.borrowers?.[0]?.id;
+  if (!borrowerId) throw new Error("no se encontró al cliente de la prueba");
+  const issued = await api(owner, "POST", `/api/v1/borrowers/${borrowerId}/certificates`);
+  if (issued.status !== 201) throw new Error("no se emitió la constancia: " + issued.status + " " + JSON.stringify(issued.json));
+  const { code, id } = issued.json.certificate;
+
+  // Cualquiera con el código la ve, sin iniciar sesión y sin datos personales.
+  const visitor = await (await browser.newContext({ viewport: { width: 1280, height: 900 }, locale: "es-HN" })).newPage();
+  visitor.setDefaultTimeout(8000);
+  watch(visitor, "constancia");
+  await visitor.goto(`${BASE}/constancia/${code}`);
+  await visitor.getByText("Constancia vigente").waitFor();
+  await visitor.getByText("Cuotas que ya vencieron").waitFor();
+  const text = await visitor.locator("main, article").first().innerText();
+  if (text.includes(CLIENT_DNI) || text.includes(CLIENT_PHONE)) throw new Error("la constancia pública muestra datos personales");
+  await shot(visitor, "02-constancia-publica");
+
+  // El prestamista la anula y el código deja de servir.
+  const revoked = await api(owner, "POST", `/api/v1/certificates/${id}/revoke`);
+  if (revoked.status !== 200) throw new Error("no se anuló: " + revoked.status);
+  await visitor.reload();
+  await visitor.getByText("Constancia anulada").waitFor();
+  await noError(visitor);
+  await visitor.context().close();
+});
+
 await step("la copia completa en JSON se descarga y no trae documentos completos", async () => {
   const backup = await owner.evaluate(async () => {
     const response = await fetch("/api/v1/backup");

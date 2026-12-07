@@ -10,7 +10,7 @@ import { classifySiteRoute, looksLikeFile } from "./site";
 
 describe("rutas de la aplicación web", () => {
   it("reconoce las pantallas públicas", () => {
-    for (const path of ["/", "/login", "/privacidad", "/planes", "/credito", "/prestamistas/solicitar", "/l/mauricio", "/verificar/ABC123", "/aplicar/credito-inteligente", "/login?x=1", "/login/", "/recuperar", "/restablecer"]) {
+    for (const path of ["/", "/login", "/privacidad", "/planes", "/credito", "/prestamistas/solicitar", "/l/mauricio", "/verificar/ABC123", "/constancia/ABCDEFGH2345", "/aplicar/credito-inteligente", "/login?x=1", "/login/", "/recuperar", "/restablecer"]) {
       expect(classifySiteRoute(path), path).toBe("public");
     }
   });

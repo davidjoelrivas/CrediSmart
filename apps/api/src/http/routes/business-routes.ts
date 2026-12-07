@@ -185,7 +185,7 @@ export function registerBusinessRoutes(app: FastifyInstance, services: Services,
   app.get("/api/v1/loans/:id/contract.pdf", { preHandler: authorize(services, "loans:approve") }, async (request, reply) => {
     const { id } = idParams.parse(request.params);
     const contract = await services.contractQueries.forLoan(contextOf(request), id);
-    const pdf = await renderContractPdf(contract);
+    const pdf = await renderContractPdf(contract, await services.branding.forPdf(contextOf(request).organizationId));
     return reply
       .header("content-type", "application/pdf")
       .header("content-disposition", `inline; filename="Contrato-${contract.loanCode}.pdf"`)
@@ -195,7 +195,7 @@ export function registerBusinessRoutes(app: FastifyInstance, services: Services,
   app.get("/api/v1/loans/:id/cancellation.pdf", { preHandler: authorize(services, "loans:read") }, async (request, reply) => {
     const { id } = idParams.parse(request.params);
     await mine.loan(request, id);
-    const pdf = await renderCancellationPdf(await services.cancellationQueries.forLoan(contextOf(request), id));
+    const pdf = await renderCancellationPdf(await services.cancellationQueries.forLoan(contextOf(request), id), await services.branding.forPdf(contextOf(request).organizationId));
     return reply.header("content-type", "application/pdf").header("content-disposition", `inline; filename="Constancia-${id}.pdf"`).send(pdf);
   });
 
@@ -475,7 +475,7 @@ export function registerBusinessRoutes(app: FastifyInstance, services: Services,
     const { id } = idParams.parse(request.params);
     await mine.payment(request, id);
     const receipt = await services.receiptQueries.forPayment(contextOf(request), id);
-    const pdf = await renderReceiptPdf(receipt, config.publicBaseUrl);
+    const pdf = await renderReceiptPdf(receipt, config.publicBaseUrl, await services.branding.forPdf(contextOf(request).organizationId));
     return reply
       .header("content-type", "application/pdf")
       .header("content-disposition", `inline; filename="${receipt.folio}.pdf"`)
@@ -519,7 +519,7 @@ export function registerBusinessRoutes(app: FastifyInstance, services: Services,
   app.get("/api/v1/portal/payments/:id/receipt.pdf", { preHandler: authorize(services, "portal:read") }, async (request, reply) => {
     const { id } = idParams.parse(request.params);
     const receipt = await services.receiptQueries.forBorrower(contextOf(request), request.auth!.borrowerId ?? "", id);
-    const pdf = await renderReceiptPdf(receipt, config.publicBaseUrl);
+    const pdf = await renderReceiptPdf(receipt, config.publicBaseUrl, await services.branding.forPdf(contextOf(request).organizationId));
     return reply
       .header("content-type", "application/pdf")
       .header("content-disposition", `inline; filename="${receipt.folio}.pdf"`)
@@ -533,7 +533,7 @@ export function registerBusinessRoutes(app: FastifyInstance, services: Services,
       throw new NotFoundError("Préstamo", id);
     }
     const contract = await services.contractQueries.forLoan(contextOf(request), id);
-    const pdf = await renderContractPdf(contract);
+    const pdf = await renderContractPdf(contract, await services.branding.forPdf(contextOf(request).organizationId));
     return reply
       .header("content-type", "application/pdf")
       .header("content-disposition", `inline; filename="Contrato-${contract.loanCode}.pdf"`)
@@ -546,7 +546,7 @@ export function registerBusinessRoutes(app: FastifyInstance, services: Services,
     if (loan.borrowerId !== request.auth!.borrowerId) {
       throw new NotFoundError("Préstamo", id);
     }
-    const pdf = await renderCancellationPdf(await services.cancellationQueries.forLoan(contextOf(request), id));
+    const pdf = await renderCancellationPdf(await services.cancellationQueries.forLoan(contextOf(request), id), await services.branding.forPdf(contextOf(request).organizationId));
     return reply.header("content-type", "application/pdf").header("content-disposition", `inline; filename="Constancia-${loan.code}.pdf"`).send(pdf);
   });
 

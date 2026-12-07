@@ -6,6 +6,7 @@ import {
   type CreditOfferRequest,
   type CreditOfferView,
   type AccountExportView,
+  type CertificateSummaryView,
   type CreditRequestRequest,
   type LenderRequestView,
   type MarketMetricsView,
@@ -202,7 +203,7 @@ export class CancelCreditRequest {
 }
 
 export class MarketplaceQueries {
-  constructor(private readonly deps: { repository: MarketplaceRepository; instants: InstantClock }) {}
+  constructor(private readonly deps: { repository: MarketplaceRepository; instants: InstantClock; certificates?: { summariesFor(requestIds: readonly string[]): Promise<Map<string, CertificateSummaryView>> } }) {}
 
   /** Las solicitudes de quien pidió crédito, con las ofertas recibidas ordenadas de la más barata a la más cara (por TEA). */
   async myRequests(context: RequestContext): Promise<MyCreditRequestView[]> {
@@ -212,6 +213,7 @@ export class MarketplaceQueries {
     // Todo en lote: una consulta para las ofertas y otra para los prestamistas, sin importar cuántas solicitudes haya.
     const allOffers = (await repository.offersOfRequests(requests.map((request) => request.id))).filter((offer) => offer.status !== "WITHDRAWN");
     const lenders = await repository.lenderInfos(allOffers.map((offer) => offer.lenderOrganizationId));
+    const certificates = (await this.deps.certificates?.summariesFor(requests.map((request) => request.id))) ?? new Map<string, CertificateSummaryView>();
     const views: MyCreditRequestView[] = [];
     for (const request of requests) {
       const offers = allOffers.filter((offer) => offer.requestId === request.id);
@@ -222,6 +224,7 @@ export class MarketplaceQueries {
         request.handoffLoanRequestId && acceptedOffer ? await repository.handoffStatus(acceptedOffer.lenderOrganizationId, request.handoffLoanRequestId) : null;
       views.push({
         id: request.id,
+        certificate: certificates.get(request.id) ?? null,
         amountCents: request.amountCents,
         installments: request.installments,
         paymentFrequency: request.paymentFrequency,
@@ -250,12 +253,14 @@ export class MarketplaceQueries {
     }
     const requests = await repository.openRequestsInDepartment(lender.department, now);
     const allOffers = (await repository.offersOfRequests(requests.map((request) => request.id))).filter((offer) => offer.status !== "WITHDRAWN");
+    const certificates = (await this.deps.certificates?.summariesFor(requests.map((request) => request.id))) ?? new Map<string, CertificateSummaryView>();
     const views: LenderRequestView[] = [];
     for (const request of requests) {
       const offers = allOffers.filter((offer) => offer.requestId === request.id);
       const mine = offers.find((offer) => offer.lenderOrganizationId === context.organizationId);
       views.push({
         id: request.id,
+        certificate: certificates.get(request.id) ?? null,
         amountCents: request.amountCents,
         installments: request.installments,
         paymentFrequency: request.paymentFrequency,
