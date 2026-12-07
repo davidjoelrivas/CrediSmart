@@ -414,6 +414,37 @@ await step("el cliente avisa un pago con comprobante", async () => {
   await client.waitForSelector("text=Pagos que avisaste", { timeout: 15_000 });
 });
 
+await step("el cliente sube la foto de un comprobante y el lector sugiere monto, fecha y referencia (sin llenar nada solo)", async () => {
+  // Se fotografía un comprobante hecho de verdad en el navegador: el lector (Tesseract, en el propio navegador) tiene que leerlo.
+  const yesterday = new Date(Date.now() - 24 * 60 * 60 * 1000);
+  const day = `${String(yesterday.getDate()).padStart(2, "0")}/${String(yesterday.getMonth() + 1).padStart(2, "0")}/${yesterday.getFullYear()}`;
+  const maker = await (await browser.newContext({ viewport: { width: 760, height: 520 }, deviceScaleFactor: 2 })).newPage();
+  await maker.setContent(`<body style="margin:0;padding:32px;background:#fff;color:#111;font:30px Arial,sans-serif;line-height:1.6">
+    <b>BANCO DE EJEMPLO</b><br>Comprobante de transferencia<br>Fecha: ${day}<br>Monto: L 1,500.00<br>Numero de referencia: 88991234<br>Saldo disponible: L 12,300.55</body>`);
+  const photo = await maker.screenshot({ type: "png" });
+  await maker.context().close();
+
+  await client.click('button:has-text("Reportar un pago")');
+  const amountBefore = await client.inputValue('.modal input[inputmode="decimal"]');
+  await client.setInputFiles('.modal input[type="file"]', { name: "comprobante-real.png", mimeType: "image/png", buffer: photo });
+  await client.click('.modal button:has-text("Leer el comprobante")');
+  // La primera lectura descarga el lector (unos 6 MB): puede tardar.
+  await client.waitForSelector('.modal button:has-text("Usar estos datos")', { timeout: 150_000 });
+  const found = await client.locator(".modal .notice.info").innerText();
+  for (const expected of ["1,500.00", "88991234"]) {
+    if (!found.includes(expected)) throw new Error(`el lector no sacó «${expected}»: ${found}`);
+  }
+  // Sugerir NO es llenar: el monto del formulario sigue igual hasta que la persona toca «Usar».
+  if ((await client.inputValue('.modal input[inputmode="decimal"]')) !== amountBefore) throw new Error("el lector llenó el monto sin que la persona lo confirmara");
+  await client.click('.modal button:has-text("Usar estos datos")');
+  const amountAfter = await client.inputValue('.modal input[inputmode="decimal"]');
+  if (!/^1,?500(\.00)?$/.test(amountAfter)) throw new Error("no se usó el monto leído: " + amountAfter);
+  const dateAfter = await client.inputValue('.modal input[type="date"]');
+  if (dateAfter !== yesterday.toLocaleDateString("en-CA")) throw new Error(`la fecha usada no es la de la foto: ${dateAfter}`);
+  await noError(client);
+  await client.click('.modal button:has-text("Cancelar")');
+});
+
 await step("el cliente pide un préstamo y el dueño lo aprueba", async () => {
   await client.click("text=← Mis préstamos");
   await client.click('button:has-text("Pedir un préstamo")');
@@ -825,6 +856,42 @@ await step("el prestamista emite la constancia de pagos de su cliente, cualquier
   await visitor.getByText("Constancia anulada").waitFor();
   await noError(visitor);
   await visitor.context().close();
+});
+
+await step("el dueño crea una clave de API de solo lectura, otro sistema lee con ella y, al revocarla, deja de servir", async () => {
+  await go("Configuración");
+  const card = owner.locator(".card", { hasText: "Conexión con otros sistemas" });
+  await card.waitFor();
+  await card.getByRole("button", { name: "Crear clave" }).click();
+  await owner.getByLabel("¿Para qué sistema es?").fill(`Contabilidad ${stamp}`);
+  await owner.locator(".modal").getByRole("button", { name: "Crear clave" }).click();
+  const secret = (await owner.getByTestId("api-key-secret").innerText()).trim();
+  if (!/^cs_live_[A-Za-z0-9_-]{32}$/.test(secret)) throw new Error("la clave no tiene la forma esperada");
+  await owner.getByLabel("Ya guardé la clave en un lugar seguro").check();
+  await owner.getByRole("button", { name: "Listo" }).click();
+  await owner.getByRole("row", { name: new RegExp(`Contabilidad ${stamp}.*Activa`) }).waitFor();
+  // Después de cerrar, la clave completa no aparece en ninguna parte de la pantalla.
+  if ((await owner.locator("body").innerText()).includes(secret)) throw new Error("la clave completa sigue a la vista");
+  await noError(owner);
+  await shot(owner, "02-claves-de-api");
+
+  // Otro sistema (sin navegador, sin cookie) la usa. La plataforma de pruebas solo lee: nada se modifica.
+  const asSystem = (path, init = {}) => fetch(`${BASE}${path}`, { ...init, headers: { authorization: `Bearer ${secret}`, ...(init.headers ?? {}) } });
+  const summary = await asSystem("/api/v1/integration/summary");
+  if (summary.status !== 200 || typeof (await summary.json()).capital?.totalCents !== "number") throw new Error("el resumen no salió con la clave: " + summary.status);
+  const borrowers = await asSystem(`/api/v1/integration/borrowers?q=${encodeURIComponent(CLIENT_NAME)}`);
+  const listed = await borrowers.json();
+  if (borrowers.status !== 200 || listed.borrowers?.length !== 1) throw new Error("no salió el cliente de la prueba");
+  const raw = JSON.stringify(listed);
+  if (raw.includes(CLIENT_PHONE) || raw.includes(CLIENT_DNI)) throw new Error("la integración mostró el teléfono o el DNI completo");
+  if ((await asSystem("/api/v1/loans")).status !== 401) throw new Error("la clave abrió una ruta de la aplicación");
+  if ((await asSystem("/api/v1/integration/loans", { method: "POST", body: "{}", headers: { "content-type": "application/json" } })).status === 200) throw new Error("la clave pudo escribir");
+
+  await owner.getByRole("row", { name: new RegExp(`Contabilidad ${stamp}`) }).getByRole("button", { name: "Revocar" }).click();
+  await owner.locator(".modal").getByRole("button", { name: "Revocar" }).click();
+  await owner.getByText("Clave revocada: ya no sirve.").waitFor();
+  if ((await asSystem("/api/v1/integration/summary")).status !== 401) throw new Error("la clave revocada siguió sirviendo");
+  await noError(owner);
 });
 
 await step("la copia completa en JSON se descarga y no trae documentos completos", async () => {

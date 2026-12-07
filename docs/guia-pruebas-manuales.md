@@ -382,6 +382,22 @@ Necesitas el administrador de plataforma y un prestamista con plan de precio may
 3. Dale acceso al portal a ese cliente: en **Mis constancias de pagos** ve su código y puede **Anular**; el enlace público pasa a «Constancia anulada».
 4. Como solicitante del mercado, con una solicitud abierta: escribe el código en **¿Tienes una constancia de pagos?** → **Adjuntar**. Un prestamista de la zona la ve en el Mercado (hechos y quién la emitió, nunca el nombre). **Quitar mi constancia** la retira.
 
+## 38. Claves de API para otros sistemas (7 de diciembre)
+
+1. Como dueño: Configuración → **Conexión con otros sistemas** → **Crear clave** → nombre «Prueba» → **Crear clave**. Sale la clave completa (`cs_live_…`) **una sola vez**; **Copiar un ejemplo para probarla** copia un comando `curl` listo. Marca «Ya guardé la clave» y **Listo**: la clave ya no aparece en ninguna parte, solo su comienzo.
+2. Pega el comando en una terminal: devuelve el resumen del negocio en JSON. Prueba también `/api/v1/integration/loans` y `/api/v1/integration/borrowers`: los clientes salen sin teléfono ni dirección y con el DNI enmascarado.
+3. Con la misma clave pide `/api/v1/loans`: responde **401** (la clave no abre la aplicación). Sin la clave, o con una inventada: **401** con el mismo mensaje.
+4. En la lista, **Revocar** → confirma. Repite el comando: ahora responde **401**. La Bitácora muestra «API_KEY_CREATED» y «API_KEY_REVOKED» (sin la clave).
+5. Crea 5 claves: el botón **Crear clave** se desactiva hasta que revoques una.
+
+## 39. Lectura de comprobantes (7 de diciembre)
+
+1. Como cliente del portal: **Reportar un pago** → adjunta la **foto** de un comprobante de transferencia (JPG o PNG) → **Leer el comprobante**. La primera vez dice «Preparando el lector…» (descarga unos 6 MB) y luego «Leyendo… %».
+2. Aparece «Esto es lo que leí en la foto. Revísalo: puede tener errores» con monto, fecha y referencia. **Nada se llenó todavía.** **Usar estos datos** los pasa al formulario (y puedes corregirlos); **Descartar** no cambia nada.
+3. Con una foto borrosa o un PDF: dice que no pudo leer datos claros (o que un PDF no se lee) y puedes escribirlos tú.
+4. Como dueño: Configuración → **Mi suscripción** → **Ya pagué** → adjunta la foto: igual, y además avisa si el monto leído no es el de la factura.
+5. Apaga el internet después de la primera lectura: sigue leyendo, porque la lectura es en tu equipo (la foto no se envía a ningún servidor para leerla).
+
 ## Qué mirar para saber que todo está bien
 
 - El **Tablero** siempre cuadra: *Capital total = caja y bancos + prestado*.

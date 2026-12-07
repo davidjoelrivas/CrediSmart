@@ -3,3 +3,5 @@ packages:
   - "packages/*"
 allowBuilds:
   esbuild: true
+  # Solo muestra un mensaje de donaciones al instalar: no se ejecuta.
+  tesseract.js: false

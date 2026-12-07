@@ -5,6 +5,7 @@ import { api, messageOf } from "../lib/api";
 import { prepareFile } from "../lib/file-upload";
 import { formatCents, formatDate } from "../lib/format";
 import { Pager } from "./Pager";
+import { VoucherReader } from "./voucher-reader";
 import { Badge, Button, Card, EmptyState, ErrorNotice, Field, Loading, Modal, useToast } from "./ui";
 import { ACCOUNT_TYPE_LABELS } from "./payment-accounts";
 
@@ -101,6 +102,14 @@ export function ReportPaymentModal({ invoice, onClose }: { invoice: Subscription
           <Field label="Foto o PDF del comprobante (opcional)" wide>
             {(props) => <input {...props} type="file" accept="image/jpeg,image/png,application/pdf" onChange={(event) => setVoucher(event.target.files?.[0] ?? null)} />}
           </Field>
+          <div className="field wide">
+            <VoucherReader
+              file={voucher}
+              today={new Date().toLocaleDateString("en-CA")}
+              expectedCents={invoice.amountCents}
+              onUse={(found) => setForm((previous) => ({ ...previous, paidOn: found.paidOn ?? previous.paidOn, reference: found.reference ?? previous.reference }))}
+            />
+          </div>
         </div>
         <div className="modal-actions">
           <Button variant="secondary" type="button" onClick={onClose}>

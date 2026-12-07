@@ -4,6 +4,9 @@ import {
   attachCertificateRequest,
   brandColorRequest,
   brandLogoRequest,
+  createApiKeyRequest,
+  integrationBorrowersQuery,
+  integrationLoansQuery,
   rejectNoticeRequest,
   reportPaymentNoticeRequest,
   assignPortfolioRequest,
@@ -127,5 +130,21 @@ describe("pagar la suscripción, marca y constancia", () => {
   it("constancia: el código tiene al menos 8 caracteres", () => {
     expect(attachCertificateRequest.safeParse({ code: "ABCD EFGH 2345" }).success).toBe(true);
     expect(attachCertificateRequest.safeParse({ code: "corto" }).success).toBe(false);
+  });
+
+  it("clave de API: pide un nombre de 2 a 60 letras", () => {
+    expect(createApiKeyRequest.safeParse({ name: "Contabilidad" }).success).toBe(true);
+    expect(createApiKeyRequest.safeParse({ name: "x" }).success).toBe(false);
+    expect(createApiKeyRequest.safeParse({ name: "x".repeat(61) }).success).toBe(false);
+    expect(createApiKeyRequest.safeParse({}).success).toBe(false);
+  });
+
+  it("integración: las listas se piden por páginas con tope y solo con filtros conocidos", () => {
+    expect(integrationLoansQuery.parse({})).toEqual({ limit: 25, offset: 0 });
+    expect(integrationLoansQuery.safeParse({ status: "ACTIVE", limit: "100" }).success).toBe(true);
+    expect(integrationLoansQuery.safeParse({ limit: "101" }).success).toBe(false);
+    expect(integrationLoansQuery.safeParse({ status: "cualquiera" }).success).toBe(false);
+    expect(integrationLoansQuery.safeParse({ borrowerId: "no-es-uuid" }).success).toBe(false);
+    expect(integrationBorrowersQuery.parse({ q: "María" })).toEqual({ q: "María", limit: 25, offset: 0 });
   });
 });

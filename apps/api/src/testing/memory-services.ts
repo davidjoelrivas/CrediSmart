@@ -27,6 +27,8 @@ import { NO_MAILER, type Mailer } from "../shared/application/mail";
 import { Login } from "../modules/identity/application/login";
 import { PaymentCertificates } from "../modules/certificates/application/certificates";
 import { InMemoryCertificateRepository } from "../modules/certificates/infrastructure/memory/in-memory-certificates";
+import { ApiKeys } from "../modules/integrations/application/api-keys";
+import { InMemoryApiKeyRepository } from "../modules/integrations/infrastructure/memory/in-memory-api-keys";
 import { Branding } from "../modules/organizations/application/branding";
 import { InMemoryBrandingRepository } from "../modules/organizations/infrastructure/memory/in-memory-branding";
 import { AssignPortfolio, CollectorResults, PortfolioAccess, ReassignPortfolio } from "../modules/borrowers/application/portfolio";
@@ -99,6 +101,7 @@ export function createMemoryServices(options: { today?: string; aprCapBp?: numbe
   const emailDeps = { users, accounts, mailer, ids, instants, clock: harness.clock, audit: harness.repositories.audit, publicBaseUrl };
   const lenderName = async (organizationId: string) => (await platform.listOrganizations()).find((organization) => organization.id === organizationId)?.name ?? (await harness.repositories.organizations.findById(organizationId))?.name ?? "Prestamista";
   const certificates = new PaymentCertificates({ repository: new InMemoryCertificateRepository(), repositories: harness.repositories, organizationName: lenderName, requests: market, audit: harness.repositories.audit, clock: harness.clock, instants, ids });
+  const apiKeyRepository = new InMemoryApiKeyRepository();
   const twoFactor = new InMemoryTwoFactor();
   const twoFactorDeps = { users, sessions, twoFactor, ids, instants, clock: harness.clock, audit: harness.repositories.audit };
   const createUser = new CreateUser({ users, hasher, ids });
@@ -123,6 +126,7 @@ export function createMemoryServices(options: { today?: string; aprCapBp?: numbe
     mailEnabled: mailer.enabled,
     users,
     certificates,
+    apiKeys: new ApiKeys({ repository: apiKeyRepository, organizationGate: platform, audit: harness.repositories.audit, clock: harness.clock, instants, ids }),
     branding: new Branding({ repository: new InMemoryBrandingRepository(async (organizationId) => (await platform.listOrganizations()).find((organization) => organization.id === organizationId)?.name ?? (await harness.repositories.organizations.findById(organizationId))?.name ?? null), directory: platform, audit: harness.repositories.audit, clock: harness.clock }),
     portfolio: new PortfolioAccess({ repositories: harness.repositories }),
     assignPortfolio: new AssignPortfolio({ unitOfWork: harness.unitOfWork, users, clock: harness.clock }),
@@ -211,5 +215,5 @@ export function createMemoryServices(options: { today?: string; aprCapBp?: numbe
     saveFormTemplate: new SaveFormTemplate({ unitOfWork: harness.unitOfWork, clock: harness.clock }),
     checkHealth: async () => undefined,
   };
-  return { services, harness, users, sessions, instants, platform, market, billing, accounts, twoFactor };
+  return { services, harness, users, sessions, instants, platform, market, billing, accounts, twoFactor, apiKeyRepository };
 }

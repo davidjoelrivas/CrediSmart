@@ -91,6 +91,7 @@ Una **migración** es un archivo `.sql` que hace **un cambio** en la estructura 
 | 0023 | Seguimiento del mercado: en la solicitud aceptada se guarda **qué pedido** se creó en el negocio del prestamista (para que la persona vea si lo aprobaron o rechazaron), y en las ofertas la **fecha de corrección**. Solo agrega columnas que aceptan vacío. |
 | 0024 | **Plan de cada prestamista** (Prueba, Básico, Profesional, Empresarial). Vacío = piloto sin límites (así quedan los negocios que ya existían). El sistema aplica sus límites de préstamos abiertos y de usuarios del equipo. |
 | 0025 | **Facturación de la suscripción**: el precio mensual de cada plan (`plan_prices`) y las facturas mensuales de cada prestamista (`subscription_invoices`), que se pagan o se anulan con motivo, nunca se borran. |
+| 0032 | **Claves de API**: las claves con las que otros sistemas leen los datos del negocio (`api_keys`). De la clave solo se guarda su resumen SHA-256 (nunca la clave), un prefijo para reconocerla, quién la creó, su último uso y si fue revocada. |
 | 0031 | **Constancia de pagos que controla el cliente**: lo que un prestamista emite a su cliente con un código (`payment_certificates`: los hechos de cómo pagó, vigencia de 90 días, anulable) y la constancia que la persona adjunta a su solicitud del mercado (`credit_request_certificates`). Ninguna base se comparte entre prestamistas. |
 | 0030 | **Marca del prestamista**: en `organizations`, el color (`brand_color`, validado) y el logo (`logo`, solo PNG o JPEG de hasta 256 KB). Sin tablas nuevas. |
 | 0029 | **Pagar la suscripción por transferencia**: los avisos de pago de los prestamistas (`subscription_payment_notices`), con su comprobante opcional; un solo aviso pendiente por factura. |
@@ -102,7 +103,7 @@ Una **migración** es un archivo `.sql` que hace **un cambio** en la estructura 
 
 ## 5. Las tablas: qué hay y qué guarda cada una
 
-Son **39 tablas de datos** (más `schema_migrations`). Las agrupo por tema. Una **`*`** al lado de un dato significa que es obligatorio.
+Son **40 tablas de datos** (más `schema_migrations`). Las agrupo por tema. Una **`*`** al lado de un dato significa que es obligatorio.
 
 ### 5.1 El negocio y las personas
 
@@ -193,6 +194,12 @@ En **`users`** se agregan `email_verified_at` (el correo se comprobó con un có
 | **`credit_request_certificates`** | **La constancia que una persona adjunta** a su solicitud abierta del mercado (una por solicitud). | `request_id`, `certificate_id`. |
 
 En **`organizations`** se agregan `brand_color` (el color del negocio, `#rrggbb`), `logo` y `logo_content_type` (solo PNG o JPEG, hasta 256 KB; la base lo hace cumplir).
+
+### 5.5g Claves de API para otros sistemas (migración 0032)
+
+| Tabla | Qué guarda | Datos principales |
+|---|---|---|
+| **`api_keys`** | **Las claves de API** que el dueño crea para que otro sistema (contabilidad, una hoja de cálculo) **lea** los datos del negocio. Son de solo lectura. La clave completa se muestra una sola vez y **no se guarda**: solo su resumen SHA-256, como una contraseña. | `organization_id`, `name` (para qué sistema), `key_prefix` (el comienzo, para reconocerla), `key_hash` (único, SHA-256), `created_by`, `last_used_at`, `revoked_at`, `revoked_by`. Un negocio puede tener hasta 5 activas. |
 
 ### 5.6 Archivos y contadores
 
@@ -379,9 +386,9 @@ El comando `db:reiniciar` **borra todos los datos** del negocio y recarga el eje
 
 **¿Qué pasa si se borra una fila a mano?** En las tablas inmutables, la base lo rechaza. En las demás se puede, y por eso **no se debe editar a mano**.
 
-**¿Qué es `schema_migrations`?** La tabla que anota qué migraciones ya se aplicaron. Hoy dice 31 de 31.
+**¿Qué es `schema_migrations`?** La tabla que anota qué migraciones ya se aplicaron. Hoy dice 32 de 32.
 
-**¿Cómo sabemos que la base está bien?** El comando `db:check` comprueba la conexión cifrada, que las 31 migraciones estén aplicadas y que la seguridad por fila esté activa en todas las tablas; debe terminar con «Todo en orden».
+**¿Cómo sabemos que la base está bien?** El comando `db:check` comprueba la conexión cifrada, que las 32 migraciones estén aplicadas y que la seguridad por fila esté activa en todas las tablas; debe terminar con «Todo en orden».
 
 ---
 

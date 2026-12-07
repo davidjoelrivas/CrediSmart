@@ -7,6 +7,7 @@ import { api } from "../lib/api";
 import { FREQUENCY_LABELS, INTEREST_METHOD_LABELS, formatDate } from "../lib/format";
 import { bpToPercentInput, centsToInput, parseLempiras, parsePercentToBp } from "../lib/money-input";
 import { decimalText, integerText, phoneText, rtnText } from "../lib/input-filters";
+import { ApiKeysCard } from "../components/api-keys";
 import { BrandingCard } from "../components/branding";
 import { NoticeState, PayHere, ReportPaymentModal, useMyNotices } from "../components/subscription-payments";
 
@@ -180,6 +181,7 @@ export function SettingsPage() {
       <PlanCard />
       <SubscriptionCard />
       <BrandingCard />
+      <ApiKeysCard />
       <form id="ajustes-del-negocio" className="stack" onSubmit={submit}>
       {save.isError ? <ErrorNotice error={save.error} /> : null}
 

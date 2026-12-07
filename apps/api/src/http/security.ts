@@ -1,5 +1,7 @@
 import type { FastifyRequest } from "fastify";
 import { ForbiddenError, TwoFactorSetupRequiredError, UnauthorizedError } from "../shared/application/errors";
+import type { ApiKeyIdentity } from "../modules/integrations/application/api-keys";
+import { keyFromHeader } from "../modules/integrations/domain/api-key";
 import type { AuthenticatedUser } from "../modules/identity/application/authenticate-session";
 import { can, type Permission } from "../modules/identity/domain/user";
 import type { RequestContext } from "../shared/application/ports";
@@ -12,6 +14,8 @@ export const SESSION_COOKIE = "cs_session";
 export interface RouteAccess {
   permission?: Permission;
   session: boolean;
+  /** La ruta se abre con una clave de API (Authorization: Bearer) en lugar de una sesión. */
+  apiKey?: true;
 }
 
 const ACCESS = Symbol.for("credismart.route-access");
@@ -35,6 +39,8 @@ declare module "fastify" {
   interface FastifyRequest {
     /** Persona autenticada; solo existe en rutas protegidas. */
     auth?: AuthenticatedUser;
+    /** Clave de API reconocida; solo existe en las rutas de integración. */
+    integration?: ApiKeyIdentity;
   }
 }
 
@@ -70,6 +76,27 @@ export function requireSession(services: Services, options: { allowTwoFactorSetu
     },
     { session: true },
   );
+}
+
+/**
+ * Exige una clave de API válida (cabecera «Authorization: Bearer cs_live_…»). Las claves son de solo lectura: este preHandler se pone
+ * únicamente en rutas GET. No acepta la cookie de sesión, y una clave no abre ninguna ruta de la aplicación.
+ */
+export function authorizeApiKey(services: Services) {
+  return withAccess(
+    async (request: FastifyRequest): Promise<void> => {
+      request.integration = await services.apiKeys.authenticate(keyFromHeader(request.headers.authorization));
+    },
+    { session: false, apiKey: true },
+  );
+}
+
+/** El negocio al que pertenece la clave (y, para lo que se registre, la persona que la creó). */
+export function integrationContextOf(request: FastifyRequest): RequestContext {
+  if (!request.integration) {
+    throw new UnauthorizedError();
+  }
+  return { organizationId: request.integration.organizationId, actorId: request.integration.actorId };
 }
 
 export function contextOf(request: FastifyRequest): RequestContext {

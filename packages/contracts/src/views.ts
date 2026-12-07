@@ -762,3 +762,31 @@ export interface CertificateSummaryView {
   expiresOn: string;
   stats: CertificateStatsView;
 }
+
+// ---------- Claves de API ----------
+
+export interface ApiKeyView {
+  id: string;
+  name: string;
+  /** El comienzo de la clave, para reconocerla en la lista. */
+  prefix: string;
+  createdOn: string;
+  lastUsedOn: string | null;
+  /** Fecha en que se revocó; null = activa. */
+  revokedOn: string | null;
+}
+
+/** Al crear una clave se muestra completa una sola vez: después solo existe su prefijo. */
+export interface CreatedApiKeyView {
+  apiKey: ApiKeyView;
+  secret: string;
+}
+
+/** Lo que un sistema conectado ve de un cliente: sin teléfono, dirección ni cobrador, y con la identidad enmascarada. */
+export interface IntegrationBorrowerView {
+  id: string;
+  fullName: string;
+  nationalIdMasked: string;
+  status: BorrowerView["status"];
+  createdOn: string;
+}

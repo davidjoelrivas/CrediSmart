@@ -1,4 +1,7 @@
 import {
+  createApiKeyRequest,
+  integrationBorrowersQuery,
+  integrationLoansQuery,
   attachCertificateRequest,
   brandColorRequest,
   brandLogoRequest,
@@ -278,6 +281,16 @@ export const ROUTE_DOCS: Record<string, RouteDoc> = {
   "GET /api/v1/platform/billing/invoices": { tag: "Facturación", summary: "Facturas (paginado; filtro pendientes, vencidas, pagadas o anuladas)", query: z.object({ status: z.enum(INVOICE_FILTERS).optional() }).extend(pageQuery.shape) },
   "POST /api/v1/platform/billing/invoices/:id/pay": { tag: "Facturación", summary: "Registrar el pago de una factura (método y referencia)", body: payInvoiceRequest },
   "POST /api/v1/platform/billing/invoices/:id/void": { tag: "Facturación", summary: "Anular una factura pendiente con motivo", body: voidInvoiceRequest },
+
+  // Claves de API (el dueño las administra con su sesión) y lectura con clave (otros sistemas)
+  "GET /api/v1/api-keys": { tag: "Configuración", summary: "Las claves de API del negocio (nombre, prefijo, último uso); nunca la clave completa" },
+  "POST /api/v1/api-keys": { tag: "Configuración", summary: "Crear una clave de API de solo lectura: se muestra completa una sola vez", body: createApiKeyRequest },
+  "DELETE /api/v1/api-keys/:id": { tag: "Configuración", summary: "Revocar una clave de API: deja de servir al instante" },
+  "GET /api/v1/integration/loans": { tag: "Integración", summary: "Préstamos del negocio por páginas, con filtro por estado o cliente", query: integrationLoansQuery },
+  "GET /api/v1/integration/loans/:id": { tag: "Integración", summary: "Un préstamo con su plan de cuotas y sus pagos" },
+  "GET /api/v1/integration/borrowers": { tag: "Integración", summary: "Clientes por páginas, solo lo necesario para identificarlos (DNI enmascarado, sin teléfono ni dirección)", query: integrationBorrowersQuery },
+  "GET /api/v1/integration/summary": { tag: "Integración", summary: "Resumen del negocio: capital, ingresos, mora y cartera en riesgo" },
+  "GET /api/v1/integration/accounting": { tag: "Integración", summary: "Estado de resultados, balance general y libro diario de un periodo", query: accountingReportQuery },
 
   // Avisos
   "GET /api/v1/notifications": { tag: "Avisos", summary: "Mis avisos (la campana) y cuántos no he leído" },

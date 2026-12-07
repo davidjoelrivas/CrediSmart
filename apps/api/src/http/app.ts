@@ -1,6 +1,7 @@
 import { registerBillingRoutes } from "./routes/billing-routes";
 import { registerBrandingRoutes } from "./routes/branding-routes";
 import { registerCertificateRoutes } from "./routes/certificate-routes";
+import { registerIntegrationRoutes } from "./routes/integration-routes";
 import { buildOpenApi, type RegisteredRoute } from "./openapi";
 import cookie from "@fastify/cookie";
 import helmet from "@fastify/helmet";
@@ -41,7 +42,7 @@ export async function buildApp(services: Services, overrides: Partial<AppConfig>
   app.decorate("routeInventory", routeInventory);
 
   // Cabeceras de seguridad que envía cada respuesta (las pone @fastify/helmet según esta configuración):
-  //   Content-Security-Policy: default-src 'self'; script-src 'self'; script-src-attr 'none'; object-src 'none';
+  //   Content-Security-Policy: default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; script-src-attr 'none'; object-src 'none';
   //                            frame-ancestors 'none'; form-action 'self'; base-uri 'self'; connect-src 'self'; ...
   //     -> el navegador solo ejecuta scripts de este mismo sitio y no deja enviar datos a otros dominios (frena XSS y fugas).
   //   Strict-Transport-Security: max-age=15552000; includeSubDomains   -> solo HTTPS.
@@ -51,7 +52,10 @@ export async function buildApp(services: Services, overrides: Partial<AppConfig>
     contentSecurityPolicy: {
       directives: {
         defaultSrc: ["'self'"],
-        scriptSrc: ["'self'"],
+        // wasm-unsafe-eval: solo permite compilar WebAssembly (el lector de comprobantes, que corre en el navegador); NO permite eval() ni
+        // new Function() de JavaScript. Todo script, trabajador y motor sale de este mismo sitio.
+        scriptSrc: ["'self'", "'wasm-unsafe-eval'"],
+        workerSrc: ["'self'"],
         styleSrc: ["'self'", "'unsafe-inline'"],
         imgSrc: ["'self'", "data:"],
         connectSrc: ["'self'"],
@@ -105,6 +109,7 @@ export async function buildApp(services: Services, overrides: Partial<AppConfig>
   registerBillingRoutes(app, services);
   registerBrandingRoutes(app, services);
   registerCertificateRoutes(app, services);
+  registerIntegrationRoutes(app, services);
 
   if (config.webDist) {
     await app.register(fastifyStatic, {

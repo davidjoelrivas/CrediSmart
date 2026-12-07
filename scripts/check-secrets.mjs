@@ -16,6 +16,8 @@ export const RULES = [
   { name: "llave de AWS", pattern: /\bAKIA[0-9A-Z]{16}\b/ },
   { name: "token de GitHub", pattern: /\bgh[pousr]_[A-Za-z0-9]{36,}\b/ },
   { name: "token de Slack", pattern: /\bxox[baprs]-[A-Za-z0-9-]{10,}/ },
+  // Las claves pueden terminar en «-» o «_», por eso no se usa \b: se pide que no haya más caracteres de clave antes ni después.
+  { name: "clave de API de CrediSmart (cs_live_)", pattern: /(?<![A-Za-z0-9_-])cs_live_[A-Za-z0-9_-]{32}(?![A-Za-z0-9_-])/ },
   { name: "llave de API (sk-)", pattern: /\bsk-[A-Za-z0-9_-]{24,}/ },
   { name: "JWT (por ejemplo, llave de Supabase)", pattern: /\beyJ[A-Za-z0-9_-]{20,}\.[A-Za-z0-9_-]{20,}\.[A-Za-z0-9_-]{20,}/ },
   {

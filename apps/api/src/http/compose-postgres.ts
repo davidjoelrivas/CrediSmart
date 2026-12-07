@@ -12,6 +12,8 @@ import {
 import { PostgresAuditLog } from "../modules/audit/infrastructure/postgres/postgres-audit-log";
 import { PaymentCertificates } from "../modules/certificates/application/certificates";
 import { PostgresCertificateRepository } from "../modules/certificates/infrastructure/postgres/postgres-certificate-repository";
+import { ApiKeys } from "../modules/integrations/application/api-keys";
+import { PostgresApiKeyRepository } from "../modules/integrations/infrastructure/postgres/postgres-api-key-repository";
 import { Branding } from "../modules/organizations/application/branding";
 import { PostgresBrandingRepository } from "../modules/organizations/infrastructure/postgres/postgres-branding-repository";
 import { AssignPortfolio, CollectorResults, PortfolioAccess, ReassignPortfolio } from "../modules/borrowers/application/portfolio";
@@ -178,6 +180,7 @@ export function composePostgresServices(
     twoFactor,
     users,
     certificates,
+    apiKeys: new ApiKeys({ repository: new PostgresApiKeyRepository(pool), organizationGate: platform, audit, clock, instants, ids }),
     branding: new Branding({ repository: new PostgresBrandingRepository(pool), directory: platform, audit, clock }),
     portfolio: new PortfolioAccess({ repositories }),
     assignPortfolio: new AssignPortfolio({ unitOfWork, users, clock }),
