@@ -21,6 +21,7 @@ import type { WriteOffLoan } from "../modules/lending/application/write-off-loan
 import type { PaymentAccountQueries, PaymentAccounts } from "../modules/organizations/application/payment-accounts";
 import type { ContactQueries, LogContact } from "../modules/collections/application/contact-log";
 import type { BackupData } from "../modules/reporting/application/backup-data";
+import type { ApiKeys } from "../modules/integrations/application/api-keys";
 import type { PaymentCertificates } from "../modules/certificates/application/certificates";
 import type { Branding } from "../modules/organizations/application/branding";
 import type { AssignPortfolio, CollectorResults, PortfolioAccess, ReassignPortfolio } from "../modules/borrowers/application/portfolio";
@@ -121,6 +122,8 @@ export interface Services {
   /** Saber quién tiene la verificación en dos pasos (para mostrarlo en las listas de cuentas). */
   twoFactor: TwoFactorRepository;
   users: UserRepository;
+  /** Las claves de API con las que otros sistemas leen los datos del negocio. */
+  apiKeys: ApiKeys;
   /** La constancia de pagos que controla el cliente. */
   certificates: PaymentCertificates;
   /** La marca del prestamista (logo y color). */

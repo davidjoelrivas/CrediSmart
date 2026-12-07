@@ -15,6 +15,16 @@ describe("check-secrets", () => {
     assert.equal(findSecrets(`const key = "${fakeJwt}"`).length, 1);
   });
 
+  it("detecta una clave de API de CrediSmart pegada por error, pero no el prefijo suelto", () => {
+    const fakeKey = "cs_live_" + "Ab1_-".repeat(6) + "Zq"; // 32 caracteres, como una de verdad (esta termina en letra)
+    const endsInDash = "cs_live_" + "Ab1_".repeat(7) + "Zq1-"; // y una que termina en guion
+    assert.equal(findSecrets(`curl -H "Authorization: Bearer ${fakeKey}"`).length, 1);
+    assert.equal(findSecrets(`clave=${endsInDash}`).length, 1);
+    assert.equal(findSecrets(`demasiado larga: ${fakeKey}extra`).length, 0);
+    assert.equal(findSecrets("Las claves empiezan con cs_live_ y se muestran una sola vez").length, 0);
+    assert.equal(findSecrets("cs_live_corta").length, 0);
+  });
+
   it("detecta una contraseña real dentro de una dirección de base de datos", () => {
     assert.equal(findSecrets("DATABASE_URL=postgres://postgres:Qx9vT2mLpR7sWz@db.proyecto.supabase.co:5432/postgres").length, 1); // secret-scan: allow (ejemplo falso)
   });

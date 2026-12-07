@@ -150,6 +150,12 @@ export const brandLogoRequest = z.object({
   dataBase64: z.string().min(8, "Falta el archivo").max(400_000),
 });
 
+// ---------- Claves de API para otros sistemas ----------
+
+/** Para qué sistema es la clave («Contabilidad», «Hoja de cobros»). */
+export const createApiKeyRequest = z.object({ name: text(60).min(2, "Ponle un nombre de al menos 2 letras") });
+export type CreateApiKeyRequest = z.infer<typeof createApiKeyRequest>;
+
 // ---------- Cartera de los cobradores ----------
 
 /** El dueño asigna clientes a un cobrador (o los deja sin cobrador con `collectorId: null`). */
@@ -850,6 +856,10 @@ export const pageQuery = z.object({
   offset: z.coerce.number().int().min(0).max(1_000_000).default(0),
 });
 export type PageQuery = z.infer<typeof pageQuery>;
+
+/** Lo que un sistema conectado con una clave de API puede pedir: préstamos (por estado o cliente) y clientes (por texto), por páginas. */
+export const integrationLoansQuery = z.object({ status: z.enum(LOAN_STATUSES).optional(), borrowerId: z.uuid().optional() }).extend(pageQuery.shape);
+export const integrationBorrowersQuery = z.object({ q: text(100).optional() }).extend(pageQuery.shape);
 
 /** Lo que acompaña a cada lista paginada: cuántas hay en total y qué tramo se devolvió. */
 export interface PageInfo {

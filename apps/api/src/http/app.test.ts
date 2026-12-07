@@ -222,6 +222,16 @@ describe("seguridad de la API", () => {
     expect(response.headers["x-powered-by"]).toBeUndefined();
   });
 
+  it("solo se ejecutan scripts de este sitio: WebAssembly sí (el lector de comprobantes), eval() y scripts en línea no", async () => {
+    const policy = String((await app.inject({ method: "GET", url: "/api/v1/health" })).headers["content-security-policy"]);
+    const directive = (name: string) => policy.split(";").map((part) => part.trim()).find((part) => part.startsWith(`${name} `)) ?? "";
+    expect(directive("script-src")).toBe("script-src 'self' 'wasm-unsafe-eval'");
+    expect(directive("worker-src")).toBe("worker-src 'self'");
+    expect(policy).not.toContain("'unsafe-eval'");
+    expect(directive("script-src")).not.toContain("'unsafe-inline'");
+    expect(directive("connect-src")).toBe("connect-src 'self'");
+  });
+
   it("errores internos no filtran detalles", async () => {
     system.services.getDashboard.execute = async () => {
       throw new Error("select * from secreto: password=abc123");
