@@ -27,7 +27,7 @@ export function attachmentViewOf(attachment: Attachment): AttachmentView {
 const BASE64 = /^[A-Za-z0-9+/]+={0,2}$/;
 
 /** Decodifica y valida el archivo: tamaño, formato real (por su contenido) y nombre seguro. */
-function decode(input: { filename: string; dataBase64: string }) {
+export function decode(input: { filename: string; dataBase64: string }) {
   const data = input.dataBase64.replace(/\s+/g, "");
   if (!BASE64.test(data) || data.length % 4 !== 0) {
     throw new ValidationError("El archivo no llegó completo. Vuelve a elegirlo e inténtalo de nuevo");

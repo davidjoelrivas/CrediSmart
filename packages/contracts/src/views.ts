@@ -681,3 +681,84 @@ export interface CollectorResultsView {
   month: string;
   rows: CollectorResultView[];
 }
+
+// ---------- Aviso de pago de la suscripción ----------
+
+export interface PaymentNoticeView {
+  id: string;
+  invoiceId: string;
+  organizationId: string;
+  organizationName: string;
+  /** El mes de la factura (AAAA-MM). */
+  period: string;
+  amountCents: number;
+  method: "TRANSFER" | "DEPOSIT";
+  reference: string;
+  paidOn: string;
+  note: string | null;
+  status: "PENDING" | "CONFIRMED" | "REJECTED";
+  decidedOn: string | null;
+  decisionNote: string | null;
+  createdOn: string;
+  hasVoucher: boolean;
+}
+
+// ---------- Marca del prestamista ----------
+
+export interface BrandingView {
+  /** #rrggbb o null (los colores de CrediSmart). */
+  color: string | null;
+  hasLogo: boolean;
+}
+
+/** Lo que ve cualquiera que abre la dirección de un prestamista. */
+export interface PublicBrandView extends BrandingView {
+  name: string;
+}
+
+// ---------- Constancia de pagos ----------
+
+/** Los hechos del historial de pagos de una persona con un prestamista, a la fecha en que se emitió la constancia. */
+export interface CertificateStatsView {
+  dueInstallments: number;
+  paidOnTime: number;
+  paidLate: number;
+  unpaidOverdue: number;
+  worstDaysLate: number;
+  paidOffLoans: number;
+  writtenOffLoans: number;
+}
+
+export type CertificateStatus = "VALID" | "EXPIRED" | "REVOKED";
+
+/** Lo que ve un prestamista o la persona: la constancia y su código. */
+export interface CertificateView {
+  id: string;
+  code: string;
+  borrowerId: string;
+  borrowerLabel: string;
+  lenderName: string;
+  issuedOn: string;
+  expiresOn: string;
+  status: CertificateStatus;
+  stats: CertificateStatsView;
+}
+
+/** Lo que ve quien verifica un código (cualquiera). Sin DNI, teléfono ni dirección: solo el nombre de pila y la inicial. */
+export interface PublicCertificateView {
+  valid: boolean;
+  status: CertificateStatus;
+  borrowerLabel: string;
+  lenderName: string;
+  issuedOn: string;
+  expiresOn: string;
+  stats: CertificateStatsView;
+}
+
+/** Lo que ve un prestamista del mercado: los hechos y quién los emitió, nunca el nombre de la persona. */
+export interface CertificateSummaryView {
+  lenderName: string;
+  issuedOn: string;
+  expiresOn: string;
+  stats: CertificateStatsView;
+}

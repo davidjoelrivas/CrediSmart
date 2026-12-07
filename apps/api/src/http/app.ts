@@ -1,4 +1,6 @@
 import { registerBillingRoutes } from "./routes/billing-routes";
+import { registerBrandingRoutes } from "./routes/branding-routes";
+import { registerCertificateRoutes } from "./routes/certificate-routes";
 import { buildOpenApi, type RegisteredRoute } from "./openapi";
 import cookie from "@fastify/cookie";
 import helmet from "@fastify/helmet";
@@ -101,6 +103,8 @@ export async function buildApp(services: Services, overrides: Partial<AppConfig>
   registerPlatformRoutes(app, services);
   registerMarketplaceRoutes(app, services);
   registerBillingRoutes(app, services);
+  registerBrandingRoutes(app, services);
+  registerCertificateRoutes(app, services);
 
   if (config.webDist) {
     await app.register(fastifyStatic, {

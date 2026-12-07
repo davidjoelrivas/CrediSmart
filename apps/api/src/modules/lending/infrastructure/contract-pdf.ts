@@ -2,6 +2,7 @@ import { lempirasInWords, Money } from "@app/domain";
 import PDFDocument from "pdfkit";
 import { longDate } from "../../../shared/infrastructure/spanish-dates";
 import type { ContractData } from "../application/contract-queries";
+import { brandColor, type PdfBrand } from "../../../shared/infrastructure/pdf-brand";
 
 const FREQUENCY_TEXT: Record<string, { plural: string; period: string }> = {
   WEEKLY: { plural: "semanales", period: "semanal" },
@@ -33,7 +34,8 @@ function lenderText(lender: ContractData["lender"]): string {
   );
 }
 
-export function renderContractPdf(data: ContractData): Promise<Buffer> {
+export function renderContractPdf(data: ContractData, brand?: PdfBrand | null): Promise<Buffer> {
+  const color = brandColor(brand);
   const document = new PDFDocument({
     size: "LETTER",
     margins: { top: 56, bottom: 64, left: 64, right: 64 },
@@ -54,13 +56,21 @@ export function renderContractPdf(data: ContractData): Promise<Buffer> {
   const left = document.page.margins.left;
 
   const heading = (text: string) => {
-    document.moveDown(0.8).font("Helvetica-Bold").fontSize(11).fillColor("#0f3d3e").text(text).moveDown(0.25);
+    document.moveDown(0.8).font("Helvetica-Bold").fontSize(11).fillColor(color).text(text).moveDown(0.25);
     document.font("Helvetica").fontSize(10).fillColor("#111");
   };
   const paragraph = (text: string) => document.font("Helvetica").fontSize(10).fillColor("#111").text(text, { align: "justify" }).moveDown(0.4);
 
   // ---------- Contrato ----------
-  document.font("Helvetica-Bold").fontSize(16).fillColor("#0f3d3e").text("CONTRATO DE PRÉSTAMO", { align: "center" });
+  if (brand?.logo) {
+    try {
+      document.image(brand.logo.content, { fit: [150, 52], align: "center" });
+      document.moveDown(0.6);
+    } catch {
+      // Un logo dañado no impide imprimir el contrato.
+    }
+  }
+  document.font("Helvetica-Bold").fontSize(16).fillColor(color).text("CONTRATO DE PRÉSTAMO", { align: "center" });
   document.font("Helvetica").fontSize(10).fillColor("#555").text(`${data.organizationName} · Préstamo ${data.loanCode} · ${longDate(data.issuedOn)}`, { align: "center" });
   document.moveDown(1);
 
@@ -148,7 +158,7 @@ export function renderContractPdf(data: ContractData): Promise<Buffer> {
 
   // ---------- Pagaré ----------
   document.addPage();
-  document.font("Helvetica-Bold").fontSize(18).fillColor("#0f3d3e").text("PAGARÉ", { align: "center" });
+  document.font("Helvetica-Bold").fontSize(18).fillColor(color).text("PAGARÉ", { align: "center" });
   document.moveDown(0.6).font("Helvetica-Bold").fontSize(14).fillColor("#111").text(`Por ${money(data.principalCents)}`, { align: "center" });
   document.moveDown(1.2);
   paragraph(

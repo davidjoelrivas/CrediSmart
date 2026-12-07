@@ -1,4 +1,6 @@
 import { BillingAdmin, MySubscription } from "../modules/billing/application/billing-use-cases";
+import { SubscriptionNotices } from "../modules/billing/application/notices";
+import { InMemoryNoticeRepository } from "../modules/billing/infrastructure/memory/in-memory-notices";
 import { InMemoryBillingRepository } from "../modules/billing/infrastructure/memory/in-memory-billing";
 import { CreateStaffUser } from "../modules/identity/application/create-staff-user";
 import { NO_PLAN_LIMITS, type PlanGate } from "../shared/application/plans";
@@ -23,6 +25,10 @@ import { InMemoryAccountEmails } from "../modules/identity/infrastructure/memory
 import { withEmailCopies } from "../modules/marketplace/application/notification-mail";
 import { NO_MAILER, type Mailer } from "../shared/application/mail";
 import { Login } from "../modules/identity/application/login";
+import { PaymentCertificates } from "../modules/certificates/application/certificates";
+import { InMemoryCertificateRepository } from "../modules/certificates/infrastructure/memory/in-memory-certificates";
+import { Branding } from "../modules/organizations/application/branding";
+import { InMemoryBrandingRepository } from "../modules/organizations/infrastructure/memory/in-memory-branding";
 import { AssignPortfolio, CollectorResults, PortfolioAccess, ReassignPortfolio } from "../modules/borrowers/application/portfolio";
 import { CompleteTwoFactorLogin, ResetTwoFactor, TwoFactorAccount } from "../modules/identity/application/two-factor";
 import { InMemoryTwoFactor } from "../modules/identity/infrastructure/memory/in-memory-two-factor";
@@ -78,6 +84,8 @@ export function createMemoryServices(options: { today?: string; aprCapBp?: numbe
   const platform = new InMemoryPlatformRepository(users);
   planRef.gate = platform;
   const billing = new InMemoryBillingRepository(platform, users);
+  const notifier = { notify: (items: Array<{ userId: string; kind: string; title: string; body?: string | null; link?: string | null }>, at: Date) => market.addNotifications(items, at) };
+  const billingAdmin = new BillingAdmin({ repository: billing, notifier, clock: harness.clock, instants, ids, audit: harness.repositories.audit });
   const mailer = options.mailer ?? NO_MAILER;
   const publicBaseUrl = "http://localhost:3000";
   const accounts = new InMemoryAccountEmails(users);
@@ -89,6 +97,8 @@ export function createMemoryServices(options: { today?: string; aprCapBp?: numbe
     { mailer, recipients: (userIds) => accounts.mailRecipients(userIds), publicBaseUrl },
   );
   const emailDeps = { users, accounts, mailer, ids, instants, clock: harness.clock, audit: harness.repositories.audit, publicBaseUrl };
+  const lenderName = async (organizationId: string) => (await platform.listOrganizations()).find((organization) => organization.id === organizationId)?.name ?? (await harness.repositories.organizations.findById(organizationId))?.name ?? "Prestamista";
+  const certificates = new PaymentCertificates({ repository: new InMemoryCertificateRepository(), repositories: harness.repositories, organizationName: lenderName, requests: market, audit: harness.repositories.audit, clock: harness.clock, instants, ids });
   const twoFactor = new InMemoryTwoFactor();
   const twoFactorDeps = { users, sessions, twoFactor, ids, instants, clock: harness.clock, audit: harness.repositories.audit };
   const createUser = new CreateUser({ users, hasher, ids });
@@ -112,6 +122,8 @@ export function createMemoryServices(options: { today?: string; aprCapBp?: numbe
     twoFactor,
     mailEnabled: mailer.enabled,
     users,
+    certificates,
+    branding: new Branding({ repository: new InMemoryBrandingRepository(async (organizationId) => (await platform.listOrganizations()).find((organization) => organization.id === organizationId)?.name ?? (await harness.repositories.organizations.findById(organizationId))?.name ?? null), directory: platform, audit: harness.repositories.audit, clock: harness.clock }),
     portfolio: new PortfolioAccess({ repositories: harness.repositories }),
     assignPortfolio: new AssignPortfolio({ unitOfWork: harness.unitOfWork, users, clock: harness.clock }),
     reassignPortfolio: new ReassignPortfolio({ unitOfWork: harness.unitOfWork, users, clock: harness.clock }),
@@ -181,13 +193,14 @@ export function createMemoryServices(options: { today?: string; aprCapBp?: numbe
     registerApplicant: new RegisterApplicant({ createUser, ids }),
     publishCreditRequest: new PublishCreditRequest({ repository: market, instants, ids }),
     cancelCreditRequest: new CancelCreditRequest({ repository: market }),
-    marketplaceQueries: new MarketplaceQueries({ repository: market, instants }),
+    marketplaceQueries: new MarketplaceQueries({ repository: market, instants, certificates }),
     submitOffer: new SubmitOffer({ repository: market, organizations: harness.repositories.organizations, clock: harness.clock, instants, ids }),
     withdrawOffer: new WithdrawOffer({ repository: market }),
     reviseOffer: new ReviseOffer({ repository: market, organizations: harness.repositories.organizations, clock: harness.clock, instants }),
     acceptOffer: new AcceptOffer({ repository: market, users, createBorrower: harness.createBorrower, borrowerQueries: harness.borrowerQueries, loanRequests: harness.loanRequests, loanQueries: harness.loanQueries, clock: harness.clock, instants }),
     notifications: new Notifications({ repository: market }),
-    billingAdmin: new BillingAdmin({ repository: billing, notifier: { notify: (items, at) => market.addNotifications(items, at) }, clock: harness.clock, instants, ids, audit: harness.repositories.audit }),
+    billingAdmin,
+    subscriptionNotices: new SubscriptionNotices({ notices: new InMemoryNoticeRepository(billing, users), billing, billingAdmin, notifier, clock: harness.clock, instants, ids, audit: harness.repositories.audit }),
     mySubscription: new MySubscription({ repository: billing, plans: platform, clock: harness.clock }),
     marketMetrics: new MarketMetrics({ repository: market, instants }),
     moderateCreditRequests: new ModerateCreditRequests({ repository: market, clock: harness.clock, instants, audit: harness.repositories.audit }),

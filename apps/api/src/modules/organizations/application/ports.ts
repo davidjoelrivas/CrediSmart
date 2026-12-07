@@ -26,3 +26,16 @@ export interface PaymentAccountRepository {
   list(organizationId: string, options: { activeOnly: boolean }): Promise<PaymentAccount[]>;
   deactivate(organizationId: string, id: string): Promise<void>;
 }
+
+export interface OrganizationLogo {
+  contentType: "image/png" | "image/jpeg";
+  content: Buffer;
+}
+
+/** La marca del prestamista: color y logo. Sin nada guardado, el sistema usa los colores de CrediSmart. */
+export interface BrandingRepository {
+  /** null si la organización no existe. */
+  get(organizationId: string): Promise<{ name: string; color: string | null; logo: OrganizationLogo | null } | null>;
+  saveColor(organizationId: string, color: string | null): Promise<void>;
+  saveLogo(organizationId: string, logo: OrganizationLogo | null): Promise<void>;
+}

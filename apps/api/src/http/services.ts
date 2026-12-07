@@ -1,4 +1,5 @@
 import type { BillingAdmin, MySubscription } from "../modules/billing/application/billing-use-cases";
+import type { SubscriptionNotices } from "../modules/billing/application/notices";
 import type { CreateStaffUser } from "../modules/identity/application/create-staff-user";
 import type { AuditRecord } from "../modules/audit/application/ports";
 import type { ChainVerification } from "../modules/audit/infrastructure/audit-chain";
@@ -20,6 +21,8 @@ import type { WriteOffLoan } from "../modules/lending/application/write-off-loan
 import type { PaymentAccountQueries, PaymentAccounts } from "../modules/organizations/application/payment-accounts";
 import type { ContactQueries, LogContact } from "../modules/collections/application/contact-log";
 import type { BackupData } from "../modules/reporting/application/backup-data";
+import type { PaymentCertificates } from "../modules/certificates/application/certificates";
+import type { Branding } from "../modules/organizations/application/branding";
 import type { AssignPortfolio, CollectorResults, PortfolioAccess, ReassignPortfolio } from "../modules/borrowers/application/portfolio";
 import type { ExportData } from "../modules/reporting/application/export-data";
 import type { ReceiptQueries } from "../modules/collections/application/receipt-queries";
@@ -118,6 +121,10 @@ export interface Services {
   /** Saber quién tiene la verificación en dos pasos (para mostrarlo en las listas de cuentas). */
   twoFactor: TwoFactorRepository;
   users: UserRepository;
+  /** La constancia de pagos que controla el cliente. */
+  certificates: PaymentCertificates;
+  /** La marca del prestamista (logo y color). */
+  branding: Branding;
   /** La cartera de cada cobrador: quién ve qué y los resultados de cada uno. */
   portfolio: PortfolioAccess;
   assignPortfolio: AssignPortfolio;
@@ -191,6 +198,8 @@ export interface Services {
   notifications: Notifications;
   billingAdmin: BillingAdmin;
   mySubscription: MySubscription;
+  /** El prestamista avisa su pago por transferencia y la plataforma lo confirma. */
+  subscriptionNotices: SubscriptionNotices;
   marketMetrics: MarketMetrics;
   moderateCreditRequests: ModerateCreditRequests;
   getPublicForm: GetPublicForm;

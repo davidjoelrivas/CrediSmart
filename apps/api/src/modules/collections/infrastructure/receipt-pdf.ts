@@ -1,5 +1,6 @@
 import PDFDocument from "pdfkit";
 import QRCode from "qrcode";
+import { brandColor, drawLogo, type PdfBrand } from "../../../shared/infrastructure/pdf-brand";
 import { longDate } from "../../../shared/infrastructure/spanish-dates";
 import type { ReceiptView } from "../application/receipt-queries";
 
@@ -23,7 +24,8 @@ export function verificationUrl(publicBaseUrl: string, code: string): string {
 }
 
 /** Dibuja el recibo en un PDF tamaño media carta con un QR de verificación. */
-export async function renderReceiptPdf(receipt: ReceiptView, publicBaseUrl: string): Promise<Buffer> {
+export async function renderReceiptPdf(receipt: ReceiptView, publicBaseUrl: string, brand?: PdfBrand | null): Promise<Buffer> {
+  const color = brandColor(brand);
   const qr = await QRCode.toBuffer(verificationUrl(publicBaseUrl, receipt.verificationCode), {
     margin: 1,
     width: 220,
@@ -49,13 +51,15 @@ export async function renderReceiptPdf(receipt: ReceiptView, publicBaseUrl: stri
   const left = document.page.margins.left;
   const width = document.page.width - left - document.page.margins.right;
 
-  document.fillColor("#0f3d3e").font("Helvetica-Bold").fontSize(16).text(receipt.organizationName, left, 36);
-  document.fillColor("#555").font("Helvetica").fontSize(9).text("Recibo de pago", left, 56);
+  // Con logo, el nombre del negocio se corre a su derecha.
+  const textLeft = drawLogo(document, brand, left, 30, { width: 64, height: 38 }) ? left + 72 : left;
+  document.fillColor(color).font("Helvetica-Bold").fontSize(16).text(receipt.organizationName, textLeft, 36, { width: width - (textLeft - left) - 100, lineBreak: false, ellipsis: true });
+  document.fillColor("#555").font("Helvetica").fontSize(9).text("Recibo de pago", textLeft, 56);
   if (receipt.organizationDetails) {
-    document.fillColor("#777").fontSize(6.5).text(receipt.organizationDetails, left, 67, { width, lineBreak: false, ellipsis: true });
+    document.fillColor("#777").fontSize(6.5).text(receipt.organizationDetails, left, 70, { width, lineBreak: false, ellipsis: true });
   }
   document
-    .fillColor("#0f3d3e")
+    .fillColor(color)
     .font("Helvetica-Bold")
     .fontSize(14)
     .text(receipt.folio, left, 36, { width, align: "right" });
@@ -82,7 +86,7 @@ export async function renderReceiptPdf(receipt: ReceiptView, publicBaseUrl: stri
   y += 6;
   document.roundedRect(left, y, width, 46, 6).fillColor("#eef5f4").fill();
   document.fillColor("#555").font("Helvetica").fontSize(9).text("Monto recibido", left + 12, y + 8);
-  document.fillColor("#0f3d3e").font("Helvetica-Bold").fontSize(20).text(lempiras(receipt.amountCents), left + 12, y + 20, {
+  document.fillColor(color).font("Helvetica-Bold").fontSize(20).text(lempiras(receipt.amountCents), left + 12, y + 20, {
     width: width - 24,
   });
   y += 60;
