@@ -1498,3 +1498,41 @@ input[type="checkbox"] {
   word-break: break-all;
   user-select: all;
 }
+
+/* ---------- Pulido visual (7 dic) ---------- */
+/* El botón de modo oscuro de las páginas públicas heredaba el color pálido del menú lateral y casi no se leía. */
+.public-header .theme-toggle {
+  color: var(--text);
+}
+.public-header .theme-toggle:hover {
+  background: var(--surface-2);
+}
+/* El inicio de sesión tiene fondo verde oscuro en los dos modos. */
+.login-theme .theme-toggle {
+  color: #e3f1ee;
+}
+.login-theme .theme-toggle:hover {
+  background: rgba(255, 255, 255, 0.14);
+}
+/* Un texto de explicación seguido de campos: un respiro entre los dos. */
+.card > p.muted + .field,
+.card > p.muted + .form-grid,
+.card > p.muted + .row,
+.card > p.muted + .check {
+  margin-top: 12px;
+}
+/* En pantallas chicas las tablas se deslizan de lado: una sombra en la orilla avisa que hay más columnas. */
+@media (max-width: 860px) {
+  .table-wrap {
+    background-color: var(--surface);
+    background-image:
+      linear-gradient(to right, var(--surface) 30%, transparent),
+      linear-gradient(to left, var(--surface) 30%, transparent),
+      radial-gradient(farthest-side at 0 50%, color-mix(in srgb, var(--text) 22%, transparent), transparent),
+      radial-gradient(farthest-side at 100% 50%, color-mix(in srgb, var(--text) 22%, transparent), transparent);
+    background-position: 0 0, 100% 0, 0 0, 100% 0;
+    background-repeat: no-repeat;
+    background-size: 40px 100%, 40px 100%, 14px 100%, 14px 100%;
+    background-attachment: local, local, scroll, scroll;
+  }
+}

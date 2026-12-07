@@ -60,6 +60,15 @@ Capturas del sistema funcionando, tomadas el 27 de noviembre de 2026 con la **or
 | 54 | [Planes](54-planes.png) | Planes con límites que el sistema aplica; precios por confirmar |
 | 55 | [Seguimiento del pedido](55-seguimiento-del-pedido.png) | Juan eligió la oferta más barata por costo real y ve que el prestamista aprobó su pedido |
 
+| 56 | [Marca del negocio](56-marca-del-negocio.png) | El dueño sube su logo y elige su color; salen en la página de sus clientes, los recibos y el contrato |
+| 57 | [Clave de API creada](57-clave-de-api-creada.png) | La clave de solo lectura se muestra completa **una sola vez**; no se puede cerrar sin confirmar que se guardó |
+| 58 | [Claves de API](58-claves-de-api.png) | Lista de claves: solo el comienzo de cada una, su último uso y su estado; se revocan al instante |
+| 59 | [Constancia de pagos pública](59-constancia-publica.png) | Cualquiera comprueba el código sin iniciar sesión; solo sale el nombre de pila con inicial y los hechos |
+| 60 | [Resultados por cobrador](60-resultados-por-cobrador.png) | Clientes, préstamos, saldo, atraso y cobrado de la cartera de cada cobrador |
+| 61 | [Lector de comprobantes](61-lector-de-comprobantes.png) | Foto de una transferencia: el sistema sugiere monto, fecha y referencia y la persona confirma con «Usar estos datos» |
+
+Las capturas 56 a 61 se tomaron el 7 de diciembre de 2026 en la base local de pruebas (todo ficticio). La 61 es el lector de comprobantes leyendo, en el navegador, una imagen de un comprobante inventado.
+
 Las capturas 48 a 55 se tomaron el 5 de diciembre de 2026 en una base local limpia con datos de ejemplo (prestamistas «Financiera Occidente» y «Préstamos La Esperanza», y las personas «Juan Pérez» y «María López» son inventados), cargada con los comandos `db:reiniciar` y `db:mercado` y con las mismas rutas de la API que usa el sistema.
 
 Estas capturas se actualizan en cada hito importante (ver la bitácora en [`docs/bitacora-ia.md`](../bitacora-ia.md)).

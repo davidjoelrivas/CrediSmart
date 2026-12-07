@@ -66,6 +66,12 @@ export function LandingPage() {
           <Card title="Cartera y cobros">Préstamos, cuotas, mora, promesas de pago y la ruta del día para quien cobra.</Card>
           <Card title="Dinero que cuadra">Contabilidad de partida doble automática: capital, intereses y mora siempre coinciden.</Card>
           <Card title="Confianza verificable">Cada recibo lleva un QR que dice «Recibo auténtico». Los pagos no se editan: se corrigen con un reverso.</Card>
+          <Card title="Cobradores con su cartera">Cada cobrador ve solo sus clientes y sus cobros; el dueño ve los resultados de cada uno.</Card>
+          <Card title="Tu marca en cada papel">Tu logo y tu color en la página de tus clientes, en los recibos y en el contrato.</Card>
+          <Card title="Constancia que controla el cliente">Quien paga bien puede llevar una constancia con código verificable. Él decide a quién se la muestra.</Card>
+          <Card title="Acceso seguro">Verificación en dos pasos con tu app autenticadora y una bitácora que nadie puede alterar.</Card>
+          <Card title="Conectado con tu contabilidad">Claves de solo lectura para que tu programa o tu hoja de cálculo lean tus datos, sin teléfonos ni direcciones.</Card>
+          <Card title="Comprobantes que se leen solos">Sube la foto de una transferencia y el sistema sugiere monto, fecha y referencia; tú confirmas.</Card>
         </div>
       </section>
 

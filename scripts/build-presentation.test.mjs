@@ -7,11 +7,11 @@ import { fileURLToPath } from "node:url";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 
-test("la presentación se genera completa: 18 diapositivas, todas las capturas y el código de verificación del curso", () => {
+test("la presentación se genera completa: 20 diapositivas, todas las capturas y el código de verificación del curso", () => {
   execFileSync(process.execPath, [join(root, "scripts", "build-presentation.mjs")], { cwd: root });
   const html = readFileSync(join(root, "docs", "presentacion.html"), "utf8");
 
-  assert.equal((html.match(/<section class="slide/g) ?? []).length, 18);
+  assert.equal((html.match(/<section class="slide/g) ?? []).length, 20);
   assert.equal((html.match(/<section class="slide[^"]*active/g) ?? []).length, 1, "solo la primera empieza visible");
   assert.ok((html.match(/LEARN-CAP-00A9235F/g) ?? []).length >= 3, "el código de verificación del curso no puede faltar");
   // Cada captura quedó incrustada (el archivo se abre sin internet).
