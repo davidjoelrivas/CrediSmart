@@ -13,6 +13,7 @@ import { api } from "../lib/api";
 import { INSTALLMENT_STATUS_LABELS, PAYMENT_METHOD_LABELS, formatCents, formatDate, labelOf } from "../lib/format";
 import { keys } from "../lib/queries";
 import { MyCertificatesCard } from "../components/certificates";
+import { VoucherReader } from "../components/voucher-reader";
 
 /** Lo que ve el cliente final: sus préstamos, cuánto debe y cuándo paga. Nada de otros clientes. */
 export function PortalPage() {
@@ -149,6 +150,17 @@ function ReportModal({ loan, onClose }: { loan: LoanDetailView; onClose: () => v
             )}
           </Field>
           {voucher ? <p className="muted small">Se enviará: {voucher.name} ({formatBytes(voucher.size)})</p> : null}
+          <div className="field wide">
+            <VoucherReader
+              file={voucher}
+              today={new Date().toLocaleDateString("en-CA")}
+              onUse={(found) => {
+                if (found.amountCents !== null) setAmount((found.amountCents / 100).toFixed(2));
+                if (found.paidOn) setPaidOn(found.paidOn);
+                if (found.reference) setReference(found.reference);
+              }}
+            />
+          </div>
         </div>
         <div className="modal-actions">
           <Button variant="secondary" type="button" onClick={onClose}>

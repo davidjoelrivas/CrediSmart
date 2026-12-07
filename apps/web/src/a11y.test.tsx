@@ -106,6 +106,7 @@ describe("accesibilidad de las pantallas principales", () => {
       "GET /settings": { body: { settings: { name: "Créditos Uno", rtn: null, permitNumber: null, address: null, phone: null, aprCapBp: null, loanDefaults: null, riskLimits: null } } },
       "GET /plan": { body: { plan: { plan: "BASICO", planName: "Básico", maxOpenLoans: 50, maxStaffUsers: 2, openLoans: 3, staffUsers: 1 } } },
       "GET /branding": { body: { branding: { color: "#1a237e", hasLogo: true } } },
+      "GET /api-keys": { body: { apiKeys: [{ id: "k-1", name: "Contabilidad", prefix: "cs_live_AbCd", createdOn: "2026-12-05", lastUsedOn: null, revokedOn: null }, { id: "k-2", name: "Hoja vieja", prefix: "cs_live_XyZw", createdOn: "2026-11-01", lastUsedOn: "2026-11-20", revokedOn: "2026-12-01" }] } },
       "GET /billing": { body: { subscription: { plan: "BASICO", planName: "Básico", monthlyPriceCents: 50_000, dueCents: 50_000, overdueCount: 0, invoices: [{ id: "i-1", organizationId: "o", organizationName: "Créditos Uno", period: "2026-12", plan: "BASICO", planName: "Básico", amountCents: 50_000, status: "PENDING", overdue: false, issuedOn: "2026-12-05", dueOn: "2026-12-15", paidOn: null, paymentMethod: null, paymentReference: null, voidReason: null }] } } },
       "GET /billing/notices": { body: { notices: [] } },
       "GET /billing/payment-accounts": { body: { accounts: [{ id: "a-1", bankName: "Banco Atlántida", holderName: "CrediSmart", accountNumber: "1234", accountType: "CHECKING", active: true }] } },
