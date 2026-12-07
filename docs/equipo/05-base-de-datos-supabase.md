@@ -368,7 +368,7 @@ La contraseña de la base de datos y las llaves **nunca** se ponen en el código
 - Los cambios de datos se hacen desde el sistema (o con los comandos del proyecto), no desde el panel.
 
 ### Reiniciar los datos
-El comando `db:reiniciar` **borra todos los datos** del negocio y recarga el ejemplo (conserva la organización y las cuentas del personal). Lo corre solo David, guarda antes una copia en `backups/` y se niega a correr si en la base hay más de un prestamista (la plataforma no cuenta). Por eso, si se necesita, se corre **antes** de `db:mercado`, el comando que **agrega** (no borra) los prestamistas de ejemplo, a Juan y sus ofertas para la demostración.
+El comando `db:reiniciar` **borra todos los datos** del negocio y recarga el ejemplo (conserva la organización, las cuentas del personal y lo de la plataforma: precios de los planes, solicitudes de prestamistas y la cuenta de banco donde se cobra la suscripción). Lo corre solo David, guarda antes una copia en `backups/` y se niega a correr si en la base hay más de un prestamista (la plataforma no cuenta). Por eso, si se necesita, se corre **antes** de `db:mercado`, el comando que **agrega** (no borra) los prestamistas de ejemplo, a Juan y sus ofertas para la demostración.
 
 ---
 

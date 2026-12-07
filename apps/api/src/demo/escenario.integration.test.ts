@@ -102,6 +102,26 @@ describe("limpiar los datos del negocio y cargar el negocio de ejemplo", () => {
     await expect(limpiarDatosDelNegocio(pool)).resolves.toMatchObject({ keptStaffAccounts: 3 });
   });
 
+  it("al limpiar conserva lo de la plataforma (precios, solicitudes de prestamistas y cuentas donde se cobra) y borra las cuentas de banco del prestamista", async () => {
+    const plataforma = "01900000-0000-7000-8000-0000000000a1"; // la organización «plataforma» la crea la migración 0020
+    await runStatement(pool, "INSERT INTO plan_prices (plan, monthly_price) VALUES ('BASICO', 90000)");
+    await runStatement(pool, "INSERT INTO payment_accounts (id, organization_id, bank_name, holder_name, account_number, account_type) VALUES ($1, $2, 'Banco de la plataforma', 'CrediSmart', '111-222', 'SAVINGS')", [newUuidV7(), plataforma]);
+    await runStatement(pool, "INSERT INTO payment_accounts (id, organization_id, bank_name, holder_name, account_number, account_type) VALUES ($1, $2, 'Banco del prestamista', 'Crédito Inteligente', '333-444', 'SAVINGS')", [newUuidV7(), organizationId]);
+    await runStatement(pool, "INSERT INTO lender_applications (id, business_name, owner_name, email, phone, department, accepted_terms_at) VALUES ($1, 'Inversiones Ejemplo', 'Persona de Ejemplo', 'ejemplo-limpieza@ejemplo.com', '99001234', 'Copán', now())", [newUuidV7()]);
+
+    await limpiarDatosDelNegocio(pool);
+
+    expect(await cifra("SELECT count(*)::int AS total FROM plan_prices WHERE plan = 'BASICO' AND monthly_price = 90000")).toBe(1);
+    expect(await cifra("SELECT count(*)::int AS total FROM payment_accounts WHERE bank_name = 'Banco de la plataforma'")).toBe(1);
+    expect(await cifra("SELECT count(*)::int AS total FROM payment_accounts WHERE bank_name = 'Banco del prestamista'")).toBe(0);
+    expect(await cifra("SELECT count(*)::int AS total FROM lender_applications WHERE business_name = 'Inversiones Ejemplo'")).toBe(1);
+    // Y la comprobación de «no quedó nada del negocio» no se confunde con lo que se conserva a propósito.
+    expect(await datosRestantes(pool)).toEqual({});
+    await runStatement(pool, "DELETE FROM lender_applications");
+    await runStatement(pool, "DELETE FROM payment_accounts");
+    await runStatement(pool, "DELETE FROM plan_prices");
+  });
+
   it("carga el negocio de ejemplo con los mismos casos de uso del sistema", async () => {
     resumen = await cargarEscenarioDeDiciembre(services, reloj, { organizationId, ownerId, collectorId });
 
@@ -195,6 +215,19 @@ describe("limpiar los datos del negocio y cargar el negocio de ejemplo", () => {
     expect(resumen.clientesDelCobrador).toBe(6);
     expect(await cifra(`SELECT count(*)::int AS total FROM borrowers WHERE collector_id = '${collectorId}'`)).toBe(6);
     expect(await cifra("SELECT count(*)::int AS total FROM borrowers WHERE collector_id IS NULL")).toBe(4);
+  });
+
+  it("el negocio de ejemplo trae constancias emitidas, el color de su marca y una clave de API que sí funciona", async () => {
+    const dueno = { organizationId, actorId: ownerId };
+    expect(resumen.constancias).toHaveLength(2);
+    for (const code of resumen.constancias) {
+      expect(await services.certificates.verify(code)).toMatchObject({ valid: true, status: "VALID" });
+    }
+    expect(resumen.colorDeMarca).toMatch(/^#[0-9a-f]{6}$/);
+    expect((await services.branding.get(dueno)).color).toBe(resumen.colorDeMarca);
+    expect(resumen.claveDeApi).toMatch(/^cs_live_[A-Za-z0-9_-]{32}$/);
+    expect(await services.apiKeys.authenticate(resumen.claveDeApi)).toMatchObject({ organizationId });
+    expect(await services.apiKeys.list(dueno)).toHaveLength(1);
   });
 
   it("después de limpiar y cargar, repetir todo da el mismo resultado", async () => {

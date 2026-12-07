@@ -42,6 +42,17 @@ export async function datosAntesDeLimpiar(pool: Pool): Promise<DatosAntesDeLimpi
   };
 }
 
+/**
+ * Lo que NO es del negocio que se reinicia sino de la plataforma, y por eso sobrevive a la limpieza: los precios de los planes, las
+ * solicitudes de acceso de prestamistas y las cuentas de banco donde CrediSmart recibe la suscripción (las de cualquier organización
+ * que no sea un prestamista). Las cuentas de banco del propio prestamista sí se borran: son parte de su negocio.
+ */
+const DE_LA_PLATAFORMA: ReadonlyArray<{ table: string; where: string }> = [
+  { table: "plan_prices", where: "true" },
+  { table: "lender_applications", where: "true" },
+  { table: "payment_accounts", where: "organization_id NOT IN (SELECT id FROM organizations WHERE kind = 'LENDER')" },
+];
+
 export interface ResultadoLimpieza {
   tablesCleared: number;
   keptStaffAccounts: number;
@@ -69,9 +80,16 @@ export async function limpiarDatosDelNegocio(pool: Pool): Promise<ResultadoLimpi
     // Las cuentas del personal se guardan aparte para devolverlas intactas (con su misma contraseña) después de vaciar todo.
     await client.query("CREATE TEMP TABLE cuentas_a_conservar ON COMMIT DROP AS SELECT * FROM users WHERE role IN ('OWNER', 'COLLECTOR', 'ACCOUNTANT', 'PLATFORM_ADMIN')");
     const kept = Number((await client.query("SELECT count(*)::int AS total FROM cuentas_a_conservar")).rows[0]?.total ?? 0);
+    // Lo de la plataforma también se aparta y se devuelve: así reiniciar un negocio no borra los precios ni la cuenta donde se cobra.
+    for (const item of DE_LA_PLATAFORMA) {
+      await client.query(`CREATE TEMP TABLE conservar_${item.table} ON COMMIT DROP AS SELECT * FROM ${item.table} WHERE ${item.where}`);
+    }
     // TRUNCATE no dispara los candados de «no modificar» de pagos, asientos y bitácora, que protegen contra cambios fila por fila.
     await client.query(`TRUNCATE ${names.join(", ")} RESTART IDENTITY`);
     await client.query("INSERT INTO users SELECT * FROM cuentas_a_conservar");
+    for (const item of DE_LA_PLATAFORMA) {
+      await client.query(`INSERT INTO ${item.table} SELECT * FROM conservar_${item.table}`);
+    }
     await client.query("COMMIT");
     return { tablesCleared: names.length, keptStaffAccounts: kept };
   } catch (error) {
@@ -91,7 +109,13 @@ export async function datosRestantes(pool: Pool): Promise<Record<string, number>
   const left: Record<string, number> = {};
   for (const row of tables) {
     const name = String(row.tablename);
-    const total = Number((await selectRows(pool, `SELECT count(*)::int AS total FROM "${name.replace(/"/g, '""')}"`))[0]?.total ?? 0);
+    // De las tablas de la plataforma solo se revisa lo que es del prestamista (por ejemplo, sus cuentas de banco).
+    const propio = DE_LA_PLATAFORMA.find((item) => item.table === name);
+    if (propio && propio.where === "true") {
+      continue;
+    }
+    const filtro = propio ? ` WHERE NOT (${propio.where})` : "";
+    const total = Number((await selectRows(pool, `SELECT count(*)::int AS total FROM "${name.replace(/"/g, '""')}"${filtro}`))[0]?.total ?? 0);
     if (total > 0) {
       left[name] = total;
     }

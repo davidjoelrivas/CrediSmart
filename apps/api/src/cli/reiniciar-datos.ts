@@ -14,7 +14,9 @@ import { runCli } from "./run-cli";
 const USO = `Uso: pnpm --filter @app/api db:reiniciar --yes [--vacio]
 
 BORRA todos los datos del negocio (clientes, préstamos, pagos, recibos, contabilidad, bitácora, pedidos y archivos) y
-carga un negocio de ejemplo con 10 clientes. CONSERVA el negocio y las cuentas del personal con sus contraseñas.
+carga un negocio de ejemplo con 10 clientes, dos constancias de pagos, el color de la marca y una clave de API de solo lectura.
+CONSERVA el negocio, las cuentas del personal con sus contraseñas y lo de la plataforma (precios de planes, solicitudes de prestamistas y
+las cuentas de banco donde se cobra la suscripción).
   --yes     Confirma que quieres borrar. Sin esto solo muestra lo que se borraría, y no cambia nada.
   --vacio   Solo limpia: no carga el negocio de ejemplo.
 Antes de borrar guarda una copia de lo que había en la carpeta backups/ (no se sube a GitHub).
@@ -88,6 +90,9 @@ await runCli(async () => {
     for (const cliente of resumen.clientes) {
       console.log(`  • ${cliente.nombre}\n      entra con: ${cliente.acceso}   contraseña: ${cliente.contrasenaProvisional}\n      ${cliente.situacion}`);
     }
+    console.log(`\nConstancias de pagos emitidas (se verifican en /constancia/<código>): ${resumen.constancias.join(", ")}`);
+    console.log(`Color de la marca del negocio: ${resumen.colorDeMarca}  (el logo lo sube el dueño en Configuración).`);
+    console.log(`Clave de API de ejemplo, de solo lectura (se muestra SOLO ahora; anótala si la vas a usar): ${resumen.claveDeApi}`);
     console.log("\nLas sesiones abiertas se cerraron: el personal debe volver a entrar con su usuario y contraseña de siempre.");
   } finally {
     await pool.end();
