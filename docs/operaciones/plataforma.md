@@ -139,6 +139,25 @@ En la ficha de un cliente, el dueño toca **Emitir constancia**: se crea un pape
 - **En el mercado:** quien pide crédito puede adjuntarla a su solicitud abierta; los prestamistas ven los hechos y quién los emitió, **nunca su nombre**. Si la anula o vence, deja de verse.
 - No es un historial compartido: cada constancia solo dice lo que ese prestamista sabe de su propio cliente. No es una calificación ni una recomendación, y el sistema no decide nada con ella.
 
+## Conexión con otros sistemas: claves de API (migración 0032)
+
+En **Configuración → Conexión con otros sistemas** el dueño toca **Crear clave**, le pone el nombre del sistema que la va a usar («Contabilidad») y el sistema le muestra la clave **una sola vez**: hay que copiarla y guardarla en ese momento. CrediSmart solo conserva su resumen SHA-256 (como una contraseña): si se pierde, no se recupera; se revoca y se crea otra. Cada negocio puede tener hasta 5 claves activas.
+
+- **Cómo se usa:** el otro sistema envía `Authorization: Bearer cs_live_…` a las rutas `/api/v1/integration/*`: `loans` (por páginas, con filtro por estado o cliente), `loans/:id` (con su plan de cuotas y pagos), `borrowers`, `summary` (capital, ingresos, mora) y `accounting?from=&to=` (estado de resultados, balance y libro diario). Están descritas en `/api/v1/openapi.json`, sección «Integración».
+- **Solo lectura:** ninguna ruta de integración modifica nada, y la clave no abre ninguna otra ruta de la aplicación (ni la sesión abre las de integración).
+- **Lo mínimo:** los clientes salen con nombre, DNI enmascarado, estado y fecha de alta; sin teléfono, dirección ni cobrador.
+- **Límite:** 60 peticiones por minuto por clave; una que se pasa recibe 429 sin afectar a las demás.
+- **Revocar:** deja de servir al instante. Si la plataforma suspende el negocio, sus claves también dejan de servir. Crear y revocar quedan en la bitácora (con el nombre y el comienzo de la clave, nunca la clave); el «último uso» se ve en la lista.
+- Una clave pegada por error en el código o en un chat la detecta el buscador de secretos de la revisión automática (`cs_live_…`).
+
+## Lectura de comprobantes (sin migración)
+
+Al **avisar un pago** (el prestamista su suscripción; el cliente un pago de su préstamo) y adjuntar la **foto** del comprobante, aparece **Leer el comprobante**. Saca de la foto el **monto, la fecha y la referencia** y los muestra como sugerencia; **no llena nada solo**: la persona los revisa y toca **Usar estos datos**. En la suscripción avisa además si el monto de la foto no es el de la factura.
+
+- **Se lee en el propio equipo.** El lector (Tesseract, en WebAssembly) corre en el navegador y se sirve desde este mismo sitio (`/ocr`); la foto no se envía a ningún servidor para leerla. La primera vez descarga unos 6 MB (después queda guardado en el navegador) y no se descarga hasta que la persona lo pide.
+- **Es una ayuda, no un dato confirmado.** Las fotos movidas, con sombras o muy pequeñas se leen mal: si no se reconoce nada claro, lo dice y pide escribir los datos. Un PDF no se lee. Lo que se avisa es lo que la persona confirmó, no lo que leyó el lector.
+- Costo: ninguno (software libre, sin cuenta ni servicio externo).
+
 ## Lo que todavía NO existe
 
 Documentos adjuntos en la solicitud (por ahora se piden fuera del sistema), el cobro automático con tarjeta de la suscripción, y el contrato entre solicitante y prestamista dentro del sistema (el traspaso crea el pedido; el contrato se hace entre las dos partes). Los textos legales son un borrador pendiente de revisión por un abogado.

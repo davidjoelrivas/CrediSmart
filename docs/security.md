@@ -50,7 +50,7 @@ Este documento resume cómo está protegido el sistema, ordenado según el está
 - **Zod** valida cada entrada de la API; los montos viajan en centavos enteros y nunca se confía en cálculos del navegador.
 - **SQL escrito a mano pero solo con parámetros** (`$1`, `$2`…). Una prueba de arquitectura falla si alguien arma una consulta concatenando valores.
 - Los archivos CSV exportados neutralizan las fórmulas (inyección de CSV).
-- React escapa lo que se muestra; la política de contenido (CSP) bloquea scripts de otros orígenes.
+- React escapa lo que se muestra; la política de contenido (CSP) bloquea scripts de otros orígenes. Solo se permite compilar **WebAssembly** (`'wasm-unsafe-eval'`) para el lector de comprobantes, que corre en el navegador y se sirve de este mismo sitio; **no** se permite `eval()`, `new Function()` ni scripts en línea (una prueba lo comprueba).
 
 ### V6 Criptografía
 - El **DNI** (de clientes y fiadores) se guarda cifrado con **AES-256-GCM** y se busca por una huella HMAC; el número completo nunca sale en listados, exportaciones ni la copia JSON.
@@ -84,6 +84,7 @@ Este documento resume cómo está protegido el sistema, ordenado según el está
 - ⬜ No se escanean con antivirus (los archivos se guardan como bytes y nunca se ejecutan).
 
 ### V13 API
+- **Claves de API para otros sistemas:** de solo lectura (solo rutas GET `/api/v1/integration/*`), de 192 bits aleatorios con prefijo `cs_live_`; se muestran una sola vez y de ellas solo se guarda el **resumen SHA-256** (la base y la bitácora nunca tienen la clave). Se reconocen con `Authorization: Bearer`; toda falla responde igual (no se dice si existe, está revocada o el negocio está suspendido). Cada clave tiene su propio límite (60 por minuto), se revoca al instante, deja de servir si el negocio se suspende, y entrega lo mínimo (DNI enmascarado, sin teléfono ni dirección). Una clave no abre rutas de la aplicación ni una sesión abre las de integración. El buscador de secretos detecta una clave pegada por error. Máximo 5 activas por negocio.
 - Límite de solicitudes por minuto (global y, más estricto, para el inicio de sesión y las rutas sensibles).
 - **Protección contra CSRF:** las escrituras deben venir del propio sistema (`Origin` y `Sec-Fetch-Site`), además de la cookie `SameSite`.
 - Cobros idempotentes: una clave única evita registrar el mismo pago dos veces.
