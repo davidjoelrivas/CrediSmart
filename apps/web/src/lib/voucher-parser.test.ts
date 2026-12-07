@@ -42,6 +42,11 @@ Monto transferido: L 800.00`;
     expect(parseVoucher("Saldo disponible: L 25,000.00\nComisión L 15.00", TODAY).amountCents).toBeNull();
   });
 
+  it("los miles separados con un espacio («12 500.00») se leen completos, y dos cifras sueltas no se unen", () => {
+    expect(parseVoucher("Fecha: 30/11/2026\nMonto: L 12 500.00\nReferencia: 11203948\nDisponible: L 31 000.00", TODAY)).toEqual({ amountCents: 1_250_000, paidOn: "2026-11-30", reference: "11203948" });
+    expect(parseVoucher("Monto L 800.00 folio 12 345", TODAY).amountCents).toBe(80_000);
+  });
+
   it("el monto en la línea de abajo de su palabra", () => {
     expect(parseVoucher("Monto\nL 2,350.50\nFecha\n03-12-2026", TODAY)).toMatchObject({ amountCents: 235_050, paidOn: "2026-12-03" });
   });

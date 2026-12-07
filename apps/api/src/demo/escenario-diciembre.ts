@@ -13,6 +13,9 @@ export class RelojDelEscenario implements Clock {
 /** Día hasta el que cuenta el escenario: el corte es el 1 de diciembre de 2026. */
 export const CORTE_DEL_ESCENARIO = "2026-12-01";
 
+/** Verde azulado de la identidad de CrediSmart; solo se usa si el negocio todavía no eligió su color. */
+const COLOR_DE_MARCA_DE_EJEMPLO = "#14595a";
+
 export interface ClienteDelEscenario {
   nombre: string;
   /** Con qué entra al portal. */
@@ -32,6 +35,12 @@ export interface ResumenDelEscenario {
   prestamosEnMora: number;
   /** Cuántos clientes quedaron en la cartera del cobrador (los demás quedan sin cobrador, para que el dueño los asigne). */
   clientesDelCobrador: number;
+  /** Códigos de las constancias de pagos emitidas (Luis Enrique, que pagó todo, y Carlos Alberto, que va al día). */
+  constancias: string[];
+  /** Una clave de API de ejemplo (solo lectura). Se muestra SOLO ahora; después ya no se puede ver. */
+  claveDeApi: string;
+  /** Color de la marca del negocio: el que ya tenía, o uno de ejemplo si no tenía. */
+  colorDeMarca: string;
 }
 
 interface Persona {
@@ -287,7 +296,19 @@ export async function cargarEscenarioDeDiciembre(
     await services.assignPortfolio.execute(dueno, { borrowerIds: carteraDelCobrador, collectorId: ids.collectorId });
   }
 
+  // Lo que se construyó después: la constancia de pagos que controla el cliente, la marca del negocio y una clave de API de solo lectura.
+  const constancias = [];
+  for (const indice of [0, 3]) {
+    constancias.push((await el(CORTE_DEL_ESCENARIO, () => services.certificates.issue(dueno, borrowerIds[indice]!))).code);
+  }
+  const marcaActual = await services.branding.get(dueno);
+  const colorDeMarca = marcaActual.color ?? (await el(CORTE_DEL_ESCENARIO, () => services.branding.setColor(dueno, COLOR_DE_MARCA_DE_EJEMPLO))).color!;
+  const claveDeApi = (await el(CORTE_DEL_ESCENARIO, () => services.apiKeys.create(dueno, "Contabilidad (ejemplo)"))).secret;
+
   return {
+    constancias,
+    claveDeApi,
+    colorDeMarca,
     clientes,
     capitalCents: tablero.capital.totalCents,
     cajaCents: tablero.capital.cashCents,

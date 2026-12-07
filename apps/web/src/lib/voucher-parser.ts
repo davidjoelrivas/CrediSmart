@@ -53,7 +53,8 @@ function amountIn(lines: string[]): number | null {
     const wordsHere = AMOUNT_WORDS.test(line);
     const wordsBefore = !wordsHere && AMOUNT_WORDS.test(lines[index - 1] ?? "") && /^[\s:.\-L$A-Za-z]{0,12}\d/.test(line);
     const bad = NOT_AMOUNT_WORDS.test(line) || (!wordsHere && NOT_AMOUNT_WORDS.test(lines[index - 1] ?? ""));
-    for (const match of line.matchAll(/(?<![\d.,/:-])(\d{1,3}(?:[.,]\d{3})+(?:[.,]\d{2})?|\d+(?:[.,]\d{1,2})?)(?![\d/:-]|[.,]\d)/g)) {
+    // Algunos bancos separan los miles con un espacio («12 500.00»); se acepta solo si trae decimales, para no unir dos cifras sueltas.
+    for (const match of line.matchAll(/(?<![\d.,/:-])(\d{1,3}(?: \d{3})+[.,]\d{2}|\d{1,3}(?:[.,]\d{3})+(?:[.,]\d{2})?|\d+(?:[.,]\d{1,2})?)(?![\d/:-]|[.,]\d)/g)) {
       const token = match[1]!;
       const before = line.slice(0, match.index);
       const withCurrency = CURRENCY.test(before) || /\$\s*$/.test(before);
