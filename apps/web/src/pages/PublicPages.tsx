@@ -198,9 +198,7 @@ export function PlansPage() {
               ))}
             </ul>
             {priceOf(plan.id) !== null ? (
-              <p className="plan-price">
-                <strong>{formatCents(priceOf(plan.id)!)}</strong> al mes
-              </p>
+              <p className="plan-price">{priceOf(plan.id) === 0 ? <strong>Gratis</strong> : <><strong>{formatCents(priceOf(plan.id)!)}</strong> al mes</>}</p>
             ) : (
               <Badge tone="neutral">Precio: a confirmar</Badge>
             )}

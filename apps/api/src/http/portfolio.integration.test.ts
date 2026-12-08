@@ -4,6 +4,7 @@ import type { Pool } from "pg";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { ScryptPasswordHasher } from "../modules/identity/infrastructure/scrypt-password-hasher";
 import { createPool } from "../shared/infrastructure/postgres/connection";
+import { SystemClock } from "../shared/infrastructure/system-clock";
 import { runStatement, selectRows } from "../shared/infrastructure/postgres/sql";
 import { newUuidV7 } from "../shared/infrastructure/postgres/uuid";
 import { testCipher, testDatabaseConfig } from "../testing/postgres/test-database";
@@ -104,7 +105,8 @@ describe("cartera de los cobradores en PostgreSQL (migración 0028)", () => {
   });
 
   it("los resultados suman cada cartera, con lo cobrado del mes, y reasignar mueve todo de una vez", async () => {
-    const today = new Date().toISOString().slice(0, 10);
+    // «Hoy» según el sistema (hora de Honduras): con la fecha en UTC, de 6 pm a medianoche sería mañana y el pago se rechazaría por futuro.
+    const today = new SystemClock().today();
     expect((await app.inject({ method: "POST", url: "/api/v1/payments", headers: { cookie: ana }, payload: { loanId: borrowers[0]!.loanId, amountCents: 40_000, method: "CASH", idempotencyKey: `pago-${organizationId}`, receivedOn: today } })).statusCode).toBe(201);
 
     const { rows } = (await get(owner, "/api/v1/collectors/results")).results as { rows: Array<{ collectorId: string | null; borrowers: number; activeLoans: number; collectedCents: number; overdueLoans: number }> };

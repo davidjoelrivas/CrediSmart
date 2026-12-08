@@ -128,4 +128,39 @@ describe("la suscripción del prestamista y los precios públicos", () => {
     expect(await screen.findByText("L 500.00")).toBeInTheDocument();
     expect(screen.getAllByText("Precio: a confirmar")).toHaveLength(3);
   });
+
+  it("un plan con precio 0 se muestra como «Gratis», no como «a confirmar» ni como «L 0.00 al mes»", async () => {
+    mockServer({
+      "GET /auth/me": { status: 401, body: { error: { code: "UNAUTHORIZED", message: "x" } } },
+      "GET /public/plan-prices": { body: { prices: { PRUEBA: 0, BASICO: 45_000, PROFESIONAL: null, EMPRESARIAL: null } } },
+    });
+
+    renderAt("/planes");
+
+    expect(await screen.findByText("Gratis")).toBeInTheDocument();
+    expect(screen.getByText("L 450.00")).toBeInTheDocument();
+    expect(screen.queryByText("L 0.00")).not.toBeInTheDocument();
+    expect(screen.getAllByText("Precio: a confirmar")).toHaveLength(2);
+  });
+
+  it("en Configuración, un plan gratis se dice «gratis» y uno sin precio, «por confirmar»", async () => {
+    const settings = {
+      "GET /auth/me": { body: { user: owner } },
+      "GET /notifications": { body: { unread: 0, notifications: [] } },
+      "GET /settings": { body: { settings: { name: "Créditos Uno", rtn: null, permitNumber: null, address: null, phone: null, aprCapBp: null, loanDefaults: null, riskLimits: null } } },
+      "GET /plan": { body: { plan: { plan: "PRUEBA", planName: "Prueba", maxOpenLoans: 5, maxStaffUsers: 1, openLoans: 1, staffUsers: 1 } } },
+      "GET /branding": { body: { branding: { color: null, hasLogo: false } } },
+      "GET /api-keys": { body: { apiKeys: [] } },
+      "GET /billing/notices": { body: { notices: [] } },
+      "GET /billing/payment-accounts": { body: { accounts: [] } },
+    };
+    mockServer({ ...settings, "GET /billing": { body: { subscription: { plan: "PRUEBA", planName: "Prueba", monthlyPriceCents: 0, dueCents: 0, overdueCount: 0, invoices: [] } } } });
+    renderAt("/configuracion");
+    expect(await screen.findByText("Plan Prueba: gratis.")).toBeInTheDocument();
+
+    vi.unstubAllGlobals();
+    mockServer({ ...settings, "GET /billing": { body: { subscription: { plan: "PRUEBA", planName: "Prueba", monthlyPriceCents: null, dueCents: 0, overdueCount: 0, invoices: [] } } } });
+    renderAt("/configuracion");
+    expect(await screen.findByText("Plan Prueba: precio por confirmar.")).toBeInTheDocument();
+  });
 });

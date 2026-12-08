@@ -346,9 +346,11 @@ function SubscriptionCard() {
       <p>
         {data.plan === null
           ? "Eres prestamista piloto: por ahora no se te factura."
-          : data.monthlyPriceCents === null || data.monthlyPriceCents === 0
+          : data.monthlyPriceCents === null
             ? `Plan ${data.planName}: precio por confirmar.`
-            : `Plan ${data.planName}: ${formatCents(data.monthlyPriceCents)} al mes.`}
+            : data.monthlyPriceCents === 0
+              ? `Plan ${data.planName}: gratis.`
+              : `Plan ${data.planName}: ${formatCents(data.monthlyPriceCents)} al mes.`}
       </p>
       {data.overdueCount > 0 ? (
         <div className="notice danger" role="alert">
