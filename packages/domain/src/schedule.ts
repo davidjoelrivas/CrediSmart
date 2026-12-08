@@ -16,6 +16,9 @@ export type Frequency = "WEEKLY" | "BIWEEKLY" | "MONTHLY";
  */
 export type InterestMethod = "FLAT" | "DECLINING" | "INTEREST_ONLY";
 
+/** Los nombres válidos, para rechazar de entrada cualquier otro (un Set no devuelve nada heredado de JavaScript). */
+const KNOWN_INTEREST_METHODS: ReadonlySet<string> = new Set<InterestMethod>(["FLAT", "DECLINING", "INTEREST_ONLY"]);
+
 export interface LoanTerms {
   /** Si no se indica, se usa interés fijo (FLAT). */
   interestMethod?: InterestMethod;
@@ -67,7 +70,7 @@ function validateLoanTerms(terms: LoanTerms): void {
   if (!isValidIsoDate(terms.startDate)) {
     throw new InvalidLoanTermsError("La fecha de inicio debe tener el formato AAAA-MM-DD");
   }
-  if (terms.interestMethod !== undefined && !INTEREST_METHODS.has(terms.interestMethod)) {
+  if (terms.interestMethod !== undefined && !KNOWN_INTEREST_METHODS.has(terms.interestMethod)) {
     throw new InvalidLoanTermsError(`Método de interés desconocido: "${terms.interestMethod}"`);
   }
 }
@@ -107,22 +110,28 @@ function ratePerPayment(terms: LoanTerms): RatePerPayment {
   };
 }
 
-/** Cada método de interés es una función aparte: agregar uno nuevo es agregar una entrada. */
-// Un Map (y no un objeto): se busca por nombre sin poder devolver nada heredado de JavaScript («constructor», «toString»…).
-const INTEREST_METHODS = new Map<InterestMethod, (terms: LoanTerms) => AmountParts>([
-  ["FLAT", buildFlatParts],
-  ["DECLINING", (terms) => buildDecliningParts(terms.principal, terms.installments, ratePerPayment(terms))],
-  ["INTEREST_ONLY", (terms) => buildInterestOnlyParts(terms.principal, terms.installments, ratePerPayment(terms))],
-]);
+/**
+ * Cada método de interés es una función aparte; agregar uno nuevo es agregar un «case» (y TypeScript avisa si falta alguno).
+ * Son llamadas fijas, no una búsqueda por nombre: lo que llega de fuera nunca elige qué función se ejecuta.
+ */
+function partsOf(terms: LoanTerms): AmountParts {
+  const method = terms.interestMethod ?? "FLAT";
+  switch (method) {
+    case "FLAT":
+      return buildFlatParts(terms);
+    case "DECLINING":
+      return buildDecliningParts(terms.principal, terms.installments, ratePerPayment(terms));
+    case "INTEREST_ONLY":
+      return buildInterestOnlyParts(terms.principal, terms.installments, ratePerPayment(terms));
+    default:
+      throw new InvalidLoanTermsError(`Método de interés desconocido: "${String(method)}"`);
+  }
+}
 
 export function buildSchedule(terms: LoanTerms): Installment[] {
   validateLoanTerms(terms);
 
-  const method = INTEREST_METHODS.get(terms.interestMethod ?? "FLAT");
-  if (!method) {
-    throw new InvalidLoanTermsError(`Método de interés desconocido: "${terms.interestMethod}"`);
-  }
-  const { principal: principalParts, interest: interestParts } = method(terms);
+  const { principal: principalParts, interest: interestParts } = partsOf(terms);
 
   return principalParts.map((principal, index) => {
     const interest = interestParts[index]!;
