@@ -772,7 +772,7 @@ function PlanPrices() {
           save.mutate();
         }}
       >
-        <p className="muted">Vacío = «por confirmar»: ese plan no se factura. Los precios se ven en la página pública de planes.</p>
+        <p className="muted">Vacío = «por confirmar» y 0 = «gratis»: en los dos casos ese plan no se factura. Los precios se ven en la página pública de planes.</p>
         {save.isError ? (
           <div className="notice danger" role="alert">
             {messageOf(save.error)}
