@@ -66,7 +66,7 @@ describe("planes de los prestamistas", () => {
 
     const plan = (await send(lender.session, "GET", "/api/v1/plan")).json().plan;
 
-    expect(plan).toEqual({ plan: "PRUEBA", planName: "Prueba", maxOpenLoans: 5, maxStaffUsers: 1, openLoans: 0, staffUsers: 1 });
+    expect(plan).toEqual({ plan: "PRUEBA", planName: "Prueba", maxOpenLoans: 3, maxStaffUsers: 1, openLoans: 0, staffUsers: 1 });
     const organizations = (await send(admin, "GET", "/api/v1/platform/organizations")).json().organizations;
     expect(organizations[0]).toMatchObject({ name: "Créditos Uno", plan: "PRUEBA" });
   });
@@ -87,14 +87,14 @@ describe("planes de los prestamistas", () => {
 
   it("el plan limita los préstamos abiertos; sin plan (piloto) no hay límite", async () => {
     const lender = await createLender("Créditos Uno", "uno@ejemplo.com");
-    for (let index = 0; index < 5; index++) {
+    for (let index = 0; index < 3; index++) {
       expect((await newLoan(lender.session, index)).statusCode).toBe(201);
     }
 
-    const sixth = await newLoan(lender.session, 5);
-    expect(sixth.statusCode).toBe(409);
-    expect(sixth.json().error.message).toContain("hasta 5 préstamos abiertos");
-    expect((await send(lender.session, "GET", "/api/v1/plan")).json().plan).toMatchObject({ openLoans: 5 });
+    const fourth = await newLoan(lender.session, 3);
+    expect(fourth.statusCode).toBe(409);
+    expect(fourth.json().error.message).toContain("hasta 3 préstamos abiertos");
+    expect((await send(lender.session, "GET", "/api/v1/plan")).json().plan).toMatchObject({ openLoans: 3 });
 
     await send(admin, "POST", `/api/v1/platform/organizations/${lender.organizationId}/plan`, { plan: null });
     expect((await newLoan(lender.session, 6)).statusCode).toBe(201);

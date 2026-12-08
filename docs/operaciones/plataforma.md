@@ -75,7 +75,7 @@ Agrega, **sin borrar nada**, dos prestamistas del piloto (Financiera Occidente y
 | Plan | Préstamos abiertos (por firmar o activos) | Usuarios del equipo |
 |---|---|---|
 | Piloto (sin plan) | sin tope | sin tope |
-| Prueba | 5 | 1 |
+| Prueba | 3 | 1 |
 | Básico | 50 | 2 |
 | Profesional | 300 | 6 |
 | Empresarial | sin tope | sin tope |
