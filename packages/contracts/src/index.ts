@@ -787,7 +787,7 @@ export type LenderPlan = (typeof LENDER_PLANS)[number];
 
 /** Lo que el sistema aplica de cada plan. null = sin tope. Un prestamista sin plan es piloto: sin límites. */
 export const PLAN_LIMITS: Record<LenderPlan, { maxOpenLoans: number | null; maxStaffUsers: number | null }> = {
-  PRUEBA: { maxOpenLoans: 5, maxStaffUsers: 1 },
+  PRUEBA: { maxOpenLoans: 3, maxStaffUsers: 1 },
   BASICO: { maxOpenLoans: 50, maxStaffUsers: 2 },
   PROFESIONAL: { maxOpenLoans: 300, maxStaffUsers: 6 },
   EMPRESARIAL: { maxOpenLoans: null, maxStaffUsers: null },

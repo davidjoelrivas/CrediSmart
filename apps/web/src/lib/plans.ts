@@ -18,7 +18,7 @@ export const PLANS: Plan[] = [
     id: "prueba",
     name: "Prueba",
     forWhom: "Para conocer el sistema",
-    loans: "Hasta 5 préstamos activos o por firmar",
+    loans: "Hasta 3 préstamos activos o por firmar",
     users: "1 usuario",
     features: ["Cartera, cobros y recibos con QR", "Contabilidad que cuadra sola", "Bitácora inalterable"],
   },
@@ -50,7 +50,7 @@ export const PLANS: Plan[] = [
 ];
 
 export const ADD_ONS = [
-  "Avisos automáticos por WhatsApp",
+  "Avisos automáticos por WhatsApp (próximamente)",
   "Lectura automática de comprobantes",
   "Marca propia en el portal y los documentos",
   "Migración de tu cuaderno al sistema (pago único)",
