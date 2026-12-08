@@ -1,6 +1,6 @@
 import {
   LENDER_PLANS,
-  formatCents,
+  formatUsd,
   planName,
   type BillingSummaryView,
   type GenerateInvoicesResult,
@@ -116,7 +116,7 @@ export class BillingAdmin {
         lender.ownerUserIds.map((userId) => ({
           userId,
           kind: "INVOICE_ISSUED",
-          title: `Factura de ${periodName(period)}: ${formatCents(amount)}`,
+          title: `Factura de ${periodName(period)}: ${formatUsd(amount)}`,
           body: `Plan ${planName(lender.plan)}. Vence el ${addDays(today, DUE_DAYS)}.`,
           link: "/configuracion",
         })),

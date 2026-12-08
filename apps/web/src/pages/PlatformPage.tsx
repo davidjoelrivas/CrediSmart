@@ -2,6 +2,7 @@ import { Pager } from "../components/Pager";
 import { ResetTwoFactorModal } from "../components/two-factor";
 import {
   formatCents,
+  formatUsd,
   INVOICE_PAYMENT_METHODS,
   LENDER_PLANS,
   planName,
@@ -723,9 +724,9 @@ function Billing() {
       </p>
       {summary.data ? (
         <div className="grid cols-3">
-          <Stat label="Por cobrar" value={formatCents(summary.data.pendingCents)} />
-          <Stat label="Vencido" value={formatCents(summary.data.overdueCents)} hint={`${summary.data.overdueCount} facturas vencidas`} tone={summary.data.overdueCount > 0 ? "danger" : undefined} />
-          <Stat label="Cobrado este mes" value={formatCents(summary.data.paidThisMonthCents)} />
+          <Stat label="Por cobrar" value={formatUsd(summary.data.pendingCents)} />
+          <Stat label="Vencido" value={formatUsd(summary.data.overdueCents)} hint={`${summary.data.overdueCount} facturas vencidas`} tone={summary.data.overdueCount > 0 ? "danger" : undefined} />
+          <Stat label="Cobrado este mes" value={formatUsd(summary.data.paidThisMonthCents)} />
         </div>
       ) : null}
       <NoticesQueue />
@@ -780,8 +781,8 @@ function PlanPrices() {
         ) : null}
         <div className="form-grid">
           {LENDER_PLANS.map((plan) => (
-            <Field key={plan} label={`${planName(plan)} (L al mes)`}>
-              {(props) => <MoneyInput {...props} value={values[plan]} onChange={(value) => setForm({ ...values, [plan]: value })} />}
+            <Field key={plan} label={`${planName(plan)} (US$ al mes)`}>
+              {(props) => <MoneyInput {...props} symbol="US$" value={values[plan]} onChange={(value) => setForm({ ...values, [plan]: value })} />}
             </Field>
           ))}
         </div>
@@ -886,7 +887,7 @@ function Invoices() {
                     <div className="muted">Plan {invoice.planName}</div>
                   </td>
                   <td>{invoice.period}</td>
-                  <td className="num">{formatCents(invoice.amountCents)}</td>
+                  <td className="num">{formatUsd(invoice.amountCents)}</td>
                   <td>{formatDate(invoice.dueOn)}</td>
                   <td>
                     <Badge tone={invoice.status === "PAID" ? "ok" : invoice.overdue ? "danger" : invoice.status === "VOID" ? "neutral" : "warn"}>
@@ -947,7 +948,7 @@ function PayInvoiceModal({ invoice, onClose }: { invoice: SubscriptionInvoiceVie
         }}
       >
         <p>
-          Monto: <strong>{formatCents(invoice.amountCents)}</strong>
+          Monto: <strong>{formatUsd(invoice.amountCents)}</strong>
         </p>
         {pay.isError ? (
           <div className="notice danger" role="alert">

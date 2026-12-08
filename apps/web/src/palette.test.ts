@@ -76,7 +76,11 @@ const PAIRS: Array<[string, string, string]> = [
   ["texto secundario sobre el fondo", "--muted", "--bg"],
   ["enlaces sobre el fondo", "--link", "--bg"],
   ["enlaces sobre las tarjetas", "--link", "--surface"],
-  ["texto de los botones verdes", "--on-accent", "--accent"],
+  ["texto de los botones principales", "--on-brand", "--brand"],
+  ["texto de los botones de acción (coral)", "--on-accent", "--accent"],
+  ["texto sobre las superficies oscuras", "--on-deep", "--deep"],
+  ["texto de apoyo sobre las superficies oscuras", "--on-deep-muted", "--deep"],
+  ["texto de la tarjeta principal (extremo del degradado)", "--on-deep", "--deep-2"],
   ["texto de los botones rojos", "--on-danger", "--danger"],
   ["aviso rojo", "--danger", "--danger-soft"],
   ["aviso amarillo", "--warn", "--warn-soft"],
@@ -84,7 +88,7 @@ const PAIRS: Array<[string, string, string]> = [
   ["aviso informativo", "--info", "--info-soft"],
   ["menú lateral", "--sidebar-text", "--sidebar-bg"],
   ["menú lateral resaltado (nombre y títulos)", "--sidebar-strong", "--sidebar-bg"],
-  // La opción de menú activa va sobre el verde translúcido ya mezclado con el fondo del menú.
+  // La opción de menú activa va sobre el azul translúcido ya mezclado con el fondo del menú.
   ["opción activa del menú", "--sidebar-active-text", "@active"],
 ];
 
@@ -108,11 +112,21 @@ describe("paleta de colores", () => {
     });
   }
 
-  it("el texto blanco de la tarjeta principal se lee sobre su degradado verde", () => {
+  it("el texto blanco del avatar y del color de un prestamista se lee sobre --brand-2", () => {
     const white: Rgb = [255, 255, 255];
     for (const theme of [LIGHT, { ...LIGHT, ...DARK }]) {
-      expect(contrast(white, parse(theme["--brand"]!))).toBeGreaterThanOrEqual(AA);
       expect(contrast(white, parse(theme["--brand-2"]!))).toBeGreaterThanOrEqual(AA);
+    }
+  });
+
+  it("el titular de la portada se lee en los dos modos (texto y apoyo sobre el fondo base del degradado)", () => {
+    for (const [theme, base] of [
+      [LIGHT, "#f6f8fb"],
+      [DARK, "#060e1b"],
+    ] as const) {
+      expect(contrast(parse(theme["--hero-fg"]!), parse(base))).toBeGreaterThanOrEqual(AA);
+      expect(contrast(parse(theme["--hero-muted"]!), parse(base))).toBeGreaterThanOrEqual(AA);
+      expect(contrast(parse(theme["--hero-em"]!), parse(base))).toBeGreaterThanOrEqual(3);
     }
   });
 
@@ -121,7 +135,7 @@ describe("paleta de colores", () => {
   });
 
   it("todo color de la paleta clara tiene su equivalente en la oscura, y viceversa", () => {
-    const needsPair = Object.keys(LIGHT).filter((key) => /^--(bg|surface|text|muted|line|accent|danger|warn|ok|info|sidebar|on-|link)/.test(key));
+    const needsPair = Object.keys(LIGHT).filter((key) => /^--(bg|surface|text|muted|line|accent|danger|warn|ok|info|sidebar|on-|link|deep|hero|blob|brand)/.test(key));
     for (const key of needsPair) {
       expect(DARK, `falta ${key} en el modo oscuro`).toHaveProperty(key);
     }

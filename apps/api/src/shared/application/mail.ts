@@ -45,17 +45,17 @@ export function composeMail(input: {
   textParts.push("—", input.footer, "CrediSmart");
 
   const button = input.action
-    ? `<p style="margin:24px 0"><a href="${escapeHtml(input.action.url)}" style="background:#0f3d3e;color:#ffffff;padding:12px 20px;border-radius:8px;text-decoration:none;display:inline-block;font-weight:600">${escapeHtml(input.action.label)}</a></p>
+    ? `<p style="margin:24px 0"><a href="${escapeHtml(input.action.url)}" style="background:#12355b;color:#ffffff;padding:12px 22px;border-radius:10px;text-decoration:none;display:inline-block;font-weight:600">${escapeHtml(input.action.label)}</a></p>
 <p style="font-size:13px;color:#555">Si el botón no funciona, copia esta dirección en tu navegador:<br>${escapeHtml(input.action.url)}</p>`
     : "";
   const html = `<!doctype html>
-<html lang="es"><body style="margin:0;padding:24px;background:#f4f6f6;font-family:Arial,Helvetica,sans-serif;color:#1d2b2b">
-<div style="max-width:560px;margin:0 auto;background:#ffffff;border-radius:12px;padding:28px">
-<p style="font-size:18px;font-weight:700;color:#0f3d3e;margin:0 0 16px">CrediSmart</p>
+<html lang="es"><body style="margin:0;padding:24px;background:#f6f8fb;font-family:Arial,Helvetica,sans-serif;color:#10223a">
+<div style="max-width:560px;margin:0 auto;background:#ffffff;border-radius:16px;padding:28px;border:1px solid #dae1ea">
+<p style="font-size:18px;font-weight:700;color:#12355b;margin:0 0 16px">CrediSmart <span style="color:#ff6b57">&bull;</span></p>
 <p>${escapeHtml(input.greeting)}</p>
 ${input.paragraphs.map((paragraph) => `<p>${escapeHtml(paragraph)}</p>`).join("\n")}
 ${button}
-<hr style="border:none;border-top:1px solid #e3e8e8;margin:24px 0">
+<hr style="border:none;border-top:1px solid #dae1ea;margin:24px 0">
 <p style="font-size:12px;color:#666">${escapeHtml(input.footer)}</p>
 </div></body></html>`;
 

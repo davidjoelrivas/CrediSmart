@@ -1,3 +1,4 @@
+import { markWelcome } from "../components/welcome";
 import type { LoginRequest, LoginResponse, SessionUser, TwoFactorLoginRequest } from "@app/contracts";
 import { useQueryClient } from "@tanstack/react-query";
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
@@ -82,6 +83,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     (sessionUser: SessionUser) => {
       queryClient.clear();
       saveProfile(sessionUser);
+      markWelcome(sessionUser.fullName);
       setUser(sessionUser);
     },
     [queryClient],

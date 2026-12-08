@@ -9,6 +9,7 @@ import {
   type ButtonHTMLAttributes,
   type ReactNode,
 } from "react";
+import { createPortal } from "react-dom";
 import { messageOf } from "../lib/api";
 import { moneyText } from "../lib/input-filters";
 
@@ -73,18 +74,19 @@ export function Field({
   );
 }
 
-/** Campo de monto en lempiras con el símbolo fijo a la izquierda. */
+/** Campo de monto con el símbolo fijo a la izquierda: «L» (lempiras) o «US$» (dólares, en los precios de los planes). */
 export function MoneyInput({
   value,
   onChange,
+  symbol = "L",
   ...rest
-}: { value: string; onChange: (value: string) => void } & Omit<
+}: { value: string; onChange: (value: string) => void; symbol?: string } & Omit<
   React.InputHTMLAttributes<HTMLInputElement>,
   "value" | "onChange"
 >) {
   return (
-    <div className="input-prefix">
-      <span aria-hidden="true">L</span>
+    <div className={`input-prefix${symbol.length > 1 ? " long" : ""}`}>
+      <span aria-hidden="true">{symbol}</span>
       <input {...rest} inputMode="decimal" autoComplete="off" maxLength={18} value={value} onChange={(event) => onChange(moneyText(event.target.value))} />
     </div>
   );
@@ -203,13 +205,16 @@ export function Modal({
     };
   }, [onClose]);
 
-  return (
+  // Se dibuja directamente en <body>: así queda centrada en la pantalla aunque se abra desde la barra superior, que tiene
+  // desenfoque de fondo y encierra a cualquier elemento «fixed» que lleve dentro (por eso antes se veía cortada y muy arriba).
+  return createPortal(
     <div className="modal-backdrop" role="presentation" onMouseDown={(event) => event.target === event.currentTarget && onClose()}>
       <div className="modal" role="dialog" aria-modal="true" aria-labelledby={titleId} ref={ref}>
         <h2 id={titleId}>{title}</h2>
         {children}
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }
 

@@ -14,7 +14,7 @@ export class RelojDelEscenario implements Clock {
 export const CORTE_DEL_ESCENARIO = "2026-12-01";
 
 /** Verde azulado de la identidad de CrediSmart; solo se usa si el negocio todavía no eligió su color. */
-const COLOR_DE_MARCA_DE_EJEMPLO = "#14595a";
+const COLOR_DE_MARCA_DE_EJEMPLO = "#1c4a7e";
 
 export interface ClienteDelEscenario {
   nombre: string;

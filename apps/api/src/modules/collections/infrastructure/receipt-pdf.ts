@@ -65,7 +65,7 @@ export async function renderReceiptPdf(receipt: ReceiptView, publicBaseUrl: stri
     .text(receipt.folio, left, 36, { width, align: "right" });
   document.fillColor("#555").font("Helvetica").fontSize(9).text(longDate(receipt.issuedOn), left, 56, { width, align: "right" });
 
-  document.moveTo(left, 76).lineTo(left + width, 76).strokeColor("#cfd8d8").stroke();
+  document.moveTo(left, 76).lineTo(left + width, 76).strokeColor("#d6dfeb").stroke();
 
   const rows: Array<[string, string]> = [
     ["Recibimos de", receipt.borrowerName],
@@ -84,7 +84,7 @@ export async function renderReceiptPdf(receipt: ReceiptView, publicBaseUrl: stri
   }
 
   y += 6;
-  document.roundedRect(left, y, width, 46, 6).fillColor("#eef5f4").fill();
+  document.roundedRect(left, y, width, 46, 6).fillColor("#eef3f9").fill();
   document.fillColor("#555").font("Helvetica").fontSize(9).text("Monto recibido", left + 12, y + 8);
   document.fillColor(color).font("Helvetica-Bold").fontSize(20).text(lempiras(receipt.amountCents), left + 12, y + 20, {
     width: width - 24,
