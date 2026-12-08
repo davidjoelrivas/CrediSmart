@@ -6,6 +6,7 @@ import { ScryptPasswordHasher } from "../modules/identity/infrastructure/scrypt-
 import { createPool } from "../shared/infrastructure/postgres/connection";
 import { runStatement, selectRows } from "../shared/infrastructure/postgres/sql";
 import { newUuidV7 } from "../shared/infrastructure/postgres/uuid";
+import { SystemClock } from "../shared/infrastructure/system-clock";
 import { testCipher, testDatabaseConfig } from "../testing/postgres/test-database";
 import { buildApp } from "./app";
 import { composePostgresServices } from "./compose-postgres";
@@ -558,7 +559,8 @@ describe("contactos de cobranza y exportación sobre PostgreSQL", () => {
     const loan = (await call(cookie, "POST", "/api/v1/loans", { borrowerId: borrower.id, terms })).json().loan;
     await disburse(cookie, loan.id, "CASH");
     const paid = await call(cookie, "POST", "/api/v1/payments", { loanId: loan.id, amountCents: 123_457, method: "TRANSFER", reference: "CONC-7788", idempotencyKey: "conciliacion-pg-0001" });
-    const today = new Date().toISOString().slice(0, 10);
+    // El pago se registró con la fecha de hoy del sistema (hora de Honduras), no la de UTC.
+    const today = new SystemClock().today();
     const [year, month, day] = today.split("-");
     const csv = `Fecha,Descripción,Débito,Crédito
 ${day}/${month}/${year},TRF CONC-7788,,"1,234.57"
