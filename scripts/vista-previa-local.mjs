@@ -20,7 +20,8 @@ const api = resolve(root, "apps/api");
 const web = resolve(root, "apps/web");
 const DB = "credismart_vista";
 const PORT = process.env.VISTA_PORT ?? "3300";
-const PASSWORD = "vista-local-12345";
+// Una contraseña distinta en cada corrida (nunca una escrita en el código): solo vale para esta base local y desechable.
+const PASSWORD = process.env.VISTA_PASSWORD ?? randomBytes(9).toString("base64url");
 const admin = process.env.POSTGRES_ADMIN_URL ?? "postgres://postgres@127.0.0.1:5432/postgres";
 
 /** Solo se acepta una base de esta misma computadora. */
