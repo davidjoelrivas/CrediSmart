@@ -20,8 +20,9 @@ const api = resolve(root, "apps/api");
 const web = resolve(root, "apps/web");
 const DB = "credismart_vista";
 const PORT = process.env.VISTA_PORT ?? "3300";
-// Una contraseña distinta en cada corrida (nunca una escrita en el código): solo vale para esta base local y desechable.
-const PASSWORD = process.env.VISTA_PASSWORD ?? randomBytes(9).toString("base64url");
+// Una clave distinta en cada corrida (nunca una escrita en el código ni leída del entorno): solo vale para esta base local y
+// desechable, y se muestra en pantalla a propósito, porque sin verla no se podría entrar.
+const CLAVE_LOCAL = randomBytes(9).toString("base64url");
 const admin = process.env.POSTGRES_ADMIN_URL ?? "postgres://postgres@127.0.0.1:5432/postgres";
 
 /** Solo se acepta una base de esta misma computadora. */
@@ -58,7 +59,7 @@ async function main() {
     DATABASE_PASSWORD: "",
     FIELD_ENCRYPTION_KEY: randomBytes(32).toString("base64"),
     FIELD_HASH_KEY: randomBytes(32).toString("base64"),
-    DEMO_PASSWORD: PASSWORD,
+    DEMO_PASSWORD: CLAVE_LOCAL,
     PUBLIC_BASE_URL: `http://localhost:${PORT}`,
     PORT,
     HOST: "127.0.0.1",
@@ -91,7 +92,7 @@ async function main() {
   CrediSmart (vista previa local):  http://localhost:${PORT}
   Entra con:   dueno@credismart.app   (dueño)
                cobrador@credismart.app  ·  contador@credismart.app
-  Contraseña:  ${PASSWORD}
+  Contraseña:  ${CLAVE_LOCAL}
   Es una base de ejemplo en tu computadora: nada de esto es producción.
   Para terminar: Ctrl + C (borra la base local).
 =========================================================`);
