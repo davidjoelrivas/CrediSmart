@@ -67,7 +67,7 @@ function validateLoanTerms(terms: LoanTerms): void {
   if (!isValidIsoDate(terms.startDate)) {
     throw new InvalidLoanTermsError("La fecha de inicio debe tener el formato AAAA-MM-DD");
   }
-  if (terms.interestMethod !== undefined && !(terms.interestMethod in INTEREST_METHODS)) {
+  if (terms.interestMethod !== undefined && !Object.hasOwn(INTEREST_METHODS, terms.interestMethod)) {
     throw new InvalidLoanTermsError(`Método de interés desconocido: "${terms.interestMethod}"`);
   }
 }

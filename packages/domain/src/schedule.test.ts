@@ -151,6 +151,12 @@ describe("buildSchedule: validaciones", () => {
     expect(() => buildSchedule(termsOf({ rateBp: 12.5 }))).toThrow(InvalidLoanTermsError);
   });
 
+  it("rechaza un método de interés que no existe, incluidos nombres heredados de los objetos de JavaScript", () => {
+    for (const interestMethod of ["NOPE", "constructor", "toString", "__proto__", "hasOwnProperty"]) {
+      expect(() => buildSchedule(termsOf({ interestMethod: interestMethod as never }))).toThrow(InvalidLoanTermsError);
+    }
+  });
+
   it("rechaza fechas de inicio inválidas", () => {
     for (const startDate of ["01/12/2026", "2026-13-01", "2026-02-30", ""]) {
       expect(() => buildSchedule(termsOf({ startDate }))).toThrow(InvalidLoanTermsError);
