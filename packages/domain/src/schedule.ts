@@ -67,7 +67,7 @@ function validateLoanTerms(terms: LoanTerms): void {
   if (!isValidIsoDate(terms.startDate)) {
     throw new InvalidLoanTermsError("La fecha de inicio debe tener el formato AAAA-MM-DD");
   }
-  if (terms.interestMethod !== undefined && !Object.hasOwn(INTEREST_METHODS, terms.interestMethod)) {
+  if (terms.interestMethod !== undefined && !INTEREST_METHODS.has(terms.interestMethod)) {
     throw new InvalidLoanTermsError(`Método de interés desconocido: "${terms.interestMethod}"`);
   }
 }
@@ -108,18 +108,20 @@ function ratePerPayment(terms: LoanTerms): RatePerPayment {
 }
 
 /** Cada método de interés es una función aparte: agregar uno nuevo es agregar una entrada. */
-const INTEREST_METHODS: Record<InterestMethod, (terms: LoanTerms) => AmountParts> = {
-  FLAT: buildFlatParts,
-  DECLINING: (terms) =>
-    buildDecliningParts(terms.principal, terms.installments, ratePerPayment(terms)),
-  INTEREST_ONLY: (terms) =>
-    buildInterestOnlyParts(terms.principal, terms.installments, ratePerPayment(terms)),
-};
+// Un Map (y no un objeto): se busca por nombre sin poder devolver nada heredado de JavaScript («constructor», «toString»…).
+const INTEREST_METHODS = new Map<InterestMethod, (terms: LoanTerms) => AmountParts>([
+  ["FLAT", buildFlatParts],
+  ["DECLINING", (terms) => buildDecliningParts(terms.principal, terms.installments, ratePerPayment(terms))],
+  ["INTEREST_ONLY", (terms) => buildInterestOnlyParts(terms.principal, terms.installments, ratePerPayment(terms))],
+]);
 
 export function buildSchedule(terms: LoanTerms): Installment[] {
   validateLoanTerms(terms);
 
-  const method = INTEREST_METHODS[terms.interestMethod ?? "FLAT"];
+  const method = INTEREST_METHODS.get(terms.interestMethod ?? "FLAT");
+  if (!method) {
+    throw new InvalidLoanTermsError(`Método de interés desconocido: "${terms.interestMethod}"`);
+  }
   const { principal: principalParts, interest: interestParts } = method(terms);
 
   return principalParts.map((principal, index) => {
