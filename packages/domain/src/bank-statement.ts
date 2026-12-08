@@ -120,6 +120,21 @@ function detectDelimiter(text: string): string {
   return best;
 }
 
+const isDigit = (char: string): boolean => char >= "0" && char <= "9";
+
+/** Quita lo que no es cifra al principio y al final, en una sola pasada (una expresión regular con «$» se vuelve lenta con textos largos). */
+function trimNonDigits(value: string): string {
+  let start = 0;
+  let end = value.length;
+  while (start < end && !isDigit(value[start]!)) {
+    start += 1;
+  }
+  while (end > start && !isDigit(value[end - 1]!)) {
+    end -= 1;
+  }
+  return value.slice(start, end);
+}
+
 /** «1,234.50», «1.234,50», «L 1 234,50», «(500.00)», «500.00-», «500.00 DB» → centavos (negativo si es salida). */
 export function parseAmountCents(raw: string): number | null {
   let text = raw.trim();
@@ -131,17 +146,18 @@ export function parseAmountCents(raw: string): number | null {
     negative = true;
     text = text.slice(1, -1);
   }
-  const suffix = /\s*(CR|DB|DR)\.?$/i.exec(text);
+  // Sin «\s*» delante: esa parte hacía que un texto largo de espacios se recorriera una y otra vez; el espacio sobrante se quita después.
+  const suffix = /(CR|DB|DR)\.?$/i.exec(text);
   if (suffix) {
     negative = negative || /^D/i.test(suffix[1]!);
-    text = text.slice(0, suffix.index);
+    text = text.slice(0, suffix.index).trimEnd();
   }
   if (/-\s*$/.test(text) || /^\s*-/.test(text)) {
     negative = true;
   }
   // Se quita todo lo que rodea al número («L.», «HNL», «Lps», un punto suelto al final) ANTES de mirar los separadores:
   // si no, el punto de «L.» se confundiría con un separador de miles y L 1,500 se leería como L 150,000.
-  const cleaned = text.replace(/^[^\d]+/, "").replace(/[^\d]+$/, "").replace(/[^\d.,]/g, "");
+  const cleaned = trimNonDigits(text).replace(/[^\d.,]/g, "");
   if (!/\d/.test(cleaned)) {
     return null;
   }

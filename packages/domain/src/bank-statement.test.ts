@@ -49,6 +49,16 @@ describe("parseAmountCents", () => {
     }
   });
 
+  it("un texto enorme no la hace lenta (se lee en una sola pasada) y los casos con rodeos siguen igual", () => {
+    const started = Date.now();
+    for (const text of ["a".repeat(200_000) + "1", "1" + "x".repeat(200_000), " ".repeat(200_000) + "5 CR", "DB".repeat(100_000)]) {
+      parseAmountCents(text);
+    }
+    expect(Date.now() - started).toBeLessThan(2000);
+    expect(parseAmountCents("   500.00   DB  ")).toBe(-50_000);
+    expect(parseAmountCents("  L.  1,500.00 CR.")).toBe(150_000);
+  });
+
   it("nunca pierde centavos: cualquier monto escrito con punto decimal vuelve igual", () => {
     fc.assert(
       fc.property(fc.integer({ min: 0, max: 900_000_000 }), (cents) => {

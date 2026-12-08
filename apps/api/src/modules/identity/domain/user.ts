@@ -45,7 +45,8 @@ const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export function normalizeEmail(value: string): string {
   const email = value.trim().toLowerCase();
-  if (!EMAIL_PATTERN.test(email) || email.length > 190) {
+  // El largo se mira ANTES de la expresión regular: así un texto enorme no puede hacerla trabajar de más.
+  if (email.length > 190 || !EMAIL_PATTERN.test(email)) {
     throw new InvalidUserError("El correo no es válido");
   }
   return email;
