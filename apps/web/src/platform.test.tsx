@@ -55,7 +55,7 @@ describe("portada pública", () => {
 
     renderAt("/");
 
-    expect(await screen.findByRole("heading", { name: /sistema del prestamista formal/i })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { level: 1 })).toHaveTextContent("Presta con orden. Cobra con pruebas.");
     expect(screen.getAllByRole("link", { name: /Soy prestamista/i }).length).toBeGreaterThan(0);
     expect(screen.getAllByRole("link", { name: /Necesito un crédito/i }).length).toBeGreaterThan(0);
     expect(screen.getByText(/no presta dinero/i)).toBeInTheDocument();

@@ -1,4 +1,4 @@
-import { FREQUENCIES, INTEREST_METHODS, formatCents, type LoanDefaultsView, type MySubscriptionView, type PlanUsageView, type SubscriptionInvoiceView, type SettingsView, type UpdateSettingsRequest } from "@app/contracts";
+import { FREQUENCIES, INTEREST_METHODS, formatCents, formatUsd, type LoanDefaultsView, type MySubscriptionView, type PlanUsageView, type SubscriptionInvoiceView, type SettingsView, type UpdateSettingsRequest } from "@app/contracts";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
@@ -350,7 +350,7 @@ function SubscriptionCard() {
             ? `Plan ${data.planName}: precio por confirmar.`
             : data.monthlyPriceCents === 0
               ? `Plan ${data.planName}: gratis.`
-              : `Plan ${data.planName}: ${formatCents(data.monthlyPriceCents)} al mes.`}
+              : `Plan ${data.planName}: ${formatUsd(data.monthlyPriceCents)} al mes.`}
       </p>
       {data.overdueCount > 0 ? (
         <div className="notice danger" role="alert">
@@ -358,7 +358,7 @@ function SubscriptionCard() {
         </div>
       ) : data.dueCents > 0 ? (
         <p>
-          Saldo pendiente: <strong>{formatCents(data.dueCents)}</strong>
+          Saldo pendiente: <strong>{formatUsd(data.dueCents)}</strong>
         </p>
       ) : null}
       {data.dueCents > 0 ? <PayHere /> : null}
@@ -380,7 +380,7 @@ function SubscriptionCard() {
               {data.invoices.map((invoice) => (
                 <tr key={invoice.id}>
                   <td>{invoice.period}</td>
-                  <td className="num">{formatCents(invoice.amountCents)}</td>
+                  <td className="num">{formatUsd(invoice.amountCents)}</td>
                   <td>{formatDate(invoice.dueOn)}</td>
                   <td>
                     <Badge tone={invoice.status === "PAID" ? "ok" : invoice.overdue ? "danger" : invoice.status === "VOID" ? "neutral" : "warn"}>

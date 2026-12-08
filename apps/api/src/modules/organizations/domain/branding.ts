@@ -3,7 +3,7 @@ import { ValidationError } from "../../../shared/application/errors";
 /** El logo pesa poco: sale en la entrada pública y en cada PDF. */
 export const MAX_LOGO_BYTES = 256 * 1024;
 /** Colores de CrediSmart cuando el prestamista no eligió uno. */
-export const DEFAULT_BRAND_COLOR = "#0f3d3e";
+export const DEFAULT_BRAND_COLOR = "#12355b";
 
 const HEX = /^#[0-9a-f]{6}$/;
 

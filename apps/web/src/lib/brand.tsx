@@ -17,7 +17,7 @@ export function useLenderBrand(slug: string | undefined) {
 
 /** Los colores de CrediSmart se cambian por el del prestamista solo dentro de su pantalla. */
 export function brandStyle(color: string | null | undefined): CSSProperties | undefined {
-  return color ? ({ "--brand": color, "--brand-2": color } as CSSProperties) : undefined;
+  return color ? ({ "--brand": color, "--brand-2": color, "--on-brand": "#ffffff" } as CSSProperties) : undefined;
 }
 
 /** El logo del prestamista, o nada si no subió uno. */

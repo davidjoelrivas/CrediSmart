@@ -87,6 +87,8 @@ Agrega, **sin borrar nada**, dos prestamistas del piloto (Financiera Occidente y
 
 ## Facturación de la suscripción (migración 0025)
 
+- **Los precios y las facturas de la suscripción están en dólares (US$).** Los préstamos y la contabilidad de cada negocio siguen en lempiras: las dos monedas nunca se mezclan en una misma cifra. El prestamista puede pagar en lempiras; lo anota en la nota de su aviso de pago y CrediSmart confirma el pago en su banco.
+- Precios sugeridos (en la pantalla de Facturación se escriben en dólares): **Prueba 0 · Básico 25 · Profesional 59 · Empresarial 139**.
 - El administrador fija el **precio mensual de cada plan** (vacío = «por confirmar», no se factura). Los precios se ven en la página pública de Planes.
 - **Emitir las facturas de un mes** crea una factura por cada prestamista verificado con plan de precio mayor que cero; no duplica el mes; avisa a cada dueño en la campana. Vence a los **10 días**.
 - **Registrar pago** (transferencia, efectivo, tarjeta u otro, con referencia) o **anular** con motivo; todo queda en la bitácora y las facturas nunca se borran.

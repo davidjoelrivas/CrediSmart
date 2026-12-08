@@ -510,13 +510,32 @@ export interface ApiError {
 }
 
 /** Formatea centavos como "L 1,250.50" (misma salida que el sistema usa en recibos y reportes). */
-export function formatCents(totalCents: number): string {
+function formatAmount(symbol: string, totalCents: number): string {
   const sign = totalCents < 0 ? "-" : "";
   const absolute = Math.abs(totalCents);
   const whole = Math.floor(absolute / 100)
     .toString()
     .replace(/\B(?=(\d{3})+(?!\d))/g, ",");
-  return `${sign}L ${whole}.${String(absolute % 100).padStart(2, "0")}`;
+  return `${sign}${symbol} ${whole}.${String(absolute % 100).padStart(2, "0")}`;
+}
+
+/** Dinero de los préstamos y de la contabilidad de cada negocio: lempiras. */
+export function formatCents(totalCents: number): string {
+  return formatAmount("L", totalCents);
+}
+
+/**
+ * La suscripción que cada prestamista le paga a CrediSmart (precio de los planes, facturas y avisos de pago) se cobra en dólares.
+ * Los préstamos de su negocio siguen en lempiras: las dos monedas nunca se mezclan en una misma cifra.
+ */
+export const BILLING_CURRENCY = "USD";
+export function formatUsd(totalCents: number): string {
+  return formatAmount("US$", totalCents);
+}
+
+/** Precio de un plan para mostrar: sin decimales cuando es un número entero («US$ 25»). */
+export function formatUsdPrice(totalCents: number): string {
+  return totalCents % 100 === 0 ? `US$ ${Math.floor(Math.abs(totalCents) / 100)}` : formatUsd(totalCents);
 }
 
 export * from "./views";

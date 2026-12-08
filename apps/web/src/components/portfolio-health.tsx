@@ -9,11 +9,11 @@ export function CapitalBar({ cash, portfolio }: { cash: number; portfolio: numbe
   return (
     <div>
       <div className="bar" role="img" aria-label={`Caja ${cashShare.toFixed(0)} %, cartera ${(100 - cashShare).toFixed(0)} %`}>
-        <span style={{ width: `${cashShare}%`, background: "var(--accent)" }} />
+        <span style={{ width: `${cashShare}%`, background: "var(--brand-2)" }} />
       </div>
       <div className="legend" style={{ marginTop: 8 }}>
         <span>
-          <i className="dot" style={{ background: "var(--accent)" }} />
+          <i className="dot" style={{ background: "var(--brand-2)" }} />
           Caja y bancos {formatCents(cash)}
         </span>
         <span>

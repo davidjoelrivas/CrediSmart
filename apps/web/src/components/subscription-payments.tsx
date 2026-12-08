@@ -3,7 +3,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState, type FormEvent } from "react";
 import { api, messageOf } from "../lib/api";
 import { prepareFile } from "../lib/file-upload";
-import { formatCents, formatDate } from "../lib/format";
+import { formatDate, formatUsd } from "../lib/format";
 import { Pager } from "./Pager";
 import { VoucherReader } from "./voucher-reader";
 import { Badge, Button, Card, EmptyState, ErrorNotice, Field, Loading, Modal, useToast } from "./ui";
@@ -78,7 +78,7 @@ export function ReportPaymentModal({ invoice, onClose }: { invoice: Subscription
       >
         {report.isError ? <ErrorNotice error={report.error} /> : null}
         <p style={{ margin: 0 }}>
-          Factura de <strong>{formatCents(invoice.amountCents)}</strong>. Cuando CrediSmart vea el pago en su banco, la marca como pagada.
+          Factura de <strong>{formatUsd(invoice.amountCents)}</strong>. Si pagas en lempiras, escribe en la nota cuánto fue. Cuando CrediSmart vea el pago en su banco, la marca como pagada.
         </p>
         <div className="form-grid">
           <Field label="Cómo pagaste">
@@ -106,7 +106,6 @@ export function ReportPaymentModal({ invoice, onClose }: { invoice: Subscription
             <VoucherReader
               file={voucher}
               today={new Date().toLocaleDateString("en-CA")}
-              expectedCents={invoice.amountCents}
               onUse={(found) => setForm((previous) => ({ ...previous, paidOn: found.paidOn ?? previous.paidOn, reference: found.reference ?? previous.reference }))}
             />
           </div>
@@ -177,7 +176,7 @@ export function NoticesQueue() {
                 <tr key={notice.id}>
                   <td>{notice.organizationName}</td>
                   <td>{notice.period}</td>
-                  <td className="num">{formatCents(notice.amountCents)}</td>
+                  <td className="num">{formatUsd(notice.amountCents)}</td>
                   <td>
                     {METHOD_LABELS[notice.method]}
                     <div className="muted small">{formatDate(notice.paidOn)}</div>

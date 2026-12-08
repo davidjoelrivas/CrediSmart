@@ -1,90 +1,419 @@
 import type { PublicFormView } from "@app/contracts";
-import { PORTFOLIO_SIZES, formatCents, type LenderPlan, type PlanPricesView } from "@app/contracts";
+import { PORTFOLIO_SIZES, formatUsdPrice, type LenderPlan, type PlanPricesView } from "@app/contracts";
 import { useMutation, useQuery } from "@tanstack/react-query";
-import { useState, type FormEvent } from "react";
+import { useRef, useState, type CSSProperties, type FormEvent } from "react";
 import { Link, useParams } from "react-router-dom";
+import { CountUp, SplitWords, useParallax, useSmoothScroll } from "../components/motion";
 import { PublicShell } from "../components/PublicShell";
 import { DepartmentField, HoneypotField, TermsConsent } from "../components/form-parts";
 import { Badge, Button, Card, Field, Loading } from "../components/ui";
 import { ApiError, api, messageOf } from "../lib/api";
 import { phoneText, rtnText } from "../lib/input-filters";
-import { ADD_ONS, PLANS } from "../lib/plans";
+import { ADD_ONS, PLANS, type Plan } from "../lib/plans";
 import { brandStyle, LenderLogo, useLenderBrand } from "../lib/brand";
 
-/** Portada: dos puertas, una para quien presta y otra para quien necesita un crédito. */
-export function LandingPage() {
+/** Precio de cada plan (en dólares), fijado por la plataforma. Mientras un plan no tenga precio se dice «a confirmar». */
+function usePlanPrices() {
+  return useQuery({ queryKey: ["plan-prices"], queryFn: () => api<{ prices: PlanPricesView }>("/public/plan-prices"), select: (data) => data.prices, retry: false });
+}
+
+function Check() {
   return (
-    <PublicShell>
-      <section className="pub-hero">
-        <Badge tone="info">Hecho en Honduras, para prestamistas formales</Badge>
-        <h1>El sistema del prestamista formal. El lugar donde pedir un crédito con costos claros.</h1>
-        <p>
-          CrediSmart ordena tu cartera, tus cobros y tu contabilidad, con recibos que cualquiera puede verificar. Y quien necesita un crédito ve
-          siempre cuánto le va a costar de verdad.
-        </p>
-        <div className="pub-hero-actions">
-          <Link className="btn" to="/prestamistas/solicitar">
-            Soy prestamista: solicitar acceso
-          </Link>
-          <Link className="btn secondary" to="/credito">
-            Necesito un crédito
+    <svg className="lp-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M5 12.5l4.5 4.5L19 7.5" />
+    </svg>
+  );
+}
+
+function Arrow() {
+  return (
+    <svg className="arr" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M5 12h14M13 6l6 6-6 6" />
+    </svg>
+  );
+}
+
+/** El código QR de los recibos, dibujado como adorno (el de verdad lo genera el sistema en cada recibo). */
+function QrStandIn() {
+  return (
+    <div className="lp-qr" aria-hidden="true">
+      <svg viewBox="0 0 21 21" shapeRendering="crispEdges">
+        <path
+          fill="currentColor"
+          d="M0 0h7v7H0zM14 0h7v7h-7zM0 14h7v7H0zM2 2h3v3H2zM16 2h3v3h-3zM2 16h3v3H2zM9 0h2v2H9zM9 3h1v2H9zM11 4h2v2h-2zM8 8h2v2H8zM11 8h3v1h-3zM15 9h2v3h-2zM18 8h3v2h-3zM9 11h2v2H9zM12 11h2v2h-2zM8 14h2v2H8zM11 15h3v2h-3zM15 14h2v2h-2zM18 13h3v3h-3zM9 18h3v3H9zM14 18h2v3h-2zM18 18h3v3h-3z"
+        />
+      </svg>
+    </div>
+  );
+}
+
+const lempiras = (value: number) => `L ${value.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+
+/** Portada: una promesa clara, dos puertas, lo que se deja de hacer a mano y los planes. */
+export function LandingPage() {
+  const hero = useRef<HTMLElement>(null);
+  const cluster = useRef<HTMLDivElement>(null);
+  useParallax(hero, cluster);
+  useSmoothScroll();
+  const prices = usePlanPrices();
+
+  return (
+    <PublicShell wide>
+      <div className="lp-progress" aria-hidden="true" />
+      <section className="lp-hero" ref={hero}>
+        <div className="lp-wrap lp-hero-grid">
+          <div className="lp-hero-copy">
+            <h1>
+              <SplitWords text="Presta con orden." /> <em><SplitWords text="Cobra con pruebas." from={3} /></em>
+            </h1>
+            <p className="lp-lead enter" style={{ "--d": 2 } as CSSProperties}>
+              CrediSmart junta tu cartera, tus cobros y tu contabilidad en un solo lugar. Y quien pide un crédito ve cuánto le cuesta de verdad.
+            </p>
+            <div className="lp-actions enter" style={{ "--d": 4 } as CSSProperties}>
+              <Link className="btn accent large" to="/prestamistas/solicitar">
+                Solicitar acceso
+                <Arrow />
+              </Link>
+              <Link className="btn secondary large" to="/credito">
+                Necesito un crédito
+              </Link>
+            </div>
+            <ul className="lp-trust enter" style={{ "--d": 5 } as CSSProperties}>
+              <li>
+                <Check />
+                Hecho en Honduras, en lempiras
+              </li>
+              <li>
+                <Check />
+                Recibos con QR verificable
+              </li>
+              <li>
+                <Check />
+                Plan de prueba gratis
+              </li>
+            </ul>
+          </div>
+          <div className="lp-cluster enter" style={{ "--d": 3 } as CSSProperties} ref={cluster} aria-hidden="true">
+            <div className="lp-card-a">
+              <span className="lp-mini">Capital total · ejemplo</span>
+              <CountUp className="lp-big num" value={500806.84} format={lempiras} />
+              <div className="lp-rows">
+                <div>
+                  <span>Rosa Elena Aguilar</span>
+                  <small>Cuota 4 · vence 8 dic</small>
+                  <b className="num">L 1,050.00</b>
+                </div>
+                <div>
+                  <span>Daniel Cáceres Mejía</span>
+                  <small>Cuota 6 · vence 9 dic</small>
+                  <b className="num">L 1,075.00</b>
+                </div>
+                <div>
+                  <span>Karla Funes Reyes</span>
+                  <small>17 días de atraso</small>
+                  <Badge tone="warn">En mora</Badge>
+                </div>
+              </div>
+            </div>
+            <div className="lp-card-b">
+              <QrStandIn />
+              <div>
+                <Badge tone="ok">Recibo auténtico</Badge>
+                <b className="num">L 1,050.00</b>
+                <small>Cuota 4 · 7 dic 2026</small>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section className="lp-section">
+        <div className="lp-wrap">
+          <h2 className="lp-h2 reveal">Una puerta para cada quien.</h2>
+          <div className="lp-doors">
+            <article className="lp-door dark reveal">
+              <h3>Soy prestamista</h3>
+              <ul>
+                <li>
+                  <Check />
+                  Sabes cuánto tienes y quién se atrasó
+                </li>
+                <li>
+                  <Check />
+                  Cada pago queda probado con un recibo y su QR
+                </li>
+                <li>
+                  <Check />
+                  La contabilidad cuadra sola
+                </li>
+              </ul>
+              <Link className="btn accent" to="/prestamistas">
+                Ver cómo funciona
+                <Arrow />
+              </Link>
+            </article>
+            <article className="lp-door light reveal">
+              <h3>Necesito un crédito</h3>
+              <ul>
+                <li>
+                  <Check />
+                  Ves el costo real antes de aceptar
+                </li>
+                <li>
+                  <Check />
+                  Tus pagos quedan con recibos que puedes verificar
+                </li>
+                <li>
+                  <Check />
+                  Nunca pagas nada a CrediSmart
+                </li>
+              </ul>
+              <Link className="btn" to="/credito">
+                Saber cómo pedirlo
+                <Arrow />
+              </Link>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <section className="lp-section tight">
+        <div className="lp-wrap">
+          <h2 className="lp-h2 reveal">Lo que hoy haces a mano, hecho por ti.</h2>
+          <p className="lp-sub reveal">Un cuaderno o una hoja de Excel no te dicen quién se atrasó, no prueban un pago y no cuadran solos. CrediSmart sí.</p>
+          <div className="lp-compare reveal" role="table" aria-label="Cuaderno o Excel frente a CrediSmart">
+            <div className="lp-compare-head" role="row">
+              <span role="columnheader">Lo que necesitas</span>
+              <span role="columnheader">Cuaderno o Excel</span>
+              <span role="columnheader">CrediSmart</span>
+            </div>
+            {COMPARE.map(([need, old, now]) => (
+              <div className="lp-compare-row" role="row" key={need}>
+                <b role="cell">{need}</b>
+                <span role="cell" className="old">
+                  {old}
+                </span>
+                <span role="cell" className="now">
+                  <Check />
+                  {now}
+                </span>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      <section className="lp-section tight">
+        <div className="lp-wrap">
+          <div className="lp-feature reveal">
+            <div className="lp-feature-text">
+              <h3>Sabes quién se atrasó, hoy.</h3>
+              <p>Mora, promesas de pago y la ruta del día para quien cobra, siempre al día.</p>
+            </div>
+            <div className="lp-visual" aria-hidden="true">
+              <div className="lp-rows plain">
+                <div>
+                  <span>Pedro Antonio Zelaya</span>
+                  <Badge tone="warn">19 días</Badge>
+                  <b className="num">L 3,263.71</b>
+                </div>
+                <div>
+                  <span>Gloria Isabel Sandoval</span>
+                  <Badge tone="warn">17 días</Badge>
+                  <b className="num">L 3,471.17</b>
+                </div>
+                <div>
+                  <span>Carlos Alberto Reyes</span>
+                  <Badge tone="danger">Promesa incumplida</Badge>
+                  <b className="num">L 656.70</b>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div className="lp-feature reveal">
+            <div className="lp-feature-text">
+              <h3>La contabilidad cuadra sola.</h3>
+              <p>Capital, intereses y mora coinciden en cada asiento. Si algo no cuadra, el sistema lo dice.</p>
+            </div>
+            <div className="lp-visual" aria-hidden="true">
+              <table className="lp-ledger">
+                <thead>
+                  <tr>
+                    <th>Asiento</th>
+                    <th>Debe</th>
+                    <th>Haber</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td>Caja · pago cuota 4</td>
+                    <td className="num">1,050.00</td>
+                    <td />
+                  </tr>
+                  <tr>
+                    <td>Cartera de préstamos</td>
+                    <td />
+                    <td className="num">1,000.00</td>
+                  </tr>
+                  <tr>
+                    <td>Intereses ganados</td>
+                    <td />
+                    <td className="num">50.00</td>
+                  </tr>
+                </tbody>
+              </table>
+              <Badge tone="ok">La contabilidad cuadra</Badge>
+            </div>
+          </div>
+          <div className="lp-feature reveal">
+            <div className="lp-feature-text">
+              <h3>Cada recibo se puede verificar.</h3>
+              <p>El QR confirma que el pago existe. Los pagos no se editan: se corrigen con un reverso.</p>
+            </div>
+            <div className="lp-visual receipt" aria-hidden="true">
+              <QrStandIn />
+              <div>
+                <Badge tone="ok">Recibo auténtico</Badge>
+                <b className="num">L 1,050.00</b>
+                <small>Rosa Elena Aguilar · cuota 4</small>
+              </div>
+            </div>
+          </div>
+          <div className="lp-feature reveal">
+            <div className="lp-feature-text">
+              <h3>Comprobantes que se leen solos.</h3>
+              <p>Subes la foto de la transferencia y el sistema sugiere monto, fecha y referencia. Tú confirmas.</p>
+            </div>
+            <div className="lp-visual" aria-hidden="true">
+              <div className="lp-drop">
+                <span>transferencia-banco.jpg</span>
+                <small>Se lee en tu teléfono: la foto no sale de él</small>
+              </div>
+              <div className="lp-chips">
+                <div>
+                  <small>Monto</small>
+                  <b className="num">L 12,500.00</b>
+                </div>
+                <div>
+                  <small>Fecha</small>
+                  <b>30 nov 2026</b>
+                </div>
+                <div>
+                  <small>Referencia</small>
+                  <b className="num">11203948</b>
+                </div>
+              </div>
+            </div>
+          </div>
+          <p className="lp-example reveal">Las pantallas de ejemplo usan datos inventados.</p>
+          <div className="lp-also reveal">
+            {["Verificación en dos pasos", "Tu marca en cada papel", "Cartera por cobrador", "Claves de solo lectura", "Constancia de pagos", "Cobro sin internet"].map((item) => (
+              <Badge key={item}>{item}</Badge>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      <section className="lp-section dark">
+        <div className="lp-wrap">
+          <h2 className="lp-h2 reveal">Si pides un crédito, aquí te sientes seguro.</h2>
+          <div className="lp-safe">
+            {SAFE.map(([title, text]) => (
+              <article className="reveal" key={title}>
+                <h3>{title}</h3>
+                <p>{text}</p>
+              </article>
+            ))}
+          </div>
+          <Link className="btn accent large reveal" to="/credito">
+            Pedir un crédito
+            <Arrow />
           </Link>
         </div>
       </section>
 
-      <section className="doors" aria-label="Elige tu puerta">
-        <Card className="door">
-          <h2>Soy prestamista</h2>
-          <p className="muted">Deja el cuaderno y la calculadora.</p>
-          <ul>
-            <li>Sabes cuánto tienes, quién se atrasó y cuánto ganaste</li>
-            <li>Recibos con código QR que prueban cada pago</li>
-            <li>Contabilidad que cuadra sola y bitácora que nadie puede alterar</li>
-            <li>Guía de riesgo que explica sus motivos y cobro sin internet</li>
-          </ul>
-          <Link className="btn" to="/prestamistas">
-            Ver cómo funciona
-          </Link>
-        </Card>
-        <Card className="door">
-          <h2>Necesito un crédito</h2>
-          <p className="muted">Sin sorpresas: ves el costo real antes de aceptar.</p>
-          <ul>
-            <li>Cuotas y costo total calculados siempre de la misma forma</li>
-            <li>Recibos verificables y portal para ver tus cuotas</li>
-            <li>Nunca pagas nada a CrediSmart</li>
-          </ul>
-          <Link className="btn secondary" to="/credito">
-            Saber cómo pedirlo
-          </Link>
-        </Card>
-      </section>
-
-      <section>
-        <h2 className="section-title">Lo que ya funciona hoy</h2>
-        <div className="grid-3">
-          <Card title="Cartera y cobros">Préstamos, cuotas, mora, promesas de pago y la ruta del día para quien cobra.</Card>
-          <Card title="Dinero que cuadra">Contabilidad de partida doble automática: capital, intereses y mora siempre coinciden.</Card>
-          <Card title="Confianza verificable">Cada recibo lleva un QR que dice «Recibo auténtico». Los pagos no se editan: se corrigen con un reverso.</Card>
-          <Card title="Cobradores con su cartera">Cada cobrador ve solo sus clientes y sus cobros; el dueño ve los resultados de cada uno.</Card>
-          <Card title="Tu marca en cada papel">Tu logo y tu color en la página de tus clientes, en los recibos y en el contrato.</Card>
-          <Card title="Constancia que controla el cliente">Quien paga bien puede llevar una constancia con código verificable. Él decide a quién se la muestra.</Card>
-          <Card title="Acceso seguro">Verificación en dos pasos con tu app autenticadora y una bitácora que nadie puede alterar.</Card>
-          <Card title="Conectado con tu contabilidad">Claves de solo lectura para que tu programa o tu hoja de cálculo lean tus datos, sin teléfonos ni direcciones.</Card>
-          <Card title="Comprobantes que se leen solos">Sube la foto de una transferencia y el sistema sugiere monto, fecha y referencia; tú confirmas.</Card>
+      <section className="lp-section" id="planes">
+        <div className="lp-wrap">
+          <h2 className="lp-h2 reveal">Planes que crecen contigo.</h2>
+          <p className="lp-sub reveal">Quien pide un crédito nunca paga. Tú pagas un plan al mes, por transferencia y sin tarjeta.</p>
+          <div className="lp-plans">
+            {PLANS.map((plan) => (
+              <PlanCard key={plan.id} plan={plan} price={prices.data?.[plan.id.toUpperCase() as LenderPlan]} />
+            ))}
+          </div>
         </div>
       </section>
 
-      <section className="stack">
-        <h2 className="section-title">Planes para prestamistas</h2>
-        <p className="muted">Desde un plan de prueba hasta varias sucursales. Los precios se confirman con los primeros prestamistas.</p>
-        <div>
-          <Link className="btn secondary" to="/planes">
-            Ver los planes
-          </Link>
+      <section className="lp-section tight">
+        <div className="lp-wrap">
+          <div className="lp-final reveal">
+            <h2>Deja el cuaderno. Empieza esta semana.</h2>
+            <Link className="btn accent large" to="/prestamistas/solicitar">
+              Solicitar acceso
+              <Arrow />
+            </Link>
+          </div>
         </div>
       </section>
     </PublicShell>
+  );
+}
+
+const COMPARE: Array<[string, string, string]> = [
+  ["Cuotas, mora y recargos", "Cuentas a mano, con errores", "Calculados solos, siempre igual"],
+  ["Prueba de cada pago", "Una foto en WhatsApp", "Recibo con QR que cualquiera verifica"],
+  ["Contabilidad", "Se descuadra sin que lo notes", "Partida doble que cuadra sola"],
+  ["Cambios y trampas", "Todo se puede borrar", "Bitácora que nadie puede alterar"],
+  ["Cobradores en la calle", "Papeles y llamadas", "Cartera por cobrador y cobro sin internet"],
+  ["Comprobantes de transferencia", "Los lees y los escribes tú", "El sistema sugiere monto, fecha y referencia"],
+];
+
+const SAFE: Array<[string, string]> = [
+  ["Ves el costo real", "Las cuotas y el costo total, calculados siempre de la misma forma, antes de que aceptes."],
+  ["Prestamistas revisados", "Una persona de CrediSmart revisa a cada prestamista antes de darle acceso."],
+  ["Recibos que verificas", "Cada pago queda con un recibo y un QR que confirma que existe."],
+  ["Tus datos, cuidados", "Tu DNI se guarda cifrado y solo lo conoce el prestamista que tú elijas."],
+  ["Nunca pagas a CrediSmart", "El servicio lo pagan los prestamistas. Pedir un crédito aquí no te cuesta."],
+  ["Tu constancia es tuya", "Quien paga bien puede llevar una constancia con código verificable, y decide a quién se la muestra."],
+];
+
+/** Una tarjeta de plan: precio en dólares, límites y la forma de empezar. */
+function PlanCard({ plan, price, heading: Heading = "h3" }: { plan: Plan; price: number | null | undefined; heading?: "h2" | "h3" }) {
+  return (
+    <article className={`lp-plan reveal${plan.highlight ? " hot" : ""}`}>
+      <header>
+        <Heading>{plan.name}</Heading>
+        {plan.highlight ? <Badge tone="warn">Recomendado</Badge> : null}
+      </header>
+      <p className="muted">{plan.forWhom}</p>
+      <p className="lp-price">
+        {price === 0 ? (
+          <strong>Gratis</strong>
+        ) : typeof price === "number" ? (
+          <>
+            <strong>{formatUsdPrice(price)}</strong>
+            <small> al mes</small>
+          </>
+        ) : (
+          <span className="lp-tbc">Precio: a confirmar</span>
+        )}
+      </p>
+      <p className="lp-limits">
+        <b>{plan.loans}</b>
+        <span>{plan.users}</span>
+      </p>
+      <ul>
+        {plan.features.map((feature) => (
+          <li key={feature}>
+            <Check />
+            {feature}
+          </li>
+        ))}
+      </ul>
+      <Link className={`btn${plan.highlight ? " accent" : " secondary"}`} to="/prestamistas/solicitar">
+        {price === 0 ? "Empezar gratis" : "Solicitar acceso"}
+      </Link>
+    </article>
   );
 }
 
@@ -96,17 +425,18 @@ export function LenderInfoPage() {
         <h1>Tu negocio de préstamos, con orden y con pruebas.</h1>
         <p>CrediSmart es el sistema con el que un prestamista lleva su cartera completa, de la solicitud al último pago.</p>
         <div className="pub-hero-actions">
-          <Link className="btn" to="/prestamistas/solicitar">
+          <Link className="btn accent large" to="/prestamistas/solicitar">
             Solicitar acceso
+            <Arrow />
           </Link>
-          <Link className="btn secondary" to="/planes">
+          <Link className="btn secondary large" to="/planes">
             Ver planes
           </Link>
         </div>
       </section>
       <section>
         <h2 className="section-title">Cómo entras</h2>
-        <ol className="steps">
+        <ol className="lp-steps">
           <li>
             <strong>Solicitas acceso</strong> con los datos de tu negocio (RTN y permiso municipal, si los tienes).
           </li>
@@ -167,42 +497,22 @@ export function CreditDoorPage() {
   );
 }
 
-/** Planes y complementos. Hoy no hay cobro ni límites automáticos: se dice con claridad. */
+/** Planes y complementos. Hoy no hay cobro automático: se dice con claridad. */
 export function PlansPage() {
-  // Los precios los fija la plataforma; mientras un plan no tenga precio, se dice «a confirmar».
-  const prices = useQuery({ queryKey: ["plan-prices"], queryFn: () => api<{ prices: PlanPricesView }>("/public/plan-prices"), select: (data) => data.prices, retry: false });
-  const priceOf = (id: string): number | null => prices.data?.[id.toUpperCase() as LenderPlan] ?? null;
+  const prices = usePlanPrices();
   return (
     <PublicShell>
       <section className="pub-hero">
         <h1>Planes para prestamistas</h1>
-        <p>Elige según el tamaño de tu cartera. Quien pide crédito nunca paga.</p>
+        <p>Elige según el tamaño de tu cartera. Los precios son mensuales y en dólares. Quien pide crédito nunca paga.</p>
       </section>
       <p className="notice info-box" role="note">
         <strong>Estado actual:</strong> el sistema ya aplica los límites de cada plan (préstamos abiertos y usuarios del equipo). Hoy todos los planes incluyen todas
-        las funciones, el cobro todavía no es automático y los precios se confirman con los prestamistas piloto.
+        las funciones y el cobro todavía no es automático: se paga por transferencia y CrediSmart confirma el pago.
       </p>
-      <div className="plans">
+      <div className="lp-plans">
         {PLANS.map((plan) => (
-          <Card key={plan.id} className={`plan${plan.highlight ? " highlight" : ""}`}>
-            <h2>{plan.name}</h2>
-            <p className="muted">{plan.forWhom}</p>
-            <p>
-              <strong>{plan.loans}</strong>
-              <br />
-              {plan.users}
-            </p>
-            <ul>
-              {plan.features.map((feature) => (
-                <li key={feature}>{feature}</li>
-              ))}
-            </ul>
-            {priceOf(plan.id) !== null ? (
-              <p className="plan-price">{priceOf(plan.id) === 0 ? <strong>Gratis</strong> : <><strong>{formatCents(priceOf(plan.id)!)}</strong> al mes</>}</p>
-            ) : (
-              <Badge tone="neutral">Precio: a confirmar</Badge>
-            )}
-          </Card>
+          <PlanCard key={plan.id} plan={plan} price={prices.data?.[plan.id.toUpperCase() as LenderPlan]} heading="h2" />
         ))}
       </div>
       <section>
@@ -214,7 +524,7 @@ export function PlansPage() {
         </ul>
       </section>
       <div>
-        <Link className="btn" to="/prestamistas/solicitar">
+        <Link className="btn accent" to="/prestamistas/solicitar">
           Solicitar acceso
         </Link>
       </div>

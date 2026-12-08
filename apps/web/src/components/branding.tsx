@@ -5,7 +5,7 @@ import { api } from "../lib/api";
 import { prepareFile } from "../lib/file-upload";
 import { Button, Card, ErrorNotice, Field, Loading, useToast } from "./ui";
 
-const DEFAULT_COLOR = "#0f3d3e";
+const DEFAULT_COLOR = "#12355b";
 
 /** El dueño sube el logo de su negocio y elige su color: salen en su entrada para clientes y en lo que imprime. */
 export function BrandingCard() {

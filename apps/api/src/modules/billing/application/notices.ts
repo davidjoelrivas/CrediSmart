@@ -1,4 +1,4 @@
-import { formatCents, type NoticeMethod, type NoticeStatus, type PaymentNoticeView } from "@app/contracts";
+import { formatUsd, type NoticeMethod, type NoticeStatus, type PaymentNoticeView } from "@app/contracts";
 import type { AuditLog } from "../../audit/application/ports";
 import { decode } from "../../documents/application/attachments";
 import { ConflictError, NotFoundError, ValidationError } from "../../../shared/application/errors";
@@ -103,7 +103,7 @@ export class SubscriptionNotices {
         userId,
         kind: "SUBSCRIPTION_PAYMENT_REPORTED",
         title: `${invoice.organizationName} avisó el pago de ${periodName(invoice.period)}`,
-        body: `${formatCents(invoice.amountCents)} por ${input.method === "DEPOSIT" ? "depósito" : "transferencia"}. Revísalo en Facturación.`,
+        body: `${formatUsd(invoice.amountCents)} por ${input.method === "DEPOSIT" ? "depósito" : "transferencia"}. Revísalo en Facturación.`,
         link: "/plataforma",
       })),
       this.deps.instants.now(),
@@ -129,7 +129,7 @@ export class SubscriptionNotices {
     await this.deps.billingAdmin.pay(context, notice.invoiceId, { paidOn: notice.paidOn, method: "TRANSFER", reference: notice.reference });
     const today = this.deps.clock.today();
     await this.deps.notices.decide(noticeId, { status: "CONFIRMED", decidedBy: context.actorId, decidedOn: today, note: null });
-    await this.notifyOwners(notice, "Tu pago fue confirmado", `Recibimos tu pago de ${periodName(notice.period)} (${formatCents(notice.amountCents)}). Gracias.`);
+    await this.notifyOwners(notice, "Tu pago fue confirmado", `Recibimos tu pago de ${periodName(notice.period)} (${formatUsd(notice.amountCents)}). Gracias.`);
     await this.audit(context, notice, "SUBSCRIPTION_PAYMENT_CONFIRMED", {});
     return noticeView((await this.deps.notices.find(noticeId))!);
   }

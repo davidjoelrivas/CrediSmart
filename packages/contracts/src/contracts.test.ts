@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 import {
   approveLoanRequest,
   formatCents,
+  formatUsd,
+  formatUsdPrice,
   loginRequest,
   registerPaymentRequest,
   simulateLoanRequest,
@@ -75,6 +77,15 @@ describe("contratos de la API", () => {
   it("formatea centavos como lempiras", () => {
     expect(formatCents(125_050)).toBe("L 1,250.50");
     expect(formatCents(-5)).toBe("-L 0.05");
+  });
+
+  it("la suscripción se muestra en dólares (US$) y los préstamos siguen en lempiras", () => {
+    expect(formatUsd(2_500)).toBe("US$ 25.00");
+    expect(formatUsd(1_250_050)).toBe("US$ 12,500.50");
+    expect(formatUsd(-5)).toBe("-US$ 0.05");
+    expect(formatUsdPrice(5_900)).toBe("US$ 59");
+    expect(formatUsdPrice(13_950)).toBe("US$ 139.50");
+    expect(formatCents(2_500)).toBe("L 25.00");
     expect(formatCents(0)).toBe("L 0.00");
   });
 });

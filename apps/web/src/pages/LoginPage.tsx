@@ -86,98 +86,94 @@ export function LoginPage() {
   if (challenge) {
     return (
       <main className="login">
+        <LoginArt />
+        <div className="login-panel">
+          <div className="login-theme">
+            <ThemeToggle />
+          </div>
+          <form className="login-card" onSubmit={submitCode} noValidate>
+            <div>
+              <h1>Verificación en dos pasos</h1>
+              <p className="muted">Abre tu app autenticadora y escribe el código de 6 dígitos de CrediSmart.</p>
+            </div>
+            {error ? (
+              <div className="notice danger" role="alert">
+                {error}
+              </div>
+            ) : null}
+            <Field label="Código de verificación" hint="¿Perdiste tu teléfono? Escribe uno de tus códigos de respaldo.">
+              {(props) => <input {...props} ref={codeInput} type="text" inputMode="text" autoComplete="one-time-code" autoCapitalize="characters" maxLength={20} value={code} onChange={(event) => setCode(event.target.value)} />}
+            </Field>
+            <Button type="submit" loading={busy} disabled={code.trim().length < 6}>
+              Verificar
+            </Button>
+            <Button variant="secondary" type="button" onClick={backToPassword}>
+              Volver
+            </Button>
+          </form>
+        </div>
+      </main>
+    );
+  }
+
+  return (
+    <main className={`login${brand.data?.color ? " branded" : ""}`} style={brandStyle(brand.data?.color)}>
+      <LoginArt lenderName={lender.data?.organizationName} />
+      <div className="login-panel">
         <div className="login-theme">
           <ThemeToggle />
         </div>
-        <form className="login-card" onSubmit={submitCode} noValidate>
-          <div className="brand">
-            <BrandMark />
-            CrediSmart
-          </div>
+        <form className="login-card" onSubmit={submit} noValidate>
+          {brand.data?.hasLogo && lenderSlug ? <LenderLogo slug={lenderSlug} name={brand.data.name} hasLogo height={48} /> : null}
           <div>
-            <h1 style={{ fontSize: "1.35rem" }}>Verificación en dos pasos</h1>
-            <p className="muted">Abre tu app autenticadora y escribe el código de 6 dígitos de CrediSmart.</p>
+            <h1>Inicia sesión</h1>
+            {isPlatform ? <p className="muted">Entras como solicitante de crédito.</p> : lender.data ? <p className="muted">Entras a {lender.data.organizationName}.</p> : null}
+            {lender.isError ? (
+              <div className="notice warn" role="status">
+                Esta dirección de prestamista no existe. Pídele a tu prestamista su enlace correcto.
+              </div>
+            ) : null}
           </div>
           {error ? (
             <div className="notice danger" role="alert">
               {error}
             </div>
           ) : null}
-          <Field label="Código de verificación" hint="¿Perdiste tu teléfono? Escribe uno de tus códigos de respaldo.">
-            {(props) => <input {...props} ref={codeInput} type="text" inputMode="text" autoComplete="one-time-code" autoCapitalize="characters" maxLength={20} value={code} onChange={(event) => setCode(event.target.value)} />}
+          <Field label="Correo o teléfono">
+            {(props) => <input {...props} type="text" autoComplete="username" autoCapitalize="none" value={identifier} onChange={(event) => setIdentifier(event.target.value)} />}
           </Field>
-          <Button type="submit" loading={busy} disabled={code.trim().length < 6}>
-            Verificar
+          <Field label="Contraseña">
+            {(props) => <input {...props} type="password" autoComplete="current-password" value={password} onChange={(event) => setPassword(event.target.value)} />}
+          </Field>
+          <Button type="submit" loading={busy} disabled={!identifier || !password}>
+            Entrar
           </Button>
-          <Button variant="secondary" type="button" onClick={backToPassword}>
-            Volver
-          </Button>
-        </form>
-      </main>
-    );
-  }
-
-  return (
-    <main className="login">
-      <div className="login-theme">
-        <ThemeToggle />
-      </div>
-      <form className="login-card" onSubmit={submit} noValidate style={brandStyle(brand.data?.color)}>
-        {brand.data?.hasLogo && lenderSlug ? (
-          <LenderLogo slug={lenderSlug} name={brand.data.name} hasLogo height={48} />
-        ) : (
-          <div className="brand">
-            <BrandMark />
-            CrediSmart
-          </div>
-        )}
-        <div>
-          <h1 style={{ fontSize: "1.35rem" }}>Inicia sesión</h1>
-          <p className="muted">{isPlatform ? "Entras como solicitante de crédito." : lender.data ? `Entras a ${lender.data.organizationName}.` : "Control de préstamos, cobros y capital."}</p>
-          {lender.isError ? (
-            <div className="notice warn" role="status">
-              Esta dirección de prestamista no existe. Pídele a tu prestamista su enlace correcto.
-            </div>
+          {features.data?.email ? (
+            <p className="small" style={{ margin: 0, textAlign: "center" }}>
+              <Link to="/recuperar">¿Olvidaste tu contraseña?</Link>
+            </p>
           ) : null}
-        </div>
-        {error ? (
-          <div className="notice danger" role="alert">
-            {error}
-          </div>
-        ) : null}
-        <Field label="Correo o teléfono">
-          {(props) => (
-            <input
-              {...props}
-              type="text"
-              autoComplete="username"
-              autoCapitalize="none"
-              value={identifier}
-              onChange={(event) => setIdentifier(event.target.value)}
-            />
-          )}
-        </Field>
-        <Field label="Contraseña">
-          {(props) => (
-            <input
-              {...props}
-              type="password"
-              autoComplete="current-password"
-              value={password}
-              onChange={(event) => setPassword(event.target.value)}
-            />
-          )}
-        </Field>
-        <Button type="submit" loading={busy} disabled={!identifier || !password}>
-          Entrar
-        </Button>
-        {features.data?.email ? (
-          <p className="small" style={{ margin: 0, textAlign: "center" }}>
-            <Link to="/recuperar">¿Olvidaste tu contraseña?</Link>
+          <p className="login-foot">
+            <Link to="/privacidad">Aviso de privacidad</Link>
           </p>
-        ) : null}
-        <p className="muted small">Tu sesión se cierra sola a las 12 horas y tras 5 intentos fallidos la cuenta se bloquea 15 minutos. <Link to="/privacidad">Aviso de privacidad</Link></p>
-      </form>
+        </form>
+      </div>
     </main>
+  );
+}
+
+/** El lado de la marca del inicio de sesión: solo identidad, sin cifras del negocio (eso se ve después de entrar). */
+function LoginArt({ lenderName }: { lenderName?: string }) {
+  return (
+    <aside className="login-art">
+      <Link to="/" className="brand" aria-label="CrediSmart, ir al inicio">
+        <BrandMark />
+        CrediSmart
+      </Link>
+      <div>
+        <h2>{lenderName ? `Hola de nuevo.` : "Bienvenido de vuelta."}</h2>
+        <p>{lenderName ? `Tu portal de ${lenderName}: tus cuotas, tus recibos y tus pagos.` : "Tu cartera, tus cobros y tu contabilidad, en orden."}</p>
+      </div>
+    </aside>
   );
 }

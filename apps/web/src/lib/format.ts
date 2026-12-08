@@ -1,6 +1,7 @@
-import { formatCents } from "@app/contracts";
+import { formatCents, formatUsd, formatUsdPrice } from "@app/contracts";
 
-export { formatCents };
+// Lempiras para los préstamos de cada negocio; dólares (US$) para la suscripción de CrediSmart.
+export { formatCents, formatUsd, formatUsdPrice };
 
 const MONTHS = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"];
 

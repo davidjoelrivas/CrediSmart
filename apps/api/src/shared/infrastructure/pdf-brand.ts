@@ -6,8 +6,8 @@ export interface PdfBrand {
   logo: { contentType: string; content: Buffer } | null;
 }
 
-/** El color verde oscuro de CrediSmart. */
-export const DEFAULT_PDF_COLOR = "#0f3d3e";
+/** El azul marino de CrediSmart. */
+export const DEFAULT_PDF_COLOR = "#12355b";
 
 export const brandColor = (brand?: PdfBrand | null): string => brand?.color ?? DEFAULT_PDF_COLOR;
 

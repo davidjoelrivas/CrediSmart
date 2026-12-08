@@ -67,7 +67,7 @@ describe("emitir facturas", () => {
     expect(first.json().result).toEqual({ period: "2026-12", created: 1, alreadyBilled: 0, notBillable: 2 });
     expect(second.json().result).toEqual({ period: "2026-12", created: 0, alreadyBilled: 1, notBillable: 2 });
     const bell = (await send(basico.session, "GET", "/api/v1/notifications")).json();
-    expect(bell.notifications[0]).toMatchObject({ kind: "INVOICE_ISSUED", title: "Factura de diciembre de 2026: L 500.00", link: "/configuracion" });
+    expect(bell.notifications[0]).toMatchObject({ kind: "INVOICE_ISSUED", title: "Factura de diciembre de 2026: US$ 500.00", link: "/configuracion" });
     const mine = (await send(basico.session, "GET", "/api/v1/billing")).json().subscription;
     expect(mine).toMatchObject({ plan: "BASICO", planName: "Básico", monthlyPriceCents: 50_000, dueCents: 50_000, overdueCount: 0 });
     expect(mine.invoices[0]).toMatchObject({ period: "2026-12", amountCents: 50_000, status: "PENDING", issuedOn: "2026-12-05", dueOn: "2026-12-15", overdue: false });

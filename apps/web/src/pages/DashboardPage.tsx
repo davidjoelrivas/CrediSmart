@@ -3,6 +3,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
 import { CapitalBar } from "../components/portfolio-health";
 import { Badge, Button, Card, EmptyState, ErrorNotice, Loading, PageHead, Stat, useToast } from "../components/ui";
+import { greeting } from "../components/welcome";
 import { api, messageOf } from "../lib/api";
 import { useAuth } from "../lib/auth";
 import { PAYMENT_METHOD_LABELS, formatBp, formatCents, formatDate, formatDays, labelOf } from "../lib/format";
@@ -10,7 +11,8 @@ import { useDashboard } from "../lib/queries";
 
 export function DashboardPage() {
   const dashboard = useDashboard();
-  const { can } = useAuth();
+  const { can, user } = useAuth();
+  const firstName = user?.fullName.trim().split(/\s+/)[0] ?? "";
   const queryClient = useQueryClient();
   const toast = useToast();
 
@@ -46,7 +48,7 @@ export function DashboardPage() {
           ))}
         </div>
       ) : null}
-      <PageHead title="Tablero" subtitle={`Resumen de tu negocio al ${formatDate(data.asOf)}`}>
+      <PageHead title="Tablero" subtitle={`${greeting()}${firstName ? `, ${firstName}` : ""}. Resumen de tu negocio al ${formatDate(data.asOf)}`}>
         {can("late-fees:run") ? (
           <Button variant="secondary" loading={accrue.isPending} onClick={() => accrue.mutate()}>
             Recalcular mora

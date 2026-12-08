@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
 import { NavLink, Outlet, useLocation } from "react-router-dom";
 import { useAuth } from "../lib/auth";
+import { BrandMark } from "./PublicShell";
+import { WelcomeSplash } from "./welcome";
 import { OfflineBanner, SyncManager } from "../lib/offline";
 import { Icon } from "./ui";
 import { NotificationBell } from "./NotificationBell";
@@ -36,16 +38,6 @@ const NAV: NavItem[] = [
   { to: "/mercado", label: "Mercado", icon: "inbox", permission: "marketplace:offer" },
   { to: "/plataforma", label: "Plataforma", icon: "shield", permission: "platform:manage" },
 ];
-
-function BrandMark() {
-  return (
-    <svg className="brand-mark" viewBox="0 0 64 64" aria-hidden="true">
-      <rect width="64" height="64" rx="14" fill="#14595a" />
-      <path d="M38 20a14 14 0 1 0 0 24" fill="none" stroke="#7ee0c3" strokeWidth="7" strokeLinecap="round" />
-      <circle cx="43" cy="32" r="4" fill="#7ee0c3" />
-    </svg>
-  );
-}
 
 /** El personal de un prestamista y la plataforma. El administrador de plataforma no entra sin su verificación en dos pasos. */
 export function Layout() {
@@ -118,6 +110,7 @@ function AppShell() {
           </div>
         </header>
         <main className="main">
+          <WelcomeSplash />
           <SyncManager />
           <OfflineBanner />
           <Outlet />
@@ -143,6 +136,7 @@ export function PortalLayout() {
         </div>
       </header>
       <main className="main" style={{ margin: "0 auto" }}>
+        <WelcomeSplash />
         <Outlet />
       </main>
     </div>
