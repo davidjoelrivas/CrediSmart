@@ -13,7 +13,8 @@ import { fileURLToPath } from "node:url";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const VERIFICATION_CODE = "LEARN-CAP-00A9235F";
-const PUBLIC_URL = "credismart-98y5.onrender.com";
+const LIVE_URL = "https://credismart-98y5.onrender.com";
+const REPO_URL = "https://github.com/davidjoelrivas/CrediSmart";
 
 /** Personas del equipo: nombre y qué hizo. */
 const TEAM = [{ name: "David Rivas", role: "Producto, diseño y desarrollo full stack" }];
@@ -32,7 +33,7 @@ const slides = [
 </section>`,
 
   // 2. El problema
-  `<section class="slide">
+  `<section class="slide" id="problema">
   <h2>El problema tiene dos lados</h2>
   <div class="two">
     <div class="card"><h3>El prestamista</h3><ul>
@@ -48,7 +49,7 @@ const slides = [
 </section>`,
 
   // 3. La solución
-  `<section class="slide">
+  `<section class="slide" id="solucion">
   <h2>La solución: una plataforma con dos puertas</h2>
   <div class="two">
     <div>
@@ -100,8 +101,8 @@ const slides = [
 </section>`,
 
   // 6. Para el prestamista
-  `<section class="slide">
-  <h2>Para el prestamista: del cuaderno a un sistema completo</h2>
+  `<section class="slide" id="funcionalidades">
+  <h2>Funcionalidades para el prestamista: del cuaderno a un sistema completo</h2>
   <div class="shots">
     ${shot("52-tablero-barra-superior.png", "Tablero del prestamista", "Tablero: capital, intereses, cobrado, vencido y cartera en riesgo")}
     ${shot("50-mercado-del-prestamista.png", "Mercado del prestamista", "Mercado: solicitudes de su zona sin datos personales; ofrece, corrige o retira")}
@@ -171,7 +172,7 @@ const slides = [
     <div>
       <table>
         <tr><th>Plan</th><th>Préstamos abiertos</th><th>Equipo</th></tr>
-        <tr><td>Prueba</td><td>5</td><td>1 persona</td></tr>
+        <tr><td>Prueba</td><td>3</td><td>1 persona</td></tr>
         <tr><td>Básico</td><td>50</td><td>2 personas</td></tr>
         <tr><td>Profesional</td><td>300</td><td>6 personas</td></tr>
         <tr><td>Empresarial</td><td>sin tope</td><td>a medida</td></tr>
@@ -225,7 +226,7 @@ const slides = [
   `<section class="slide">
   <h2>Calidad en números</h2>
   <div class="grid">
-    <div class="card"><div class="big">1,439</div><p>pruebas automáticas (dominio, API, integración con PostgreSQL real, web, contratos y herramientas)</p></div>
+    <div class="card"><div class="big">1,464</div><p>pruebas automáticas (dominio, API, integración con PostgreSQL real, web, contratos y herramientas)</p></div>
     <div class="card"><div class="big">40</div><p>pasos de una prueba de punta a punta en un navegador real</p></div>
     <div class="card"><div class="big">94 %</div><p>cobertura de líneas en todo el proyecto</p></div>
     <div class="card"><div class="big">0</div><p>violaciones de arquitectura: una prueba hace cumplir los límites entre módulos</p></div>
@@ -234,8 +235,8 @@ const slides = [
 </section>`,
 
   // 14. Arquitectura
-  `<section class="slide">
-  <h2>Cómo está construido</h2>
+  `<section class="slide" id="arquitectura">
+  <h2>Arquitectura: cómo está construido</h2>
   <table>
     <tr><th>Decisión</th><th>Por qué</th></tr>
     <tr><td>Motor financiero puro, sin framework ni base de datos</td><td>Se prueba a fondo; cuotas, mora y TEA salen de un solo lugar</td></tr>
@@ -245,6 +246,44 @@ const slides = [
     <tr><td>Dinero en centavos enteros, tasas en puntos base</td><td>El dinero nunca pierde centavos</td></tr>
     <tr><td>React + TypeScript; API en Fastify</td><td>Un solo lenguaje de punta a punta, con tipos compartidos</td></tr>
   </table>
+</section>`,
+
+  // 14b. Tecnologías
+  `<section class="slide" id="tecnologias">
+  <h2>Tecnologías</h2>
+  <div class="grid">
+    <div class="card"><h3>Pantallas</h3><p>React 19 y TypeScript, Vite, TanStack Query y React Router. Se instala como aplicación (PWA) y lee comprobantes con Tesseract.js dentro del navegador.</p></div>
+    <div class="card"><h3>Servidor</h3><p>Node.js 24 con Fastify 5, validación con Zod, PDF con PDFKit y códigos QR. Protección con Helmet y límite de intentos.</p></div>
+    <div class="card"><h3>Datos</h3><p>PostgreSQL en Supabase, con SQL escrito a mano (sin ORM), migraciones versionadas y seguridad por fila.</p></div>
+    <div class="card"><h3>Nube</h3><p>Docker en Render, que se actualiza solo al fusionar en la rama principal. Correos con Brevo.</p></div>
+    <div class="card"><h3>Calidad</h3><p>Vitest, Testing Library, fast-check (pruebas de propiedades), axe-core (accesibilidad) y Playwright para el recorrido de punta a punta.</p></div>
+    <div class="card"><h3>Control del código</h3><p>GitHub Actions en cada cambio, SonarCloud, CodeQL y Dependabot. Un solo repositorio (pnpm) con dominio, contratos, API y web.</p></div>
+  </div>
+</section>`,
+
+  // 14c. Manual de uso paso a paso
+  `<section class="slide" id="manual">
+  <h2>Manual de uso paso a paso</h2>
+  <div class="two">
+    <div class="card"><h3>Si eres prestamista</h3><ol>
+      <li>Pulsa <strong>Solicitar acceso</strong>; la plataforma revisa tu negocio y te da tu acceso.</li>
+      <li>Entra con tu correo o teléfono y tu contraseña.</li>
+      <li><strong>Contabilidad → Aporte o retiro de capital</strong>: registra el dinero con el que prestas.</li>
+      <li><strong>Clientes → Nuevo cliente</strong>, con su aviso de privacidad.</li>
+      <li><strong>Préstamos → Nuevo préstamo</strong> → <strong>Aprobar préstamo</strong>; el sistema calcula las cuotas y la TEA.</li>
+      <li>Abre <strong>Contrato y pagaré</strong> (PDF) y pulsa <strong>Desembolsar</strong>.</li>
+      <li><strong>Registrar pago</strong>: el sistema reparte mora, interés y capital y genera el recibo con QR.</li>
+      <li>Mira el <strong>Tablero</strong>: capital, cobrado, atrasados y cartera en riesgo.</li>
+    </ol></div>
+    <div class="card"><h3>Si necesitas un crédito</h3><ol>
+      <li>Entra a <strong>Necesito un crédito</strong> y crea tu cuenta.</li>
+      <li>Publica cuánto necesitas, en cuántas cuotas y en qué zona.</li>
+      <li>Recibe ofertas de prestamistas verificados, todas con el costo real al año.</li>
+      <li>Compara y elige. Solo el prestamista elegido recibe tus datos, con tu consentimiento.</li>
+      <li>Sigue tu pedido: en revisión, aprobado o rechazado con el motivo.</li>
+      <li>Si ya eres cliente, entra por la dirección de tu prestamista: ves tus cuotas, dónde pagar y tus recibos, y puedes avisar un pago con la foto del comprobante.</li>
+    </ol></div>
+  </div>
 </section>`,
 
   // 15. IA
@@ -272,12 +311,17 @@ const slides = [
   </div>
 </section>`,
 
-  // 17. Equipo
-  `<section class="slide">
-  <h2>Equipo</h2>
+  // 17. Cliente
+  `<section class="slide" id="cliente">
+  <h2>Cliente</h2>
+  <div class="card"><h3>Mauricio Mejía · Crédito Inteligente</h3><p>Prestamista independiente de San Nicolás, Copán. Es el cliente real del proyecto: el sistema se construyó con su forma de trabajar (su cuaderno, sus cobros, su cartera) y lo prueba como prestamista piloto.</p></div>
+</section>`,
+
+  // 17b. Autor
+  `<section class="slide" id="autor">
+  <h2>Autor</h2>
   <div class="grid">
-    ${TEAM.map((person) => `<div class="card"><h3>${person.name}</h3><p>${person.role}</p></div>`).join("\n    ")}
-    <div class="card"><h3>Mauricio Mejía</h3><p>Prestamista piloto · Crédito Inteligente, San Nicolás, Copán</p></div>
+    ${TEAM.map((person) => `<div class="card"><h3>${person.name}</h3><p>${person.role}</p><p class="muted">Ingeniería de Software II</p></div>`).join("\n    ")}
   </div>
 </section>`,
 
@@ -285,8 +329,8 @@ const slides = [
   `<section class="slide cover">
   <span class="muted">Gracias</span>
   <h1>CrediSmart</h1>
-  <p class="lead">Pruébalo: <strong>${PUBLIC_URL}</strong></p>
-  <p class="muted">Código y documentación: <code>github.com/davidjoelrivas/CrediSmart</code></p>
+  <p class="lead">Pruébalo en vivo: <a href="${LIVE_URL}"><strong>${LIVE_URL}</strong></a></p>
+  <p class="muted">Código y documentación: <a href="${REPO_URL}">${REPO_URL}</a></p>
 </section>`,
 ];
 
@@ -333,6 +377,8 @@ const html = `<!doctype html>
   table { border-collapse:collapse; width:100%; font-size:clamp(.88rem,1.5vw,1.15rem); }
   th, td { border-bottom:1px solid var(--line); padding:.5em .6em; text-align:left; vertical-align:top; }
   th { color:var(--muted); font-weight:600; }
+  a { color:var(--accent); }
+  ol { padding-left:1.3em; margin:0; }
   code { background:var(--line); padding:.1em .4em; border-radius:6px; }
   nav.controls { position:fixed; left:0; right:0; bottom:0; display:flex; align-items:center; justify-content:space-between; padding:1.2vh 2vw; background:linear-gradient(transparent,var(--bg) 40%); z-index:5; color:var(--muted); font-size:.95rem; }
   nav.controls button { background:var(--panel); color:var(--ink); border:1px solid var(--line); border-radius:10px; padding:.5em 1em; cursor:pointer; font-size:1rem; }
