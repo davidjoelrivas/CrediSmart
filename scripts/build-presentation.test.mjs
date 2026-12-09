@@ -7,6 +7,37 @@ import { fileURLToPath } from "node:url";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 
+/**
+ * El texto que una persona lee en una página: sin etiquetas ni el contenido de <script> y <style>.
+ * Se recorre carácter a carácter y no con expresiones regulares: así «<SCRIPT>» y «</script >» también se entienden.
+ */
+function textoVisible(html) {
+  const minusculas = html.toLowerCase();
+  let texto = "";
+  let posicion = 0;
+  while (posicion < html.length) {
+    const abre = html.indexOf("<", posicion);
+    if (abre === -1) {
+      texto += html.slice(posicion);
+      break;
+    }
+    texto += `${html.slice(posicion, abre)} `;
+    const cierra = html.indexOf(">", abre);
+    if (cierra === -1) break;
+    posicion = cierra + 1;
+    const nombre = minusculas.slice(abre + 1, cierra).trim().split(/\s/)[0];
+    if (nombre === "script" || nombre === "style") {
+      const fin = minusculas.indexOf(`</${nombre}`, posicion);
+      posicion = fin === -1 ? html.length : minusculas.indexOf(">", fin) + 1;
+    }
+  }
+  return texto;
+}
+
+test("textoVisible ignora etiquetas y el contenido de script y style, también en mayúsculas o con espacios", () => {
+  assert.equal(textoVisible("<p>uno <b>dos</b></p><SCRIPT>malo()</script ><style>a{}</STYLE >tres").split(/\s+/).filter(Boolean).join(" "), "uno dos tres");
+});
+
 test("la presentación se genera completa: 23 diapositivas, todas las capturas y el código de verificación del curso", () => {
   execFileSync(process.execPath, [join(root, "scripts", "build-presentation.mjs")], { cwd: root });
   const html = readFileSync(join(root, "docs", "presentacion.html"), "utf8");
@@ -38,7 +69,7 @@ test("cumple lo que pide el entregable 14: un solo archivo, 8 secciones, 3 visua
 
   // Al menos 3 visuales embebidos y 700 palabras de contenido real (sin estilos, scripts ni imágenes).
   assert.ok((html.match(/src="data:image\//g) ?? []).length >= 3);
-  const texto = html.replace(/<style[\s\S]*?<\/style>/gi, " ").replace(/<script[\s\S]*?<\/script>/gi, " ").replace(/<[^>]+>/g, " ");
+  const texto = textoVisible(html);
   assert.ok(texto.split(/\s+/).filter(Boolean).length >= 700);
 
   // Enlaces al producto en vivo y al repositorio.
