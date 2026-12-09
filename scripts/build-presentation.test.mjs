@@ -38,7 +38,7 @@ test("cumple lo que pide el entregable 14: un solo archivo, 8 secciones, 3 visua
 
   // Al menos 3 visuales embebidos y 700 palabras de contenido real (sin estilos, scripts ni imágenes).
   assert.ok((html.match(/src="data:image\//g) ?? []).length >= 3);
-  const texto = html.replace(/<style[\s\S]*?<\/style>/g, " ").replace(/<script[\s\S]*?<\/script>/g, " ").replace(/<[^>]+>/g, " ");
+  const texto = html.replace(/<style[\s\S]*?<\/style>/gi, " ").replace(/<script[\s\S]*?<\/script>/gi, " ").replace(/<[^>]+>/g, " ");
   assert.ok(texto.split(/\s+/).filter(Boolean).length >= 700);
 
   // Enlaces al producto en vivo y al repositorio.
