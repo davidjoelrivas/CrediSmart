@@ -2,17 +2,17 @@
 
 Todas las pruebas se corren desde la carpeta del proyecto. En Windows, si `pnpm` no responde, usa `node "$env:APPDATA\npm\node_modules\pnpm\bin\pnpm.mjs"` en lugar de `pnpm`.
 
-## Resumen de lo que hay (7 de diciembre de 2026)
+## Resumen de lo que hay (8 de diciembre de 2026)
 
 | Tipo | Cantidad | Qué comprueba | Cómo se corre |
 |---|---|---|---|
-| Dominio | 293 | Cuotas, intereses, mora, pagos, contabilidad, TEA y precalificación, incluidas pruebas de propiedades (fast-check) | `pnpm --filter @app/domain test` |
-| API (unitarias) | 614 | Casos de uso y rutas con adaptadores en memoria; acceso indebido entre roles y organizaciones; arquitectura hexagonal | `pnpm --filter @app/api test` |
-| Integración | 152 | La API y la base con **PostgreSQL real**: migraciones, restricciones, concurrencia, inmutabilidad y la carga del negocio de ejemplo | `pnpm --filter @app/api test:integration` |
-| Web | 341 | Pantallas y flujos con un servidor simulado; auditoría de accesibilidad (axe-core) de las pantallas principales | `pnpm --filter @app/web test` |
-| Contratos | 23 | Validación de las solicitudes de la API | `pnpm --filter @app/contracts test` |
-| Herramientas | 11 | El buscador de secretos, la unión de los reportes de cobertura y el generador de la presentación | `pnpm test:tools` |
-| **Total** | **1434** | | |
+| Dominio | 295 | Cuotas, intereses, mora, pagos, contabilidad, TEA y precalificación, incluidas pruebas de propiedades (fast-check) | `pnpm --filter @app/domain test` |
+| API (unitarias) | 617 | Casos de uso y rutas con adaptadores en memoria; acceso indebido entre roles y organizaciones; arquitectura hexagonal | `pnpm --filter @app/api test` |
+| Integración | 154 | La API y la base con **PostgreSQL real**: migraciones, restricciones, concurrencia, inmutabilidad y la carga del negocio de ejemplo | `pnpm --filter @app/api test:integration` |
+| Web | 359 | Pantallas y flujos con un servidor simulado; auditoría de accesibilidad (axe-core) de las pantallas principales | `pnpm --filter @app/web test` |
+| Contratos | 24 | Validación de las solicitudes de la API | `pnpm --filter @app/contracts test` |
+| Herramientas | 15 | El buscador de secretos, la unión de los reportes de cobertura y el generador de la presentación | `pnpm test:tools` |
+| **Total** | **1464** | | |
 | E2E | 1 recorrido | Todo el sistema en un navegador real | `pnpm e2e` |
 | Carga | 1 prueba | Tiempo de respuesta con muchos usuarios | `pnpm load` |
 
