@@ -98,8 +98,12 @@ export function describeAudit(action: string, details: Details): string {
       return `Se entregó ${text(details.item) || "el artículo"} de la venta ${loanOf(details)}${Number(details.downPaymentCents ?? 0) > 0 ? `, con la prima de ${money(details.downPaymentCents)} cobrada ${METHODS[text(details.downPaymentMethod)] ?? ""}` : ", sin prima"}. No salió dinero de caja.`.replace(" .", ".");
     case "PRODUCT_CREATED":
       return `Se agregó al catálogo «${text(details.name)}» a ${money(details.priceCents)}${details.sku ? ` (código ${text(details.sku)})` : ""}.`;
+    case "STOCK_MOVED": {
+      const units = Number(details.units ?? 0);
+      return `${details.kind === "ADJUSTMENT" ? "Se ajustaron las existencias" : "Entró mercadería"} de «${text(details.name)}»: ${units > 0 ? `+${units}` : units} (quedan ${Number(details.left ?? 0)} en bodega).${details.note ? ` Motivo: ${text(details.note)}.` : ""}`;
+    }
     case "PRODUCT_UPDATED":
-      return `Se cambió el artículo «${text(details.name)}»${details.toPriceCents !== undefined ? `: el precio pasó de ${money(details.fromPriceCents)} a ${money(details.toPriceCents)} (las ventas ya hechas no cambian)` : ""}${details.active === false ? ". Quedó desactivado: ya no se puede vender" : details.active === true ? ". Se volvió a activar" : ""}.`;
+      return `Se cambió el artículo «${text(details.name)}»${details.toPriceCents !== undefined ? `: el precio pasó de ${money(details.fromPriceCents)} a ${money(details.toPriceCents)} (las ventas ya hechas no cambian)` : ""}${details.fromCostCents !== undefined ? `. El costo pasó de ${details.fromCostCents === null ? "sin costo" : money(details.fromCostCents)} a ${details.toCostCents === null ? "sin costo" : money(details.toCostCents)}` : ""}${details.trackStock === true ? ". Ahora lleva existencias" : details.trackStock === false ? ". Dejó de llevar existencias" : ""}${details.active === false ? ". Quedó desactivado: ya no se puede vender" : details.active === true ? ". Se volvió a activar" : ""}.`;
     case "LOAN_DISBURSED":
       return `Se entregaron ${money(details.principalCents)} del préstamo ${loanOf(details)}, ${METHODS[text(details.method)] ?? ""}.`.replace(", .", ".");
     case "PAYMENT_REGISTERED":
