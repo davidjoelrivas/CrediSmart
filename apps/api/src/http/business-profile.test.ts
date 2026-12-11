@@ -56,12 +56,13 @@ afterEach(async () => {
 });
 
 describe("tipo de negocio", () => {
-  it("quien pide acceso elige el tipo; al verificarlo, su sesión trae su negocio con ese tipo y todos los módulos encendidos", async () => {
+  it("quien pide acceso elige el tipo; al verificarlo, su sesión trae su negocio con ese tipo y sus módulos encendidos (la planilla es solo de las empresas)", async () => {
     const comercial = await createBusiness("Muebles La Económica", "muebles@ejemplo.com", "COMMERCE");
     const user = await me(comercial.session);
 
     expect(user.business).toMatchObject({ name: "Muebles La Económica", businessType: "COMMERCE", displayName: null, slug: comercial.slug });
-    expect(Object.values(user.business.modules).every(Boolean)).toBe(true);
+    const off = Object.entries(user.business.modules as Record<string, boolean>).filter(([, on]) => !on).map(([key]) => key);
+    expect(off).toEqual(["PAYROLL"]);
     const listed = (await send(admin, "GET", "/api/v1/platform/organizations")).json().organizations as Array<{ id: string; businessType: string }>;
     expect(listed.find((item) => item.id === comercial.organizationId)?.businessType).toBe("COMMERCE");
   });

@@ -75,7 +75,7 @@ export function vocabularyOf(type: BusinessType | null | undefined): Vocabulary 
 // ---------- Módulos ----------
 
 /** Lo que se puede encender o apagar. El núcleo (clientes, préstamos, cobros, recibos, tablero, portal y red de confianza) siempre va. */
-export const MODULE_KEYS = ["TEAM", "ACCOUNTING", "PRESCREENING", "MARKETPLACE", "CATALOG", "BRANDING", "API"] as const;
+export const MODULE_KEYS = ["TEAM", "ACCOUNTING", "PRESCREENING", "MARKETPLACE", "CATALOG", "PAYROLL", "BRANDING", "API"] as const;
 export type ModuleKey = (typeof MODULE_KEYS)[number];
 /** Lo que tiene precio: el núcleo y cada módulo. */
 export type PricedModule = "CORE" | ModuleKey;
@@ -100,6 +100,11 @@ export const MODULE_INFO: Record<PricedModule, ModuleInfo> = {
   PRESCREENING: { label: "Precalificación por enlace", description: "Tus preguntas por WhatsApp con un enlace, reglas y un resultado que orienta (tú decides).", suggestedPriceCents: 500 },
   MARKETPLACE: { label: "Mercado de solicitudes", description: "Recibe solicitudes de personas de tu zona y envíales ofertas.", suggestedPriceCents: 1000 },
   CATALOG: { label: "Catálogo y venta a plazos", description: "Tus artículos con su precio; los vendes a plazos con prima y cuotas, y entregas sin sacar dinero de caja.", suggestedPriceCents: 800 },
+  PAYROLL: {
+    label: "Planilla de deducciones",
+    description: "Las cuotas de tus colaboradores por día de pago, en CSV para Recursos Humanos, y aplicadas en lote con su recibo.",
+    suggestedPriceCents: 1500,
+  },
   BRANDING: { label: "Marca propia", description: "Tu nombre comercial, tu logo y tu color en el panel, el portal, tu entrada y los PDF.", suggestedPriceCents: 500 },
   API: { label: "API de solo lectura", description: "Claves para que tus otros sistemas lean tus datos.", suggestedPriceCents: 1500 },
 };
@@ -113,11 +118,14 @@ export function moduleStates(disabled: readonly string[]): ModuleStates {
 }
 
 /**
- * Con qué módulos apagados nace un negocio. El catálogo solo tiene sentido para quien vende artículos:
- * un prestamista o una empresa que presta a su gente empiezan sin él (la plataforma lo enciende si lo pide).
+ * Con qué módulos apagados nace un negocio. El catálogo solo tiene sentido para quien vende artículos y la planilla para quien
+ * presta a sus colaboradores: cada negocio empieza sin lo que no es suyo (la plataforma lo enciende si lo pide).
  */
 export function defaultDisabledModules(type: BusinessType): ModuleKey[] {
-  return type === "COMMERCE" ? [] : ["CATALOG"];
+  const off: ModuleKey[] = [];
+  if (type !== "COMMERCE") off.push("CATALOG");
+  if (type !== "EMPLOYER") off.push("PAYROLL");
+  return off;
 }
 
 /** El negocio tal como lo ve su propio personal (encabezado, vocabulario y «Mi sistema»). */

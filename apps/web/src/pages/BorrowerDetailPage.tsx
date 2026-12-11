@@ -16,15 +16,18 @@ import { PortalAccessModal } from "../components/account-modals";
 import { CertificatesCard } from "../components/certificates";
 import { AssignModal, useCollectors } from "../components/portfolio";
 import { phoneText } from "../lib/input-filters";
+import { useEmployeeCodes } from "../lib/vocabulary";
 
 function EditModal({ borrower, onClose }: { borrower: BorrowerView; onClose: () => void }) {
   const queryClient = useQueryClient();
   const toast = useToast();
+  const employeeCodes = useEmployeeCodes() || borrower.employeeCode !== null;
   const [form, setForm] = useState({
     fullName: borrower.fullName,
     phone: borrower.phone ?? "",
     address: borrower.address ?? "",
     status: borrower.status,
+    employeeCode: borrower.employeeCode ?? "",
   });
 
   const update = useMutation({
@@ -44,6 +47,7 @@ function EditModal({ borrower, onClose }: { borrower: BorrowerView; onClose: () 
       phone: form.phone.trim() === "" ? null : form.phone,
       address: form.address.trim() === "" ? null : form.address,
       status: form.status,
+      ...(employeeCodes ? { employeeCode: form.employeeCode.trim() === "" ? null : form.employeeCode } : {}),
     });
   }
 
@@ -72,6 +76,11 @@ function EditModal({ borrower, onClose }: { borrower: BorrowerView; onClose: () 
           <Field label="Dirección" wide>
             {(props) => <input {...props} value={form.address} onChange={(event) => setForm({ ...form, address: event.target.value })} />}
           </Field>
+          {employeeCodes ? (
+            <Field label="Código de empleado" hint="Como aparece en tu planilla; no se repite">
+              {(props) => <input {...props} value={form.employeeCode} maxLength={30} onChange={(event) => setForm({ ...form, employeeCode: event.target.value })} />}
+            </Field>
+          ) : null}
         </div>
         <p className="muted small">El DNI no se puede cambiar: es la identidad del cliente.</p>
         <div className="modal-actions">
@@ -96,6 +105,7 @@ export function BorrowerDetailPage() {
   const [access, setAccess] = useState(false);
   const [assigning, setAssigning] = useState(false);
   const { nameOf } = useCollectors(can("users:manage"));
+  const employeeCodes = useEmployeeCodes();
 
   if (borrower.isPending) {
     return <Loading />;
@@ -160,6 +170,12 @@ export function BorrowerDetailPage() {
                     Cambiar
                   </Button>
                 </dd>
+              </>
+            ) : null}
+            {data.employeeCode || employeeCodes ? (
+              <>
+                <dt>Código de empleado</dt>
+                <dd>{data.employeeCode ?? <span className="muted">Sin código</span>}</dd>
               </>
             ) : null}
             <dt>Registrado</dt>

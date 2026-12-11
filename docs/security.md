@@ -127,6 +127,15 @@ Este documento resume cómo está protegido el sistema, ordenado según el está
 - **El dinero no se inventa:** desembolsar una venta responde 409 (sacaría efectivo que nunca salió) y entregar un préstamo de dinero responde 404. Entregar dos veces responde 409.
 - **Permisos:** ver el catálogo pide `catalog:read`; agregar, cambiar y vender piden `catalog:manage` (solo el dueño); entregar pide `loans:disburse`. Con el módulo apagado todo responde 403. Todo queda en la bitácora (artículo creado o cambiado con su precio anterior, venta y entrega).
 
+### Planilla de deducciones (2026-12-11, ADR 0016)
+- **Tabla nueva** `payroll_deductions`, con seguridad por fila activada y una política que niega el acceso directo, igual que las demás. Es **inmutable**: tiene el mismo trigger que los pagos, que rechaza modificar o borrar.
+- **Aislamiento entre negocios en la base:** la deducción se enlaza con llaves foráneas compuestas `(organization_id, id)` al crédito y al pago. No puede apuntar al crédito ni al pago de otro negocio, aunque el código fallara.
+- **Sin cobro doble:** la llave `(negocio, día de pago, crédito)` impide descontar dos veces el mismo crédito en la misma planilla. Cada crédito se lee bloqueado (`FOR UPDATE`) antes de revisar si ya se descontó, así que dos personas que aplican a la vez no cobran dos veces; una prueba de integración lo comprueba. Toda la planilla va en una sola transacción.
+- **Montos verificados en la base:** el monto de cada deducción debe ser igual a su capital + interés + mora y mayor que cero (`CHECK`).
+- **Permisos:** ver la planilla y bajar el CSV piden `payroll:read` (dueño y contador). Aplicarla pide `payroll:apply` (solo el dueño, porque registra pagos) y tiene un límite de 10 por minuto. Con el módulo apagado todo responde 403. Aplicarla queda en la bitácora, y cada pago lleva su propia entrada.
+- **CSV para Recursos Humanos:** usa la misma protección contra inyección de fórmulas que la exportación de datos y no lleva DNI ni teléfonos (solo código de empleado, nombre, crédito y montos).
+- **Código de empleado:** texto corto validado (letras, números y `. _ / -`), único por negocio sin importar mayúsculas (índice único en la base).
+
 ## Cómo se comprueba
 - **Pruebas automáticas** de acceso indebido en cada ruta sensible (`apps/api/src/http/app.test.ts` y `app.integration.test.ts`).
 - **Prueba de arquitectura** (`apps/api/src/architecture.test.ts`): capas separadas y SQL siempre con parámetros.

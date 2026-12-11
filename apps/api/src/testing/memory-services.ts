@@ -1,5 +1,6 @@
 import { PLATFORM_ORGANIZATION_ID } from "../shared/application/platform";
 import { CreateInstallmentSale, DeliverSale, ProductCatalog } from "../modules/catalog/application/catalog-use-cases";
+import { ApplyPayroll, PayrollQueries } from "../modules/payroll/application/payroll-use-cases";
 import { BillingAdmin, MySubscription } from "../modules/billing/application/billing-use-cases";
 import { SubscriptionNotices } from "../modules/billing/application/notices";
 import { InMemoryNoticeRepository } from "../modules/billing/infrastructure/memory/in-memory-notices";
@@ -214,11 +215,17 @@ export function createMemoryServices(
     productCatalog: new ProductCatalog({ unitOfWork: harness.unitOfWork, clock: harness.clock, ids }),
     createInstallmentSale: new CreateInstallmentSale({ unitOfWork: harness.unitOfWork, approveLoan: harness.approveLoan }),
     deliverSale: new DeliverSale({ unitOfWork: harness.unitOfWork, clock: harness.clock }),
+    payrollQueries: new PayrollQueries({ unitOfWork: harness.unitOfWork, clock: harness.clock }),
+    applyPayroll: new ApplyPayroll({ unitOfWork: harness.unitOfWork, clock: harness.clock, registerPayment: harness.registerPayment }),
     disburseLoan: harness.disburseLoan,
     writeOffLoan: harness.writeOffLoan,
     cancellationQueries: harness.cancellationQueries,
     loanQueries: harness.loanQueries,
-    contractQueries: new ContractQueries({ unitOfWork: harness.unitOfWork, clock: harness.clock }),
+    contractQueries: new ContractQueries({
+      unitOfWork: harness.unitOfWork,
+      clock: harness.clock,
+      collectsByPayroll: async (organizationId) => (await businessProfiles.view(organizationId))?.modules.PAYROLL ?? false,
+    }),
     importPortfolio: harness.importPortfolio,
     extendLoan: harness.extendLoan,
     earlySettlement: harness.earlySettlement,

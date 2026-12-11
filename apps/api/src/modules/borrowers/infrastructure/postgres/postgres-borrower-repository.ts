@@ -13,7 +13,7 @@ import type { Borrower, BorrowerStatus } from "../../domain/borrower";
 
 const COLUMNS = `id, organization_id, full_name, national_id_enc, phone, address, status,
   to_char(privacy_consent_at AT TIME ZONE 'America/Tegucigalpa', 'YYYY-MM-DD') AS privacy_consent_on,
-  to_char(created_at AT TIME ZONE 'America/Tegucigalpa', 'YYYY-MM-DD') AS created_on, collector_id`;
+  to_char(created_at AT TIME ZONE 'America/Tegucigalpa', 'YYYY-MM-DD') AS created_on, collector_id, employee_code`;
 
 /** Escapa los comodines de LIKE para que lo que escribe el usuario se busque literalmente. */
 function likePattern(text: string): string {
@@ -39,6 +39,7 @@ export class PostgresBorrowerRepository implements BorrowerRepository {
       privacyConsentOn: asNullableString(row.privacy_consent_on),
       createdOn: asString(row.created_on),
       collectorId: asNullableString(row.collector_id),
+      employeeCode: asNullableString(row.employee_code),
     };
   }
 
@@ -46,10 +47,10 @@ export class PostgresBorrowerRepository implements BorrowerRepository {
     await runStatement(
       this.db,
       `INSERT INTO borrowers
-         (id, organization_id, full_name, national_id_enc, national_id_hash, phone, address, status, privacy_consent_at, collector_id)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9::date, $10)
+         (id, organization_id, full_name, national_id_enc, national_id_hash, phone, address, status, privacy_consent_at, collector_id, employee_code)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9::date, $10, $11)
        ON CONFLICT (id) DO UPDATE SET full_name = EXCLUDED.full_name, phone = EXCLUDED.phone,
-         address = EXCLUDED.address, status = EXCLUDED.status`,
+         address = EXCLUDED.address, status = EXCLUDED.status, employee_code = EXCLUDED.employee_code`,
       // Al corregir un cliente NO se toca su cobrador: eso solo cambia con asignar o reasignar la cartera.
       [
         borrower.id,
@@ -62,8 +63,18 @@ export class PostgresBorrowerRepository implements BorrowerRepository {
         borrower.status,
         borrower.privacyConsentOn,
         borrower.collectorId,
+        borrower.employeeCode,
       ],
     );
+  }
+
+  async employeeCodeTaken(organizationId: string, code: string, exceptId: string | null): Promise<boolean> {
+    const [row] = await selectRows(
+      this.db,
+      "SELECT 1 AS taken FROM borrowers WHERE organization_id = $1 AND lower(employee_code) = lower($2) AND ($3::uuid IS NULL OR id <> $3) LIMIT 1",
+      [organizationId, code, exceptId],
+    );
+    return Boolean(row);
   }
 
   async findById(organizationId: string, id: string): Promise<Borrower | null> {
@@ -103,6 +114,18 @@ export class PostgresBorrowerRepository implements BorrowerRepository {
       [organizationId, [...ids]],
     );
     return new Map(rows.map((row) => [asString(row.id), asString(row.full_name)]));
+  }
+
+  async collaboratorsByIds(organizationId: string, ids: readonly string[]): Promise<Map<string, { fullName: string; employeeCode: string | null }>> {
+    if (ids.length === 0) {
+      return new Map();
+    }
+    const rows = await selectRows(
+      this.db,
+      "SELECT id, full_name, employee_code FROM borrowers WHERE organization_id = $1 AND id = ANY($2::uuid[])",
+      [organizationId, [...ids]],
+    );
+    return new Map(rows.map((row) => [asString(row.id), { fullName: asString(row.full_name), employeeCode: asNullableString(row.employee_code) }]));
   }
 
   /**

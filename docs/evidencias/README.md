@@ -71,8 +71,10 @@ Capturas del sistema funcionando, tomadas el 27 de noviembre de 2026 con la **or
 | 64 | [Arma tu sistema](64-arma-tu-sistema.png) | Núcleo y módulos con su precio mensual: el negocio paga solo lo que usa (precios sugeridos en la base local; los reales los fija la plataforma) |
 | 65 | [Ranking de confianza](65-ranking-de-confianza.png) | Página pública: negocios verificados ordenados por su Índice de Confianza, con los pesos a la vista |
 | 66 | [¿Cuánto te costaría?](66-cuanto-te-costaria.png) | Calculadora de la portada: total, cuota y TEA según 3 ofertas reales del mercado, y los tres tipos de negocio |
+| 67 | [Planilla de deducciones](67-planilla-de-deducciones.png) | Cooperativa Empleados Copán: lo que se descuenta a cada colaborador el 15 de diciembre, por código de empleado, con su desglose. Es una fecha futura: se puede revisar y enviar el CSV a Recursos Humanos, y se aplica el día de pago |
+| 68 | [Planilla aplicada](68-planilla-aplicada.png) | La planilla del 30 de noviembre ya aplicada: un pago con su recibo por colaborador (REC-000001 a REC-000006), todo en una sola operación |
 
-Las capturas 62 a 66 se tomaron el 11 de diciembre de 2026 en la base local de pruebas, cargada con `db:reset:demo --sample` y `db:mercado` (todos los negocios y personas son inventados).
+Las capturas 62 a 68 se tomaron el 11 de diciembre de 2026 en la base local de pruebas, cargada con `db:reset:demo --sample` y `db:mercado`, con sus tres partes (todos los negocios y personas son inventados).
 
 Las capturas 56 a 61 se tomaron el 7 de diciembre de 2026 en la base local de pruebas (todo ficticio). La 61 es el lector de comprobantes leyendo, en el navegador, una imagen de un comprobante inventado.
 

@@ -115,6 +115,8 @@ export const createBorrowerRequest = z.object({
   phone: text(30).optional(),
   address: text(300).optional(),
   privacyConsent: z.boolean(),
+  /** Código de empleado (empresas que prestan a sus colaboradores). */
+  employeeCode: text(30).optional(),
   /** Si el DNI tiene una alerta de incumplimiento en la red, por qué el negocio decide registrarlo igual. */
   alertAcknowledgement: text(300).optional(),
 });
@@ -126,6 +128,7 @@ export const updateBorrowerRequest = z
     phone: text(30).nullable(),
     address: text(300).nullable(),
     status: z.enum(["ACTIVE", "INACTIVE", "BLOCKED"]),
+    employeeCode: text(30).nullable(),
   })
   .partial();
 export type UpdateBorrowerRequest = z.infer<typeof updateBorrowerRequest>;
@@ -249,6 +252,16 @@ export type InstallmentSaleRequest = z.infer<typeof installmentSaleRequest>;
 /** Entregar el artículo: solo se dice cómo se cobró la prima (si hay prima). */
 export const deliverSaleRequest = z.object({ downPaymentMethod: z.enum(PAYMENT_METHODS).default("CASH") });
 export type DeliverSaleRequest = z.infer<typeof deliverSaleRequest>;
+
+// ---------- Planilla de deducciones (empresas que prestan a sus colaboradores) ----------
+
+/** La fecha de pago de la planilla: lo que vence hasta ese día es lo que se deduce. */
+export const payrollQuery = z.object({ payDate: isoDate });
+export type PayrollQuery = z.infer<typeof payrollQuery>;
+
+/** Aplicar la planilla de esa fecha: un pago (con su recibo) por cada colaborador que tenía deducción. */
+export const applyPayrollRequest = z.object({ payDate: isoDate });
+export type ApplyPayrollRequest = z.infer<typeof applyPayrollRequest>;
 
 export const loanListQuery = z.object({
   status: z.enum(LOAN_STATUSES).optional(),

@@ -27,7 +27,7 @@ export function csvCell(value: string | number | null | undefined): string {
   return /[",\r\n;]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
 }
 
-function toCsv(header: string[], rows: Array<Array<string | number | null | undefined>>): string {
+export function toCsv(header: string[], rows: Array<Array<string | number | null | undefined>>): string {
   const lines = [header, ...rows].map((row) => row.map(csvCell).join(","));
   return `﻿${lines.join("\r\n")}\r\n`;
 }

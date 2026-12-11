@@ -11,13 +11,15 @@ import { runCli } from "./run-cli";
 
 const USO = `Uso: pnpm --filter @app/api db:mercado --yes
 
-AGREGA (no borra nada) el mercado de ofertas para la demostración, en dos partes:
+AGREGA (no borra nada) el mercado de ofertas para la demostración, en tres partes:
   base        Financiera Occidente y Préstamos La Esperanza (Copán, verificados, con 6 y 11 créditos pagados), una solicitud de acceso
               pendiente y Juan Pérez pidiendo L 15,000 con las dos ofertas.
   ampliación  Créditos El Roble (prestamista) y Comercial La Económica (casa comercial), los dos en Copán y con créditos pagados;
               María López pidiendo una refrigeradora a plazos (oferta de la casa comercial) y Ana Rodríguez pidiendo L 8,000
               (oferta de El Roble). Con esto la calculadora de la portada tiene 3 ofertas reales de dinero en Copán.
-Carga solo la parte que falte: si la base ya estaba, agrega la ampliación. Si las dos ya estaban, no hace nada.
+  empresa     Cooperativa Empleados Copán (empresa que presta a sus colaboradores): seis colaboradores con código de empleado y
+              crédito de cuotas quincenales, y la planilla de la quincena anterior ya aplicada, con un recibo por persona.
+Carga solo las partes que falten. Si todas ya estaban, no hace nada.
   catálogo    Si Comercial La Económica ya estaba pero sin catálogo (se cargó antes de que existiera), le agrega sus 5 artículos,
               una venta a plazos entregada a mitad de pago y otra por entregar. No repite su historial.
 Quienes piden crédito tienen su identidad verificada y sus solicitudes vencen a los 7 días de cargarlas.
@@ -57,7 +59,7 @@ await runCli(async () => {
       return fila ? String(fila.organization_id) : null;
     };
     if (faltan.length === 0 && !(await comercioSinCatalogo())) {
-      console.error("\nNo se hizo nada: las dos partes del mercado de ejemplo (y el catálogo de la casa comercial) ya estaban cargadas.");
+      console.error("\nNo se hizo nada: las tres partes del mercado de ejemplo (y el catálogo de la casa comercial) ya estaban cargadas.");
       process.exitCode = 1;
       return;
     }
@@ -82,12 +84,19 @@ await runCli(async () => {
       return;
     }
 
-    console.log(`\n=== Mercado de ejemplo: se cargó ${faltan.map((parte) => (parte === "base" ? "la base" : "la ampliación")).join(" y ")} ===`);
+    const NOMBRE_DE_PARTE: Record<ParteDelMercado, string> = { base: "la base", ampliacion: "la ampliación", empresa: "la empresa" };
+    console.log(`\n=== Mercado de ejemplo: se cargó ${faltan.map((parte) => NOMBRE_DE_PARTE[parte]).join(" y ")} ===`);
     for (const lender of resumen.prestamistas) {
-      const tipo = lender.tipo === "COMMERCE" ? "casa comercial" : "prestamista";
-      console.log(`\n• ${lender.negocio} (${tipo}, ${lender.creditosPagados} créditos pagados)`);
+      const tipo = lender.tipo === "COMMERCE" ? "casa comercial" : lender.tipo === "EMPLOYER" ? "empresa" : "prestamista";
+      const historial = lender.planilla ? `${lender.planilla.colaboradores} colaboradores con crédito` : `${lender.creditosPagados} créditos pagados`;
+      console.log(`\n• ${lender.negocio} (${tipo}, ${historial})`);
       console.log(`    entra con ${lender.correo} · contraseña provisional: ${lender.contrasenaProvisional}`);
-      console.log(`    le ofreció a ${lender.oferta.para} ${lender.oferta.tasa} → costo real al año ${(lender.oferta.teaBp / 100).toFixed(2)} %, total ${formatCents(lender.oferta.totalCents)}`);
+      if (lender.oferta) {
+        console.log(`    le ofreció a ${lender.oferta.para} ${lender.oferta.tasa} → costo real al año ${(lender.oferta.teaBp / 100).toFixed(2)} %, total ${formatCents(lender.oferta.totalCents)}`);
+      }
+      if (lender.planilla) {
+        console.log(`    la planilla del ${lender.planilla.aplicada} ya está aplicada; la siguiente se aplica en vivo desde «Planilla»`);
+      }
     }
     if (resumen.solicitudPendiente) {
       console.log(`\n• Pendiente de revisar en la plataforma: ${resumen.solicitudPendiente}`);
@@ -95,7 +104,8 @@ await runCli(async () => {
     for (const persona of resumen.solicitantes) {
       console.log(`\n• ${persona.nombre} pide ${persona.pide}. Entra con ${persona.telefono} y la contraseña ${persona.contrasena} en /login?negocio=plataforma`);
     }
-    console.log("\nAnota esas contraseñas ahora: no se vuelven a mostrar. Crédito Inteligente (Copán) todavía no ofertó: se hace en vivo.");
+    const quedaOfertaEnVivo = faltan.some((parte) => parte !== "empresa");
+    console.log(`\nAnota esas contraseñas ahora: no se vuelven a mostrar.${quedaOfertaEnVivo ? " Crédito Inteligente (Copán) todavía no ofertó: se hace en vivo." : ""}`);
   } finally {
     await pool.end();
   }

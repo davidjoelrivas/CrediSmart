@@ -39,6 +39,9 @@
       "name": "Catálogo y venta a plazos"
     },
     {
+      "name": "Planilla de deducciones"
+    },
+    {
       "name": "Pagos y recibos"
     },
     {
@@ -3381,6 +3384,10 @@
                   "privacyConsent": {
                     "type": "boolean"
                   },
+                  "employeeCode": {
+                    "type": "string",
+                    "maxLength": 30
+                  },
                   "alertAcknowledgement": {
                     "type": "string",
                     "maxLength": 300
@@ -3641,6 +3648,17 @@
                       "ACTIVE",
                       "INACTIVE",
                       "BLOCKED"
+                    ]
+                  },
+                  "employeeCode": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "maxLength": 30
+                      },
+                      {
+                        "type": "null"
+                      }
                     ]
                   }
                 }
@@ -5645,6 +5663,7 @@
                       "PRESCREENING",
                       "MARKETPLACE",
                       "CATALOG",
+                      "PAYROLL",
                       "BRANDING",
                       "API"
                     ]
@@ -14942,6 +14961,425 @@
         }
       }
     },
+    "/api/v1/payroll": {
+      "get": {
+        "tags": [
+          "Planilla de deducciones"
+        ],
+        "summary": "Lo que se descuenta a cada colaborador en una fecha de pago (todo lo vencido hasta ese día)",
+        "description": "Requiere sesión y el permiso `payroll:read`.",
+        "operationId": "GET_api_v1_payroll",
+        "parameters": [
+          {
+            "name": "payDate",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+            }
+          }
+        ],
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "responses": {
+          "400": {
+            "description": "Datos con formato inválido",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sin sesión o sesión vencida",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Sin permiso para esto",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No existe (o es de otro negocio)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflicto con el estado actual",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Regla de negocio no cumplida (el mensaje dice cuál)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Demasiadas solicitudes",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "2XX": {
+            "description": "Correcto",
+            "content": {
+              "application/json": {}
+            }
+          }
+        },
+        "x-permission": "payroll:read"
+      }
+    },
+    "/api/v1/payroll/apply": {
+      "post": {
+        "tags": [
+          "Planilla de deducciones"
+        ],
+        "summary": "Aplicar la planilla: un pago con su recibo por colaborador, todo o nada e idempotente",
+        "description": "Requiere sesión y el permiso `payroll:apply`.",
+        "operationId": "POST_api_v1_payroll_apply",
+        "parameters": [],
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "responses": {
+          "400": {
+            "description": "Datos con formato inválido",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sin sesión o sesión vencida",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Sin permiso para esto",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No existe (o es de otro negocio)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflicto con el estado actual",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Regla de negocio no cumplida (el mensaje dice cuál)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Demasiadas solicitudes",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "2XX": {
+            "description": "Correcto",
+            "content": {
+              "application/json": {}
+            }
+          }
+        },
+        "x-permission": "payroll:apply",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "payDate": {
+                    "type": "string",
+                    "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                  }
+                },
+                "required": [
+                  "payDate"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/payroll/deductions.csv": {
+      "get": {
+        "tags": [
+          "Planilla de deducciones"
+        ],
+        "summary": "La planilla en CSV para Recursos Humanos (protegido contra fórmulas)",
+        "description": "Requiere sesión y el permiso `payroll:read`.",
+        "operationId": "GET_api_v1_payroll_deductions_csv",
+        "parameters": [
+          {
+            "name": "payDate",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+            }
+          }
+        ],
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "responses": {
+          "400": {
+            "description": "Datos con formato inválido",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sin sesión o sesión vencida",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Sin permiso para esto",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No existe (o es de otro negocio)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflicto con el estado actual",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Regla de negocio no cumplida (el mensaje dice cuál)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Demasiadas solicitudes",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "2XX": {
+            "description": "Correcto",
+            "content": {
+              "text/csv": {}
+            }
+          }
+        },
+        "x-permission": "payroll:read"
+      }
+    },
+    "/api/v1/payroll/runs": {
+      "get": {
+        "tags": [
+          "Planilla de deducciones"
+        ],
+        "summary": "Las planillas ya aplicadas, por fecha de pago",
+        "description": "Requiere sesión y el permiso `payroll:read`.",
+        "operationId": "GET_api_v1_payroll_runs",
+        "parameters": [],
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "responses": {
+          "400": {
+            "description": "Datos con formato inválido",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sin sesión o sesión vencida",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Sin permiso para esto",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No existe (o es de otro negocio)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflicto con el estado actual",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Regla de negocio no cumplida (el mensaje dice cuál)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Demasiadas solicitudes",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "2XX": {
+            "description": "Correcto",
+            "content": {
+              "application/json": {}
+            }
+          }
+        },
+        "x-permission": "payroll:read"
+      }
+    },
     "/api/v1/plan": {
       "get": {
         "tags": [
@@ -18706,7 +19144,7 @@
                 "type": "object",
                 "properties": {
                   "enabled": {
-                    "maxItems": 7,
+                    "maxItems": 8,
                     "type": "array",
                     "items": {
                       "type": "string",
@@ -18716,6 +19154,7 @@
                         "PRESCREENING",
                         "MARKETPLACE",
                         "CATALOG",
+                        "PAYROLL",
                         "BRANDING",
                         "API"
                       ]

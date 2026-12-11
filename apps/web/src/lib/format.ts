@@ -82,6 +82,7 @@ export const AUDIT_ACTION_LABELS: Record<string, string> = {
   PRODUCT_CREATED: "Artículo agregado al catálogo",
   PRODUCT_UPDATED: "Artículo modificado",
   PAYMENT_REGISTERED: "Pago registrado",
+  PAYROLL_APPLIED: "Planilla aplicada",
   PAYMENT_REVERSED: "Pago revertido",
   LOAN_EXTENDED: "Prórroga de cuotas",
   PAYMENT_REPORTED: "Pago reportado por el cliente",

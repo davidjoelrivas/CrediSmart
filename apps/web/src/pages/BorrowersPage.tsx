@@ -11,7 +11,7 @@ import { BORROWER_STATUS_LABELS, formatDate, labelOf } from "../lib/format";
 import { Pager } from "../components/Pager";
 import { useBorrowersPage } from "../lib/queries";
 import { dniText, phoneText } from "../lib/input-filters";
-import { useVocabulary } from "../lib/vocabulary";
+import { useEmployeeCodes, useVocabulary } from "../lib/vocabulary";
 
 export function statusTone(status: BorrowerView["status"]) {
   return status === "ACTIVE" ? "ok" : status === "BLOCKED" ? "danger" : "neutral";
@@ -21,15 +21,16 @@ function NewBorrowerModal({ onClose, initial }: { onClose: () => void; initial?:
   const queryClient = useQueryClient();
   const navigate = useNavigate();
   const toast = useToast();
-  const [form, setForm] = useState({ fullName: initial?.fullName ?? "", nationalId: "", phone: initial?.phone ?? "", address: "", privacyConsent: false });
+  const [form, setForm] = useState({ fullName: initial?.fullName ?? "", nationalId: "", phone: initial?.phone ?? "", address: "", employeeCode: "", privacyConsent: false });
   const [alertAcknowledgement, setAlertAcknowledgement] = useState("");
   const words = useVocabulary();
+  const employeeCodes = useEmployeeCodes();
 
   const create = useMutation({
     mutationFn: (body: CreateBorrowerRequest) => api<{ borrower: BorrowerView }>("/borrowers", { method: "POST", body }),
     onSuccess: ({ borrower }) => {
       void queryClient.invalidateQueries({ queryKey: ["borrowers"] });
-      toast("Cliente registrado.");
+      toast(`${words.borrower} registrado.`);
       onClose();
       navigate(`/clientes/${borrower.id}`);
     },
@@ -42,6 +43,7 @@ function NewBorrowerModal({ onClose, initial }: { onClose: () => void; initial?:
       nationalId: form.nationalId,
       phone: form.phone || undefined,
       address: form.address || undefined,
+      employeeCode: form.employeeCode.trim() || undefined,
       privacyConsent: form.privacyConsent,
       alertAcknowledgement: alertAcknowledgement.trim() || undefined,
     });
@@ -67,6 +69,11 @@ function NewBorrowerModal({ onClose, initial }: { onClose: () => void; initial?:
           <Field label="Dirección" wide>
             {(props) => <input {...props} value={form.address} onChange={set("address")} autoComplete="off" />}
           </Field>
+          {employeeCodes ? (
+            <Field label="Código de empleado (opcional)" hint="Como aparece en tu planilla; no se repite">
+              {(props) => <input {...props} value={form.employeeCode} onChange={set("employeeCode")} maxLength={30} autoComplete="off" placeholder="EMP-0012" />}
+            </Field>
+          ) : null}
         </div>
         <AlertCheckNotice nationalId={form.nationalId} acknowledgement={alertAcknowledgement} onAcknowledgementChange={setAlertAcknowledgement} />
         <label className="check">
@@ -82,7 +89,7 @@ function NewBorrowerModal({ onClose, initial }: { onClose: () => void; initial?:
             Cancelar
           </Button>
           <Button type="submit" loading={create.isPending} disabled={!form.fullName || !form.nationalId || !form.privacyConsent}>
-            Guardar cliente
+            Guardar {words.borrower.toLowerCase()}
           </Button>
         </div>
       </form>

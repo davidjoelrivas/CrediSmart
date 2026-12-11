@@ -2,9 +2,9 @@ import { describe, expect, it } from "vitest";
 import { MIN_OFFERS_FOR_ESTIMATE } from "@app/contracts";
 import { PLATFORM_ORGANIZATION_ID } from "../shared/application/platform";
 import { createMemoryServices } from "../testing/memory-services";
-import { CORREO_DE_LA_CASA_COMERCIAL, cargarCatalogoDeEjemplo, cargarMercadoDeEjemplo, correosDe, type ParteDelMercado, telefonosDe } from "./mercado-ejemplo";
+import { CORREO_DE_LA_CASA_COMERCIAL, cargarCatalogoDeEjemplo, cargarMercadoDeEjemplo, correosDe, type ParteDelMercado, quincenaAnterior, telefonosDe } from "./mercado-ejemplo";
 
-async function cargar(partes?: ParteDelMercado[]) {
+async function cargar(partes?: ParteDelMercado[], conHistorial = false) {
   const system = createMemoryServices({ today: "2026-12-05", requireFunds: true });
   const admin = await system.services.createUser.execute({
     organizationId: PLATFORM_ORGANIZATION_ID,
@@ -16,6 +16,7 @@ async function cargar(partes?: ParteDelMercado[]) {
   const deps = {
     admin: { organizationId: PLATFORM_ORGANIZATION_ID, actorId: admin.id },
     duenoDe: async (organizationId: string) => (await system.users.listByOrganization(organizationId)).find((user) => user.role === "OWNER")!.id,
+    ...(conHistorial ? { reloj: system.harness.clock } : {}),
   };
   const resumen = await cargarMercadoDeEjemplo(system.services, deps, partes);
   return { system, resumen, deps };
@@ -35,7 +36,7 @@ async function cuentaDe(system: Awaited<ReturnType<typeof cargar>>["system"], te
 }
 
 describe("mercado de ejemplo para la demostración", () => {
-  it("deja cuatro negocios verificados con su oferta, una solicitud pendiente y tres personas con su solicitud abierta", async () => {
+  it("deja cinco negocios verificados (cuatro con su oferta y la empresa), una solicitud pendiente y tres personas con su solicitud abierta", async () => {
     const { resumen } = await cargar();
 
     expect(resumen.prestamistas.map((prestamista) => [prestamista.negocio, prestamista.tipo])).toEqual([
@@ -43,13 +44,17 @@ describe("mercado de ejemplo para la demostración", () => {
       ["Préstamos La Esperanza", "LENDER"],
       ["Créditos El Roble", "LENDER"],
       ["Comercial La Económica", "COMMERCE"],
+      ["Cooperativa Empleados Copán", "EMPLOYER"],
     ]);
     for (const prestamista of resumen.prestamistas) {
       expect(prestamista.contrasenaProvisional.length).toBeGreaterThanOrEqual(10);
-      expect(prestamista.oferta.teaBp).toBeGreaterThan(0);
-      expect(prestamista.oferta.totalCents).toBeGreaterThan(0);
     }
-    expect(resumen.prestamistas.map((prestamista) => prestamista.oferta.para)).toEqual(["Juan Pérez", "Juan Pérez", "Ana Rodríguez", "María López"]);
+    for (const prestamista of resumen.prestamistas.filter((item) => item.tipo !== "EMPLOYER")) {
+      expect(prestamista.oferta?.teaBp).toBeGreaterThan(0);
+      expect(prestamista.oferta?.totalCents).toBeGreaterThan(0);
+    }
+    // La empresa no oferta en el mercado: le presta solo a su gente.
+    expect(resumen.prestamistas.map((prestamista) => prestamista.oferta?.para ?? null)).toEqual(["Juan Pérez", "Juan Pérez", "Ana Rodríguez", "María López", null]);
     expect(resumen.solicitudPendiente).toBe("Inversiones Río Blanco");
     expect(resumen.solicitantes.map((persona) => persona.telefono)).toEqual(["9955-5001", "9955-5002", "9955-5003"]);
     // Las contraseñas se escriben en vivo: sin tildes ni espacios.
@@ -70,8 +75,8 @@ describe("mercado de ejemplo para la demostración", () => {
     const [primera, segunda] = mias[0]!.offers;
     expect(primera!.aprBp).toBeLessThanOrEqual(segunda!.aprBp);
     // La tasa nominal más baja no es la más barata: por eso se compara por costo real.
-    const deJuan = resumen.prestamistas.filter((prestamista) => prestamista.oferta.para === "Juan Pérez");
-    const masBaja = deJuan.reduce((a, b) => (a.oferta.teaBp <= b.oferta.teaBp ? a : b));
+    const deJuan = resumen.prestamistas.filter((prestamista) => prestamista.oferta?.para === "Juan Pérez");
+    const masBaja = deJuan.reduce((a, b) => (a.oferta!.teaBp <= b.oferta!.teaBp ? a : b));
     expect(primera!.lenderName).toBe(masBaja.negocio);
   });
 
@@ -131,11 +136,46 @@ describe("mercado de ejemplo para la demostración", () => {
     expect(base.filter((dato) => ampliacion.includes(dato))).toEqual([]);
     expect(correosDe("base")).toContain("gerencia@financiera-occidente.com");
     expect(telefonosDe("ampliacion")).toEqual(["9955-5002", "9955-5003"]);
+    expect(correosDe("empresa")).toEqual(["rrhh@cooperativa-copan.com"]);
+    expect(telefonosDe("empresa")).toEqual([]);
   });
 
   it("no se puede cargar dos veces la misma parte", async () => {
     const { system, deps } = await cargar();
 
     await expect(cargarMercadoDeEjemplo(system.services, deps, ["ampliacion"])).rejects.toThrow();
+  });
+
+  it("la empresa tiene seis colaboradores con código, la planilla de la quincena anterior aplicada y la de hoy por aplicar", async () => {
+    const { system, resumen } = await cargar(["empresa"], true);
+    const empresa = resumen.prestamistas[0]!;
+    expect(empresa).toMatchObject({ negocio: "Cooperativa Empleados Copán", tipo: "EMPLOYER", oferta: null, planilla: { colaboradores: 6, aplicada: "2026-11-30" } });
+    expect(system.harness.clock.date).toBe("2026-12-05");
+    const owner = await (async () => {
+      for (const organization of await system.platform.listOrganizations()) {
+        const found = (await system.users.listByOrganization(organization.id)).find((user) => user.role === "OWNER" && user.email === "rrhh@cooperativa-copan.com");
+        if (found) return found;
+      }
+      return null;
+    })();
+    const context = { organizationId: owner!.organizationId, actorId: owner!.id };
+
+    const aplicada = await system.services.payrollQueries.preview(context, "2026-11-30");
+    expect(aplicada.rows.map((row) => row.employeeCode)).toEqual(["EMP-0101", "EMP-0102", "EMP-0103", "EMP-0104", "EMP-0105", "EMP-0106"]);
+    expect(aplicada.rows.every((row) => row.applied && row.installments.join() === "1" && row.receiptFolio !== null)).toBe(true);
+    expect(await system.services.payrollQueries.runs(context)).toEqual([expect.objectContaining({ payDate: "2026-11-30", count: 6 })]);
+    // La próxima quincena tiene la segunda cuota de todos; el contrato lleva la cláusula de deducción.
+    const siguiente = await system.services.payrollQueries.preview(context, "2026-12-15");
+    expect(siguiente.rows.map((row) => [row.installments, row.applied])).toEqual(Array.from({ length: 6 }, () => [[2], false]));
+    const contrato = await system.services.contractQueries.forLoan(context, siguiente.rows[0]!.loanId);
+    expect(contrato.payrollDeduction).toEqual({ employeeCode: "EMP-0101" });
+  });
+
+  it("la quincena anterior es el 15 o el último día del mes", () => {
+    expect(quincenaAnterior("2026-12-05")).toBe("2026-11-30");
+    expect(quincenaAnterior("2026-12-15")).toBe("2026-11-30");
+    expect(quincenaAnterior("2026-12-16")).toBe("2026-12-15");
+    expect(quincenaAnterior("2027-01-10")).toBe("2026-12-31");
+    expect(quincenaAnterior("2027-03-01")).toBe("2027-02-28");
   });
 });

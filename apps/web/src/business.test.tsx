@@ -9,7 +9,7 @@ import { mockServer, owner, renderAt } from "./test-utils";
 beforeEach(() => vi.unstubAllGlobals());
 afterEach(() => vi.unstubAllGlobals());
 
-const allOn = { TEAM: true, ACCOUNTING: true, PRESCREENING: true, MARKETPLACE: true, CATALOG: true, BRANDING: true, API: true };
+const allOn = { TEAM: true, ACCOUNTING: true, PRESCREENING: true, MARKETPLACE: true, CATALOG: true, PAYROLL: true, BRANDING: true, API: true };
 
 const business: BusinessProfileView = {
   name: "Inversiones Paz S. de R.L.",
@@ -18,10 +18,10 @@ const business: BusinessProfileView = {
   slug: "muebles-paz",
   color: null,
   hasLogo: false,
-  modules: { ...allOn, MARKETPLACE: false },
+  modules: { ...allOn, MARKETPLACE: false, PAYROLL: false },
 };
 
-const prices: ModulePricesView = { CORE: 1500, TEAM: 1000, ACCOUNTING: 800, PRESCREENING: 500, MARKETPLACE: 1000, CATALOG: 800, BRANDING: 500, API: 1500 };
+const prices: ModulePricesView = { CORE: 1500, TEAM: 1000, ACCOUNTING: 800, PRESCREENING: 500, MARKETPLACE: 1000, CATALOG: 800, PAYROLL: 1500, BRANDING: 500, API: 1500 };
 
 const withBusiness = (profile: BusinessProfileView, base: SessionUser = owner): SessionUser => ({ ...base, business: profile });
 const unauthenticated = { status: 401, body: { error: { code: "UNAUTHORIZED", message: "x" } } };
@@ -78,9 +78,9 @@ describe("Mi sistema (dueño)", () => {
     expect(within(card).getByText("Casa comercial (vende a plazos)")).toBeInTheDocument();
     const market = within(card).getByText("Mercado de solicitudes").closest("li")!;
     expect(within(market).getByText("Apagado")).toBeInTheDocument();
-    // Encendidos: núcleo 15 + equipo 10 + contabilidad 8 + precalificación 5 + catálogo 8 + marca 5 + API 15.
+    // Encendidos: núcleo 15 + equipo 10 + contabilidad 8 + precalificación 5 + catálogo 8 + marca 5 + API 15 (la planilla, apagada).
     expect(await within(card).findByText("US$ 66 al mes")).toBeInTheDocument();
-    expect(within(card).getAllByRole("button", { name: "Pedir" })).toHaveLength(1);
+    expect(within(card).getAllByRole("button", { name: "Pedir" })).toHaveLength(2);
 
     await user.click(within(market).getByRole("button", { name: "Pedir" }));
 
@@ -208,7 +208,7 @@ describe("plataforma: módulos, tipo y precios", () => {
 
     renderAt("/");
     await user.click(await screen.findByRole("tab", { name: "Prestamistas" }));
-    expect(await screen.findByText(/7 de 7 módulos/)).toBeInTheDocument();
+    expect(await screen.findByText(/8 de 8 módulos/)).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Módulos de Crédito Inteligente" }));
 
     const dialog = await screen.findByRole("dialog", { name: "Sistema de Crédito Inteligente" });
@@ -216,7 +216,7 @@ describe("plataforma: módulos, tipo y precios", () => {
     await user.click(within(dialog).getByRole("checkbox", { name: /Mercado de solicitudes/ }));
     await user.click(within(dialog).getByRole("button", { name: "Guardar" }));
 
-    await waitFor(() => expect(server.last("PUT", `/platform/organizations/${lender.id}/modules`)!.body).toEqual({ enabled: ["TEAM", "ACCOUNTING", "PRESCREENING", "CATALOG", "BRANDING", "API"] }));
+    await waitFor(() => expect(server.last("PUT", `/platform/organizations/${lender.id}/modules`)!.body).toEqual({ enabled: ["TEAM", "ACCOUNTING", "PRESCREENING", "CATALOG", "PAYROLL", "BRANDING", "API"] }));
     expect(server.last("PUT", `/platform/organizations/${lender.id}/business-type`)!.body).toEqual({ businessType: "COMMERCE" });
   });
 

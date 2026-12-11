@@ -20,6 +20,8 @@ export interface Borrower {
   createdOn: string;
   /** El cobrador a cargo de este cliente (su cartera). Sin cobrador, solo lo ve el dueño. */
   collectorId: string | null;
+  /** Código de empleado (empresas que prestan a sus colaboradores): así lo encuentra Recursos Humanos en su planilla. */
+  employeeCode: string | null;
 }
 
 /** DNI hondureño: 13 dígitos (se acepta con guiones o espacios: 0801-1990-12345). */
@@ -58,6 +60,20 @@ export function cleanAddress(value: string | undefined | null): string | null {
   return address === "" ? null : address;
 }
 
+const EMPLOYEE_CODE_PATTERN = /^[\p{L}\p{N}][\p{L}\p{N} ._/-]*$/u;
+
+/** Código de empleado: opcional, hasta 30 caracteres, letras, números, espacios y . _ / - (por ejemplo «EMP-0012»). */
+export function cleanEmployeeCode(value: string | undefined | null): string | null {
+  const code = value?.trim().replace(/\s+/g, " ") ?? "";
+  if (code === "") {
+    return null;
+  }
+  if (code.length > 30 || !EMPLOYEE_CODE_PATTERN.test(code)) {
+    throw new ValidationError("El código de empleado admite hasta 30 letras, números, espacios y . _ / -");
+  }
+  return code;
+}
+
 /** 0801-1990-12345 → ****-****-12345: solo se ven los últimos 5 dígitos, suficientes para reconocerlo. */
 export function maskNationalId(nationalId: string): string {
   return `****-****-${nationalId.slice(-5)}`;
@@ -74,5 +90,6 @@ export function viewOf(borrower: Borrower): BorrowerView {
     privacyConsentOn: borrower.privacyConsentOn,
     createdOn: borrower.createdOn,
     collectorId: borrower.collectorId,
+    employeeCode: borrower.employeeCode,
   };
 }

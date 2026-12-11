@@ -258,7 +258,7 @@ describe("limpiar los datos del negocio y cargar el negocio de ejemplo", () => {
       reloj,
     });
     expect(reloj.date).toBe("2026-12-10");
-    expect(mercado.prestamistas).toHaveLength(4);
+    expect(mercado.prestamistas).toHaveLength(5);
 
     const ranking = await services.trustRanking.ranking({ limit: 20 });
     expect(ranking.entries.map((entry) => [entry.name, entry.completedLoans])).toEqual(
@@ -288,6 +288,11 @@ describe("limpiar los datos del negocio y cargar el negocio de ejemplo", () => {
       mercado.prestamistas.map((item) => item.negocio),
     ]);
     expect(conCatalogo.map((row) => row.name)).toEqual(["Comercial La Económica"]);
+    // La empresa cobra por planilla: seis colaboradores con código y la planilla de la quincena anterior aplicada, con su recibo.
+    expect(await cifra("SELECT count(*)::int AS total FROM borrowers WHERE employee_code IS NOT NULL")).toBe(6);
+    expect(await cifra("SELECT count(*)::int AS total FROM payroll_deductions WHERE pay_date = '2026-11-30'")).toBe(6);
+    expect(await cifra("SELECT count(*)::int AS total FROM payroll_deductions d JOIN receipts r ON r.payment_id = d.payment_id")).toBe(6);
+    expect(await cifra("SELECT count(*)::int AS total FROM organizations WHERE business_type = 'EMPLOYER' AND NOT ('PAYROLL' = ANY (disabled_modules))")).toBe(1);
     // La calculadora de la portada ya tiene con qué estimar en Copán.
     const costo = await services.marketCost.execute({ amountCents: 1_000_000, installments: 6, paymentFrequency: "MONTHLY", kind: "MONEY", department: "Copán" });
     expect(costo.sample).toBe(3);

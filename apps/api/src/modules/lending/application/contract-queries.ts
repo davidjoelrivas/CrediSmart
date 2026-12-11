@@ -31,14 +31,27 @@ export interface ContractData {
   issuedOn: string;
   /** Si es una venta a plazos: el artículo, su precio y la prima. El contrato dice «venta a plazos» en lugar de «préstamo». */
   sale: { itemName: string; priceCents: number; downPaymentCents: number } | null;
+  /**
+   * Si el negocio cobra por planilla (empresa que presta a sus colaboradores, módulo PAYROLL encendido): el contrato lleva la cláusula
+   * en que el colaborador autoriza la deducción de las cuotas vencidas de su salario. Es un BORRADOR que debe revisar un abogado.
+   */
+  payrollDeduction: { employeeCode: string | null } | null;
 }
 
 /** Arma los datos del contrato de un préstamo y deja constancia en la bitácora de que se generó. */
 export class ContractQueries {
-  constructor(private readonly deps: { unitOfWork: UnitOfWork<Repositories>; clock: Clock }) {}
+  constructor(
+    private readonly deps: {
+      unitOfWork: UnitOfWork<Repositories>;
+      clock: Clock;
+      /** ¿El negocio cobra por planilla? (módulo PAYROLL encendido). Sin esto, nunca. */
+      collectsByPayroll?: (organizationId: string) => Promise<boolean>;
+    },
+  ) {}
 
   async forLoan(context: RequestContext, loanId: string): Promise<ContractData> {
     const today = this.deps.clock.today();
+    const byPayroll = (await this.deps.collectsByPayroll?.(context.organizationId)) ?? false;
     return this.deps.unitOfWork.run(async (repositories) => {
       const loan = await repositories.loans.findById(context.organizationId, loanId);
       if (!loan) {
@@ -104,6 +117,7 @@ export class ContractQueries {
         graceDays: loan.graceDays,
         issuedOn: today,
         sale: sale ? { itemName: sale.itemName, priceCents: sale.priceCents, downPaymentCents: sale.downPaymentCents } : null,
+        payrollDeduction: byPayroll ? { employeeCode: borrower.employeeCode } : null,
       };
     });
   }

@@ -49,7 +49,7 @@ const lender: PlatformOrganizationView = {
   activeLoans: 6,
   plan: null,
   businessType: "LENDER",
-  modules: { TEAM: true, ACCOUNTING: true, PRESCREENING: true, MARKETPLACE: true, CATALOG: true, BRANDING: true, API: true },
+  modules: { TEAM: true, ACCOUNTING: true, PRESCREENING: true, MARKETPLACE: true, CATALOG: true, PAYROLL: true, BRANDING: true, API: true },
 };
 
 describe("portada pública", () => {

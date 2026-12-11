@@ -13,6 +13,7 @@ import type {
 } from "../../modules/collections/application/ports";
 import type { GuarantorRepository, LoanCodeSequence, LoanRepository, LoanRequestRepository } from "../../modules/lending/application/ports";
 import type { InstallmentSaleRepository, ProductRepository } from "../../modules/catalog/application/ports";
+import type { PayrollRepository } from "../../modules/payroll/application/ports";
 
 /** Repositorios que un caso de uso puede usar dentro de una misma transacción. */
 export interface Repositories {
@@ -36,4 +37,5 @@ export interface Repositories {
   audit: AuditLog;
   products: ProductRepository;
   installmentSales: InstallmentSaleRepository;
+  payroll: PayrollRepository;
 }

@@ -29,6 +29,10 @@ export interface BorrowerRepository {
   search(organizationId: string, search: BorrowerSearch): Promise<Borrower[]>;
   /** Cuántos clientes coinciden con la búsqueda (para paginar). */
   count(organizationId: string, text?: string, collectorId?: string | null): Promise<number>;
+  /** Nombre y código de empleado de varios clientes (para la planilla). */
+  collaboratorsByIds(organizationId: string, ids: readonly string[]): Promise<Map<string, { fullName: string; employeeCode: string | null }>>;
+  /** ¿Otro cliente del negocio ya tiene ese código de empleado? (sin importar mayúsculas) */
+  employeeCodeTaken(organizationId: string, code: string, exceptId: string | null): Promise<boolean>;
   /** Pone (o quita, con null) el cobrador de varios clientes a la vez. Devuelve a cuántos cambió. */
   assignCollector(organizationId: string, borrowerIds: readonly string[], collectorId: string | null): Promise<number>;
   /** Quién cobra a cada cliente (null = sin cobrador). */

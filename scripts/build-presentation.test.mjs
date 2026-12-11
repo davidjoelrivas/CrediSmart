@@ -38,11 +38,11 @@ test("textoVisible ignora etiquetas y el contenido de script y style, también e
   assert.equal(textoVisible("<p>uno <b>dos</b></p><SCRIPT>malo()</script ><style>a{}</STYLE >tres").split(/\s+/).filter(Boolean).join(" "), "uno dos tres");
 });
 
-test("la presentación se genera completa: 26 diapositivas, todas las capturas y el código de verificación del curso", () => {
+test("la presentación se genera completa: 27 diapositivas, todas las capturas y el código de verificación del curso", () => {
   execFileSync(process.execPath, [join(root, "scripts", "build-presentation.mjs")], { cwd: root });
   const html = readFileSync(join(root, "docs", "presentacion.html"), "utf8");
 
-  assert.equal((html.match(/<section class="slide/g) ?? []).length, 26);
+  assert.equal((html.match(/<section class="slide/g) ?? []).length, 27);
   assert.equal((html.match(/<section class="slide[^"]*active/g) ?? []).length, 1, "solo la primera empieza visible");
   assert.ok((html.match(/LEARN-CAP-00A9235F/g) ?? []).length >= 3, "el código de verificación del curso no puede faltar");
   // Cada captura quedó incrustada (el archivo se abre sin internet).
