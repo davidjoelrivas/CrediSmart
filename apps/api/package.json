@@ -18,6 +18,7 @@
     "db:reset:demo": "tsx --env-file-if-exists=../../.env src/cli/reset-demo.ts",
     "db:reiniciar": "tsx --env-file-if-exists=../../.env src/cli/reiniciar-datos.ts",
     "db:mercado": "tsx --env-file-if-exists=../../.env src/cli/mercado-ejemplo.ts",
+    "db:volumen": "tsx --env-file-if-exists=../../.env src/cli/carga-volumen.ts",
     "api:docs": "tsx src/cli/export-openapi.ts",
     "users:create": "tsx --env-file-if-exists=../../.env src/cli/create-owner.ts",
     "platform:create-admin": "tsx --env-file-if-exists=../../.env src/cli/create-platform-admin.ts",
