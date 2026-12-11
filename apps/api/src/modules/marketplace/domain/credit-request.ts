@@ -1,3 +1,4 @@
+import type { ApplicantProfile, BusinessType, CreditKind } from "@app/contracts";
 import type { Frequency, InterestMethod } from "@app/domain";
 
 export type CreditRequestStatus = "OPEN" | "ACCEPTED" | "EXPIRED" | "CANCELLED";
@@ -13,6 +14,11 @@ export const MIN_REQUEST_CENTS = 50_000; // L 500
 export interface CreditRequest {
   id: string;
   applicantUserId: string;
+  /** Dinero o un artículo a plazos (desde la migración 0035; antes, dinero). */
+  kind: CreditKind;
+  itemDescription: string | null;
+  /** Su situación por rangos (asistente de 4 pasos); null en las solicitudes anteriores. */
+  profile: ApplicantProfile | null;
   amountCents: number;
   installments: number;
   paymentFrequency: Frequency;
@@ -48,6 +54,23 @@ export interface CreditOffer {
   createdAt: Date;
   /** Si el prestamista la corrigió (o la volvió a enviar después de retirarla), cuándo. */
   revisedAt: Date | null;
+}
+
+/**
+ * A quién le llega cada solicitud: el dinero a los prestamistas y el artículo a plazos a las casas comerciales.
+ * Una empresa que presta a sus colaboradores no atiende al público.
+ */
+const AUDIENCE: Record<CreditKind, BusinessType> = { MONEY: "LENDER", ITEM: "COMMERCE" };
+
+export function audienceOf(kind: CreditKind): BusinessType {
+  return AUDIENCE[kind];
+}
+
+/** Qué tipo de solicitudes atiende un negocio (null = ninguna). */
+export function kindServedBy(businessType: BusinessType): CreditKind | null {
+  if (businessType === "LENDER") return "MONEY";
+  if (businessType === "COMMERCE") return "ITEM";
+  return null;
 }
 
 /** La fecha (AAAA-MM-DD) de un instante, en la hora de Honduras (UTC-6, sin horario de verano). */

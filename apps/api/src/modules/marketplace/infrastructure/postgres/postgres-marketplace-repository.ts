@@ -2,21 +2,30 @@ import type { Pool } from "pg";
 import { asNullableString, asNumber, asString, runStatement, selectRows, type Row } from "../../../../shared/infrastructure/postgres/sql";
 import { newUuidV7 } from "../../../../shared/infrastructure/postgres/uuid";
 import type { CreditOffer, CreditRequest, CreditRequestStatus, OfferStatus } from "../../domain/credit-request";
-import type { LenderPlan, MarketMetricsView } from "@app/contracts";
-import type { HandoffInfo, LenderInfo, LenderTarget, MarketplaceRepository, NewNotification, NotificationRecord } from "../../application/ports";
+import { applicantProfile, type BusinessType, type CreditKind, type LenderPlan, type MarketMetricsView } from "@app/contracts";
+import type { HandoffInfo, LenderInfo, LenderTarget, MarketplaceRepository, NewNotification, NotificationRecord, OfferTerms } from "../../application/ports";
 
 /** Una zona muy activa no debe devolver una lista sin fin: se muestran las más recientes. */
 const MAX_OPEN_REQUESTS = 200;
 
 const REQUEST_COLUMNS = `id, applicant_user_id, amount, installments, payment_frequency, purpose, department, municipality, status,
-  consent_at, consent_version, created_at, expires_at, accepted_offer_id, to_char(accepted_on, 'YYYY-MM-DD') AS accepted_on, handoff_loan_request_id`;
+  consent_at, consent_version, created_at, expires_at, accepted_offer_id, to_char(accepted_on, 'YYYY-MM-DD') AS accepted_on, handoff_loan_request_id,
+  kind, item_description, profile`;
 /** Las mismas columnas, con el prefijo de la tabla (para consultas con JOIN). */
 const PREFIXED_REQUEST_COLUMNS = `r.id, r.applicant_user_id, r.amount, r.installments, r.payment_frequency, r.purpose, r.department, r.municipality, r.status,
-  r.consent_at, r.consent_version, r.created_at, r.expires_at, r.accepted_offer_id, to_char(r.accepted_on, 'YYYY-MM-DD') AS accepted_on, r.handoff_loan_request_id`;
+  r.consent_at, r.consent_version, r.created_at, r.expires_at, r.accepted_offer_id, to_char(r.accepted_on, 'YYYY-MM-DD') AS accepted_on, r.handoff_loan_request_id,
+  r.kind, r.item_description, r.profile`;
 const OFFER_COLUMNS = `id, request_id, lender_organization_id, offered_by, rate_bp, rate_period, interest_method, installments,
   payment_frequency, apr_bp, first_installment, total_to_pay, requirements, status, created_at, revised_at`;
 
 const dateOf = (value: unknown) => new Date(value as string | Date);
+
+/** El perfil se valida al leerlo: si la forma no es la esperada, se trata como si no lo hubiera (nunca se muestra algo a medias). */
+function profileOf(value: unknown): CreditRequest["profile"] {
+  if (value === null || value === undefined) return null;
+  const parsed = applicantProfile.safeParse(value);
+  return parsed.success ? parsed.data : null;
+}
 
 function requestOf(row: Row): CreditRequest {
   return {
@@ -36,6 +45,9 @@ function requestOf(row: Row): CreditRequest {
     acceptedOfferId: asNullableString(row.accepted_offer_id),
     acceptedOn: asNullableString(row.accepted_on),
     handoffLoanRequestId: asNullableString(row.handoff_loan_request_id),
+    kind: (asNullableString(row.kind) ?? "MONEY") as CreditKind,
+    itemDescription: asNullableString(row.item_description),
+    profile: profileOf(row.profile),
   };
 }
 
@@ -67,9 +79,25 @@ export class PostgresMarketplaceRepository implements MarketplaceRepository {
     await runStatement(
       this.pool,
       `INSERT INTO credit_requests (id, applicant_user_id, amount, installments, payment_frequency, purpose, department, municipality, status,
-         consent_at, consent_version, created_at, expires_at)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, 'OPEN', $9, $10, $11, $12)`,
-      [request.id, request.applicantUserId, request.amountCents, request.installments, request.paymentFrequency, request.purpose, request.department, request.municipality, request.consentAt, request.consentVersion, request.createdAt, request.expiresAt],
+         consent_at, consent_version, created_at, expires_at, kind, item_description, profile)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, 'OPEN', $9, $10, $11, $12, $13, $14, $15::jsonb)`,
+      [
+        request.id,
+        request.applicantUserId,
+        request.amountCents,
+        request.installments,
+        request.paymentFrequency,
+        request.purpose,
+        request.department,
+        request.municipality,
+        request.consentAt,
+        request.consentVersion,
+        request.createdAt,
+        request.expiresAt,
+        request.kind,
+        request.itemDescription,
+        request.profile === null ? null : JSON.stringify(request.profile),
+      ],
     );
   }
 
@@ -87,9 +115,13 @@ export class PostgresMarketplaceRepository implements MarketplaceRepository {
     return (await selectRows(this.pool, `SELECT ${REQUEST_COLUMNS} FROM credit_requests WHERE applicant_user_id = $1 ORDER BY created_at DESC`, [userId])).map(requestOf);
   }
 
-  async openRequestsInDepartment(department: string, now: Date): Promise<CreditRequest[]> {
+  async openRequestsInDepartment(department: string, kind: CreditKind, now: Date): Promise<CreditRequest[]> {
     return (
-      await selectRows(this.pool, `SELECT ${REQUEST_COLUMNS} FROM credit_requests WHERE department = $1 AND status = 'OPEN' AND expires_at > $2 ORDER BY created_at DESC LIMIT $3`, [department, now, MAX_OPEN_REQUESTS])
+      await selectRows(
+        this.pool,
+        `SELECT ${REQUEST_COLUMNS} FROM credit_requests WHERE department = $1 AND kind = $2 AND status = 'OPEN' AND expires_at > $3 ORDER BY created_at DESC LIMIT $4`,
+        [department, kind, now, MAX_OPEN_REQUESTS],
+      )
     ).map(requestOf);
   }
 
@@ -177,15 +209,16 @@ export class PostgresMarketplaceRepository implements MarketplaceRepository {
     }
   }
 
-  async lendersInDepartment(department: string): Promise<LenderTarget[]> {
+  async lendersInDepartment(department: string, businessType: BusinessType): Promise<LenderTarget[]> {
     const rows = await selectRows(
       this.pool,
       `SELECT o.id, o.name, array_agg(u.id::text) AS owners
        FROM organizations o
        JOIN users u ON u.organization_id = o.id AND u.role = 'OWNER' AND u.status = 'ACTIVE'
-       WHERE o.kind = 'LENDER' AND o.verification_status = 'VERIFIED' AND o.department = $1
+       WHERE o.kind = 'LENDER' AND o.verification_status = 'VERIFIED' AND o.department = $1 AND o.business_type = $2
+         AND NOT ('MARKETPLACE' = ANY (o.disabled_modules))
        GROUP BY o.id, o.name`,
-      [department],
+      [department, businessType],
     );
     return rows.map((row) => ({ organizationId: asString(row.id), name: asString(row.name), ownerUserIds: (row.owners as string[]).map(String) }));
   }
@@ -201,7 +234,8 @@ export class PostgresMarketplaceRepository implements MarketplaceRepository {
     }
     const rows = await selectRows(
       this.pool,
-      `SELECT id, name, department, municipality, verification_status, to_char(created_at AT TIME ZONE 'America/Tegucigalpa', 'YYYY-MM-DD') AS since
+      `SELECT id, name, department, municipality, verification_status, business_type,
+              to_char(created_at AT TIME ZONE 'America/Tegucigalpa', 'YYYY-MM-DD') AS since
        FROM organizations WHERE id = ANY($1::uuid[]) AND kind = 'LENDER'`,
       [[...new Set(organizationIds)]],
     );
@@ -212,9 +246,27 @@ export class PostgresMarketplaceRepository implements MarketplaceRepository {
         municipality: asNullableString(row.municipality),
         active: asString(row.verification_status) !== "SUSPENDED",
         verifiedSince: asNullableString(row.since),
+        businessType: asString(row.business_type) as BusinessType,
       });
     }
     return found;
+  }
+
+  async recentOfferTerms(kind: CreditKind, department: string | undefined, since: Date, limit: number): Promise<OfferTerms[]> {
+    const rows = await selectRows(
+      this.pool,
+      `SELECT o.rate_bp, o.rate_period, o.interest_method
+       FROM credit_offers o JOIN credit_requests r ON r.id = o.request_id
+       WHERE o.status <> 'WITHDRAWN' AND r.kind = $1 AND ($2::text IS NULL OR r.department = $2) AND o.created_at >= $3
+       ORDER BY o.created_at DESC
+       LIMIT $4`,
+      [kind, department ?? null, since, limit],
+    );
+    return rows.map((row) => ({
+      rateBp: asNumber(row.rate_bp),
+      ratePeriod: asString(row.rate_period) as OfferTerms["ratePeriod"],
+      interestMethod: asString(row.interest_method) as OfferTerms["interestMethod"],
+    }));
   }
 
   async handoffStatus(lenderOrganizationId: string, loanRequestId: string): Promise<HandoffInfo | null> {

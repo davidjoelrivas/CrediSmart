@@ -63,6 +63,7 @@ import type {
   CancelCreditRequest,
   DeleteApplicantAccount,
   ExportApplicantData,
+  MarketCost,
   MarketMetrics,
   MarketplaceQueries,
   ModerateCreditRequests,
@@ -207,6 +208,7 @@ export interface Services {
   /** El prestamista avisa su pago por transferencia y la plataforma lo confirma. */
   subscriptionNotices: SubscriptionNotices;
   marketMetrics: MarketMetrics;
+  marketCost: MarketCost;
   moderateCreditRequests: ModerateCreditRequests;
   /** Red de confianza: alerta de incumplimiento entre negocios, identidad de quien pide crédito e Índice de Confianza. */
   defaultAlerts: DefaultAlerts;

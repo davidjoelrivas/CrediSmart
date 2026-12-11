@@ -1,6 +1,6 @@
 import { parseArgs } from "node:util";
 import { formatCents } from "@app/contracts";
-import { CORREOS_DEL_EJEMPLO, cargarMercadoDeEjemplo, TELEFONO_DEL_SOLICITANTE } from "../demo/mercado-ejemplo";
+import { cargarMercadoDeEjemplo, correosDe, PARTES_DEL_MERCADO, type ParteDelMercado, telefonosDe } from "../demo/mercado-ejemplo";
 import { RelojDelEscenario } from "../demo/escenario-diciembre";
 import { composePostgresServices } from "../http/compose-postgres";
 import { SystemClock } from "../shared/infrastructure/system-clock";
@@ -11,12 +11,17 @@ import { runCli } from "./run-cli";
 
 const USO = `Uso: pnpm --filter @app/api db:mercado --yes
 
-AGREGA (no borra nada) el mercado de ofertas para la demostración: dos prestamistas del piloto verificados en Copán, una solicitud
-pendiente de revisión, una persona que pide L 15,000 (con su identidad verificada) y las ofertas de esos dos prestamistas.
-Cada prestamista trae créditos ya pagados desde septiembre (6 y 11), para que el ranking de confianza tenga números. Usa los mismos casos de uso del sistema.
+AGREGA (no borra nada) el mercado de ofertas para la demostración, en dos partes:
+  base        Financiera Occidente y Préstamos La Esperanza (Copán, verificados, con 6 y 11 créditos pagados), una solicitud de acceso
+              pendiente y Juan Pérez pidiendo L 15,000 con las dos ofertas.
+  ampliación  Créditos El Roble (prestamista) y Comercial La Económica (casa comercial), los dos en Copán y con créditos pagados;
+              María López pidiendo una refrigeradora a plazos (oferta de la casa comercial) y Ana Rodríguez pidiendo L 8,000
+              (oferta de El Roble). Con esto la calculadora de la portada tiene 3 ofertas reales de dinero en Copán.
+Carga solo la parte que falte: si la base ya estaba, agrega la ampliación. Si las dos ya estaban, no hace nada.
+Quienes piden crédito tienen su identidad verificada y sus solicitudes vencen a los 7 días de cargarlas.
   --yes   Confirma. Sin esto solo explica qué haría.
-Requiere haber aplicado las migraciones y tener una cuenta de administrador de plataforma (db:... platform:create-admin).
-Si ya se cargó antes, no lo repite. Los nombres de este ejemplo son inventados: no los uses con personas reales sin su permiso.`;
+Requiere haber aplicado las migraciones y tener una cuenta de administrador de plataforma (platform:create-admin).
+Los nombres de este ejemplo son inventados: no los uses con personas reales sin su permiso.`;
 
 await runCli(async () => {
   const { values } = parseArgs({ options: { yes: { type: "boolean" } } });
@@ -27,10 +32,18 @@ await runCli(async () => {
   }
   const pool = createPool(databaseConfigFromEnv());
   try {
-    const [yaCargado] = await selectRows(pool, "SELECT 1 AS hay FROM lender_applications WHERE email = ANY($1::text[]) LIMIT 1", [[...CORREOS_DEL_EJEMPLO]]);
-    const [solicitante] = await selectRows(pool, "SELECT 1 AS hay FROM users WHERE phone = $1 AND role = 'APPLICANT' LIMIT 1", [TELEFONO_DEL_SOLICITANTE.replaceAll("-", "")]);
-    if (yaCargado || solicitante) {
-      console.error("\nNo se hizo nada: el mercado de ejemplo ya estaba cargado.");
+    const yaEsta = async (parte: ParteDelMercado) => {
+      const [solicitud] = await selectRows(pool, "SELECT 1 AS hay FROM lender_applications WHERE email = ANY($1::text[]) LIMIT 1", [correosDe(parte)]);
+      const telefonos = telefonosDe(parte).map((telefono) => telefono.replaceAll("-", ""));
+      const [solicitante] = await selectRows(pool, "SELECT 1 AS hay FROM users WHERE phone = ANY($1::text[]) AND role = 'APPLICANT' LIMIT 1", [telefonos]);
+      return Boolean(solicitud || solicitante);
+    };
+    const faltan: ParteDelMercado[] = [];
+    for (const parte of PARTES_DEL_MERCADO) {
+      if (!(await yaEsta(parte))) faltan.push(parte);
+    }
+    if (faltan.length === 0) {
+      console.error("\nNo se hizo nada: las dos partes del mercado de ejemplo ya estaban cargadas.");
       process.exitCode = 1;
       return;
     }
@@ -40,24 +53,33 @@ await runCli(async () => {
     }
     const reloj = new RelojDelEscenario(new SystemClock().today());
     const services = composePostgresServices(pool, FieldCipher.fromEnv(), { clock: reloj });
-    const resumen = await cargarMercadoDeEjemplo(services, {
-      admin: { organizationId: String(admin.organization_id), actorId: String(admin.id) },
-      reloj,
-      duenoDe: async (organizationId) => {
-        const [dueno] = await selectRows(pool, "SELECT id FROM users WHERE organization_id = $1 AND role = 'OWNER' ORDER BY created_at LIMIT 1", [organizationId]);
-        return String(dueno!.id);
+    const resumen = await cargarMercadoDeEjemplo(
+      services,
+      {
+        admin: { organizationId: String(admin.organization_id), actorId: String(admin.id) },
+        reloj,
+        duenoDe: async (organizationId) => {
+          const [dueno] = await selectRows(pool, "SELECT id FROM users WHERE organization_id = $1 AND role = 'OWNER' ORDER BY created_at LIMIT 1", [organizationId]);
+          return String(dueno!.id);
+        },
       },
-    });
+      faltan,
+    );
 
-    console.log("\n=== Mercado de ejemplo cargado ===");
-    console.log(`Solicitud de ${resumen.solicitante.nombre}: L 15,000 en 6 cuotas quincenales, Copán (publicada, con 2 ofertas).`);
+    console.log(`\n=== Mercado de ejemplo: se cargó ${faltan.map((parte) => (parte === "base" ? "la base" : "la ampliación")).join(" y ")} ===`);
     for (const lender of resumen.prestamistas) {
-      console.log(`\n• ${lender.negocio}  (entra con ${lender.correo} · contraseña provisional: ${lender.contrasenaProvisional})`);
-      console.log(`    ofreció ${lender.oferta.tasa} → costo real al año ${(lender.oferta.teaBp / 100).toFixed(2)} %, total ${formatCents(lender.oferta.totalCents)}`);
+      const tipo = lender.tipo === "COMMERCE" ? "casa comercial" : "prestamista";
+      console.log(`\n• ${lender.negocio} (${tipo}, ${lender.creditosPagados} créditos pagados)`);
+      console.log(`    entra con ${lender.correo} · contraseña provisional: ${lender.contrasenaProvisional}`);
+      console.log(`    le ofreció a ${lender.oferta.para} ${lender.oferta.tasa} → costo real al año ${(lender.oferta.teaBp / 100).toFixed(2)} %, total ${formatCents(lender.oferta.totalCents)}`);
     }
-    console.log(`\n• Pendiente de revisar en la plataforma: ${resumen.solicitudPendiente}`);
-    console.log(`\nSolicitante: entra con ${resumen.solicitante.telefono} y la contraseña ${resumen.solicitante.contrasena} en /login?negocio=plataforma`);
-    console.log("Anota esas contraseñas ahora: no se vuelven a mostrar. Crédito Inteligente (Copán) todavía no ofertó: se hace en vivo.");
+    if (resumen.solicitudPendiente) {
+      console.log(`\n• Pendiente de revisar en la plataforma: ${resumen.solicitudPendiente}`);
+    }
+    for (const persona of resumen.solicitantes) {
+      console.log(`\n• ${persona.nombre} pide ${persona.pide}. Entra con ${persona.telefono} y la contraseña ${persona.contrasena} en /login?negocio=plataforma`);
+    }
+    console.log("\nAnota esas contraseñas ahora: no se vuelven a mostrar. Crédito Inteligente (Copán) todavía no ofertó: se hace en vivo.");
   } finally {
     await pool.end();
   }

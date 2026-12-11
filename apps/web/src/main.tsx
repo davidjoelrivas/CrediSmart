@@ -10,6 +10,7 @@ import { initTheme } from "./lib/theme";
 // Escucha desde el arranque el aviso del navegador de que la app se puede instalar.
 import "./lib/install";
 import "./styles.css";
+import "./credit-platform.css";
 
 // Antes de pintar: así el modo elegido no parpadea.
 initTheme();

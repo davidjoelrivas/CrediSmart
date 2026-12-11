@@ -25,7 +25,7 @@ export function NotificationBell() {
   const [open, setOpen] = useState(false);
   const navigate = useNavigate();
   const client = useQueryClient();
-  const bell = useQuery({ queryKey: ["notifications"], queryFn: () => api<BellData>("/notifications"), refetchInterval: 60_000 });
+  const bell = useQuery({ queryKey: ["notifications"], queryFn: () => api<BellData>("/notifications"), refetchInterval: 30_000 });
   const markRead = useMutation({
     mutationFn: (ids?: string[]) => api("/notifications/read", { method: "POST", body: ids ? { ids } : {} }),
     onSuccess: () => void client.invalidateQueries({ queryKey: ["notifications"] }),

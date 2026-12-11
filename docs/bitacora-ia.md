@@ -468,3 +468,30 @@ Registro honesto de cómo se usó un asistente de IA (Claude Code, de Anthropic)
   - contratos: 4
 - **Total:** dominio 307, contratos 28, API 640, web 382, integración 165 y herramientas 16. El E2E no se corrió en esta sesión.
 - **Migración nueva:** 0034 (aditiva). La aplica la persona en Supabase **antes** de fusionar.
+
+## 2026-12-10 (tercer bloque): solicitud detallada, calculadora con ofertas reales y mercado de ejemplo ampliado
+
+- **Pedido de la persona:** «sigamos construyendo, lo más sólido y consolidado posible». Ella sube los cambios por pull request después.
+- **La IA hizo (ADR 0014, migración 0035):**
+  1. **Dos clases de solicitud:** dinero o un artículo a plazos. La de dinero les llega a los prestamistas y la de artículo a las casas comerciales; las empresas no atienden el mercado y un negocio con el mercado apagado no recibe avisos.
+  2. **Asistente de 4 pasos** para pedir crédito: qué necesita, para qué, su situación por rangos (sin sueldo exacto) y su zona. El negocio ve la situación y «Le falta: …» (identidad, constancia, fiador). Nada de eso aprueba ni rechaza a nadie.
+  3. **«¿Cuánto te costaría?» en la portada:** con las condiciones de ofertas reales del mercado (mínimo 3), el mismo motor calcula el total, la cuota y la TEA para el monto de la persona. Con menos de 3 ofertas, lo dice y no inventa nada.
+  4. **Compartir por WhatsApp** la solicitud (la persona) y el enlace propio (el negocio, en Configuración).
+  5. **Mercado de ejemplo en dos partes:** `db:mercado` agrega una ampliación (Créditos El Roble, Comercial La Económica, María López pidiendo una refrigeradora y Ana Rodríguez pidiendo L 8,000) y carga solo la parte que falte. Con eso la calculadora de Copán tiene 3 ofertas reales.
+  6. El motor de cuotas rechaza «solo interés» al 0 % con un motivo claro (antes salía un error confuso de la TEA). Al 0 % con interés fijo o sobre saldo funciona y da TEA 0.
+- **Decisiones:**
+  - La regla de a quién le llega cada solicitud vive en el dominio, no en la pantalla.
+  - La calculadora usa ofertas reales del mercado, no una tasa promedio inventada.
+  - El catálogo y la venta a plazos con su asiento contable (B6) quedan para después; en la presentación se dicen como «en piloto».
+- **Comprobado en un navegador:** se cargó el mercado en una base local (nunca en producción) y se miró la calculadora (escritorio y teléfono) y la vista de la casa comercial. Se corrigieron dos detalles: montos que se partían entre «L» y la cifra, y «Para qué» repetido en la situación de la persona.
+- **Errores atrapados durante la sesión:**
+  - El E2E elegía el primer `select` del formulario de acceso, que desde el bloque anterior es el tipo de negocio; ahora busca «Departamento» por su nombre.
+  - Las contraseñas del ejemplo llevaban tilde («María-…»); ahora salen sin tildes para escribirlas en vivo.
+- **Pruebas nuevas:** 38:
+  - dominio: 3
+  - contratos: 5
+  - API: 15
+  - web: 10
+  - integración: 5
+- **Total:** dominio 310, contratos 33, API 655, web 392, integración 170. E2E de 40 pasos sin fallas (corrido en local con el asistente nuevo).
+- **Migración nueva:** 0035 (aditiva). La aplica la persona en Supabase **antes** de fusionar.

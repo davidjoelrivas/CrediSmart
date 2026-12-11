@@ -9,6 +9,9 @@ import {
   type CertificateSummaryView,
   type CreditRequestRequest,
   type LenderRequestView,
+  type MarketCostQuery,
+  type MarketCostView,
+  MIN_OFFERS_FOR_ESTIMATE,
   type MarketMetricsView,
   type ModerationRequestView,
   type MyCreditRequestView,
@@ -28,8 +31,10 @@ import type { LoanRequests } from "../../lending/application/loan-requests";
 import { MAX_REQUEST_CENTS } from "../../lending/domain/loan-request";
 import type { OrganizationRepository } from "../../organizations/application/ports";
 import {
+  audienceOf,
   CONSENT_VERSION,
   hondurasDate,
+  kindServedBy,
   MIN_REQUEST_CENTS,
   REQUEST_DAYS,
   type CreditOffer,
@@ -146,7 +151,8 @@ export interface IdentityGate {
 export class PublishCreditRequest {
   constructor(private readonly deps: { repository: MarketplaceRepository; instants: InstantClock; ids: IdGenerator; identities?: IdentityGate }) {}
 
-  async execute(context: RequestContext, input: CreditRequestRequest): Promise<{ id: string }> {
+  /** Devuelve a cuántos negocios se les avisó (puede ser 0: la solicitud queda publicada y la ve quien llegue a la zona). */
+  async execute(context: RequestContext, input: CreditRequestRequest): Promise<{ id: string; notifiedBusinesses: number }> {
     // Un DNI, una cuenta, y quien tiene una alerta de incumplimiento activa no publica hasta resolverla.
     await this.deps.identities?.assertCanPublish(context.actorId);
     if (!input.consent) {
@@ -160,9 +166,13 @@ export class PublishCreditRequest {
     if (await this.deps.repository.openRequestOfApplicant(context.actorId)) {
       throw new ConflictError("Ya tienes una solicitud abierta. Cancélala o espera sus ofertas para publicar otra.");
     }
+    const kind = input.kind ?? "MONEY";
     const request: CreditRequest = {
       id: this.deps.ids.newId(),
       applicantUserId: context.actorId,
+      kind,
+      itemDescription: kind === "ITEM" ? (input.itemDescription ?? "").trim() : null,
+      profile: input.profile ?? null,
       amountCents: input.amountCents,
       installments: input.installments,
       paymentFrequency: input.paymentFrequency,
@@ -179,20 +189,17 @@ export class PublishCreditRequest {
       handoffLoanRequestId: null,
     };
     await this.deps.repository.saveRequest(request);
-    const lenders = await this.deps.repository.lendersInDepartment(request.department);
+    // El dinero les llega a los prestamistas y el artículo a plazos a las casas comerciales de la zona.
+    const lenders = await this.deps.repository.lendersInDepartment(request.department, audienceOf(request.kind));
+    const title =
+      request.kind === "ITEM"
+        ? `Piden «${request.itemDescription}» a plazos (${formatCents(request.amountCents)}) en ${request.department}`
+        : `Nueva solicitud de ${formatCents(request.amountCents)} en ${request.department}`;
     await this.deps.repository.addNotifications(
-      lenders.flatMap((lender) =>
-        lender.ownerUserIds.map((userId) => ({
-          userId,
-          kind: "NEW_REQUEST",
-          title: `Nueva solicitud de ${formatCents(request.amountCents)} en ${request.department}`,
-          body: request.purpose,
-          link: "/mercado",
-        })),
-      ),
+      lenders.flatMap((lender) => lender.ownerUserIds.map((userId) => ({ userId, kind: "NEW_REQUEST", title: title.slice(0, 200), body: request.purpose, link: "/mercado" }))),
       now,
     );
-    return { id: request.id };
+    return { id: request.id, notifiedBusinesses: lenders.length };
   }
 }
 
@@ -246,6 +253,9 @@ export class MarketplaceQueries {
         request.handoffLoanRequestId && acceptedOffer ? await repository.handoffStatus(acceptedOffer.lenderOrganizationId, request.handoffLoanRequestId) : null;
       views.push({
         id: request.id,
+        kind: request.kind,
+        itemDescription: request.itemDescription,
+        profile: request.profile,
         certificate: certificates.get(request.id) ?? null,
         amountCents: request.amountCents,
         installments: request.installments,
@@ -270,10 +280,11 @@ export class MarketplaceQueries {
     const now = this.deps.instants.now();
     await repository.expireOverdue(now);
     const lender = await repository.lenderInfo(context.organizationId);
-    if (!lender?.active || !lender.department) {
+    const kind = lender ? kindServedBy(lender.businessType) : null;
+    if (!lender?.active || !lender.department || kind === null) {
       return [];
     }
-    const requests = await repository.openRequestsInDepartment(lender.department, now);
+    const requests = await repository.openRequestsInDepartment(lender.department, kind, now);
     const allOffers = (await repository.offersOfRequests(requests.map((request) => request.id))).filter((offer) => offer.status !== "WITHDRAWN");
     const certificates = (await this.deps.certificates?.summariesFor(requests.map((request) => request.id))) ?? new Map<string, CertificateSummaryView>();
     const identities = (await this.deps.identities?.statusesOf(requests.map((request) => request.applicantUserId))) ?? new Map<string, "PENDING" | "VERIFIED" | "REJECTED">();
@@ -283,6 +294,9 @@ export class MarketplaceQueries {
       const mine = offers.find((offer) => offer.lenderOrganizationId === context.organizationId);
       views.push({
         id: request.id,
+        kind: request.kind,
+        itemDescription: request.itemDescription,
+        profile: request.profile,
         certificate: certificates.get(request.id) ?? null,
         amountCents: request.amountCents,
         installments: request.installments,
@@ -313,8 +327,15 @@ export class SubmitOffer {
     await repository.expireOverdue(now);
     const lender = await repository.lenderInfo(context.organizationId);
     const request = await repository.findRequest(requestId);
-    // Una solicitud cerrada, de otra zona o de un prestamista no activo «no existe» para quien pregunta.
-    if (!lender?.active || !request || request.status !== "OPEN" || request.expiresAt <= now || lender.department !== request.department) {
+    // Una solicitud cerrada, de otra zona, de otro tipo (dinero o artículo) o de un negocio no activo «no existe» para quien pregunta.
+    if (
+      !lender?.active ||
+      !request ||
+      request.status !== "OPEN" ||
+      request.expiresAt <= now ||
+      lender.department !== request.department ||
+      kindServedBy(lender.businessType) !== request.kind
+    ) {
       throw new NotFoundError("Solicitud", requestId);
     }
     const existing = await repository.offerOfLender(requestId, context.organizationId);
@@ -462,10 +483,10 @@ export class AcceptOffer {
       amount: Money.fromCents(request.amountCents),
       installments: offer.installments,
       paymentFrequency: offer.paymentFrequency,
-      purpose: `Mercado de ofertas: oferta aceptada (TEA ${(offer.aprBp / 100).toFixed(2)} %).${request.purpose ? ` ${request.purpose}` : ""}`.slice(0, 300),
+      purpose: `${request.kind === "ITEM" ? `Venta a plazos desde el mercado: ${request.itemDescription}.` : "Mercado de ofertas:"} Oferta aceptada (TEA ${(offer.aprBp / 100).toFixed(2)} %).${request.purpose ? ` ${request.purpose}` : ""}`.slice(0, 300),
     });
     await repository.acceptOffer({ requestId: request.id, offerId, today: this.deps.clock.today(), handoffLoanRequestId: handoff.id });
-    const targets = await repository.lendersInDepartment(lender.department ?? request.department);
+    const targets = await repository.lendersInDepartment(lender.department ?? request.department, lender.businessType);
     const owners = targets.find((target) => target.organizationId === offer.lenderOrganizationId)?.ownerUserIds ?? [];
     await repository.addNotifications(
       owners.map((userId) => ({
@@ -478,6 +499,56 @@ export class AcceptOffer {
       now,
     );
     return { lenderName: lender.name };
+  }
+}
+
+/** Cuántas ofertas recientes se miran para la calculadora pública (las más nuevas primero). */
+const MARKET_COST_SAMPLE = 200;
+const MARKET_COST_DAYS = 180;
+
+function spread(values: number[]): { min: number; median: number; max: number } {
+  const sorted = [...values].sort((first, second) => first - second);
+  const middle = Math.floor(sorted.length / 2);
+  const median = sorted.length % 2 === 1 ? sorted[middle]! : Math.round((sorted[middle - 1]! + sorted[middle]!) / 2);
+  return { min: sorted[0]!, median, max: sorted[sorted.length - 1]! };
+}
+
+/**
+ * La calculadora pública de la portada: «¿cuánto me costaría?». No inventa tasas: toma las condiciones de ofertas reales del
+ * mercado y las aplica al monto y plazo de la persona con el mismo motor de cuotas. Con pocas ofertas no estima nada.
+ */
+export class MarketCost {
+  constructor(private readonly deps: { repository: MarketplaceRepository; clock: Clock; instants: InstantClock }) {}
+
+  async execute(query: MarketCostQuery): Promise<MarketCostView> {
+    const since = new Date(this.deps.instants.now().getTime() - MARKET_COST_DAYS * DAY_MS);
+    let terms = await this.deps.repository.recentOfferTerms(query.kind, query.department, since, MARKET_COST_SAMPLE);
+    // Si en su departamento todavía hay muy pocas, se mira todo el país.
+    if (terms.length < MIN_OFFERS_FOR_ESTIMATE && query.department !== undefined) {
+      terms = await this.deps.repository.recentOfferTerms(query.kind, undefined, since, MARKET_COST_SAMPLE);
+    }
+    if (terms.length < MIN_OFFERS_FOR_ESTIMATE) {
+      return { sample: terms.length, totalToPay: null, installment: null, aprBp: null };
+    }
+    const principal = Money.fromCents(query.amountCents);
+    const startDate = this.deps.clock.today();
+    const priced = terms.map((term) => {
+      const loanTerms = { principal, rateBp: term.rateBp, ratePeriod: term.ratePeriod, interestMethod: term.interestMethod, paymentFrequency: query.paymentFrequency, installments: query.installments, startDate };
+      const schedule = buildSchedule(loanTerms);
+      return {
+        total: schedule.reduce((sum, item) => sum.add(item.total), Money.zero()).toCents(),
+        installment: schedule[0]!.total.toCents(),
+        apr: calculateScheduleApr(principal, startDate, schedule),
+      };
+    });
+    const total = spread(priced.map((item) => item.total));
+    const installment = spread(priced.map((item) => item.installment));
+    return {
+      sample: terms.length,
+      totalToPay: { minCents: total.min, medianCents: total.median, maxCents: total.max },
+      installment: { minCents: installment.min, medianCents: installment.median, maxCents: installment.max },
+      aprBp: spread(priced.map((item) => item.apr)),
+    };
   }
 }
 

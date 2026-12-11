@@ -12018,6 +12018,93 @@
               "schema": {
                 "type": "object",
                 "properties": {
+                  "kind": {
+                    "type": "string",
+                    "enum": [
+                      "MONEY",
+                      "ITEM"
+                    ]
+                  },
+                  "itemDescription": {
+                    "type": "string",
+                    "maxLength": 160
+                  },
+                  "profile": {
+                    "type": "object",
+                    "properties": {
+                      "purposeCategory": {
+                        "type": "string",
+                        "enum": [
+                          "BUSINESS",
+                          "HEALTH",
+                          "EDUCATION",
+                          "HOME",
+                          "DEBTS",
+                          "VEHICLE",
+                          "OTHER"
+                        ]
+                      },
+                      "employment": {
+                        "type": "string",
+                        "enum": [
+                          "EMPLOYEE",
+                          "SELF_EMPLOYED",
+                          "BUSINESS_OWNER",
+                          "REMITTANCES",
+                          "OTHER"
+                        ]
+                      },
+                      "tenure": {
+                        "type": "string",
+                        "enum": [
+                          "UNDER_1Y",
+                          "1_TO_3Y",
+                          "OVER_3Y"
+                        ]
+                      },
+                      "incomeRange": {
+                        "type": "string",
+                        "enum": [
+                          "UNDER_8K",
+                          "8K_15K",
+                          "15K_30K",
+                          "OVER_30K"
+                        ]
+                      },
+                      "hasOtherDebts": {
+                        "type": "boolean"
+                      },
+                      "otherDebtsMonthlyCents": {
+                        "anyOf": [
+                          {
+                            "type": "integer",
+                            "minimum": 0,
+                            "maximum": 100000000
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "dependents": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 20
+                      },
+                      "canProvideGuarantor": {
+                        "type": "boolean"
+                      }
+                    },
+                    "required": [
+                      "purposeCategory",
+                      "employment",
+                      "tenure",
+                      "incomeRange",
+                      "hasOtherDebts",
+                      "dependents",
+                      "canProvideGuarantor"
+                    ]
+                  },
                   "amountCents": {
                     "type": "integer",
                     "exclusiveMinimum": 0,
@@ -22226,6 +22313,151 @@
             "required": true,
             "schema": {
               "type": "string"
+            }
+          }
+        ],
+        "security": [],
+        "responses": {
+          "400": {
+            "description": "Datos con formato inválido",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No existe (o es de otro negocio)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflicto con el estado actual",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Regla de negocio no cumplida (el mensaje dice cuál)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Demasiadas solicitudes",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "2XX": {
+            "description": "Correcto",
+            "content": {
+              "application/json": {}
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/public/market-cost": {
+      "get": {
+        "tags": [
+          "Público"
+        ],
+        "summary": "Cuánto costaría un crédito según ofertas reales del mercado (rango, sin datos de nadie)",
+        "description": "Pública: no requiere sesión.",
+        "operationId": "GET_api_v1_public_market_cost",
+        "parameters": [
+          {
+            "name": "amountCents",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 50000,
+              "maximum": 500000000
+            }
+          },
+          {
+            "name": "installments",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 52
+            }
+          },
+          {
+            "name": "paymentFrequency",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "WEEKLY",
+                "BIWEEKLY",
+                "MONTHLY"
+              ]
+            }
+          },
+          {
+            "name": "kind",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "default": "MONEY",
+              "type": "string",
+              "enum": [
+                "MONEY",
+                "ITEM"
+              ]
+            }
+          },
+          {
+            "name": "department",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "Atlántida",
+                "Choluteca",
+                "Colón",
+                "Comayagua",
+                "Copán",
+                "Cortés",
+                "El Paraíso",
+                "Francisco Morazán",
+                "Gracias a Dios",
+                "Intibucá",
+                "Islas de la Bahía",
+                "La Paz",
+                "Lempira",
+                "Ocotepeque",
+                "Olancho",
+                "Santa Bárbara",
+                "Valle",
+                "Yoro"
+              ]
             }
           }
         ],

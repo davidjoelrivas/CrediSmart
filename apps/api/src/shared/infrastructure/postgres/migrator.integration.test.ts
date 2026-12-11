@@ -80,9 +80,10 @@ describe("runMigrations", () => {
       "0032_api_keys.sql",
       "0033_trust_network.sql",
       "0034_business_type_and_modules.sql",
+      "0035_detailed_credit_requests.sql",
     ]);
     expect(second.applied).toEqual([]);
-    expect(second.alreadyApplied).toHaveLength(34);
+    expect(second.alreadyApplied).toHaveLength(35);
   });
 
   it("crea todas las tablas del esquema", async () => {

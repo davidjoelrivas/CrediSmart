@@ -67,6 +67,10 @@ function validateLoanTerms(terms: LoanTerms): void {
   if (!Number.isInteger(terms.rateBp) || terms.rateBp < 0) {
     throw new InvalidLoanTermsError("La tasa debe ser un entero en puntos base, sin negativos");
   }
+  if (terms.interestMethod === "INTEREST_ONLY" && terms.rateBp === 0 && terms.installments > 1) {
+    // Sin interés, todas las cuotas menos la última serían de L 0: eso no es un plan de pagos.
+    throw new InvalidLoanTermsError("Un préstamo de solo interés necesita una tasa mayor que 0. Sin interés, usa interés fijo o sobre saldo");
+  }
   if (!isValidIsoDate(terms.startDate)) {
     throw new InvalidLoanTermsError("La fecha de inicio debe tener el formato AAAA-MM-DD");
   }

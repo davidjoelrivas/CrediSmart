@@ -146,6 +146,19 @@ describe("buildSchedule: validaciones", () => {
     );
   });
 
+  it("al 0 %, interés fijo y sobre saldo reparten solo el capital (sin interés: ventas a plazos sin recargo)", () => {
+    for (const interestMethod of ["FLAT", "DECLINING"] as const) {
+      const schedule = buildSchedule(termsOf({ rateBp: 0, interestMethod }));
+      expect(schedule.map((installment) => cents(installment.total))).toEqual([250000, 250000, 250000, 250000]);
+      expect(schedule.every((installment) => cents(installment.interest) === 0)).toBe(true);
+    }
+  });
+
+  it("al 0 %, solo interés no arma cuotas de L 0: lo rechaza con un motivo claro (con una sola cuota sí se puede)", () => {
+    expect(() => buildSchedule(termsOf({ rateBp: 0, interestMethod: "INTEREST_ONLY" }))).toThrow(/solo interés necesita una tasa mayor que 0/);
+    expect(buildSchedule(termsOf({ rateBp: 0, interestMethod: "INTEREST_ONLY", installments: 1 })).map((installment) => cents(installment.total))).toEqual([1_000_000]);
+  });
+
   it("rechaza tasas negativas o no enteras", () => {
     expect(() => buildSchedule(termsOf({ rateBp: -1 }))).toThrow(InvalidLoanTermsError);
     expect(() => buildSchedule(termsOf({ rateBp: 12.5 }))).toThrow(InvalidLoanTermsError);

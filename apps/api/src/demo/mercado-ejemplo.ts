@@ -1,96 +1,295 @@
 import { randomBytes } from "node:crypto";
 import { Money } from "@app/domain";
-import type { CreditOfferRequest, CreditRequestRequest, LenderApplicationRequest } from "@app/contracts";
+import type { ApplicantProfile, BusinessType, CreditOfferRequest, CreditRequestRequest, LenderApplicationRequest } from "@app/contracts";
 import type { Services } from "../http/services";
 import type { RequestContext } from "../shared/application/ports";
 import { PLATFORM_ORGANIZATION_ID } from "../shared/application/platform";
 
 /**
- * Carga el mercado de ofertas para la demostración, usando los mismos casos de uso que usa el sistema (nada se inserta «a mano»):
- * dos prestamistas del piloto que pasan por la verificación de la plataforma, una solicitud que sigue pendiente de revisión,
- * una persona que pide un crédito y las ofertas de esos dos prestamistas. NO elige ninguna oferta ni responde por Crédito Inteligente:
- * eso se hace en vivo, durante la presentación.
+ * Carga el mercado de ofertas para la demostración, usando los mismos casos de uso que usa el sistema (nada se inserta «a mano»).
+ * Viene en dos partes, para poder agregar la segunda en una base donde la primera ya se cargó:
+ *  - BASE: dos prestamistas de Copán verificados, una solicitud de acceso pendiente, Juan Pérez pidiendo dinero y las dos ofertas.
+ *  - AMPLIACIÓN: otro prestamista y una casa comercial de Copán, María López pidiendo una refrigeradora a plazos (la oferta es de la
+ *    casa comercial) y Ana Rodríguez pidiendo dinero (la oferta es del prestamista nuevo). Con esto hay tres ofertas reales de dinero
+ *    en Copán, lo mínimo para que la calculadora de la portada muestre cuánto cuesta un crédito.
+ * NO elige ninguna oferta ni responde por Crédito Inteligente: eso se hace en vivo, durante la presentación.
  */
+
+export type ParteDelMercado = "base" | "ampliacion";
+export const PARTES_DEL_MERCADO: readonly ParteDelMercado[] = ["base", "ampliacion"];
 
 export interface PrestamistaDeEjemplo {
   negocio: string;
+  tipo: BusinessType;
   slug: string;
   correo: string;
   contrasenaProvisional: string;
-  oferta: { tasa: string; teaBp: number; totalCents: number };
+  creditosPagados: number;
+  oferta: { para: string; tasa: string; teaBp: number; totalCents: number };
+}
+
+export interface SolicitanteDeEjemplo {
+  nombre: string;
+  telefono: string;
+  contrasena: string;
+  solicitudId: string;
+  /** Lo que pide, en palabras («L 15,000 en 6 cuotas quincenales»). */
+  pide: string;
 }
 
 export interface ResumenDelMercado {
+  partes: ParteDelMercado[];
   prestamistas: PrestamistaDeEjemplo[];
-  solicitudPendiente: string;
-  solicitante: { nombre: string; telefono: string; contrasena: string };
-  solicitudId: string;
+  solicitudPendiente: string | null;
+  solicitantes: SolicitanteDeEjemplo[];
+}
+
+interface PlanDePrestamista {
+  aplicacion: LenderApplicationRequest;
+  capitalLempiras: string;
+  creditosPagados: number;
+  /** Número fijo de cada prestamista del ejemplo: los clientes de su historial llevan DNI y teléfono únicos gracias a él. */
+  numero: number;
+  /** Clave del solicitante a quien le ofrece. */
+  ofreceA: string;
+  oferta: CreditOfferRequest;
+  tasa: string;
+}
+
+interface PlanDeSolicitante {
+  clave: string;
+  nombre: string;
+  telefono: string;
+  dni: string;
+  solicitud: CreditRequestRequest;
+  pide: string;
+}
+
+interface Parte {
+  prestamistas: PlanDePrestamista[];
+  pendiente: LenderApplicationRequest | null;
+  solicitantes: PlanDeSolicitante[];
 }
 
 const APLICACION_BASE = { acceptTerms: true, portfolioSize: "11 a 50 préstamos" } as const;
 
-/** Correos de las solicitudes que carga el ejemplo: sirven para saber si ya se cargó. */
-export const CORREOS_DEL_EJEMPLO = ["gerencia@financiera-occidente.com", "contacto@prestamos-esperanza.com", "gerencia@inversiones-rioblanco.com"] as const;
+const PERFIL_DE_JUAN: ApplicantProfile = {
+  purposeCategory: "BUSINESS",
+  employment: "BUSINESS_OWNER",
+  tenure: "OVER_3Y",
+  incomeRange: "15K_30K",
+  hasOtherDebts: false,
+  otherDebtsMonthlyCents: null,
+  dependents: 2,
+  canProvideGuarantor: true,
+};
+
+const PERFIL_DE_MARIA: ApplicantProfile = {
+  purposeCategory: "HOME",
+  employment: "EMPLOYEE",
+  tenure: "1_TO_3Y",
+  incomeRange: "8K_15K",
+  hasOtherDebts: true,
+  otherDebtsMonthlyCents: 80_000,
+  dependents: 3,
+  canProvideGuarantor: false,
+};
+
+const PERFIL_DE_ANA: ApplicantProfile = {
+  purposeCategory: "HEALTH",
+  employment: "SELF_EMPLOYED",
+  tenure: "OVER_3Y",
+  incomeRange: "8K_15K",
+  hasOtherDebts: false,
+  otherDebtsMonthlyCents: null,
+  dependents: 1,
+  canProvideGuarantor: true,
+};
+
+const PARTES: Record<ParteDelMercado, Parte> = {
+  base: {
+    prestamistas: [
+      {
+        aplicacion: {
+          ...APLICACION_BASE,
+          businessName: "Financiera Occidente",
+          ownerName: "Marta Elena Cruz",
+          email: "gerencia@financiera-occidente.com",
+          phone: "9955-1001",
+          rtn: "05011980123457",
+          department: "Copán",
+          municipality: "Santa Rita",
+          businessType: "LENDER",
+        },
+        capitalLempiras: "250000",
+        creditosPagados: 6,
+        numero: 1,
+        ofreceA: "juan",
+        // Tasa «baja» pero sobre el monto original: parece barata y el sistema muestra que no lo es tanto.
+        oferta: { rateBp: 350, ratePeriod: "MONTHLY", interestMethod: "FLAT", installments: 6, paymentFrequency: "BIWEEKLY", requirements: "DNI y recibo de agua o luz" },
+        tasa: "3.5 % mensual sobre el monto",
+      },
+      {
+        aplicacion: {
+          ...APLICACION_BASE,
+          businessName: "Préstamos La Esperanza",
+          ownerName: "Roberto Alvarado",
+          email: "contacto@prestamos-esperanza.com",
+          phone: "9955-1002",
+          rtn: "05011975654321",
+          department: "Copán",
+          municipality: "Copán Ruinas",
+          businessType: "LENDER",
+        },
+        capitalLempiras: "180000",
+        creditosPagados: 11,
+        numero: 2,
+        ofreceA: "juan",
+        // Tasa más alta, pero sobre saldo: al final puede costar menos.
+        oferta: { rateBp: 500, ratePeriod: "MONTHLY", interestMethod: "DECLINING", installments: 6, paymentFrequency: "BIWEEKLY", requirements: "DNI y una referencia personal" },
+        tasa: "5 % mensual sobre saldo",
+      },
+    ],
+    pendiente: {
+      ...APLICACION_BASE,
+      portfolioSize: "1 a 10 préstamos",
+      businessName: "Inversiones Río Blanco",
+      ownerName: "Karla Mejía",
+      email: "gerencia@inversiones-rioblanco.com",
+      phone: "9955-1003",
+      department: "Santa Bárbara",
+      municipality: "Santa Bárbara",
+    },
+    solicitantes: [
+      {
+        clave: "juan",
+        nombre: "Juan Pérez",
+        telefono: "9955-5001",
+        dni: "0000-1990-05001",
+        pide: "L 15,000 en 6 cuotas quincenales, para su pulpería",
+        solicitud: {
+          kind: "MONEY",
+          amountCents: 1_500_000,
+          installments: 6,
+          paymentFrequency: "BIWEEKLY",
+          purpose: "Capital de trabajo para mi pulpería",
+          profile: PERFIL_DE_JUAN,
+          department: "Copán",
+          municipality: "Santa Rita",
+          consent: true,
+        },
+      },
+    ],
+  },
+  ampliacion: {
+    prestamistas: [
+      {
+        aplicacion: {
+          ...APLICACION_BASE,
+          businessName: "Créditos El Roble",
+          ownerName: "Juan Carlos Paz",
+          email: "gerencia@creditos-elroble.com",
+          phone: "9955-1004",
+          rtn: "04011982246810",
+          department: "Copán",
+          municipality: "Santa Rosa de Copán",
+          businessType: "LENDER",
+        },
+        capitalLempiras: "200000",
+        creditosPagados: 5,
+        numero: 3,
+        ofreceA: "ana",
+        oferta: { rateBp: 400, ratePeriod: "MONTHLY", interestMethod: "DECLINING", installments: 4, paymentFrequency: "MONTHLY", requirements: "DNI y recibo de luz" },
+        tasa: "4 % mensual sobre saldo",
+      },
+      {
+        aplicacion: {
+          ...APLICACION_BASE,
+          businessName: "Comercial La Económica",
+          ownerName: "Sandra Ramos",
+          email: "ventas@comercial-laeconomica.com",
+          phone: "9955-1005",
+          rtn: "04011978135790",
+          department: "Copán",
+          municipality: "Santa Rosa de Copán",
+          businessType: "COMMERCE",
+        },
+        capitalLempiras: "300000",
+        creditosPagados: 7,
+        numero: 4,
+        ofreceA: "maria",
+        oferta: {
+          rateBp: 250,
+          ratePeriod: "MONTHLY",
+          interestMethod: "FLAT",
+          installments: 12,
+          paymentFrequency: "MONTHLY",
+          requirements: "DNI y recibo de luz. Entrega a domicilio en Santa Rosa de Copán",
+        },
+        tasa: "2.5 % mensual sobre el precio",
+      },
+    ],
+    pendiente: null,
+    solicitantes: [
+      {
+        clave: "maria",
+        nombre: "María López",
+        telefono: "9955-5002",
+        dni: "0000-1992-05002",
+        pide: "una refrigeradora de L 18,000 en 12 cuotas mensuales",
+        solicitud: {
+          kind: "ITEM",
+          itemDescription: "Refrigeradora de 14 pies",
+          amountCents: 1_800_000,
+          installments: 12,
+          paymentFrequency: "MONTHLY",
+          purpose: "La de la casa ya no enfría",
+          profile: PERFIL_DE_MARIA,
+          department: "Copán",
+          municipality: "Santa Rosa de Copán",
+          consent: true,
+        },
+      },
+      {
+        clave: "ana",
+        nombre: "Ana Rodríguez",
+        telefono: "9955-5003",
+        dni: "0000-1994-05003",
+        pide: "L 8,000 en 4 cuotas mensuales, para una operación",
+        solicitud: {
+          kind: "MONEY",
+          amountCents: 800_000,
+          installments: 4,
+          paymentFrequency: "MONTHLY",
+          purpose: "Operación de la vista de mi mamá",
+          profile: PERFIL_DE_ANA,
+          department: "Copán",
+          municipality: "Santa Rosa de Copán",
+          consent: true,
+        },
+      },
+    ],
+  },
+};
+
+/** Correos de las solicitudes de acceso de cada parte: sirven para saber si esa parte ya se cargó. */
+export function correosDe(parte: ParteDelMercado): string[] {
+  const { prestamistas, pendiente } = PARTES[parte];
+  return [...prestamistas.map((plan) => plan.aplicacion.email), ...(pendiente ? [pendiente.email] : [])];
+}
+
+/** Teléfonos de quienes piden crédito en cada parte (con guion, como se escriben). */
+export function telefonosDe(parte: ParteDelMercado): string[] {
+  return PARTES[parte].solicitantes.map((plan) => plan.telefono);
+}
+
+/** Lo de antes, por compatibilidad: los correos y el teléfono de la parte base. */
+export const CORREOS_DEL_EJEMPLO = correosDe("base");
 export const TELEFONO_DEL_SOLICITANTE = "9955-5001";
-
-const PRESTAMISTAS: Array<{ aplicacion: LenderApplicationRequest; capitalLempiras: string; oferta: CreditOfferRequest; tasa: string }> = [
-  {
-    aplicacion: {
-      ...APLICACION_BASE,
-      businessName: "Financiera Occidente",
-      ownerName: "Marta Elena Cruz",
-      email: CORREOS_DEL_EJEMPLO[0],
-      phone: "9955-1001",
-      rtn: "05011980123457",
-      department: "Copán",
-      municipality: "Santa Rita",
-    },
-    capitalLempiras: "250000",
-    // Tasa «baja» pero sobre el monto original: parece barata y el sistema muestra que no lo es tanto.
-    oferta: { rateBp: 350, ratePeriod: "MONTHLY", interestMethod: "FLAT", installments: 6, paymentFrequency: "BIWEEKLY", requirements: "DNI y recibo de agua o luz" },
-    tasa: "3.5 % mensual sobre el monto",
-  },
-  {
-    aplicacion: {
-      ...APLICACION_BASE,
-      businessName: "Préstamos La Esperanza",
-      ownerName: "Roberto Alvarado",
-      email: CORREOS_DEL_EJEMPLO[1],
-      phone: "9955-1002",
-      rtn: "05011975654321",
-      department: "Copán",
-      municipality: "Copán Ruinas",
-    },
-    capitalLempiras: "180000",
-    // Tasa más alta, pero sobre saldo: al final puede costar menos.
-    oferta: { rateBp: 500, ratePeriod: "MONTHLY", interestMethod: "DECLINING", installments: 6, paymentFrequency: "BIWEEKLY", requirements: "DNI y una referencia personal" },
-    tasa: "5 % mensual sobre saldo",
-  },
-];
-
-const PENDIENTE: LenderApplicationRequest = {
-  ...APLICACION_BASE,
-  portfolioSize: "1 a 10 préstamos",
-  businessName: "Inversiones Río Blanco",
-  ownerName: "Karla Mejía",
-  email: CORREOS_DEL_EJEMPLO[2],
-  phone: "9955-1003",
-  department: "Santa Bárbara",
-  municipality: "Santa Bárbara",
-};
-
-const SOLICITUD: CreditRequestRequest = {
-  amountCents: 1_500_000,
-  installments: 6,
-  paymentFrequency: "BIWEEKLY",
-  purpose: "Capital de trabajo para mi pulpería",
-  department: "Copán",
-  municipality: "Santa Rita",
-  consent: true,
-};
+export const DNI_DEL_SOLICITANTE = "0000-1990-05001";
 
 export interface DependenciasDelMercado {
-  /** Cuenta de administrador de plataforma que verifica a los prestamistas. */
+  /** Cuenta de administrador de plataforma que verifica a los prestamistas y las identidades. */
   admin: RequestContext;
   /** Dueño de un negocio recién verificado (para actuar en su nombre). */
   duenoDe: (organizationId: string) => Promise<string>;
@@ -101,10 +300,6 @@ export interface DependenciasDelMercado {
   reloj?: { date: string };
 }
 
-/** Cuántos créditos pagados completos trae cada prestamista del ejemplo (en el mismo orden que PRESTAMISTAS). */
-const CREDITOS_PAGADOS = [6, 11] as const;
-/** DNI ficticio de quien pide el crédito en el ejemplo (formato válido, número inventado). */
-export const DNI_DEL_SOLICITANTE = "0000-1990-05001";
 /** Una imagen PNG de 1 × 1 píxel: hace de foto del DNI y de selfie en el ejemplo (la plataforma la «revisa» en vivo). */
 const FOTO_DE_EJEMPLO = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==";
 
@@ -147,56 +342,76 @@ async function cargarHistorial(services: Services, reloj: { date: string }, cont
   }
 }
 
-export async function cargarMercadoDeEjemplo(services: Services, deps: DependenciasDelMercado): Promise<ResumenDelMercado> {
-  const prestamistas: PrestamistaDeEjemplo[] = [];
-  const ofertas: Array<{ context: RequestContext; body: CreditOfferRequest; resumen: PrestamistaDeEjemplo }> = [];
+async function cargarParte(services: Services, deps: DependenciasDelMercado, parte: Parte, resumen: ResumenDelMercado): Promise<void> {
+  const ofertas: Array<{ context: RequestContext; plan: PlanDePrestamista; resumen: PrestamistaDeEjemplo }> = [];
 
   const hoy = deps.reloj?.date;
-  for (const [indice, plan] of PRESTAMISTAS.entries()) {
+  for (const plan of parte.prestamistas) {
     if (deps.reloj) deps.reloj.date = "2026-09-01";
     const { id } = await services.submitLenderApplication.execute(plan.aplicacion);
     const verificado = await services.verifyLenderApplication.execute(deps.admin, id);
     const context = { organizationId: verificado.organizationId, actorId: await deps.duenoDe(verificado.organizationId) };
-    // Capital propio para poder prestar (si no, no podría atender a quien lo elija).
+    // Capital propio para poder prestar o vender a plazos (si no, no podría atender a quien lo elija).
     await services.recordCapitalMovement.execute(context, { type: "CONTRIBUTION", amount: Money.fromLempiras(plan.capitalLempiras), method: "CASH" });
     if (deps.reloj && hoy) {
-      await cargarHistorial(services, deps.reloj, context, indice + 1, CREDITOS_PAGADOS[indice] ?? 5);
+      await cargarHistorial(services, deps.reloj, context, plan.numero, plan.creditosPagados);
       deps.reloj.date = hoy;
     }
-    const resumen: PrestamistaDeEjemplo = {
+    const item: PrestamistaDeEjemplo = {
       negocio: plan.aplicacion.businessName,
+      tipo: plan.aplicacion.businessType ?? "LENDER",
       slug: verificado.slug,
       correo: verificado.ownerEmail,
       contrasenaProvisional: verificado.temporaryPassword,
-      oferta: { tasa: plan.tasa, teaBp: 0, totalCents: 0 },
+      creditosPagados: deps.reloj ? plan.creditosPagados : 0,
+      oferta: { para: "", tasa: plan.tasa, teaBp: 0, totalCents: 0 },
     };
-    prestamistas.push(resumen);
-    ofertas.push({ context, body: plan.oferta, resumen });
+    resumen.prestamistas.push(item);
+    ofertas.push({ context, plan, resumen: item });
   }
 
   // Queda pendiente: así la bandeja de la plataforma tiene algo por revisar durante la demostración.
-  await services.submitLenderApplication.execute(PENDIENTE);
+  if (parte.pendiente) {
+    await services.submitLenderApplication.execute(parte.pendiente);
+    resumen.solicitudPendiente = parte.pendiente.businessName;
+  }
 
-  // La persona que pide el crédito.
-  const contrasena = `Juan-${randomBytes(6).toString("base64url")}`;
-  const solicitante = await services.registerApplicant.execute({ fullName: "Juan Pérez", phone: TELEFONO_DEL_SOLICITANTE, password: contrasena, acceptTerms: true });
-  const contextoDelSolicitante = { organizationId: PLATFORM_ORGANIZATION_ID, actorId: solicitante.id };
-  // Para publicar hace falta la identidad: la envía y la plataforma la verifica.
-  await services.applicantIdentities.submit(contextoDelSolicitante, { nationalId: DNI_DEL_SOLICITANTE, documentPhotoBase64: FOTO_DE_EJEMPLO, selfiePhotoBase64: FOTO_DE_EJEMPLO, consent: true });
-  await services.applicantIdentities.review(deps.admin, solicitante.id, { decision: "VERIFIED" });
-  const solicitudId = (await services.publishCreditRequest.execute(contextoDelSolicitante, SOLICITUD)).id;
+  const solicitudes = new Map<string, { id: string; nombre: string }>();
+  for (const plan of parte.solicitantes) {
+    // Sin tildes: se escribe en la feria, en el teléfono de quien mira.
+    const nombreSinTildes = plan.nombre.split(" ")[0]!.normalize("NFD").replace(/\p{Diacritic}/gu, "");
+    const contrasena = `${nombreSinTildes}-${randomBytes(6).toString("base64url")}`;
+    const cuenta = await services.registerApplicant.execute({ fullName: plan.nombre, phone: plan.telefono, password: contrasena, acceptTerms: true });
+    const context = { organizationId: PLATFORM_ORGANIZATION_ID, actorId: cuenta.id };
+    // Para publicar hace falta la identidad: la envía y la plataforma la verifica.
+    await services.applicantIdentities.submit(context, { nationalId: plan.dni, documentPhotoBase64: FOTO_DE_EJEMPLO, selfiePhotoBase64: FOTO_DE_EJEMPLO, consent: true });
+    await services.applicantIdentities.review(deps.admin, cuenta.id, { decision: "VERIFIED" });
+    const { id } = await services.publishCreditRequest.execute(context, plan.solicitud);
+    solicitudes.set(plan.clave, { id, nombre: plan.nombre });
+    resumen.solicitantes.push({ nombre: plan.nombre, telefono: plan.telefono, contrasena, solicitudId: id, pide: plan.pide });
+  }
 
   for (const item of ofertas) {
-    const oferta = await services.submitOffer.execute(item.context, solicitudId, item.body);
+    const destino = solicitudes.get(item.plan.ofreceA);
+    if (!destino) {
+      throw new Error(`El ejemplo está mal armado: ${item.resumen.negocio} le ofrece a «${item.plan.ofreceA}», que no está en la misma parte.`);
+    }
+    const oferta = await services.submitOffer.execute(item.context, destino.id, item.plan.oferta);
+    item.resumen.oferta.para = destino.nombre;
     item.resumen.oferta.teaBp = oferta.aprBp;
     item.resumen.oferta.totalCents = oferta.totalToPayCents;
   }
-
-  return {
-    prestamistas,
-    solicitudPendiente: PENDIENTE.businessName,
-    solicitante: { nombre: "Juan Pérez", telefono: TELEFONO_DEL_SOLICITANTE, contrasena },
-    solicitudId,
-  };
 }
 
+/** Carga las partes pedidas (por defecto, las dos) en orden. Falla si alguna ya estaba: los correos y teléfonos no se repiten. */
+export async function cargarMercadoDeEjemplo(
+  services: Services,
+  deps: DependenciasDelMercado,
+  partes: readonly ParteDelMercado[] = PARTES_DEL_MERCADO,
+): Promise<ResumenDelMercado> {
+  const resumen: ResumenDelMercado = { partes: [...partes], prestamistas: [], solicitudPendiente: null, solicitantes: [] };
+  for (const parte of partes) {
+    await cargarParte(services, deps, PARTES[parte], resumen);
+  }
+  return resumen;
+}

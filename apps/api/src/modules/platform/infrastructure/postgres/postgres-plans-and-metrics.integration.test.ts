@@ -33,6 +33,9 @@ function request(applicantUserId: string, department: string) {
   return {
     id: newUuidV7(),
     applicantUserId,
+    kind: "MONEY" as const,
+    itemDescription: null,
+    profile: null,
     amountCents: 1_500_000,
     installments: 6,
     paymentFrequency: "BIWEEKLY" as const,

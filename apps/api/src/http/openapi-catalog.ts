@@ -73,6 +73,7 @@ import {
   alertCheckRequest,
   disputeAlertRequest,
   rankingQuery,
+  marketCostQuery,
   rateLenderRequest,
   reportDefaultRequest,
   reviewDisputeRequest,
@@ -322,6 +323,7 @@ export const ROUTE_DOCS: Record<string, RouteDoc> = {
   "GET /api/v1/platform/alerts/disputed": { tag: "Red de confianza", summary: "Alertas en disputa" },
   "POST /api/v1/platform/alerts/:id/review": { tag: "Red de confianza", summary: "Decidir una disputa: mantener o quitar la alerta", body: reviewDisputeRequest },
   "GET /api/v1/public/ranking": { tag: "Público", summary: "Índice de Confianza de los negocios verificados (fórmula pública)", query: rankingQuery, public: true },
+  "GET /api/v1/public/market-cost": { tag: "Público", summary: "Cuánto costaría un crédito según ofertas reales del mercado (rango, sin datos de nadie)", query: marketCostQuery, public: true },
   "GET /api/v1/public/stats": { tag: "Público", summary: "Números reales de la plataforma para la portada (solo agregados)", public: true },
   // Tipo de negocio y módulos («Arma tu sistema»)
   "GET /api/v1/public/module-prices": { tag: "Público", summary: "Precio mensual del núcleo y de cada módulo, en centavos de dólar (null = a confirmar)", public: true },

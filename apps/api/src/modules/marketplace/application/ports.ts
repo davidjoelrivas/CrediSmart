@@ -1,4 +1,5 @@
-import type { MarketMetricsView } from "@app/contracts";
+import type { BusinessType, CreditKind, MarketMetricsView } from "@app/contracts";
+import type { Frequency, InterestMethod } from "@app/domain";
 import type { CreditOffer, CreditRequest, CreditRequestStatus, OfferStatus } from "../domain/credit-request";
 
 /** Un prestamista verificado de una zona y las personas de su negocio que reciben los avisos. */
@@ -16,6 +17,14 @@ export interface LenderInfo {
   active: boolean;
   /** Desde cuándo está en la plataforma (AAAA-MM-DD). */
   verifiedSince: string | null;
+  businessType: BusinessType;
+}
+
+/** Las condiciones de una oferta real (sin datos de la persona ni del negocio), para la calculadora pública. */
+export interface OfferTerms {
+  rateBp: number;
+  ratePeriod: Frequency;
+  interestMethod: InterestMethod;
 }
 
 /** En qué va el pedido que se creó en el negocio del prestamista elegido. */
@@ -49,8 +58,8 @@ export interface MarketplaceRepository {
   openRequestOfApplicant(userId: string): Promise<CreditRequest | null>;
   /** Más recientes primero. */
   requestsOfApplicant(userId: string): Promise<CreditRequest[]>;
-  /** Solicitudes abiertas y vigentes de un departamento. */
-  openRequestsInDepartment(department: string, now: Date): Promise<CreditRequest[]>;
+  /** Solicitudes abiertas y vigentes de un departamento y de un tipo (dinero o artículo). */
+  openRequestsInDepartment(department: string, kind: CreditKind, now: Date): Promise<CreditRequest[]>;
   /** Marca como caducadas las solicitudes abiertas que ya vencieron. */
   expireOverdue(now: Date): Promise<void>;
   /** Cancela la solicitud y deja sin efecto sus ofertas pendientes. */
@@ -70,7 +79,10 @@ export interface MarketplaceRepository {
   /** El estado del pedido creado en el negocio del prestamista (solo lectura). */
   handoffStatus(lenderOrganizationId: string, loanRequestId: string): Promise<HandoffInfo | null>;
 
-  lendersInDepartment(department: string): Promise<LenderTarget[]>;
+  /** Negocios verificados de la zona, del tipo indicado y con el módulo del mercado encendido. */
+  lendersInDepartment(department: string, businessType: BusinessType): Promise<LenderTarget[]>;
+  /** Condiciones de ofertas reales recientes (no retiradas) para un tipo de solicitud y, si se indica, un departamento. */
+  recentOfferTerms(kind: CreditKind, department: string | undefined, since: Date, limit: number): Promise<OfferTerms[]>;
   lenderInfo(organizationId: string): Promise<LenderInfo | null>;
   /** Varios prestamistas en una sola consulta. */
   lenderInfos(organizationIds: string[]): Promise<Map<string, LenderInfo>>;

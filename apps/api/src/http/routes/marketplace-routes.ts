@@ -1,5 +1,5 @@
 import { pageOf, slicePage } from "../paging";
-import { acceptOfferRequest, applicantRegisterRequest, closeCreditRequestRequest, creditOfferRequest, creditRequestRequest, deleteAccountRequest, markNotificationsRequest } from "@app/contracts";
+import { acceptOfferRequest, applicantRegisterRequest, closeCreditRequestRequest, creditOfferRequest, creditRequestRequest, deleteAccountRequest, markNotificationsRequest, marketCostQuery } from "@app/contracts";
 import type { FastifyInstance } from "fastify";
 import { z } from "zod";
 import { authorize, contextOf, requireSession, SESSION_COOKIE } from "../security";
@@ -16,6 +16,11 @@ export function registerMarketplaceRoutes(app: FastifyInstance, services: Servic
     void reply.status(201);
     return result;
   });
+
+  // Público: la calculadora de la portada. Solo agregados de ofertas reales, sin datos de nadie.
+  app.get("/api/v1/public/market-cost", { config: { rateLimit: { max: 60, timeWindow: "1 minute" } } }, async (request) => ({
+    cost: await services.marketCost.execute(marketCostQuery.parse(request.query)),
+  }));
 
   // ---- Quien pide el crédito
   const applicant = { preHandler: authorize(services, "marketplace:request") };

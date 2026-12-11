@@ -121,6 +121,8 @@ describe("propiedades de todos los métodos", () => {
         fc.constantFrom(...frequencies),
         fc.integer({ min: 1, max: 60 }),
         (interestMethod, principalCents, rateBp, ratePeriod, paymentFrequency, installments) => {
+          // «Solo interés» al 0 % con varias cuotas se rechaza a propósito (cuotas de L 0); lo cubre su propia prueba en schedule.test.ts.
+          fc.pre(!(interestMethod === "INTEREST_ONLY" && rateBp === 0 && installments > 1));
           const schedule = buildSchedule(
             termsOf({
               interestMethod,

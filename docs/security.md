@@ -112,6 +112,14 @@ Este documento resume cómo está protegido el sistema, ordenado según el está
   - Todo queda en la bitácora.
 - **Tabla nueva** `module_prices` con seguridad por fila activada y una política que niega el acceso directo.
 
+### Solicitud detallada y costo del mercado (2026-12-10, ADR 0014)
+- **Datos mínimos y por rangos:** el perfil de quien pide un crédito guarda rangos (ingreso, antigüedad), no el sueldo exacto, el empleador ni nada que identifique. El negocio lo ve sin nombre, teléfono ni DNI, igual que el resto de la solicitud.
+- **Validación en las dos puntas:** el perfil se valida con Zod al recibirlo y otra vez al leerlo de la base; un `jsonb` que no cumple el esquema se trata como ausente. La base exige que sea un objeto (`CHECK jsonb_typeof`).
+- **Quién ve qué:** una solicitud de dinero solo la ven prestamistas y una de artículo solo casas comerciales; ofertar sobre una de otra clase responde 404 (no revela que existe).
+- **Calculadora pública:** `GET /public/market-cost` solo devuelve mínimo, mediana y máximo calculados sobre al menos 3 ofertas; nunca negocios, ofertas sueltas ni personas. Tiene un límite de 60 solicitudes por minuto y entradas acotadas (monto, cuotas y frecuencia validados).
+- **Borrador en el navegador:** lo que la persona escribe en la portada se guarda en `sessionStorage` (se borra al cerrar la pestaña o al publicar), no en el servidor.
+- **Sin tablas nuevas:** la migración 0035 solo agrega columnas a `credit_requests`, que ya tiene seguridad por fila activada.
+
 ## Cómo se comprueba
 - **Pruebas automáticas** de acceso indebido en cada ruta sensible (`apps/api/src/http/app.test.ts` y `app.integration.test.ts`).
 - **Prueba de arquitectura** (`apps/api/src/architecture.test.ts`): capas separadas y SQL siempre con parámetros.

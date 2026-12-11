@@ -124,7 +124,13 @@ export function LoanRequestsPage() {
               <tbody>
                 {requests.data.requests.map((request) => {
                   const status = REQUEST_STATUS[request.status];
-                  const whatsapp = whatsappLink(request.borrowerPhone, `Hola ${request.borrowerName.split(" ")[0]}, vimos tu pedido de préstamo y queremos hablar contigo.`);
+                  const fromMarket = /mercado/i.test(request.purpose ?? "");
+                  const whatsapp = whatsappLink(
+                    request.borrowerPhone,
+                    fromMarket
+                      ? `Hola ${request.borrowerName.split(" ")[0]}, gracias por elegir nuestra oferta en CrediSmart. Te escribimos para revisar tu pedido y acordar cómo seguimos.`
+                      : `Hola ${request.borrowerName.split(" ")[0]}, vimos tu pedido y queremos hablar contigo.`,
+                  );
                   return (
                     <tr key={request.id}>
                       <td>

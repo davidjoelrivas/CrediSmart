@@ -2,6 +2,7 @@ import { Pager } from "../components/Pager";
 import {
   FREQUENCIES,
   INTEREST_METHODS,
+  PURPOSE_LABELS,
   formatCents,
   type CreditOfferView,
   type HandoffView,
@@ -22,10 +23,9 @@ import { dniText, integerText, phoneText } from "../lib/input-filters";
 import { bpToPercentInput, parsePercentToBp, parseLempiras } from "../lib/money-input";
 import { ApplicantCertificate, CertificateSummary } from "../components/certificates";
 import { MyIdentityCard, RateLender, TrustScoreBadge } from "../components/trust";
+import { CreditWizard, PLURAL, ProfileSummary, RequestGaps, shareRequestLink } from "../components/credit-wizard";
 
 const STATUS_LABELS: Record<string, string> = { OPEN: "Abierta", ACCEPTED: "Aceptada", EXPIRED: "Caducó", CANCELLED: "Cancelada" };
-/** «6 cuotas quincenales»: el plural que corresponde a cada frecuencia. */
-const PLURAL: Record<string, string> = { WEEKLY: "semanales", BIWEEKLY: "quincenales", MONTHLY: "mensuales" };
 const OFFER_LABELS: Record<string, string> = { SENT: "Disponible", ACCEPTED: "Elegida", DECLINED: "No elegida", WITHDRAWN: "Retirada" };
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -121,7 +121,7 @@ export function MarketApplicantPage() {
     <div className="stack">
       <PageHead title="Mi solicitud de crédito" subtitle="Publica qué necesitas, compara las ofertas y elige. Nunca pagas nada a CrediSmart." />
       <MyIdentityCard />
-      {open ? <RequestCard request={open} /> : <PublishForm />}
+      {open ? <RequestCard request={open} /> : <CreditWizard />}
       {past.map((request) => (
         <RequestCard key={request.id} request={request} />
       ))}
@@ -215,81 +215,6 @@ function DeleteAccountModal({ onClose }: { onClose: () => void }) {
   );
 }
 
-function PublishForm() {
-  const client = useQueryClient();
-  const [form, setForm] = useState({ amount: "", installments: "6", paymentFrequency: "BIWEEKLY", purpose: "", department: "", municipality: "", consent: false });
-  const set = <K extends keyof typeof form>(key: K, value: (typeof form)[K]) => setForm((current) => ({ ...current, [key]: value }));
-  const publish = useMutation({
-    mutationFn: () => {
-      const lempiras = parseLempiras(form.amount);
-      return api("/marketplace/requests", {
-        method: "POST",
-        body: {
-          amountCents: lempiras === null ? 0 : lempiras,
-          installments: Number(form.installments || 0),
-          paymentFrequency: form.paymentFrequency,
-          purpose: form.purpose || undefined,
-          department: form.department,
-          municipality: form.municipality || undefined,
-          consent: form.consent,
-        },
-      });
-    },
-    onSuccess: () => void client.invalidateQueries({ queryKey: ["market"] }),
-  });
-
-  return (
-    <Card title="¿Qué necesitas?">
-      <form
-        className="stack"
-        onSubmit={(event: FormEvent) => {
-          event.preventDefault();
-          publish.mutate();
-        }}
-        noValidate
-      >
-        {publish.isError ? (
-          <div className="notice danger" role="alert">
-            {messageOf(publish.error)}
-          </div>
-        ) : null}
-        <div className="form-grid">
-          <Field label="¿Cuánto necesitas?">{(props) => <MoneyInput {...props} value={form.amount} onChange={(value) => set("amount", value)} />}</Field>
-          <Field label="¿En cuántas cuotas?">
-            {(props) => <input {...props} inputMode="numeric" value={form.installments} onChange={(event) => set("installments", integerText(event.target.value, 2))} />}
-          </Field>
-          <Field label="¿Cada cuánto pagarías?">
-            {(props) => (
-              <select {...props} value={form.paymentFrequency} onChange={(event) => set("paymentFrequency", event.target.value)}>
-                {FREQUENCIES.map((frequency) => (
-                  <option key={frequency} value={frequency}>
-                    {FREQUENCY_LABELS[frequency]}
-                  </option>
-                ))}
-              </select>
-            )}
-          </Field>
-          <DepartmentField label="Departamento donde vives" value={form.department} onChange={(value) => set("department", value)} />
-          <Field label="Municipio (opcional)">{(props) => <input {...props} value={form.municipality} maxLength={80} onChange={(event) => set("municipality", event.target.value)} />}</Field>
-          <Field label="¿Para qué lo usarás? (opcional)" wide>
-            {(props) => <textarea {...props} rows={2} maxLength={300} value={form.purpose} onChange={(event) => set("purpose", event.target.value)} />}
-          </Field>
-        </div>
-        <label className="check">
-          <input type="checkbox" checked={form.consent} onChange={(event) => set("consent", event.target.checked)} /> Acepto que un resumen de mi solicitud (monto, plazo, para qué y mi zona) lo vean prestamistas verificados de mi departamento. No verán mi nombre, mi
-          teléfono ni mi DNI hasta que yo elija una oferta.
-        </label>
-        <div>
-          <Button type="submit" loading={publish.isPending}>
-            Publicar mi solicitud
-          </Button>
-        </div>
-        <p className="muted">Tu solicitud queda abierta 7 días. Hoy hay pocos prestamistas en el piloto: si no ves ofertas enseguida, vuelve más tarde.</p>
-      </form>
-    </Card>
-  );
-}
-
 const HANDOFF_TEXT: Record<HandoffView["status"], string> = {
   PENDING: "está revisando tu pedido",
   APPROVED: "aprobó tu pedido: te contactará para firmar el contrato y entregarte el dinero",
@@ -323,7 +248,7 @@ function RequestCard({ request }: { request: MyCreditRequestView }) {
 
   return (
     <Card
-      title={`${formatCents(request.amountCents)} en ${request.installments} cuotas ${PLURAL[request.paymentFrequency] ?? ""}`}
+      title={`${request.kind === "ITEM" ? `${request.itemDescription} a plazos: ` : ""}${formatCents(request.amountCents)} en ${request.installments} cuotas ${PLURAL[request.paymentFrequency] ?? ""}`}
       action={<Badge tone={request.status === "OPEN" ? "info" : request.status === "ACCEPTED" ? "ok" : "neutral"}>{STATUS_LABELS[request.status]}</Badge>}
     >
       <p className="muted">
@@ -405,7 +330,10 @@ function RequestCard({ request }: { request: MyCreditRequestView }) {
         </ul>
       )}
       {request.status === "OPEN" ? (
-        <div style={{ marginTop: 12 }}>
+        <div className="row" style={{ marginTop: 12 }}>
+          <a className="btn small secondary" href={shareRequestLink(request)} target="_blank" rel="noopener noreferrer">
+            Compartir por WhatsApp
+          </a>
           <Button variant="secondary" small loading={cancel.isPending} onClick={() => cancel.mutate()}>
             Cancelar mi solicitud
           </Button>
@@ -496,7 +424,7 @@ export function MarketplacePage() {
     <div className="stack">
       <PageHead title="Mercado de ofertas" subtitle="Personas de tu departamento que piden un crédito. Tú decides a quién le ofreces y en qué condiciones." />
       <p className="notice info-box">
-        Verás solo un resumen (monto, plazo, para qué y la zona). El nombre, el teléfono y el DNI se los entrega la persona únicamente a quien elija. La tasa efectiva anual la calcula el sistema.
+        Verás solo un resumen (qué necesita, monto, plazo, para qué, su situación por rangos y la zona). El nombre, el teléfono y el DNI se los entrega la persona únicamente a quien elija. La tasa efectiva anual la calcula el sistema.
       </p>
       {withdraw.isError ? (
         <div className="notice danger" role="alert">
@@ -524,6 +452,7 @@ export function MarketplacePage() {
                 {requests.data.requests.map((request) => (
                   <tr key={request.id}>
                     <td>
+                      {request.kind === "ITEM" ? <div>{request.itemDescription}</div> : null}
                       <strong>{formatCents(request.amountCents)}</strong>
                       <div className="muted">caduca {formatDate(request.expiresOn)}</div>
                       {request.certificate ? <CertificateSummary certificate={request.certificate} /> : null}
@@ -532,7 +461,17 @@ export function MarketplacePage() {
                     <td>
                       {request.installments} cuotas {PLURAL[request.paymentFrequency]}
                     </td>
-                    <td>{request.purpose ?? "—"}</td>
+                    <td>
+                      {request.profile ? <strong>{PURPOSE_LABELS[request.profile.purposeCategory]}</strong> : null}
+                      {request.purpose ? <div>{request.purpose}</div> : request.profile ? null : "—"}
+                      {request.profile ? (
+                        <details>
+                          <summary>Ver su situación</summary>
+                          <ProfileSummary profile={request.profile} />
+                        </details>
+                      ) : null}
+                      <RequestGaps identityVerified={request.applicantIdentity === "VERIFIED"} hasCertificate={request.certificate !== null} profile={request.profile} />
+                    </td>
                     <td>
                       {request.department}
                       {request.municipality ? `, ${request.municipality}` : ""}
@@ -541,8 +480,8 @@ export function MarketplacePage() {
                     <td>
                       {request.myOffer ? (
                         <>
-                          TEA {formatBp(request.myOffer.aprBp)}
-                          <div className="muted">Total {formatCents(request.myOffer.totalToPayCents)}</div>
+                          <span className="money-nowrap">TEA {formatBp(request.myOffer.aprBp)}</span>
+                          <div className="muted money-nowrap">Total {formatCents(request.myOffer.totalToPayCents)}</div>
                         </>
                       ) : (
                         "—"
@@ -622,7 +561,8 @@ function OfferModal({ request, onClose }: { request: LenderRequestView; onClose:
         noValidate
       >
         <p className="muted">
-          La persona pide {formatCents(request.amountCents)} en {request.installments} cuotas {PLURAL[request.paymentFrequency]}. El sistema calcula la tasa efectiva anual, el total y la cuota con tus condiciones, igual
+          La persona pide {request.kind === "ITEM" ? `«${request.itemDescription}» a plazos, por unos ` : ""}
+          {formatCents(request.amountCents)} en {request.installments} cuotas {PLURAL[request.paymentFrequency]}. El sistema calcula la tasa efectiva anual, el total y la cuota con tus condiciones, igual
           que para todos.
         </p>
         {send.isError ? (
