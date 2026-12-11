@@ -638,3 +638,18 @@ Registro honesto de cómo se usó un asistente de IA (Claude Code, de Anthropic)
 - **Decisiones:** todos los negocios siguen en `PLAN`: ninguna factura existente ni futura cambia hasta que la plataforma lo decida. No se prorratea y no hay descuentos por negocio (no se prometen). Una factura por módulos nunca se emite con un total incompleto.
 - **Pruebas nuevas:** dominio 6, API 4, web 3, integración 4. Totales: dominio 331, contratos 33, API 702, web 408, integración 191 y herramientas 16 (1,681).
 - **Migración nueva:** 0038. La aplica la persona en Supabase **antes** de fusionar, porque el código lee las columnas nuevas.
+
+## 2026-12-11 (quinto bloque): existencias y costo de lo vendido
+
+- **Qué se pidió:** terminar lo que el catálogo dejó dicho como limitación (ADR 0015): una casa comercial no debe vender lo que no tiene y debe saber cuánto gana.
+- **La IA hizo:**
+  1. **Dominio:** `availableUnits`, `stockAfter`, `grossMarginCents` y `summarizeMargin`, con una propiedad de fast-check (una secuencia de movimientos nunca deja las existencias negativas y la suma es exacta). El margen solo cuenta lo que tiene costo conocido.
+  2. **Migración 0039** (aditiva): costo, control y existencias por artículo; costo fijo y descuento por venta entregada; `stock_movements` inmutable con `CHECK`s de coherencia (una entrada suma, una venta resta y nombra su crédito, un ajuste dice por qué, un crédito descuenta una vez).
+  3. **API:** entradas y ajustes, historial y reporte de margen; el descuento al entregar es un solo `UPDATE` condicionado, y vender se rechaza (409) sin existencias disponibles. Si la bodega se vació antes de entregar, la entrega falla completa: el crédito sigue pendiente y no se asienta nada.
+  4. **Web:** costo y control en el artículo, columna de existencias con «Sin existencias», ventana de entradas/ajustes con historial, tarjeta «Costo y ganancia de lo vendido» y la pantalla de vender que solo ofrece lo entregable.
+  5. **Pruebas de integración** contra PostgreSQL real: guardar un artículo no pisa las existencias, tres entregas simultáneas de la última unidad (solo una pasa), historial inmutable, rechazos de los `CHECK` y el resumen de lo vendido.
+  6. **E2E:** el paso de la casa comercial ahora agrega un artículo con costo y existencias, comprueba que sin mercadería no se vende, registra una entrada, entrega y verifica bodega en cero y ganancia de L 5,000.
+  7. **Datos de ejemplo** con costo y existencias (el celular sin costo a propósito) y documentos: ADR 0018, nota en la ADR 0015, `docs/security.md`, guion, `pruebas.md` y presentación.
+- **Decisiones:** es opcional por artículo, para no obligar un cambio de hábito. La venta pendiente **aparta** la unidad y la entrega la **descuenta** (si descontara al vender, un cliente que nunca firma vaciaría la bodega). No hay asiento contable de inventario ni compras a proveedores: el margen es un reporte, y así queda dicho en el ADR y en la pantalla.
+- **Pruebas nuevas:** dominio 10, API 7, web 6, integración 6. Totales: dominio 341, contratos 33, API 709, web 414, integración 197 y herramientas 16 (1,710). E2E de 43 pasos sin fallas y sin problemas de consola ni de red.
+- **Migración nueva:** 0039. La aplica la persona en Supabase **antes** de fusionar, porque el código lee las columnas nuevas.
