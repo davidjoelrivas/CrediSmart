@@ -1,6 +1,7 @@
 import { parseArgs } from "node:util";
 import { formatCents } from "@app/contracts";
-import { CORREO_DE_LA_CASA_COMERCIAL, cargarCatalogoDeEjemplo, cargarMercadoDeEjemplo, correosDe, PARTES_DEL_MERCADO, type ParteDelMercado, telefonosDe } from "../demo/mercado-ejemplo";
+import { CORREO_DE_LA_CASA_COMERCIAL, cargarCatalogoDeEjemplo, cargarMercadoDeEjemplo, type ParteDelMercado } from "../demo/mercado-ejemplo";
+import { loQueYaEstabaEnPostgres, partesPorCompletar } from "../demo/lo-que-ya-estaba";
 import { RelojDelEscenario } from "../demo/escenario-diciembre";
 import { composePostgresServices } from "../http/compose-postgres";
 import { SystemClock } from "../shared/infrastructure/system-clock";
@@ -19,7 +20,7 @@ AGREGA (no borra nada) el mercado de ofertas para la demostración, en tres part
               (oferta de El Roble). Con esto la calculadora de la portada tiene 3 ofertas reales de dinero en Copán.
   empresa     Cooperativa Empleados Copán (empresa que presta a sus colaboradores): seis colaboradores con código de empleado y
               crédito de cuotas quincenales, y la planilla de la quincena anterior ya aplicada, con un recibo por persona.
-Carga solo las partes que falten. Si todas ya estaban, no hace nada.
+Carga solo lo que falte, y completa lo que una carga anterior dejó a medias (sin repetir nada). Si todo ya estaba, no hace nada.
   catálogo    Si Comercial La Económica ya estaba pero sin catálogo (se cargó antes de que existiera), le agrega sus 5 artículos,
               una venta a plazos entregada a mitad de pago y otra por entregar. No repite su historial.
 Quienes piden crédito tienen su identidad verificada y sus solicitudes vencen a los 7 días de cargarlas.
@@ -36,16 +37,9 @@ await runCli(async () => {
   }
   const pool = createPool(databaseConfigFromEnv());
   try {
-    const yaEsta = async (parte: ParteDelMercado) => {
-      const [solicitud] = await selectRows(pool, "SELECT 1 AS hay FROM lender_applications WHERE email = ANY($1::text[]) LIMIT 1", [correosDe(parte)]);
-      const telefonos = telefonosDe(parte).map((telefono) => telefono.replaceAll("-", ""));
-      const [solicitante] = await selectRows(pool, "SELECT 1 AS hay FROM users WHERE phone = ANY($1::text[]) AND role = 'APPLICANT' LIMIT 1", [telefonos]);
-      return Boolean(solicitud || solicitante);
-    };
-    const faltan: ParteDelMercado[] = [];
-    for (const parte of PARTES_DEL_MERCADO) {
-      if (!(await yaEsta(parte))) faltan.push(parte);
-    }
+    // Lo que ya existe de cargas anteriores, incluidas las que se cortaron a la mitad: se completa sin repetir nada.
+    const previo = loQueYaEstabaEnPostgres(pool);
+    const faltan = await partesPorCompletar(previo);
     // La casa comercial del ejemplo que ya estaba y todavía no tiene artículos (se cargó antes de que existiera el catálogo).
     const comercioSinCatalogo = async (): Promise<string | null> => {
       const [fila] = await selectRows(
@@ -73,7 +67,7 @@ await runCli(async () => {
       const [dueno] = await selectRows(pool, "SELECT id FROM users WHERE organization_id = $1 AND role = 'OWNER' ORDER BY created_at LIMIT 1", [organizationId]);
       return String(dueno!.id);
     };
-    const resumen = await cargarMercadoDeEjemplo(services, { admin: { organizationId: String(admin.organization_id), actorId: String(admin.id) }, reloj, duenoDe }, faltan);
+    const resumen = await cargarMercadoDeEjemplo(services, { admin: { organizationId: String(admin.organization_id), actorId: String(admin.id) }, reloj, duenoDe, previo }, faltan);
     // Si la casa comercial ya estaba de antes (sin catálogo), se le agrega ahora. Si se acaba de cargar, ya trae el suyo.
     const sinCatalogo = await comercioSinCatalogo();
     if (sinCatalogo) {

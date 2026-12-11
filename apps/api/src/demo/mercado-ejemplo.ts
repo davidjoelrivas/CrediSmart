@@ -70,7 +70,7 @@ interface PlanDeSolicitante {
   pide: string;
 }
 
-interface Parte {
+export interface Parte {
   prestamistas: PlanDePrestamista[];
   pendiente: LenderApplicationRequest | null;
   solicitantes: PlanDeSolicitante[];
@@ -111,7 +111,7 @@ const PERFIL_DE_ANA: ApplicantProfile = {
   canProvideGuarantor: true,
 };
 
-const PARTES: Record<ParteDelMercado, Parte> = {
+export const PARTES: Record<ParteDelMercado, Parte> = {
   base: {
     prestamistas: [
       {
@@ -305,6 +305,16 @@ export function correosDe(parte: ParteDelMercado): string[] {
   return [...prestamistas.map((plan) => plan.aplicacion.email), ...(pendiente ? [pendiente.email] : [])];
 }
 
+/** Correos de los negocios de cada parte, sin la solicitud que se deja pendiente. */
+export function negociosDe(parte: ParteDelMercado): string[] {
+  return PARTES[parte].prestamistas.map((plan) => plan.aplicacion.email);
+}
+
+/** Correo de la solicitud que la parte deja pendiente de revisar, si tiene una. */
+export function pendienteDe(parte: ParteDelMercado): string | null {
+  return PARTES[parte].pendiente?.email ?? null;
+}
+
 /** Teléfonos de quienes piden crédito en cada parte (con guion, como se escriben). */
 export function telefonosDe(parte: ParteDelMercado): string[] {
   return PARTES[parte].solicitantes.map((plan) => plan.telefono);
@@ -325,6 +335,27 @@ export interface DependenciasDelMercado {
    * septiembre: créditos ya pagados completos, con sus cobros en cada fecha. Así el ranking tiene números de verdad que mostrar.
    */
   reloj?: { date: string };
+  /**
+   * Lo que ya existe de una carga anterior (por ejemplo, una que se cortó a la mitad). Si viene, la parte se completa sin repetir:
+   * una solicitud pendiente se verifica, un negocio ya verificado se reutiliza y solo recibe su historial si no tiene créditos, y
+   * no se vuelve a crear a quien ya pide crédito.
+   */
+  previo?: LoQueYaEstaba;
+}
+
+/** Estado de un negocio del ejemplo en la base, por el correo de su solicitud. */
+export interface NegocioPrevio {
+  applicationId: string | null;
+  organizationId: string | null;
+  slug: string | null;
+  ownerId: string | null;
+  conCreditos: boolean;
+}
+
+export interface LoQueYaEstaba {
+  negocio(email: string): Promise<NegocioPrevio | null>;
+  telefonoRegistrado(phone: string): Promise<boolean>;
+  solicitudRegistrada(email: string): Promise<boolean>;
 }
 
 /** Una imagen PNG de 1 × 1 píxel: hace de foto del DNI y de selfie en el ejemplo (la plataforma la «revisa» en vivo). */
@@ -371,11 +402,12 @@ async function cargarHistorial(services: Services, reloj: { date: string }, cont
 
 /** Lo que vende la casa comercial del ejemplo (precios en lempiras). */
 const CATALOGO_DE_EJEMPLO = [
-  { name: "Refrigeradora de 14 pies", sku: "REF-14", lempiras: "18000" },
-  { name: "Lavadora de 18 libras", sku: "LAV-18", lempiras: "12500" },
-  { name: "Televisor de 50 pulgadas", sku: "TV-50", lempiras: "14000" },
-  { name: "Motocicleta 125 cc", sku: "MOTO-125", lempiras: "45000" },
-  { name: "Celular de gama media", sku: "CEL-MED", lempiras: "6000" },
+  { name: "Refrigeradora de 14 pies", sku: "REF-14", lempiras: "18000", costo: "13000" },
+  { name: "Lavadora de 18 libras", sku: "LAV-18", lempiras: "12500", costo: "9000" },
+  { name: "Televisor de 50 pulgadas", sku: "TV-50", lempiras: "14000", costo: "10200" },
+  { name: "Motocicleta 125 cc", sku: "MOTO-125", lempiras: "45000", costo: "36000" },
+  // Sin costo a propósito: el reporte de margen dice cuántas ventas quedaron fuera por no saberlo.
+  { name: "Celular de gama media", sku: "CEL-MED", lempiras: "6000", costo: null },
 ] as const;
 
 /**
@@ -385,7 +417,15 @@ const CATALOGO_DE_EJEMPLO = [
 async function cargarVentas(services: Services, reloj: { date: string }, context: RequestContext, comercio: number, ventas: number, conHistorial = true): Promise<void> {
   const productos: ProductView[] = [];
   for (const item of CATALOGO_DE_EJEMPLO) {
-    productos.push(await services.productCatalog.create(context, { name: item.name, sku: item.sku, priceCents: Money.fromLempiras(item.lempiras).toCents() }));
+    const creado = await services.productCatalog.create(context, {
+      name: item.name,
+      sku: item.sku,
+      priceCents: Money.fromLempiras(item.lempiras).toCents(),
+      costCents: item.costo === null ? null : Money.fromLempiras(item.costo).toCents(),
+      trackStock: true,
+    });
+    // Llega mercadería: así se puede vender y cada entrega descuenta una unidad.
+    productos.push(await services.stockKeeper.record(context, creado.id, { kind: "RECEIPT", units: 12, note: "Existencia inicial del ejemplo" }));
   }
   const vender = async (i: number, inicio: string, cuotas: number) => {
     reloj.date = inicio;
@@ -497,9 +537,21 @@ async function cargarParte(services: Services, deps: DependenciasDelMercado, par
 
   const hoy = deps.reloj?.date;
   for (const plan of parte.prestamistas) {
+    const antes = deps.previo ? await deps.previo.negocio(plan.aplicacion.email) : null;
+    if (antes?.organizationId && antes.conCreditos) {
+      // Ya estaba completo: no se toca.
+      continue;
+    }
     if (deps.reloj) deps.reloj.date = "2026-09-01";
-    const { id } = await services.submitLenderApplication.execute(plan.aplicacion);
-    const verificado = await services.verifyLenderApplication.execute(deps.admin, id);
+    let verificado: { organizationId: string; slug: string; ownerEmail: string; temporaryPassword: string };
+    if (antes?.organizationId && antes.ownerId) {
+      // Verificado en una carga que se cortó antes de su historial: se reutiliza y su dueño recibe una contraseña provisional nueva.
+      const nueva = await services.resetAccountPassword.execute(deps.admin, antes.ownerId);
+      verificado = { organizationId: antes.organizationId, slug: antes.slug ?? "", ownerEmail: plan.aplicacion.email, temporaryPassword: nueva.temporaryPassword };
+    } else {
+      const id = antes?.applicationId ?? (await services.submitLenderApplication.execute(plan.aplicacion)).id;
+      verificado = await services.verifyLenderApplication.execute(deps.admin, id);
+    }
     const context = { organizationId: verificado.organizationId, actorId: await deps.duenoDe(verificado.organizationId) };
     if (plan.plan) {
       await services.setLenderPlan.execute(deps.admin, verificado.organizationId, plan.plan);
@@ -532,13 +584,19 @@ async function cargarParte(services: Services, deps: DependenciasDelMercado, par
   }
 
   // Queda pendiente: así la bandeja de la plataforma tiene algo por revisar durante la demostración.
-  if (parte.pendiente) {
+  if (parte.pendiente && !(deps.previo && (await deps.previo.solicitudRegistrada(parte.pendiente.email)))) {
     await services.submitLenderApplication.execute(parte.pendiente);
     resumen.solicitudPendiente = parte.pendiente.businessName;
   }
 
   const solicitudes = new Map<string, { id: string; nombre: string }>();
+  const yaPedian = new Set<string>();
   for (const plan of parte.solicitantes) {
+    if (deps.previo && (await deps.previo.telefonoRegistrado(plan.telefono))) {
+      // Ya pide crédito desde una carga anterior (con sus ofertas): no se repite.
+      yaPedian.add(plan.clave);
+      continue;
+    }
     // Sin tildes: se escribe en la feria, en el teléfono de quien mira.
     const nombreSinTildes = plan.nombre.split(" ")[0]!.normalize("NFD").replace(/\p{Diacritic}/gu, "");
     const contrasena = `${nombreSinTildes}-${randomBytes(6).toString("base64url")}`;
@@ -558,6 +616,10 @@ async function cargarParte(services: Services, deps: DependenciasDelMercado, par
       continue;
     }
     const destino = solicitudes.get(ofrece.a);
+    if (!destino && yaPedian.has(ofrece.a)) {
+      // Su solicitud ya tenía esta oferta desde la carga anterior.
+      continue;
+    }
     if (!destino) {
       throw new Error(`El ejemplo está mal armado: ${item.resumen.negocio} le ofrece a «${ofrece.a}», que no está en la misma parte.`);
     }

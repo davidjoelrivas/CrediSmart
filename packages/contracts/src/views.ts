@@ -101,6 +101,51 @@ export interface ProductView {
   active: boolean;
   /** Cuántas veces se ha vendido a plazos. */
   salesCount: number;
+  /** Lo que le cuesta al negocio; null = no lo sabe. */
+  costCents: number | null;
+  /** ¿Lleva existencias? Si no, se puede vender sin límite. */
+  trackStock: boolean;
+  /** Lo que hay en bodega. Solo significa algo si lleva existencias. */
+  stockUnits: number;
+  /** Lo que se puede vender hoy: bodega menos lo vendido que falta entregar. null si no lleva existencias. */
+  availableUnits: number | null;
+  /** Ventas ya registradas que todavía no se entregan. */
+  pendingDeliveries: number;
+}
+
+export interface StockMovementView {
+  id: string;
+  productId: string;
+  kind: "RECEIPT" | "SALE" | "ADJUSTMENT";
+  /** Con signo: una entrada suma, una venta resta. */
+  units: number;
+  /** Código del crédito cuando es una venta entregada. */
+  loanCode: string | null;
+  note: string | null;
+  occurredOn: string;
+}
+
+/** Una línea del reporte de costo y margen: un artículo con lo vendido y entregado. */
+export interface CatalogReportLineView {
+  productId: string;
+  name: string;
+  sku: string | null;
+  unitsSold: number;
+  revenueCents: number;
+  /** Costo de lo vendido, solo de las unidades con costo conocido. */
+  costCents: number;
+  unitsWithoutCost: number;
+  marginCents: number;
+  marginBp: number | null;
+  trackStock: boolean;
+  stockUnits: number;
+  /** Lo que vale lo que hay en bodega al costo; null si no lleva existencias o no se sabe el costo. */
+  stockValueCents: number | null;
+}
+
+export interface CatalogReportView {
+  lines: CatalogReportLineView[];
+  totals: { unitsSold: number; revenueCents: number; costCents: number; unitsWithoutCost: number; marginCents: number; marginBp: number | null; stockValueCents: number };
 }
 
 export interface InstallmentSaleView {

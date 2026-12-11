@@ -59,7 +59,7 @@ import {
 import { ScryptPasswordHasher } from "../modules/identity/infrastructure/scrypt-password-hasher";
 import { AccrueLateFees } from "../modules/lending/application/accrue-late-fees";
 import { ApproveLoan } from "../modules/lending/application/approve-loan";
-import { CreateInstallmentSale, DeliverSale, ProductCatalog } from "../modules/catalog/application/catalog-use-cases";
+import { CatalogReport, CreateInstallmentSale, DeliverSale, ProductCatalog, StockKeeper } from "../modules/catalog/application/catalog-use-cases";
 import { ApplyPayroll, PayrollQueries } from "../modules/payroll/application/payroll-use-cases";
 import { ContractQueries } from "../modules/lending/application/contract-queries";
 import { DisburseLoan } from "../modules/lending/application/disburse-loan";
@@ -210,7 +210,9 @@ export function composePostgresServices(
     approveLoan,
     productCatalog: new ProductCatalog({ unitOfWork, clock, ids }),
     createInstallmentSale: new CreateInstallmentSale({ unitOfWork, approveLoan }),
-    deliverSale: new DeliverSale({ unitOfWork, clock }),
+    deliverSale: new DeliverSale({ unitOfWork, clock, ids }),
+    stockKeeper: new StockKeeper({ unitOfWork, clock, ids }),
+    catalogReport: new CatalogReport({ unitOfWork }),
     payrollQueries: new PayrollQueries({ unitOfWork, clock }),
     applyPayroll: new ApplyPayroll({ unitOfWork, clock, registerPayment }),
     disburseLoan: new DisburseLoan({ unitOfWork, clock }),

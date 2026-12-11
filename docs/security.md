@@ -118,6 +118,13 @@ Este documento resume cómo está protegido el sistema, ordenado según el está
 - **Sin dinero a medias:** si a una parte le falta precio no se emite la factura y se informa; nunca se factura un total incompleto.
 - Sin tablas nuevas: dos columnas en `organizations` y `subscription_invoices` (migración 0038).
 
+### Existencias y costo de lo vendido (2026-12-11, ADR 0018)
+- **Solo el dueño** (`catalog:manage`) registra entradas y ajustes; el reporte de costo y margen y el historial se leen con `catalog:read` (hoy también solo el dueño). Con el módulo de catálogo apagado, todo responde 403.
+- **Las existencias no pueden ser negativas** ni con entregas simultáneas: la resta es un solo `UPDATE` condicionado y hay un `CHECK` en la base.
+- **El historial es inmutable** (`stock_movements`, mismo trigger que los pagos), con seguridad por fila y una política que niega el acceso directo. Un ajuste exige motivo y cada movimiento queda también en la bitácora.
+- **Aislamiento entre negocios:** el artículo, sus movimientos y el reporte se buscan siempre con el negocio de la sesión (404 si es ajeno); llaves compuestas impiden ligar un movimiento a un crédito o artículo de otro negocio.
+- El costo es un dato comercial sensible: no sale en la API de solo lectura ni en el portal del cliente.
+
 ### Solicitud detallada y costo del mercado (2026-12-10, ADR 0014)
 - **Datos mínimos y por rangos:** el perfil de quien pide un crédito guarda rangos (ingreso, antigüedad), no el sueldo exacto, el empleador ni nada que identifique. El negocio lo ve sin nombre, teléfono ni DNI, igual que el resto de la solicitud.
 - **Validación en las dos puntas:** el perfil se valida con Zod al recibirlo y otra vez al leerlo de la base; un `jsonb` que no cumple el esquema se trata como ausente. La base exige que sea un objeto (`CHECK jsonb_typeof`).

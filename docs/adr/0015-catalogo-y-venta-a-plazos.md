@@ -51,7 +51,7 @@
   - Una casa comercial opera de punta a punta con el mismo rigor que un prestamista: plan, contrato, recibos, mora, contabilidad que cuadra e historial.
   - Cero duplicación del motor financiero.
 - **Limitaciones conocidas** (no se prometen):
-  - **Sin inventario:** no hay existencias ni costo de lo vendido, así que la utilidad mostrada es el precio de venta, no el margen. No hay apartado ni reserva.
+  - **Sin inventario en esta decisión:** las existencias, el costo y el margen llegaron después, en la ADR 0018 (opcionales por artículo). Todavía no hay asiento contable de inventario.
   - **La prima no lleva recibo propio:** queda en el asiento y en la bitácora.
   - **No hay devolución ni recuperación del artículo.** Si el cliente deja de pagar, se castiga el crédito con su motivo, igual que un préstamo.
   - **El contrato no es una factura fiscal (SAR).** Su texto es un borrador que debe revisar un abogado, igual que el del préstamo.

@@ -117,7 +117,7 @@ const slides = [
     ${shot("62-catalogo-casa-comercial.png", "Catálogo de una casa comercial", "Su catálogo con precios; el menú dice «Ventas a plazos» y no «Préstamos» (datos de ejemplo)")}
     ${shot("63-venta-a-plazos.png", "Venta a plazos", "Un televisor vendido con prima, entregado y con sus primeras cuotas pagadas (datos de ejemplo)")}
   </div>
-  <p class="muted">Vende un artículo con prima y cuotas · «Entregar el artículo» en lugar de «Desembolsar»: no sale dinero de caja, la prima entra y la venta va al estado de resultados (cuenta 4103), con la partida doble cuadrada · el mismo contrato, recibo QR, mora, cobranza y portal que un préstamo · la empresa que presta a sus colaboradores usa el mismo motor y cobra por planilla.</p>
+  <p class="muted">Vende un artículo con prima y cuotas · «Entregar el artículo» en lugar de «Desembolsar»: no sale dinero de caja, la prima entra y la venta va al estado de resultados (cuenta 4103), con la partida doble cuadrada · si lleva existencias, no se vende lo que no hay y cada entrega descuenta una unidad; con el costo de cada artículo sale la ganancia de lo entregado · el mismo contrato, recibo QR, mora, cobranza y portal que un préstamo · la empresa que presta a sus colaboradores usa el mismo motor y cobra por planilla.</p>
 </section>`,
 
   // 6a2. Arma tu sistema
@@ -281,12 +281,12 @@ const slides = [
   `<section class="slide">
   <h2>Calidad en números</h2>
   <div class="grid">
-    <div class="card"><div class="big">1,681</div><p>pruebas automáticas (dominio, API, integración con PostgreSQL real, web, contratos y herramientas)</p></div>
+    <div class="card"><div class="big">1,710</div><p>pruebas automáticas (dominio, API, integración con PostgreSQL real, web, contratos y herramientas)</p></div>
     <div class="card"><div class="big">43</div><p>pasos de una prueba de punta a punta en un navegador real, de la portada a la venta a plazos y la planilla</p></div>
     <div class="card"><div class="big">93 %</div><p>cobertura de líneas en todo el proyecto</p></div>
     <div class="card"><div class="big">0</div><p>violaciones de arquitectura: una prueba hace cumplir los límites entre módulos</p></div>
   </div>
-  <p class="muted">Análisis de calidad con SonarCloud en cada cambio · integración continua en GitHub · accesibilidad revisada con axe-core · 38 migraciones de base de datos versionadas · en producción en la nube.</p>
+  <p class="muted">Análisis de calidad con SonarCloud en cada cambio · integración continua en GitHub · accesibilidad revisada con axe-core · 39 migraciones de base de datos versionadas · en producción en la nube.</p>
 </section>`,
 
   // 14. Arquitectura
@@ -364,7 +364,7 @@ const slides = [
       <li>Avisos por WhatsApp o SMS (los avisos y la recuperación de contraseña por correo ya funcionan en producción).</li>
       <li>Para empresas: conectar la planilla con su sistema de nómina (hoy se intercambia un CSV).</li>
       <li>Cobro automático con tarjeta de la suscripción (hoy se paga por transferencia y la plataforma confirma).</li>
-      <li>Para casas comerciales: inventario, costo de lo vendido y factura fiscal.</li>
+      <li>Para casas comerciales: compras a proveedores, el asiento contable del inventario y la factura fiscal (las existencias y el margen ya existen).</li>
       <li>Un dominio propio y revisión legal de los textos.</li></ul></div>
   </div>
 </section>`,

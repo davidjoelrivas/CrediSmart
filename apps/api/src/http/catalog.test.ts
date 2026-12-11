@@ -316,3 +316,122 @@ describe("permisos y módulo", () => {
     expect((await send(null, "POST", "/api/v1/catalog/sales", {})).statusCode).toBe(401);
   });
 });
+
+describe("existencias y costo de lo vendido (ADR 0018)", () => {
+  const stock = (session: string | null, productId: string, body: unknown) => send(session, "POST", `/api/v1/catalog/products/${productId}/stock`, body);
+  const productOf = async (session: string, id: string) => ((await send(session, "GET", "/api/v1/catalog/products")).json().products as Array<Record<string, unknown>>).find((item) => item.id === id)!;
+  const sell = async (productId: string, clientId: string) => send(comercial.session, "POST", "/api/v1/catalog/sales", saleBody(productId, clientId));
+  const deliver = (loanId: string) => send(comercial.session, "POST", `/api/v1/loans/${loanId}/deliver`, { downPaymentMethod: "CASH" });
+  const tracked = { name: "Refrigeradora de 14 pies", sku: "REF-14", priceCents: 1_800_000, costCents: 1_300_000, trackStock: true };
+
+  it("sin existencias no se vende: la entrada de mercadería lo permite, y una venta pendiente aparta la unidad", async () => {
+    const product = await newProduct(comercial.session, tracked);
+    const cliente = await newClient(comercial.session);
+
+    const blocked = await sell(product, cliente);
+    expect(blocked.statusCode).toBe(409);
+    expect(blocked.json().error.message).toContain("no tiene existencias");
+
+    const entry = await stock(comercial.session, product, { kind: "RECEIPT", units: 1, note: "Pedido del proveedor" });
+    expect(entry.statusCode, entry.body).toBe(201);
+    expect(entry.json().product).toMatchObject({ stockUnits: 1, availableUnits: 1, pendingDeliveries: 0 });
+
+    const first = await sell(product, cliente);
+    expect(first.statusCode, first.body).toBe(201);
+    expect(await productOf(comercial.session, product)).toMatchObject({ stockUnits: 1, availableUnits: 0, pendingDeliveries: 1 });
+    // La única unidad ya está apartada por la primera venta.
+    expect((await sell(product, cliente)).statusCode).toBe(409);
+  });
+
+  it("entregar descuenta una unidad, deja el movimiento con el código del crédito y fija el costo de esa venta", async () => {
+    const product = await newProduct(comercial.session, tracked);
+    const cliente = await newClient(comercial.session);
+    await stock(comercial.session, product, { kind: "RECEIPT", units: 2 });
+    const loan = (await sell(product, cliente)).json().loan as { id: string; code: string };
+
+    expect((await deliver(loan.id)).statusCode).toBe(200);
+
+    expect(await productOf(comercial.session, product)).toMatchObject({ stockUnits: 1, availableUnits: 1, pendingDeliveries: 0 });
+    const movements = (await send(comercial.session, "GET", `/api/v1/catalog/products/${product}/movements`)).json().movements as Array<Record<string, unknown>>;
+    expect(movements.map((item) => [item.kind, item.units, item.loanCode])).toEqual([["SALE", -1, loan.code], ["RECEIPT", 2, null]]);
+
+    // Cambiar el costo después no cambia el margen de lo ya entregado.
+    await send(comercial.session, "PATCH", `/api/v1/catalog/products/${product}`, { costCents: 1_700_000 });
+    const { report } = (await send(comercial.session, "GET", "/api/v1/catalog/report")).json();
+    expect(report.lines).toHaveLength(1);
+    expect(report.lines[0]).toMatchObject({ unitsSold: 1, revenueCents: 1_800_000, costCents: 1_300_000, marginCents: 500_000, marginBp: 2778, unitsWithoutCost: 0, stockUnits: 1, stockValueCents: 1_700_000 });
+    expect(report.totals).toMatchObject({ unitsSold: 1, marginCents: 500_000, stockValueCents: 1_700_000 });
+  });
+
+  it("si la bodega se vació antes de entregar, no se entrega: el crédito sigue pendiente y no se asienta nada", async () => {
+    const product = await newProduct(comercial.session, tracked);
+    const cliente = await newClient(comercial.session);
+    await stock(comercial.session, product, { kind: "RECEIPT", units: 1 });
+    const loan = (await sell(product, cliente)).json().loan as { id: string };
+    expect((await stock(comercial.session, product, { kind: "ADJUSTMENT", units: -1, note: "Se dañó en bodega" })).statusCode).toBe(201);
+
+    const response = await deliver(loan.id);
+
+    expect(response.statusCode).toBe(409);
+    expect(response.json().error.message).toContain("No hay existencias");
+    expect((await send(comercial.session, "GET", `/api/v1/loans/${loan.id}`)).json().loan.status).toBe("PENDING_SIGNATURE");
+    expect((await report(comercial.session)).trialBalance?.accounts ?? []).not.toContainEqual(expect.objectContaining({ code: "4103" }));
+  });
+
+  it("entradas y ajustes: el ajuste exige motivo, no resta de más y solo aplica a artículos con existencias", async () => {
+    const product = await newProduct(comercial.session, tracked);
+    const sinControl = await newProduct(comercial.session, { name: "Colchón", priceCents: 500_000 });
+    await stock(comercial.session, product, { kind: "RECEIPT", units: 3 });
+
+    expect((await stock(comercial.session, product, { kind: "ADJUSTMENT", units: -1 })).statusCode).toBe(400);
+    expect((await stock(comercial.session, product, { kind: "RECEIPT", units: -1 })).statusCode).toBe(400);
+    expect((await stock(comercial.session, product, { kind: "RECEIPT", units: 0 })).statusCode).toBe(400);
+    const tooMuch = await stock(comercial.session, product, { kind: "ADJUSTMENT", units: -4, note: "Conteo físico" });
+    expect(tooMuch.statusCode).toBe(409);
+    expect((await productOf(comercial.session, product)).stockUnits).toBe(3);
+    expect((await stock(comercial.session, sinControl, { kind: "RECEIPT", units: 1 })).statusCode).toBe(409);
+
+    expect((await stock(comercial.session, product, { kind: "ADJUSTMENT", units: -1, note: "Conteo físico" })).json().product.stockUnits).toBe(2);
+    const audit = await system.harness.repositories.audit.recordsOf(comercial.organizationId);
+    expect(audit.filter((record) => record.action === "STOCK_MOVED").map((record) => record.details)).toEqual([
+      expect.objectContaining({ kind: "RECEIPT", units: 3, left: 3 }),
+      expect.objectContaining({ kind: "ADJUSTMENT", units: -1, left: 2, note: "Conteo físico" }),
+    ]);
+  });
+
+  it("un artículo sin control de existencias se vende sin límite y su venta sin costo se informa aparte del margen", async () => {
+    const product = await newProduct(comercial.session, { name: "Colchón", priceCents: 500_000 });
+    const cliente = await newClient(comercial.session);
+    const loan = (await sell(product, cliente)).json().loan as { id: string };
+    expect((await sell(product, cliente)).statusCode).toBe(201);
+
+    expect((await deliver(loan.id)).statusCode).toBe(200);
+
+    expect(await productOf(comercial.session, product)).toMatchObject({ trackStock: false, availableUnits: null, stockUnits: 0 });
+    const { report } = (await send(comercial.session, "GET", "/api/v1/catalog/report")).json();
+    expect(report.lines[0]).toMatchObject({ unitsSold: 1, revenueCents: 500_000, costCents: 0, unitsWithoutCost: 1, marginCents: 0, marginBp: null });
+    expect(report.totals.unitsWithoutCost).toBe(1);
+  });
+
+  it("el costo no puede ser negativo y se puede quitar (null)", async () => {
+    expect((await send(comercial.session, "POST", "/api/v1/catalog/products", { ...tracked, costCents: -1 })).statusCode).toBe(400);
+    const product = await newProduct(comercial.session, tracked);
+    const cleared = await send(comercial.session, "PATCH", `/api/v1/catalog/products/${product}`, { costCents: null });
+    expect(cleared.json().product.costCents).toBeNull();
+  });
+
+  it("un artículo, sus movimientos y el reporte son de un solo negocio; sin sesión o sin el módulo, no hay acceso", async () => {
+    const otro = await createBusiness("Muebles Paz", "paz@muebles.test", "COMMERCE");
+    const ajeno = await newProduct(otro.session, tracked);
+
+    expect((await stock(comercial.session, ajeno, { kind: "RECEIPT", units: 1 })).statusCode).toBe(404);
+    expect((await send(comercial.session, "GET", `/api/v1/catalog/products/${ajeno}/movements`)).statusCode).toBe(404);
+    expect((await send(comercial.session, "GET", "/api/v1/catalog/report")).json().report.lines).toEqual([]);
+    expect((await stock(null, ajeno, { kind: "RECEIPT", units: 1 })).statusCode).toBe(401);
+    expect((await send(null, "GET", "/api/v1/catalog/report")).statusCode).toBe(401);
+
+    await send(admin, "PUT", `/api/v1/platform/organizations/${comercial.organizationId}/modules`, { enabled: ["TEAM", "ACCOUNTING", "PRESCREENING", "MARKETPLACE", "BRANDING", "API"] });
+    expect((await send(comercial.session, "GET", "/api/v1/catalog/report")).statusCode).toBe(403);
+    expect((await stock(comercial.session, ajeno, { kind: "RECEIPT", units: 1 })).statusCode).toBe(403);
+  });
+});
