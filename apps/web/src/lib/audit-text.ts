@@ -89,7 +89,16 @@ export function describeAudit(action: string, details: Details): string {
     case "CAPITAL_WITHDRAWN":
       return `Se retiraron ${money(details.amountCents)} del capital, de ${WHERE[text(details.method)] ?? "caja o bancos"}${details.date ? `, con fecha ${formatDate(text(details.date))}` : ""}.${note(details.note, "Nota")}`;
     case "LOAN_APPROVED":
+      if (details.sale === true) {
+        return `Se vendió a plazos ${text(details.item) || "un artículo"} (${loanOf(details)}) por ${money(details.priceCents)}, con ${Number(details.downPaymentCents ?? 0) > 0 ? `prima de ${money(details.downPaymentCents)}` : "sin prima"}; se financian ${money(details.principalCents)}.`;
+      }
       return `Se aprobó el préstamo ${loanOf(details)} por ${money(details.principalCents)}.${details.aprCapOverrideReason ? ` Superaba el tope legal de la tasa; el motivo para continuar fue: ${text(details.aprCapOverrideReason)}.` : ""}`;
+    case "SALE_DELIVERED":
+      return `Se entregó ${text(details.item) || "el artículo"} de la venta ${loanOf(details)}${Number(details.downPaymentCents ?? 0) > 0 ? `, con la prima de ${money(details.downPaymentCents)} cobrada ${METHODS[text(details.downPaymentMethod)] ?? ""}` : ", sin prima"}. No salió dinero de caja.`.replace(" .", ".");
+    case "PRODUCT_CREATED":
+      return `Se agregó al catálogo «${text(details.name)}» a ${money(details.priceCents)}${details.sku ? ` (código ${text(details.sku)})` : ""}.`;
+    case "PRODUCT_UPDATED":
+      return `Se cambió el artículo «${text(details.name)}»${details.toPriceCents !== undefined ? `: el precio pasó de ${money(details.fromPriceCents)} a ${money(details.toPriceCents)} (las ventas ya hechas no cambian)` : ""}${details.active === false ? ". Quedó desactivado: ya no se puede vender" : details.active === true ? ". Se volvió a activar" : ""}.`;
     case "LOAN_DISBURSED":
       return `Se entregaron ${money(details.principalCents)} del préstamo ${loanOf(details)}, ${METHODS[text(details.method)] ?? ""}.`.replace(", .", ".");
     case "PAYMENT_REGISTERED":

@@ -70,6 +70,56 @@ function DisburseModal({ loan, onClose }: { loan: LoanDetailView; onClose: () =>
   );
 }
 
+/** Entregar el artículo de una venta a plazos: no sale dinero; si hubo prima, se dice cómo se cobró. */
+function DeliverModal({ loan, onClose }: { loan: LoanDetailView; onClose: () => void }) {
+  const queryClient = useQueryClient();
+  const toast = useToast();
+  const sale = loan.sale!;
+  const [method, setMethod] = useState<"CASH" | "TRANSFER" | "DEPOSIT">("CASH");
+  const deliver = useMutation({
+    mutationFn: () => api(`/loans/${loan.id}/deliver`, { method: "POST", body: { downPaymentMethod: method } }),
+    onSuccess: () => {
+      void queryClient.invalidateQueries();
+      toast(`${sale.itemName} entregado a ${loan.borrowerName}. Ya corren sus cuotas.`);
+      onClose();
+    },
+  });
+
+  return (
+    <Modal title={`Entregar el artículo de ${loan.code}`} onClose={onClose}>
+      <div className="stack">
+        {deliver.isError ? <ErrorNotice error={deliver.error} /> : null}
+        <p>
+          Vas a entregar <strong>{sale.itemName}</strong> a <strong>{loan.borrowerName}</strong>. No sale dinero de caja: tu contabilidad registra la venta por {formatCents(sale.priceCents)}
+          {sale.downPaymentCents > 0 ? <> y la prima que cobras hoy</> : null}, y el saldo de {formatCents(sale.financedCents)} pasa a tu cartera. Confirma solo cuando el contrato ya esté
+          firmado.
+        </p>
+        {sale.downPaymentCents > 0 ? (
+          <Field label={`¿Cómo se cobró la prima de ${formatCents(sale.downPaymentCents)}?`}>
+            {(props) => (
+              <select {...props} value={method} onChange={(event) => setMethod(event.target.value as "CASH" | "TRANSFER" | "DEPOSIT")}>
+                <option value="CASH">Efectivo (caja)</option>
+                <option value="TRANSFER">Transferencia (bancos)</option>
+                <option value="DEPOSIT">Depósito (bancos)</option>
+              </select>
+            )}
+          </Field>
+        ) : (
+          <p className="muted small">Esta venta no lleva prima.</p>
+        )}
+        <div className="modal-actions">
+          <Button variant="secondary" onClick={onClose}>
+            Cancelar
+          </Button>
+          <Button variant="accent" loading={deliver.isPending} onClick={() => deliver.mutate()}>
+            Confirmar entrega
+          </Button>
+        </div>
+      </div>
+    </Modal>
+  );
+}
+
 function PaymentModal({ loan, onClose }: { loan: LoanDetailView; onClose: () => void }) {
   const queryClient = useQueryClient();
   const toast = useToast();
@@ -507,7 +557,7 @@ export function LoanDetailPage() {
   const { id = "" } = useParams();
   const { can } = useAuth();
   const loan = useLoan(id);
-  const [modal, setModal] = useState<"disburse" | "pay" | "settle" | "extend" | "writeoff" | { reverse: PaymentView } | null>(null);
+  const [modal, setModal] = useState<"disburse" | "deliver" | "pay" | "settle" | "extend" | "writeoff" | { reverse: PaymentView } | null>(null);
   // Solo el dueño ve dónde se cobró cada pago.
   const locations = useQuery({
     queryKey: ["payment-locations", id],
@@ -542,9 +592,15 @@ export function LoanDetailPage() {
           </a>
         ) : null}
         {data.status === "PENDING_SIGNATURE" && can("loans:disburse") ? (
-          <Button variant="accent" onClick={() => setModal("disburse")}>
-            Desembolsar
-          </Button>
+          data.sale ? (
+            <Button variant="accent" onClick={() => setModal("deliver")}>
+              Entregar el artículo
+            </Button>
+          ) : (
+            <Button variant="accent" onClick={() => setModal("disburse")}>
+              Desembolsar
+            </Button>
+          )
         ) : null}
         {data.status === "ACTIVE" && can("loans:extend") ? (
           <Button variant="secondary" onClick={() => setModal("extend")}>
@@ -574,11 +630,31 @@ export function LoanDetailPage() {
       </PageHead>
 
       <div className="grid cols-4">
-        <Stat label="Monto prestado" value={formatCents(data.principalCents)} hint={`${data.installments} cuotas`} />
+        <Stat label={data.sale ? "Saldo financiado" : "Monto prestado"} value={formatCents(data.principalCents)} hint={`${data.installments} cuotas`} />
         <Stat label="Debe en total" value={formatCents(data.outstandingCents)} hint="Capital, interés y mora" />
         <Stat label="Próxima cuota" value={data.nextDueDate ? formatDate(data.nextDueDate) : "—"} hint={data.nextDueDate ? formatCents(data.nextDueCents) : undefined} tone={data.daysOverdue > 0 ? "danger" : undefined} />
         <Stat label="Tasa efectiva anual" value={formatBp(data.aprBp)} hint="Costo real en un año" />
       </div>
+
+      {data.sale ? (
+        <Card title="Venta a plazos">
+          <dl className="kv">
+            <dt>Artículo</dt>
+            <dd>{data.sale.itemName}</dd>
+            <dt>Precio</dt>
+            <dd>{formatCents(data.sale.priceCents)}</dd>
+            <dt>Prima</dt>
+            <dd>
+              {data.sale.downPaymentCents > 0 ? formatCents(data.sale.downPaymentCents) : "Sin prima"}
+              {data.sale.downPaymentMethod && data.sale.downPaymentCents > 0 ? ` · ${labelOf(PAYMENT_METHOD_LABELS, data.sale.downPaymentMethod).toLowerCase()}` : ""}
+            </dd>
+            <dt>Se financia</dt>
+            <dd>{formatCents(data.sale.financedCents)}</dd>
+            <dt>Entrega</dt>
+            <dd>{data.sale.deliveredOn ? formatDate(data.sale.deliveredOn) : <Badge tone="warn">Pendiente: el cliente aún no se lleva el artículo</Badge>}</dd>
+          </dl>
+        </Card>
+      ) : null}
 
       <div className="grid cols-2">
         <Card title="Condiciones pactadas">
@@ -593,7 +669,7 @@ export function LoanDetailPage() {
             <dd>{labelOf(INTEREST_METHOD_LABELS, data.terms.interestMethod)}</dd>
             <dt>Inicio</dt>
             <dd>{formatDate(data.terms.startDate)}</dd>
-            <dt>Desembolso</dt>
+            <dt>{data.sale ? "Entrega" : "Desembolso"}</dt>
             <dd>{data.disbursedOn ? formatDate(data.disbursedOn) : "Pendiente"}</dd>
           </dl>
         </Card>
@@ -743,6 +819,7 @@ export function LoanDetailPage() {
       ) : null}
 
       {modal === "disburse" ? <DisburseModal loan={data} onClose={close} /> : null}
+      {modal === "deliver" && data.sale ? <DeliverModal loan={data} onClose={close} /> : null}
       {modal === "pay" ? <PaymentModal loan={data} onClose={close} /> : null}
       {modal === "settle" ? <SettlementModal loan={data} onClose={close} /> : null}
       {modal === "extend" ? <ExtendModal loan={data} onClose={close} /> : null}

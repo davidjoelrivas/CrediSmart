@@ -62,7 +62,7 @@ const OWNER_PERMISSIONS = [
   "payments:register", "payments:reverse", "late-fees:run", "reports:read", "users:manage", "audit:read",
   "prescreening:read", "prescreening:decide", "accounting:read", "capital:manage", "portfolio:import", "collections:contact", "data:export",
   "accounts:manage", "requests:read", "settings:manage", "loans:writeoff", "reconciliation:read", "payments:locate", "alerts:report",
-  "branding:manage", "integrations:manage",
+  "branding:manage", "integrations:manage", "catalog:read", "catalog:manage",
 ];
 
 export const owner: SessionUser = {
@@ -114,6 +114,7 @@ export const loanDetail: LoanDetailView = {
   terms: { rateBp: 500, ratePeriod: "MONTHLY", paymentFrequency: "BIWEEKLY", interestMethod: "FLAT", startDate: "2026-12-01" },
   lateFee: { config: { type: "PERCENT_OF_OVERDUE", rateBp: 500 }, graceDays: 3, description: "5 % del monto vencido después de 3 días de gracia" },
   aprCapOverrideReason: null,
+  sale: null,
   installmentsDetail: [1, 2, 3, 4].map((number) => ({
     number,
     dueDate: `2026-12-${String(number * 14 + 1).padStart(2, "0")}`,

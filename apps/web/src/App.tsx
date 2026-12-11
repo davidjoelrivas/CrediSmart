@@ -32,6 +32,7 @@ import { ForgotPasswordPage, ResetPasswordPage } from "./pages/PasswordRecoveryP
 import { ApplicantRegisterPage, MarketApplicantPage, MarketplacePage } from "./pages/MarketPages";
 import { CreditDoorPage, LandingPage, LenderApplyPage, LenderEntryPage, LenderInfoPage, PlansPage } from "./pages/PublicPages";
 import { RankingPage } from "./pages/RankingPage";
+import { CatalogPage, SaleNewPage } from "./pages/CatalogPage";
 
 /** Primera pantalla según el rol: el cliente va a su portal; el personal, a su tablero o a lo que sí puede ver. */
 function Home() {
@@ -104,6 +105,8 @@ export function App() {
           <Route path="/cobranza" element={<CollectionsPage />} />
           <Route path="/pagos-reportados" element={<PaymentReportsPage />} />
           <Route path="/contabilidad" element={<AccountingPage />} />
+          <Route path="/catalogo" element={<CatalogPage />} />
+          <Route path="/catalogo/vender" element={<SaleNewPage />} />
           <Route path="/importar" element={<ImportPage />} />
           <Route path="/exportar" element={<ExportPage />} />
           <Route path="/simulador" element={<SimulatorPage />} />
