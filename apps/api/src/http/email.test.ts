@@ -1,6 +1,7 @@
+import { MODULE_KEYS } from "@app/contracts";
 import { Money } from "@app/domain";
 import type { FastifyInstance, LightMyRequestResponse } from "fastify";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createMemoryServices } from "../testing/memory-services";
 import { RecordingMailer } from "../testing/recording-mailer";
 import { buildApp } from "./app";
@@ -41,11 +42,11 @@ async function createLender(name: string, email: string) {
     url: "/api/v1/public/lender-applications",
     payload: { businessName: name, ownerName: "Dueña Prueba", email, phone: "99000000", department: "Copán", acceptTerms: true },
   });
-  const lender = (await send(admin, "POST", `/api/v1/platform/applications/${created.json().id}/verify`)).json().lender as { organizationId: string; temporaryPassword: string };
+  const lender = (await send(admin, "POST", `/api/v1/platform/applications/${created.json().id}/verify`)).json().lender as { organizationId: string; slug: string; temporaryPassword: string };
   const session = await sessionOf(email, lender.temporaryPassword);
   const me = (await send(session, "GET", "/api/v1/auth/me")).json().user;
   await system.services.recordCapitalMovement.execute({ organizationId: lender.organizationId, actorId: me.id }, { type: "CONTRIBUTION", amount: Money.fromLempiras("200000"), method: "CASH" });
-  return { session, password: lender.temporaryPassword, email };
+  return { session, password: lender.temporaryPassword, email, organizationId: lender.organizationId, slug: lender.slug };
 }
 
 async function registerApplicant(phone = "99887766") {
@@ -226,5 +227,51 @@ describe("el correo de mi cuenta y los avisos por correo", () => {
     const applicant = await registerApplicant();
     expect((await send(applicant.session, "PUT", "/api/v1/account/email/notifications", { enabled: true })).statusCode).toBe(422);
     expect((await send(null, "GET", "/api/v1/account/email")).statusCode).toBe(401);
+  });
+});
+
+describe("los correos a la clientela de un negocio salen a nombre del negocio", () => {
+  beforeEach(() => start(true));
+
+  /** Un cliente del negocio con acceso al portal y su correo. */
+  async function clientOf(lender: Awaited<ReturnType<typeof createLender>>, email: string) {
+    const created = await send(lender.session, "POST", "/api/v1/borrowers", { fullName: "Rosa Martínez", nationalId: "0401-1990-00123", phone: "9911-2233", privacyConsent: true });
+    expect(created.statusCode, created.body).toBe(201);
+    const access = (await send(lender.session, "POST", `/api/v1/borrowers/${created.json().borrower.id}/portal-access`, { email })).json() as { login: string; temporaryPassword: string };
+    return sessionOf(access.login, access.temporaryPassword, lender.slug);
+  }
+
+  it("el cliente recibe sus correos de «Juan Créditos (vía CrediSmart)»; el personal, de CrediSmart", async () => {
+    const lender = await createLender("Inversiones Mejía S. de R.L.", "duena@ejemplo.com");
+    expect((await send(lender.session, "PUT", "/api/v1/business/display-name", { displayName: "Juan Créditos" })).statusCode).toBe(200);
+    const client = await clientOf(lender, "rosa@ejemplo.com");
+
+    expect((await send(client, "POST", "/api/v1/account/email/code", { email: "rosa@ejemplo.com" })).statusCode).toBe(202);
+    const code = mailer.last("rosa@ejemplo.com")!;
+    expect(code.senderName).toBe("Juan Créditos");
+    expect(code.subject).toMatch(/^Tu código de Juan Créditos: \d{6}$/);
+    expect(code.html).toContain("Juan Créditos <span");
+    expect(code.html).toContain("Con tecnología de CrediSmart");
+    expect(code.text).toContain("Juan Créditos · Con tecnología de CrediSmart");
+
+    expect((await send(null, "POST", "/api/v1/auth/password-reset", { email: "rosa@ejemplo.com" })).statusCode).toBe(202);
+    await vi.waitFor(() => expect(mailer.last("rosa@ejemplo.com")!.subject).toBe("Elige una contraseña nueva para Juan Créditos"));
+    expect(mailer.last("rosa@ejemplo.com")!.senderName).toBe("Juan Créditos");
+
+    // La dueña es clienta de CrediSmart, no de su propio negocio: a ella le escribe CrediSmart.
+    await send(null, "POST", "/api/v1/auth/password-reset", { email: "duena@ejemplo.com" });
+    await vi.waitFor(() => expect(mailer.last("duena@ejemplo.com")).toBeDefined());
+    expect(mailer.last("duena@ejemplo.com")!).toMatchObject({ senderName: null, subject: "Elige una contraseña nueva para CrediSmart" });
+  });
+
+  it("sin el módulo de marca propia, el correo lleva el nombre legal del negocio", async () => {
+    const lender = await createLender("Inversiones Mejía S. de R.L.", "duena@ejemplo.com");
+    await send(lender.session, "PUT", "/api/v1/business/display-name", { displayName: "Juan Créditos" });
+    const client = await clientOf(lender, "rosa@ejemplo.com");
+    const withoutBranding = MODULE_KEYS.filter((module) => module !== "BRANDING");
+    expect((await send(admin, "PUT", `/api/v1/platform/organizations/${lender.organizationId}/modules`, { enabled: withoutBranding })).statusCode).toBe(200);
+
+    await send(client, "POST", "/api/v1/account/email/code", { email: "rosa@ejemplo.com" });
+    expect(mailer.last("rosa@ejemplo.com")!.senderName).toBe("Inversiones Mejía S. de R.L.");
   });
 });

@@ -15,7 +15,11 @@ export class InMemoryAccountEmails implements AccountEmailRepository {
   private readonly verified = new Map<string, string>();
   private readonly muted = new Set<string>();
 
-  constructor(private readonly users: InMemoryUserRepository) {}
+  /** `businessNames` dice cómo se presenta cada negocio en sus correos (null para la plataforma). */
+  constructor(
+    private readonly users: InMemoryUserRepository,
+    private readonly businessNames: (organizationId: string) => Promise<string | null> = async () => null,
+  ) {}
 
   async saveResetToken(token: { id: string; userId: string; tokenHash: string; expiresAt: Date }, now: Date): Promise<void> {
     for (const existing of this.tokens.values()) {
@@ -84,9 +88,13 @@ export class InMemoryAccountEmails implements AccountEmailRepository {
       const record = this.users.records.get(userId);
       const settings = await this.settingsOf(userId);
       if (record?.email && record.status === "ACTIVE" && settings?.verified && settings.notifications) {
-        recipients.push({ userId, email: record.email, fullName: record.fullName });
+        recipients.push({ userId, email: record.email, fullName: record.fullName, role: record.role, businessName: await this.businessNames(record.organizationId) });
       }
     }
     return recipients;
+  }
+
+  async businessNameOf(organizationId: string): Promise<string | null> {
+    return this.businessNames(organizationId);
   }
 }

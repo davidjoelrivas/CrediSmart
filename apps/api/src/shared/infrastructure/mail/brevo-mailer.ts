@@ -1,4 +1,4 @@
-import { NO_MAILER, type Mailer, type MailMessage } from "../../application/mail";
+import { NO_MAILER, senderDisplayName, type Mailer, type MailMessage } from "../../application/mail";
 
 const BREVO_URL = "https://api.brevo.com/v3/smtp/email";
 
@@ -31,7 +31,7 @@ export class BrevoMailer implements Mailer {
         method: "POST",
         headers: { "api-key": this.options.apiKey, "content-type": "application/json", accept: "application/json" },
         body: JSON.stringify({
-          sender: { name: this.options.fromName, email: this.options.fromAddress },
+          sender: { name: senderDisplayName(this.options.fromName, message.senderName), email: this.options.fromAddress },
           to: [message.toName ? { email: message.to, name: message.toName } : { email: message.to }],
           subject: message.subject,
           htmlContent: message.html,

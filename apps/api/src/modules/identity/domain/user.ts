@@ -1,6 +1,13 @@
 export type Role = "OWNER" | "COLLECTOR" | "ACCOUNTANT" | "CLIENT" | "PLATFORM_ADMIN" | "APPLICANT";
 export type UserStatus = "ACTIVE" | "DISABLED";
 
+/**
+ * A la clientela de un negocio se le escribe en nombre del negocio («Juan Créditos (vía CrediSmart)»): es él quien le presta o
+ * le vende. Al personal, a quien pide crédito en el mercado y a la plataforma les escribe CrediSmart, que es con quien tratan
+ * (así, por ejemplo, una factura de la suscripción nunca sale a nombre del negocio).
+ */
+export const writesAsBusiness = (role: Role): boolean => role === "CLIENT";
+
 export const ROLES: readonly Role[] = ["OWNER", "COLLECTOR", "ACCOUNTANT", "CLIENT", "PLATFORM_ADMIN", "APPLICANT"];
 
 /** Persona que usa el sistema, sin datos secretos. */

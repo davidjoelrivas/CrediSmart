@@ -4,7 +4,7 @@ import type { AuditLog } from "../../audit/application/ports";
 import { ConflictError, UnauthorizedError, ValidationError } from "../../../shared/application/errors";
 import { composeMail, type Mailer } from "../../../shared/application/mail";
 import type { Clock, IdGenerator, InstantClock } from "../../../shared/application/ports";
-import { InvalidUserError, normalizeEmail, validatePassword } from "../domain/user";
+import { InvalidUserError, normalizeEmail, validatePassword, writesAsBusiness, type Role } from "../domain/user";
 import { DuplicateUserError, type AccountEmailRepository, type PasswordHasher, type SessionRepository, type UserRepository } from "./ports";
 
 export const RESET_LINK_MINUTES = 30;
@@ -29,6 +29,11 @@ function asValidation<T>(action: () => T): T {
     }
     throw error;
   }
+}
+
+/** El negocio en cuyo nombre se le escribe a la persona (null si le escribe la plataforma). */
+async function businessWriting(accounts: AccountEmailRepository, user: { role: Role; organizationId: string }): Promise<string | null> {
+  return writesAsBusiness(user.role) ? accounts.businessNameOf(user.organizationId) : null;
 }
 
 interface EmailDeps {
@@ -71,21 +76,27 @@ export class PasswordRecovery {
     );
     // El enlace va después de «#»: esa parte nunca viaja al servidor ni queda en los registros de acceso.
     const url = `${this.deps.publicBaseUrl}/restablecer#${token}`;
-    // No se espera al proveedor: así la respuesta tarda lo mismo exista o no la cuenta.
-    void this.deps.mailer.send(
-      composeMail({
-        to: user.email,
-        toName: user.fullName,
-        subject: "Elige una contraseña nueva para CrediSmart",
-        greeting: `Hola, ${firstNameOf(user.fullName)}:`,
-        paragraphs: [
-          "Alguien pidió cambiar la contraseña de tu cuenta de CrediSmart. Si fuiste tú, usa el botón para elegir una nueva.",
-          `El enlace sirve una sola vez y vence en ${RESET_LINK_MINUTES} minutos.`,
-        ],
-        action: { label: "Elegir contraseña nueva", url },
-        footer: FOOTER,
-      }),
-    );
+    const to = user.email;
+    // No se espera al proveedor ni al nombre del negocio: así la respuesta tarda lo mismo exista o no la cuenta.
+    void businessWriting(this.deps.accounts, user)
+      .catch(() => null)
+      .then((business) =>
+        this.deps.mailer.send(
+          composeMail({
+            to,
+            toName: user.fullName,
+            subject: `Elige una contraseña nueva para ${business ?? "CrediSmart"}`,
+            greeting: `Hola, ${firstNameOf(user.fullName)}:`,
+            paragraphs: [
+              `Alguien pidió cambiar la contraseña de tu cuenta de ${business ?? "CrediSmart"}. Si fuiste tú, usa el botón para elegir una nueva.`,
+              `El enlace sirve una sola vez y vence en ${RESET_LINK_MINUTES} minutos.`,
+            ],
+            action: { label: "Elegir contraseña nueva", url },
+            footer: FOOTER,
+            business,
+          }),
+        ),
+      );
   }
 
   /** Cambia la contraseña con el enlace: cierra todas las sesiones abiertas y da por comprobado el correo. */
@@ -115,15 +126,17 @@ export class PasswordRecovery {
       details: { role: user.role },
     });
     if (user.email) {
+      const business = await businessWriting(this.deps.accounts, user).catch(() => null);
       void this.deps.mailer.send(
         composeMail({
           to: user.email,
           toName: user.fullName,
-          subject: "Tu contraseña de CrediSmart cambió",
+          subject: `Tu contraseña de ${business ?? "CrediSmart"} cambió`,
           greeting: `Hola, ${firstNameOf(user.fullName)}:`,
           paragraphs: ["La contraseña de tu cuenta se acaba de cambiar con el enlace que te enviamos, y se cerraron todas las sesiones abiertas."],
-          action: { label: "Entrar a CrediSmart", url: `${this.deps.publicBaseUrl}/login` },
-          footer: "Si no fuiste tú, escribe de inmediato al dueño de tu negocio o a CrediSmart.",
+          action: { label: `Entrar a ${business ?? "CrediSmart"}`, url: `${this.deps.publicBaseUrl}/login` },
+          footer: business ? `Si no fuiste tú, escribe de inmediato a ${business}.` : "Si no fuiste tú, escribe de inmediato al dueño de tu negocio o a CrediSmart.",
+          business,
         }),
       );
     }
@@ -168,14 +181,16 @@ export class EmailAccount {
       { id: this.deps.ids.newId(), userId, email, codeHash: codeHashOf(userId, code), expiresAt: new Date(now.getTime() + EMAIL_CODE_MINUTES * MINUTE_MS) },
       now,
     );
+    const business = await businessWriting(this.deps.accounts, user).catch(() => null);
     const sent = await this.deps.mailer.send(
       composeMail({
         to: email,
         toName: user.fullName,
-        subject: `Tu código de CrediSmart: ${code}`,
+        subject: `Tu código de ${business ?? "CrediSmart"}: ${code}`,
         greeting: `Hola, ${firstNameOf(user.fullName)}:`,
-        paragraphs: [`Tu código para comprobar este correo es ${code}.`, `Escríbelo en CrediSmart. Vence en ${EMAIL_CODE_MINUTES} minutos.`],
+        paragraphs: [`Tu código para comprobar este correo es ${code}.`, `Escríbelo en ${business ?? "CrediSmart"}. Vence en ${EMAIL_CODE_MINUTES} minutos.`],
         footer: "Si no pediste este código, ignora este correo: tu dirección no se agregará a ninguna cuenta.",
+        business,
       }),
     );
     if (!sent) {
