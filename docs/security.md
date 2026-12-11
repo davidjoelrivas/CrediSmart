@@ -120,6 +120,13 @@ Este documento resume cómo está protegido el sistema, ordenado según el está
 - **Borrador en el navegador:** lo que la persona escribe en la portada se guarda en `sessionStorage` (se borra al cerrar la pestaña o al publicar), no en el servidor.
 - **Sin tablas nuevas:** la migración 0035 solo agrega columnas a `credit_requests`, que ya tiene seguridad por fila activada.
 
+### Catálogo y venta a plazos (2026-12-10, ADR 0015)
+- **Tablas nuevas** `products` e `installment_sales` con seguridad por fila activada y una política que niega el acceso directo, igual que las demás.
+- **Aislamiento entre negocios en la base:** la venta se enlaza con llaves foráneas compuestas `(organization_id, id)` al crédito y al artículo. Una venta no puede apuntar al artículo ni al crédito de otro negocio, aunque el código fallara. Al guardar, el `ON CONFLICT` solo actualiza si el negocio coincide.
+- **Montos verificados dos veces:** el dominio y los `CHECK` de la base exigen que lo financiado sea el precio menos la prima, que la prima no cubra todo y que la fecha de entrega y la forma de cobro vayan juntas.
+- **El dinero no se inventa:** desembolsar una venta responde 409 (sacaría efectivo que nunca salió) y entregar un préstamo de dinero responde 404. Entregar dos veces responde 409.
+- **Permisos:** ver el catálogo pide `catalog:read`; agregar, cambiar y vender piden `catalog:manage` (solo el dueño); entregar pide `loans:disburse`. Con el módulo apagado todo responde 403. Todo queda en la bitácora (artículo creado o cambiado con su precio anterior, venta y entrega).
+
 ## Cómo se comprueba
 - **Pruebas automáticas** de acceso indebido en cada ruta sensible (`apps/api/src/http/app.test.ts` y `app.integration.test.ts`).
 - **Prueba de arquitectura** (`apps/api/src/architecture.test.ts`): capas separadas y SQL siempre con parámetros.
