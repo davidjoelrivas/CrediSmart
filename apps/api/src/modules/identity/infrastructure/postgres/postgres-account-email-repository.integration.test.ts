@@ -77,7 +77,7 @@ describe("correo de las cuentas (migración 0026)", () => {
 
     expect(await repository.pendingEmailCode(userId)).toBeNull();
     expect(await repository.settingsOf(userId)).toEqual({ email, verified: true, notifications: true });
-    expect(await repository.mailRecipients([userId])).toEqual([{ userId, email, fullName: "Ana Prueba" }]);
+    expect(await repository.mailRecipients([userId])).toEqual([{ userId, email, fullName: "Ana Prueba", role: "APPLICANT", businessName: null }]);
     await repository.setNotifications(userId, false);
     expect(await repository.mailRecipients([userId])).toEqual([]);
   });
@@ -102,5 +102,22 @@ describe("correo de las cuentas (migración 0026)", () => {
     await new PostgresUserRepository(pool).anonymize(userId, `eliminada-${userId}@cuentas.invalid`);
     expect(await repository.mailRecipients([userId])).toEqual([]);
     expect(await repository.settingsOf(userId)).toMatchObject({ verified: false, notifications: false });
+  });
+
+  it("dice cómo se presenta cada negocio en sus correos: nombre comercial con la marca propia; si no, su nombre; la plataforma, nada", async () => {
+    const organizationId = newUuidV7();
+    await runStatement(pool, "INSERT INTO organizations (id, name, display_name) VALUES ($1, 'Inversiones Mejía', 'Juan Créditos')", [organizationId]);
+    const ownerId = newUuidV7(); // (quién recibe a nombre del negocio lo decide la aplicación según el rol)
+    const email = `${newUuidV7()}@prueba.test`;
+    await runStatement(pool, "INSERT INTO users (id, organization_id, role, full_name, email, password_hash) VALUES ($1, $2, 'OWNER', 'Rosa Prueba', $3, 'x')", [ownerId, organizationId, email]);
+    await repository.markEmailVerified(ownerId, NOW);
+
+    expect(await repository.businessNameOf(organizationId)).toBe("Juan Créditos");
+    expect(await repository.businessNameOf(platformId)).toBeNull();
+    expect(await repository.businessNameOf(newUuidV7())).toBeNull();
+    expect(await repository.mailRecipients([ownerId])).toEqual([{ userId: ownerId, email, fullName: "Rosa Prueba", role: "OWNER", businessName: "Juan Créditos" }]);
+
+    await runStatement(pool, "UPDATE organizations SET disabled_modules = '{BRANDING}' WHERE id = $1", [organizationId]);
+    expect(await repository.businessNameOf(organizationId)).toBe("Inversiones Mejía");
   });
 });

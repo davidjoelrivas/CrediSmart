@@ -62,6 +62,12 @@ jobs:
           pnpm --filter @app/api db:migrate
           pnpm --filter @app/api db:reset:demo --yes --sample
 
+      # Administrador de la plataforma de esta prueba: con él, el E2E verifica a una casa comercial y recorre su venta a plazos.
+      - name: Crear el administrador de plataforma de prueba
+        run: pnpm --filter @app/api platform:create-admin --name "Admin E2E" --email plataforma-e2e@ejemplo.com
+        env:
+          USER_PASSWORD: Plataforma-E2E-clave-123
+
       - name: Compilar la aplicación web
         run: pnpm --filter @app/web build
 
@@ -79,6 +85,8 @@ jobs:
         env:
           E2E_BASE_URL: http://localhost:3200
           E2E_PASSWORD: e2e-demo-clave-12345
+          E2E_PLATFORM_ADMIN: plataforma-e2e@ejemplo.com
+          E2E_PLATFORM_PASSWORD: Plataforma-E2E-clave-123
           E2E_BROWSER: /usr/bin/google-chrome
           E2E_SHOTS: capturas-e2e
 

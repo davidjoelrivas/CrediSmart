@@ -527,3 +527,41 @@ Registro honesto de cómo se usó un asistente de IA (Claude Code, de Anthropic)
   - integración: 9, más las comprobaciones del ejemplo en el escenario
 - **Total:** dominio 319, contratos 33, API 672, web 400, integración 179 y herramientas 16. El E2E no se corrió en esta sesión.
 - **Migración nueva:** 0036 (aditiva). La aplica la persona en Supabase **antes** de fusionar.
+
+## 2026-12-11: E2E de los bloques nuevos, dos rutas que daban 404 y correos a nombre del negocio
+
+- **Pedido de la persona:** «sigamos el plan de construcción… como senior y como full stack… detenerte solo cuando sea necesario». Antes había fusionado el catálogo (PR #71) y comprobado producción.
+- **La IA hizo:**
+  1. **E2E de 42 pasos.** Agregó lo de los bloques nuevos:
+     - la calculadora «¿Cuánto te costaría?» y el ranking en la portada
+     - una casa comercial que pide acceso y dice su tipo de negocio
+     - el catálogo apagado para el prestamista (fuera del menú, y su API responde 403)
+     - la plataforma verifica a la casa comercial y esta nace con el catálogo encendido
+     - la venta a plazos de punta a punta: artículo, venta con prima, entrega sin sacar dinero, el asiento comprobado (L 18,000 de ventas y L 3,000 de prima en caja) y el cobro de la primera cuota
+     - El segundo inicio de sesión de la plataforma espera un código TOTP nuevo, porque el servidor rechaza reusar uno.
+     - El flujo manual «Pruebas completas» de GitHub ahora crea el administrador de plataforma, para cubrir esos pasos.
+  2. **Error real hallado por el E2E:** `/ranking` (bloque B4) y `/catalogo` (B6) respondían la página 404 del servidor al abrirlas directo o recargar, porque faltaban en la lista de rutas de `site.ts`.
+     - Se corrigieron.
+     - Se agregó una prueba que lee `App.tsx` y falla si alguna ruta de la web no está clasificada, para que no vuelva a pasar.
+  3. **Correos a nombre del negocio** (lo que faltaba del bloque B1, ADR 0013):
+     - El cliente de «Juan Créditos» recibe sus correos de «Juan Créditos (vía CrediSmart)»: código, recuperar contraseña y copias de los avisos.
+     - El personal sigue recibiendo de CrediSmart.
+     - El nombre se limpia para que no altere el encabezado del correo.
+  4. En una venta a plazos, el enlace de regreso decía «← Préstamos». Ahora usa las palabras del negocio («← Ventas a plazos»).
+  5. **Presentación y guion al día.** La presentación tenía una frase que ya era **falsa**: «no hay historial compartido entre prestamistas». Desde el bloque B3 la alerta sí se comparte, con consentimiento.
+     - Se corrigió esa frase.
+     - Se agregaron tres diapositivas: la casa comercial, «Arma tu sistema» y la red de confianza, esta con su advertencia legal.
+     - Se actualizaron los números (1,628 pruebas, 42 pasos, 93 % de cobertura medida, 36 migraciones) y «Lo que falta»: el correo ya funciona; la planilla, la factura por módulo y el inventario no existen.
+     - Quedan 26 diapositivas, revisadas una por una a 1366 × 768. Las que se desbordaban se recortaron.
+     - Capturas nuevas 62 a 66, tomadas en la base local con datos de ejemplo.
+     - El guion de la demostración trae los pasos de la casa comercial y de la alerta, y respuestas para «¿no es ilegal compartir quién no paga?».
+- **Errores atrapados durante la sesión:**
+  - Un pie de foto decía «a mitad de pago», pero la venta llevaba 2 de 8 cuotas: se corrigió.
+  - La prueba de arquitectura «SQL seguro» rechazó un fragmento interpolado. Se renombró a la convención de columnas fijas (`*_COLUMNS`); no hizo falta agregar una excepción.
+- **Pruebas nuevas:** 12:
+  - API: 8 (rutas, remitente, correo del negocio, avisos)
+  - integración: 1
+  - E2E: 3 pasos más
+- **Total:** dominio 319, contratos 33, API 680, web 400, integración 180 y herramientas 16. E2E de 42 pasos sin fallas y sin problemas de consola ni de red (corrido en local).
+- **Sin migración.**
+

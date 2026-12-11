@@ -1,4 +1,4 @@
-import type { LoginIdentifier, Session, User, UserRecord } from "../domain/user";
+import type { LoginIdentifier, Role, Session, User, UserRecord } from "../domain/user";
 
 export interface PasswordHasher {
   hash(password: string): Promise<string>;
@@ -71,6 +71,9 @@ export interface MailRecipient {
   userId: string;
   email: string;
   fullName: string;
+  role: Role;
+  /** Cómo se presenta el negocio de la persona (nombre comercial si tiene la marca propia encendida); null en la plataforma. */
+  businessName: string | null;
 }
 
 /** Enlaces para recuperar la contraseña, códigos para comprobar el correo y preferencias de correo de cada cuenta. */
@@ -94,6 +97,8 @@ export interface AccountEmailRepository {
   markEmailVerified(userId: string, now: Date): Promise<void>;
   setNotifications(userId: string, enabled: boolean): Promise<void>;
   mailRecipients(userIds: string[]): Promise<MailRecipient[]>;
+  /** Cómo se presenta un negocio en sus correos: su nombre comercial (si tiene la marca propia encendida) o su nombre; null para la plataforma. */
+  businessNameOf(organizationId: string): Promise<string | null>;
 }
 
 export interface SessionRepository {

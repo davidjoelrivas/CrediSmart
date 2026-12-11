@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { composeMail, NO_MAILER } from "../../application/mail";
+import { composeMail, NO_MAILER, senderDisplayName } from "../../application/mail";
 import { BrevoMailer, mailerFromEnv } from "./brevo-mailer";
 
 const message = composeMail({
@@ -20,6 +20,26 @@ describe("composeMail", () => {
     expect(message.html).toContain('href="https://credismart.test/mercado?a=1&amp;b=2"');
     expect(message.text).toContain("Motivo: <script>alert(1)</script> & más");
     expect(message.text).toContain("Abrir: https://credismart.test/mercado?a=1&b=2");
+  });
+});
+
+describe("correo a nombre de un negocio", () => {
+  it("el remitente es «Negocio (vía CrediSmart)», sin nada que altere el encabezado", () => {
+    expect(senderDisplayName("CrediSmart", "Juan Créditos")).toBe("Juan Créditos (vía CrediSmart)");
+    expect(senderDisplayName("CrediSmart", null)).toBe("CrediSmart");
+    expect(senderDisplayName("CrediSmart", "   ")).toBe("CrediSmart");
+    expect(senderDisplayName("CrediSmart", 'Juan\r\nBcc: otro@x.com "<b>"')).toBe("Juan Bcc: otro@x.com b (vía CrediSmart)");
+    expect(senderDisplayName("CrediSmart", "x".repeat(200))).toBe(`${"x".repeat(60)} (vía CrediSmart)`);
+  });
+
+  it("el negocio encabeza el correo (escapado) y al pie dice «Con tecnología de CrediSmart»", () => {
+    const mail = composeMail({ to: "a@b.co", subject: "S", greeting: "Hola:", paragraphs: ["P"], footer: "Pie", business: "Créditos <Juan>" });
+    expect(mail.senderName).toBe("Créditos <Juan>");
+    expect(mail.html).toContain("Créditos &lt;Juan&gt; <span");
+    expect(mail.html).toContain("Con tecnología de CrediSmart");
+    expect(mail.text.endsWith("Créditos <Juan> · Con tecnología de CrediSmart")).toBe(true);
+    expect(message.senderName).toBeNull();
+    expect(message.html).not.toContain("Con tecnología de CrediSmart");
   });
 });
 
@@ -44,6 +64,21 @@ describe("BrevoMailer", () => {
       to: [{ email: "persona@ejemplo.com", name: "Persona <b>" }],
       subject: "Asunto",
     });
+  });
+
+  it("el correo de un negocio sale con su nombre y la dirección de siempre", async () => {
+    const bodies: string[] = [];
+    const mailer = new BrevoMailer({
+      apiKey: "k",
+      fromAddress: "avisos@ejemplo.com",
+      fromName: "CrediSmart",
+      fetch: async (_url, init) => {
+        bodies.push(init.body);
+        return { ok: true, status: 201 };
+      },
+    });
+    await mailer.send(composeMail({ to: "a@b.co", subject: "S", greeting: "Hola:", paragraphs: [], footer: "Pie", business: "Juan Créditos" }));
+    expect(JSON.parse(bodies[0]!).sender).toEqual({ name: "Juan Créditos (vía CrediSmart)", email: "avisos@ejemplo.com" });
   });
 
   it("si el proveedor rechaza o no responde, devuelve falso y anota el motivo sin la dirección de la persona", async () => {

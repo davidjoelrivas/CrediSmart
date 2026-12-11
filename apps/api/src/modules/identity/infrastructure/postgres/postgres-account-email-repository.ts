@@ -1,9 +1,14 @@
 import type { Pool, PoolClient } from "pg";
-import { asNumber, asString, runStatement, selectRows } from "../../../../shared/infrastructure/postgres/sql";
+import { asNullableString, asNumber, asString, runStatement, selectRows } from "../../../../shared/infrastructure/postgres/sql";
 import { DuplicateUserError, type AccountEmailRepository, type EmailSettings, type MailRecipient, type PendingEmailCode } from "../../application/ports";
 
 /** Código de Postgres para "ya existe" (violación de una restricción UNIQUE). */
 const UNIQUE_VIOLATION = "23505";
+
+/** Columna fija: el nombre con que se presenta un negocio (alias «o»): el comercial si tiene la marca propia encendida; nada para la plataforma. */
+const BUSINESS_NAME_COLUMNS = `CASE WHEN o.kind = 'LENDER' THEN
+    CASE WHEN 'BRANDING' = ANY(o.disabled_modules) THEN o.name ELSE COALESCE(o.display_name, o.name) END
+  END AS business_name`;
 
 export class PostgresAccountEmailRepository implements AccountEmailRepository {
   constructor(private readonly pool: Pool) {}
@@ -113,10 +118,22 @@ export class PostgresAccountEmailRepository implements AccountEmailRepository {
     }
     const rows = await selectRows(
       this.pool,
-      `SELECT id, email, full_name FROM users
-        WHERE id = ANY($1::uuid[]) AND status = 'ACTIVE' AND email IS NOT NULL AND email_verified_at IS NOT NULL AND email_notifications`,
+      `SELECT u.id, u.email, u.full_name, u.role, ${BUSINESS_NAME_COLUMNS}
+         FROM users u JOIN organizations o ON o.id = u.organization_id
+        WHERE u.id = ANY($1::uuid[]) AND u.status = 'ACTIVE' AND u.email IS NOT NULL AND u.email_verified_at IS NOT NULL AND u.email_notifications`,
       [userIds],
     );
-    return rows.map((row) => ({ userId: asString(row.id), email: asString(row.email), fullName: asString(row.full_name) }));
+    return rows.map((row) => ({
+      userId: asString(row.id),
+      email: asString(row.email),
+      fullName: asString(row.full_name),
+      role: asString(row.role) as MailRecipient["role"],
+      businessName: asNullableString(row.business_name),
+    }));
+  }
+
+  async businessNameOf(organizationId: string): Promise<string | null> {
+    const [row] = await selectRows(this.pool, `SELECT ${BUSINESS_NAME_COLUMNS} FROM organizations o WHERE o.id = $1`, [organizationId]);
+    return row ? asNullableString(row.business_name) : null;
   }
 }

@@ -108,7 +108,11 @@ export function createMemoryServices(
   const billingAdmin = new BillingAdmin({ repository: billing, notifier, clock: harness.clock, instants, ids, audit: harness.repositories.audit });
   const mailer = options.mailer ?? NO_MAILER;
   const publicBaseUrl = "http://localhost:3000";
-  const accounts = new InMemoryAccountEmails(users);
+  // Cómo se presenta cada negocio en sus correos: la misma regla que en Postgres (nombre comercial con la marca propia encendida).
+  const accounts = new InMemoryAccountEmails(users, async (organizationId) => {
+    const profile = await businessProfiles.view(organizationId);
+    return profile ? (profile.displayName ?? profile.name) : null;
+  });
   const market = withEmailCopies(
     new InMemoryMarketplaceRepository(platform, users, async (organizationId, id) => {
       const found = await harness.repositories.loanRequests.findById(organizationId, id);

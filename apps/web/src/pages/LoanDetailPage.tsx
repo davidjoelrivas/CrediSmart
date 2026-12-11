@@ -12,6 +12,7 @@ import { ApiError, api, newIdempotencyKey } from "../lib/api";
 import { currentLocation, mapLink, type CapturedLocation } from "../lib/geolocation";
 import { offlineQueue } from "../lib/offline-queue";
 import { useAuth } from "../lib/auth";
+import { useVocabulary } from "../lib/vocabulary";
 import {
   FREQUENCY_ADJECTIVES,
   INSTALLMENT_STATUS_LABELS,
@@ -556,6 +557,7 @@ function ReverseModal({ payment, onClose }: { payment: PaymentView; onClose: () 
 export function LoanDetailPage() {
   const { id = "" } = useParams();
   const { can } = useAuth();
+  const words = useVocabulary();
   const loan = useLoan(id);
   const [modal, setModal] = useState<"disburse" | "deliver" | "pay" | "settle" | "extend" | "writeoff" | { reverse: PaymentView } | null>(null);
   // Solo el dueño ve dónde se cobró cada pago.
@@ -581,7 +583,7 @@ export function LoanDetailPage() {
         title={`${data.code} · ${data.borrowerName}`}
         subtitle={
           <>
-            <Link to="/prestamos">← Préstamos</Link> · <Link to={`/clientes/${data.borrowerId}`}>Ver cliente</Link>
+            <Link to="/prestamos">← {words.loans}</Link> · <Link to={`/clientes/${data.borrowerId}`}>Ver cliente</Link>
           </>
         }
       >

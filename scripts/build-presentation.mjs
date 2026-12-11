@@ -28,7 +28,7 @@ const slides = [
   `<section class="slide cover">
   <span class="muted">Ingeniería de Software II · Feria de innovación · Honduras</span>
   <h1>CrediSmart</h1>
-  <p class="lead">El sistema del prestamista formal.<br>El lugar donde pedir un crédito con <strong>costos claros</strong>.</p>
+  <p class="lead">La plataforma para dar crédito en cuotas: prestamistas, casas comerciales y empresas.<br>El lugar donde pedir un crédito con <strong>costos claros</strong>.</p>
   <p class="muted">Plataforma tecnológica: no presta dinero, no capta ahorros y no garantiza a ningún prestamista.</p>
 </section>`,
 
@@ -36,7 +36,7 @@ const slides = [
   `<section class="slide" id="problema">
   <h2>El problema tiene dos lados</h2>
   <div class="two">
-    <div class="card"><h3>El prestamista</h3><ul>
+    <div class="card"><h3>Quien da crédito (prestamista o casa comercial)</h3><ul>
       <li>Lleva la cartera en un cuaderno y una calculadora.</li>
       <li>No sabe con exactitud cuánto capital tiene colocado, cuánto gana ni quién está atrasado.</li>
       <li>No entrega recibos: ante una disputa, «yo ya pagué» no tiene respaldo.</li>
@@ -53,8 +53,8 @@ const slides = [
   <h2>La solución: una plataforma con dos puertas</h2>
   <div class="two">
     <div>
-      <div class="card"><h3>Para el prestamista: su sistema</h3><p>Cartera, cobros con recibo verificable por QR, mora automática, contabilidad que cuadra sola, riesgo explicado y cobro sin internet.</p></div>
-      <div class="card"><h3>Para quien pide: un mercado de ofertas</h3><p>Publica lo que necesita, recibe ofertas de prestamistas <strong>verificados</strong> de su zona, todas con el <strong>costo real al año calculado igual</strong>, y elige.</p></div>
+      <div class="card"><h3>Para quien da crédito: su sistema</h3><p>Cartera, cobros con recibo verificable por QR, mora automática, contabilidad que cuadra sola, riesgo explicado y cobro sin internet. Lo arma módulo por módulo y con su propia marca.</p></div>
+      <div class="card"><h3>Para quien pide: un mercado de ofertas</h3><p>Pide dinero o un artículo a plazos, recibe ofertas de negocios <strong>verificados</strong> de su zona, todas con el <strong>costo real al año calculado igual</strong>, y elige.</p></div>
     </div>
     ${shot("48-portada-dos-puertas.png", "Portada de CrediSmart", "La portada pública: una puerta para cada lado")}
   </div>
@@ -82,8 +82,8 @@ const slides = [
   `<section class="slide">
   <h2>Cómo funciona el mercado de ofertas</h2>
   <div class="flow">
-    <span class="step">1 · Publica monto, cuotas y zona</span><span class="arrow">→</span>
-    <span class="step">2 · Aviso a prestamistas verificados del departamento</span><span class="arrow">→</span>
+    <span class="step">1 · Pide dinero o un artículo, en 4 pasos</span><span class="arrow">→</span>
+    <span class="step">2 · Aviso a negocios verificados del departamento</span><span class="arrow">→</span>
     <span class="step">3 · Ofertas con TEA y total</span><span class="arrow">→</span>
     <span class="step">4 · Compara y elige</span><span class="arrow">→</span>
     <span class="step">5 · Datos solo al elegido</span><span class="arrow">→</span>
@@ -91,11 +91,11 @@ const slides = [
   </div>
   <div class="two">
     <ul>
-      <li><strong>Privacidad primero:</strong> los prestamistas ven monto, plazo, para qué y la zona. El nombre, el teléfono y el DNI se entregan <strong>solo</strong> al prestamista que la persona elige, con su consentimiento.</li>
+      <li><strong>Antes de registrarse:</strong> «¿Cuánto te costaría?» en la portada calcula el total, la cuota y la TEA con las condiciones de al menos 3 ofertas reales del mercado.</li>
+      <li><strong>Lo de dinero llega a prestamistas; lo de artículos, a casas comerciales.</strong> Su situación va por rangos (ingresos, otras deudas, fiador) y orienta, no decide.</li>
+      <li><strong>Privacidad primero:</strong> los negocios ven monto, plazo, para qué y la zona. El nombre, el teléfono y el DNI se entregan <strong>solo</strong> al prestamista que la persona elige, con su consentimiento.</li>
       <li>La persona <strong>nunca paga</strong> a CrediSmart.</li>
-      <li>Después de elegir, ve si su pedido está en revisión, aprobado o rechazado con el motivo.</li>
-      <li>La solicitud caduca a los 7 días; puede cancelarla, descargar sus datos o eliminar su cuenta.</li>
-    </ul>
+      <li>Después de elegir, ve si su pedido está en revisión, aprobado o rechazado con el motivo.</li>    </ul>
     ${shot("49-comparar-ofertas.png", "Comparar ofertas", "María compara tres ofertas ordenadas por costo real (datos de ejemplo)")}
   </div>
 </section>`,
@@ -108,6 +108,30 @@ const slides = [
     ${shot("50-mercado-del-prestamista.png", "Mercado del prestamista", "Mercado: solicitudes de su zona sin datos personales; ofrece, corrige o retira")}
   </div>
   <p class="muted">Clientes y préstamos · contrato y pagaré en PDF · cobros con recibo QR · mora automática · contabilidad de partida doble · conciliación bancaria · ruta de cobro · guía de riesgo explicada · portal para sus clientes · cobro sin internet.</p>
+</section>`,
+
+  // 6a. Casas comerciales
+  `<section class="slide">
+  <h2>Un motor, tres tipos de negocio: la casa comercial vende a plazos</h2>
+  <div class="shots">
+    ${shot("62-catalogo-casa-comercial.png", "Catálogo de una casa comercial", "Su catálogo con precios; el menú dice «Ventas a plazos» y no «Préstamos» (datos de ejemplo)")}
+    ${shot("63-venta-a-plazos.png", "Venta a plazos", "Un televisor vendido con prima, entregado y con sus primeras cuotas pagadas (datos de ejemplo)")}
+  </div>
+  <p class="muted">Vende un artículo con prima y cuotas · «Entregar el artículo» en lugar de «Desembolsar»: no sale dinero de caja, la prima entra y la venta va al estado de resultados (cuenta 4103), con la partida doble cuadrada · el mismo contrato, recibo QR, mora, cobranza y portal que un préstamo · la empresa que presta a sus colaboradores usa el mismo motor con sus palabras.</p>
+</section>`,
+
+  // 6a2. Arma tu sistema
+  `<section class="slide">
+  <h2>Arma tu sistema: cada negocio paga solo lo que usa</h2>
+  <div class="two">
+    ${shot("64-arma-tu-sistema.png", "Arma tu sistema", "Núcleo y módulos con su precio mensual en la página de planes (precios sugeridos)")}
+    <ul>
+      <li><strong>Tres tipos de negocio:</strong> prestamista, casa comercial y empresa que presta a su gente. El menú y los títulos usan las palabras de cada uno.</li>
+      <li><strong>Núcleo y 7 módulos:</strong> equipo, contabilidad, precalificación, mercado, catálogo, marca propia y API. Un módulo apagado se quita en el servidor (responde 403), no solo en el menú; sus datos no se borran.</li>
+      <li><strong>Con su marca:</strong> su nombre comercial, logo y color en el panel, el portal, los PDF y los correos a sus clientes («Juan Créditos (vía CrediSmart)»), con «Con tecnología de CrediSmart» al pie.</li>
+      <li>El dueño ve sus módulos en «Mi sistema» y pide los que le falten; la plataforma los enciende.</li>
+    </ul>
+  </div>
 </section>`,
 
   // 6b. Equipo y marca
@@ -128,7 +152,7 @@ const slides = [
     <div>
       <ul>
         <li><strong>Lee comprobantes en el propio equipo:</strong> la foto no sale del teléfono para leerla; es una sugerencia que la persona revisa, no un dato automático.</li>
-        <li><strong>Constancia de pagos que controla el cliente:</strong> un papel con código verificable que él decide a quién enseñar y puede anular. No hay historial compartido entre prestamistas.</li>
+        <li><strong>Constancia de pagos que controla el cliente:</strong> un papel con código verificable que él decide a quién enseñar y puede anular.</li>
         <li><strong>Conexión con la contabilidad:</strong> claves de solo lectura para que otro programa lea los datos del negocio, sin teléfonos ni direcciones, y que se revocan al instante.</li>
         <li><strong>Pagar la suscripción por transferencia:</strong> el prestamista avisa su pago con el comprobante y la plataforma lo confirma.</li>
       </ul>
@@ -150,6 +174,22 @@ const slides = [
   </div>
 </section>`,
 
+  // 7b. La red de confianza
+  `<section class="slide">
+  <h2>La red de confianza: lo que un negocio solo no puede tener</h2>
+  <div class="two">
+    ${shot("65-ranking-de-confianza.png", "Ranking de confianza", "Ranking público: negocios verificados por su Índice de Confianza, con los pesos a la vista (datos de ejemplo)")}
+    <div>
+      <ul>
+        <li><strong>Alerta de incumplimiento:</strong> un crédito castigado o con más de 90 días de atraso se reporta con consentimiento. Otro negocio ve un conteo, sin monto ni quién reportó; el sistema avisa y <strong>decide una persona</strong>. Se quita al pagar, vence a los 2 años y se puede disputar.</li>
+        <li><strong>Identidad:</strong> un DNI es una sola cuenta; foto del DNI y selfie que revisa una persona, y aviso si alguien usa tu DNI.</li>
+        <li><strong>Índice de Confianza</strong> de 0 a 100 con datos del sistema y pesos públicos. Nadie paga por subir.</li>
+      </ul>
+      <p><span class="tag warn">Honesto</span> Compartir incumplimientos se parece a una central de riesgo: un abogado debe validarlo antes de usarlo con datos reales.</p>
+    </div>
+  </div>
+</section>`,
+
   // 8. Plataforma que se opera
   `<section class="slide">
   <h2>Una plataforma que se opera con datos</h2>
@@ -167,7 +207,7 @@ const slides = [
 
   // 9. Modelo de negocio
   `<section class="slide">
-  <h2>Modelo de negocio: paga el prestamista, nunca quien pide</h2>
+  <h2>Modelo de negocio: paga el negocio, nunca quien pide</h2>
   <div class="two">
     <div>
       <table>
@@ -177,8 +217,8 @@ const slides = [
         <tr><td>Profesional</td><td>300</td><td>6 personas</td></tr>
         <tr><td>Empresarial</td><td>sin tope</td><td>a medida</td></tr>
       </table>
-      <p>Los límites <strong>ya se aplican</strong> en el sistema. La marca propia, la lectura de comprobantes y las claves de API ya existen; qué plan incluye cada una se define con los prestamistas piloto. Complementos por venir: avisos por WhatsApp y migración asistida del cuaderno.</p>
-      <p><span class="tag warn">Honesto</span> Los precios se confirman con los prestamistas piloto. Hoy el prestamista paga por transferencia y la plataforma confirma el pago; el cobro automático con tarjeta todavía no existe.</p>
+      <p>Los límites <strong>ya se aplican</strong> en el sistema. Además, cada negocio puede <strong>armar su sistema</strong>: el núcleo y los módulos que use, con un precio mensual en dólares que fija la plataforma (sugerido: núcleo US$ 15). Complementos por venir: avisos por WhatsApp y migración asistida del cuaderno.</p>
+      <p><span class="tag warn">Honesto</span> Los precios se confirman con los prestamistas piloto. La factura mensual todavía sale por plan (no suma los módulos). Hoy el negocio paga por transferencia y la plataforma confirma el pago; el cobro automático con tarjeta todavía no existe.</p>
     </div>
     ${shot("54-planes.png", "Planes", "La página pública de planes")}
   </div>
@@ -188,8 +228,11 @@ const slides = [
   `<section class="slide">
   <h2>A quién va dirigido</h2>
   <div class="two">
-    <div class="card"><h3>Prestamistas formales pequeños y medianos</h3><p>Negocios con permiso municipal que prestan con su propio capital, de 1 a cientos de préstamos, en cualquier departamento de Honduras. Empiezan con el plan Prueba y suben de plan cuando crecen.</p></div>
-    <div class="card"><h3>Personas que necesitan crédito</h3><p>Emprendedores, pulperías y familias que hoy piden prestado sin saber cuánto les cuesta. Solo necesitan un teléfono.</p></div>
+    <div>
+      <div class="card"><h3>Negocios que dan crédito en cuotas</h3><p>Prestamistas con permiso municipal que prestan con su propio capital, casas comerciales que venden a plazos y empresas que prestan a sus colaboradores: de 1 a cientos de créditos, en cualquier departamento de Honduras. Empiezan con el plan Prueba y suben cuando crecen.</p></div>
+      <div class="card"><h3>Personas que necesitan crédito</h3><p>Emprendedores, pulperías y familias que hoy piden prestado o compran a plazos sin saber cuánto les cuesta. Solo necesitan un teléfono.</p></div>
+    </div>
+    ${shot("66-cuanto-te-costaria.png", "¿Cuánto te costaría?", "La portada: la calculadora con ofertas reales y los tres tipos de negocio (datos de ejemplo)")}
   </div>
   <div class="card"><h3>Dónde empezamos</h3><p>Con un prestamista piloto real en Copán (Crédito Inteligente): el sistema se construyó con su forma de trabajar. Antes de usarlo con dinero real falta la revisión legal. El siguiente paso es sumar más prestamistas piloto, con su permiso por escrito, y dimensionar el mercado con fuentes oficiales.</p></div>
 </section>`,
@@ -205,6 +248,8 @@ const slides = [
     <tr><td>Trae clientes nuevos</td><td>no</td><td>no</td><td class="good">sí, el mercado de ofertas</td></tr>
     <tr><td>Quien pide compara el costo real</td><td>no</td><td>no</td><td class="good">sí, misma fórmula para todos</td></tr>
     <tr><td>Constancia de pagos que controla el cliente</td><td>no</td><td>no</td><td class="good">sí, con código verificable y anulable</td></tr>
+    <tr><td>Saber si alguien le quedó mal a otro negocio</td><td>no</td><td>buró, solo para bancos</td><td class="good">sí, con consentimiento, aviso y disputa</td></tr>
+    <tr><td>Vender a plazos desde un catálogo</td><td>a mano</td><td>otro sistema</td><td class="good">sí, con el mismo motor y contabilidad</td></tr>
   </table>
 </section>`,
 
@@ -226,12 +271,12 @@ const slides = [
   `<section class="slide">
   <h2>Calidad en números</h2>
   <div class="grid">
-    <div class="card"><div class="big">1,464</div><p>pruebas automáticas (dominio, API, integración con PostgreSQL real, web, contratos y herramientas)</p></div>
-    <div class="card"><div class="big">40</div><p>pasos de una prueba de punta a punta en un navegador real</p></div>
-    <div class="card"><div class="big">94 %</div><p>cobertura de líneas en todo el proyecto</p></div>
+    <div class="card"><div class="big">1,628</div><p>pruebas automáticas (dominio, API, integración con PostgreSQL real, web, contratos y herramientas)</p></div>
+    <div class="card"><div class="big">42</div><p>pasos de una prueba de punta a punta en un navegador real, de la portada a la venta a plazos</p></div>
+    <div class="card"><div class="big">93 %</div><p>cobertura de líneas en todo el proyecto</p></div>
     <div class="card"><div class="big">0</div><p>violaciones de arquitectura: una prueba hace cumplir los límites entre módulos</p></div>
   </div>
-  <p class="muted">Análisis de calidad con SonarCloud en cada cambio · integración continua en GitHub · accesibilidad revisada con axe-core · 32 migraciones de base de datos versionadas · en producción en la nube.</p>
+  <p class="muted">Análisis de calidad con SonarCloud en cada cambio · integración continua en GitHub · accesibilidad revisada con axe-core · 36 migraciones de base de datos versionadas · en producción en la nube.</p>
 </section>`,
 
   // 14. Arquitectura
@@ -265,7 +310,7 @@ const slides = [
   `<section class="slide" id="manual">
   <h2>Manual de uso paso a paso</h2>
   <div class="two">
-    <div class="card"><h3>Si eres prestamista</h3><ol>
+    <div class="card"><h3>Si das crédito</h3><ol>
       <li>Pulsa <strong>Solicitar acceso</strong>; la plataforma revisa tu negocio y te da tu acceso.</li>
       <li>Entra con tu correo o teléfono y tu contraseña.</li>
       <li><strong>Contabilidad → Aporte o retiro de capital</strong>: registra el dinero con el que prestas.</li>
@@ -274,12 +319,13 @@ const slides = [
       <li>Abre <strong>Contrato y pagaré</strong> (PDF) y pulsa <strong>Desembolsar</strong>.</li>
       <li><strong>Registrar pago</strong>: el sistema reparte mora, interés y capital y genera el recibo con QR.</li>
       <li>Mira el <strong>Tablero</strong>: capital, cobrado, atrasados y cartera en riesgo.</li>
+      <li>Si vendes a plazos: <strong>Catálogo → Agregar artículo → Vender a plazos</strong>, y al llevarse el artículo, <strong>Entregar el artículo</strong>.</li>
     </ol></div>
     <div class="card"><h3>Si necesitas un crédito</h3><ol>
       <li>Entra a <strong>Necesito un crédito</strong> y crea tu cuenta.</li>
-      <li>Publica cuánto necesitas, en cuántas cuotas y en qué zona.</li>
-      <li>Recibe ofertas de prestamistas verificados, todas con el costo real al año.</li>
-      <li>Compara y elige. Solo el prestamista elegido recibe tus datos, con tu consentimiento.</li>
+      <li>Di si necesitas dinero o un artículo, cuánto, en cuántas cuotas y en qué zona.</li>
+      <li>Recibe ofertas de negocios verificados, todas con el costo real al año y su Índice de Confianza.</li>
+      <li>Compara y elige. Solo el negocio elegido recibe tus datos, con tu consentimiento.</li>
       <li>Sigue tu pedido: en revisión, aprobado o rechazado con el motivo.</li>
       <li>Si ya eres cliente, entra por la dirección de tu prestamista: ves tus cuotas, dónde pagar y tus recibos, y puedes avisar un pago con la foto del comprobante.</li>
     </ol></div>
@@ -301,12 +347,14 @@ const slides = [
   <h2>Lo que falta, dicho con claridad</h2>
   <div class="two">
     <div class="card"><h3>Antes de abrir el mercado a todo el público</h3><ul>
-      <li>Un abogado debe revisar las condiciones de uso, el aviso de privacidad y el contrato (hoy son un <strong>borrador</strong>).</li>
+      <li>Un abogado debe revisar las condiciones de uso, el aviso de privacidad, el contrato (hoy son un <strong>borrador</strong>) y la alerta de incumplimiento compartida.</li>
       <li>Sumar más prestamistas piloto reales, con su permiso.</li>
       <li>Pasar los servidores a un plan pagado (el gratuito se duerme si no se usa).</li></ul></div>
     <div class="card"><h3>Siguientes funciones</h3><ul>
-      <li>Avisos por WhatsApp o SMS (los avisos por correo y la recuperación de contraseña por correo ya están construidos; se encienden al conectar el proveedor de correo, que tiene plan gratuito).</li>
-      <li>Cobro automático con tarjeta de la suscripción (hoy se paga por transferencia).</li>
+      <li>Avisos por WhatsApp o SMS (los avisos y la recuperación de contraseña por correo ya funcionan en producción).</li>
+      <li>Planilla de deducciones para las empresas que prestan a sus colaboradores (el tipo de negocio y sus palabras ya existen).</li>
+      <li>Factura de la suscripción por módulo (hoy sale por plan) y cobro automático con tarjeta (hoy se paga por transferencia).</li>
+      <li>Para casas comerciales: inventario, costo de lo vendido y factura fiscal.</li>
       <li>Un dominio propio y revisión legal de los textos.</li></ul></div>
   </div>
 </section>`,

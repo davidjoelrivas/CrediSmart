@@ -1,5 +1,6 @@
 import { composeMail, type Mailer } from "../../../shared/application/mail";
 import type { MailRecipient } from "../../identity/application/ports";
+import { writesAsBusiness } from "../../identity/domain/user";
 import type { NewNotification } from "./ports";
 
 interface NotificationSink {
@@ -19,14 +20,16 @@ export async function mailNotificationCopies(
     const sends = notifications.flatMap((item) => {
       const recipient = recipients.get(item.userId);
       if (!recipient) return [];
+      const business = writesAsBusiness(recipient.role) ? recipient.businessName : null;
       const message = composeMail({
         to: recipient.email,
         toName: recipient.fullName,
         subject: item.title,
         greeting: `Hola, ${recipient.fullName.trim().split(/\s+/)[0] ?? recipient.fullName}:`,
         paragraphs: [item.title, ...(item.body ? [item.body] : [])],
-        action: item.link ? { label: "Abrir CrediSmart", url: `${deps.publicBaseUrl}${item.link}` } : undefined,
+        action: item.link ? { label: `Abrir ${business ?? "CrediSmart"}`, url: `${deps.publicBaseUrl}${item.link}` } : undefined,
         footer: "Recibes este correo porque tienes encendidos los avisos por correo. Puedes apagarlos en «Mi correo», en el menú de tu cuenta.",
+        business,
       });
       return [deps.mailer.send(message)];
     });
