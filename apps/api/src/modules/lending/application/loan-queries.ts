@@ -118,6 +118,8 @@ export class LoanQueries {
       });
     }
 
+    const sale = await repositories.installmentSales.findByLoan(context.organizationId, loan.id);
+
     return {
       ...summaryOf(loan, names.get(loan.borrowerId) ?? "Cliente", asOf),
       terms: {
@@ -133,6 +135,17 @@ export class LoanQueries {
         description: describeLateFee(loan.lateFee, loan.graceDays),
       },
       aprCapOverrideReason: loan.aprCapOverrideReason,
+      sale: sale
+        ? {
+            productId: sale.productId,
+            itemName: sale.itemName,
+            priceCents: sale.priceCents,
+            downPaymentCents: sale.downPaymentCents,
+            financedCents: sale.financedCents,
+            deliveredOn: sale.deliveredOn,
+            downPaymentMethod: sale.downPaymentMethod,
+          }
+        : null,
       installmentsDetail: loan.balances.map((balance) => {
         const outstanding = outstandingOf(balance);
         const status = statusOf(balance);

@@ -1,4 +1,4 @@
-import type { BusinessType, ModuleKey, PricedModule } from "@app/contracts";
+import { defaultDisabledModules, type BusinessType, type ModuleKey, type PricedModule } from "@app/contracts";
 import type { BusinessProfileRecord, BusinessProfileRepository } from "../../application/ports";
 
 interface Entry {
@@ -21,7 +21,7 @@ export class InMemoryBusinessProfileRepository implements BusinessProfileReposit
   private entry(organizationId: string, businessType: BusinessType = "LENDER"): Entry {
     let entry = this.entries.get(organizationId);
     if (!entry) {
-      entry = { businessType, disabledModules: [] };
+      entry = { businessType, disabledModules: defaultDisabledModules(businessType) };
       this.entries.set(organizationId, entry);
     }
     return entry;

@@ -277,6 +277,17 @@ describe("limpiar los datos del negocio y cargar el negocio de ejemplo", () => {
     expect(await cifra("SELECT count(*)::int AS total FROM credit_requests")).toBe(3);
     expect(await cifra("SELECT count(*)::int AS total FROM credit_requests WHERE kind = 'ITEM' AND profile IS NOT NULL")).toBe(1);
     expect(await cifra("SELECT count(*)::int AS total FROM organizations WHERE business_type = 'COMMERCE'")).toBe(1);
+    // La casa comercial vende de verdad: su catálogo de 5 artículos, 7 ventas pagadas, una entregada a mitad de pago y otra por entregar.
+    expect(await cifra("SELECT count(*)::int AS total FROM products")).toBe(5);
+    expect(await cifra("SELECT count(*)::int AS total FROM installment_sales")).toBe(9);
+    expect(await cifra("SELECT count(*)::int AS total FROM installment_sales WHERE delivered_on IS NULL")).toBe(1);
+    expect(await cifra("SELECT count(*)::int AS total FROM journal_lines WHERE account_code = '4103'")).toBe(8);
+    expect(await cifra("SELECT count(*)::int AS total FROM loans l JOIN installment_sales s ON s.loan_id = l.id WHERE l.status = 'PAID_OFF'")).toBe(7);
+    // Los prestamistas no tienen el catálogo encendido; la casa comercial sí.
+    const conCatalogo = await selectRows(pool, "SELECT name FROM organizations WHERE kind = 'LENDER' AND slug IS NOT NULL AND NOT ('CATALOG' = ANY (disabled_modules)) AND name = ANY ($1) ORDER BY name", [
+      mercado.prestamistas.map((item) => item.negocio),
+    ]);
+    expect(conCatalogo.map((row) => row.name)).toEqual(["Comercial La Económica"]);
     // La calculadora de la portada ya tiene con qué estimar en Copán.
     const costo = await services.marketCost.execute({ amountCents: 1_000_000, installments: 6, paymentFrequency: "MONTHLY", kind: "MONEY", department: "Copán" });
     expect(costo.sample).toBe(3);

@@ -214,6 +214,42 @@ export type ApproveLoanRequest = z.infer<typeof approveLoanRequest>;
 export const disburseLoanRequest = z.object({ method: z.enum(PAYMENT_METHODS) });
 export type DisburseLoanRequest = z.infer<typeof disburseLoanRequest>;
 
+// ---------- Catálogo y venta a plazos (casas comerciales) ----------
+
+export const productRequest = z.object({
+  name: text(120).min(2, "Escribe el nombre del artículo (mínimo 2 letras)"),
+  /** Código interno del negocio (opcional). */
+  sku: text(40).optional(),
+  priceCents: positiveCents.max(10_000_000_000, "El precio es demasiado alto"),
+});
+export type ProductRequest = z.infer<typeof productRequest>;
+
+export const updateProductRequest = productRequest.partial().extend({ active: z.boolean().optional() });
+export type UpdateProductRequest = z.infer<typeof updateProductRequest>;
+
+/** Vender a plazos un artículo del catálogo: lo financiado es el precio menos la prima. La tasa puede ser 0 %. */
+export const installmentSaleRequest = z.object({
+  productId: z.uuid(),
+  borrowerId: z.uuid(),
+  downPaymentCents: cents.min(0, "La prima no puede ser negativa"),
+  rateBp: basisPoints,
+  ratePeriod: z.enum(FREQUENCIES).default("MONTHLY"),
+  paymentFrequency: z.enum(FREQUENCIES),
+  installments: z.number().int().min(1).max(360),
+  interestMethod: z.enum(INTEREST_METHODS).default("FLAT"),
+  startDate: isoDate,
+  lateFee: lateFeeConfig.default({ type: "NONE" }),
+  graceDays: z.number().int().min(0).max(60).default(0),
+  aprCapOverride: z
+    .object({ confirmed: z.boolean(), reason: text(500).min(5, "Explica el motivo (mínimo 5 caracteres)") })
+    .optional(),
+});
+export type InstallmentSaleRequest = z.infer<typeof installmentSaleRequest>;
+
+/** Entregar el artículo: solo se dice cómo se cobró la prima (si hay prima). */
+export const deliverSaleRequest = z.object({ downPaymentMethod: z.enum(PAYMENT_METHODS).default("CASH") });
+export type DeliverSaleRequest = z.infer<typeof deliverSaleRequest>;
+
 export const loanListQuery = z.object({
   status: z.enum(LOAN_STATUSES).optional(),
   borrowerId: z.uuid().optional(),

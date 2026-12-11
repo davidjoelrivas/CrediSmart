@@ -39,7 +39,7 @@ export function renderContractPdf(data: ContractData, brand?: PdfBrand | null): 
   const document = new PDFDocument({
     size: "LETTER",
     margins: { top: 56, bottom: 64, left: 64, right: 64 },
-    info: { Title: `Contrato ${data.loanCode}`, Author: data.organizationName, Subject: "Contrato de préstamo y pagaré" },
+    info: { Title: `Contrato ${data.loanCode}`, Author: data.organizationName, Subject: data.sale ? "Contrato de venta a plazos y pagaré" : "Contrato de préstamo y pagaré" },
     bufferPages: true,
   });
   const chunks: Buffer[] = [];
@@ -52,6 +52,8 @@ export function renderContractPdf(data: ContractData, brand?: PdfBrand | null): 
   const frequency = FREQUENCY_TEXT[data.paymentFrequency] ?? { plural: data.paymentFrequency.toLowerCase(), period: "" };
   const ratePeriod = FREQUENCY_TEXT[data.ratePeriod]?.period ?? data.ratePeriod.toLowerCase();
   const principal = Money.fromCents(data.principalCents);
+  // Una venta a plazos (casa comercial) usa el mismo plan de cuotas; cambian el título, la primera cláusula y el nombre del contrato.
+  const kind = data.sale ? "venta a plazos" : "préstamo";
   const width = document.page.width - document.page.margins.left - document.page.margins.right;
   const left = document.page.margins.left;
 
@@ -70,23 +72,36 @@ export function renderContractPdf(data: ContractData, brand?: PdfBrand | null): 
       // Un logo dañado no impide imprimir el contrato.
     }
   }
-  document.font("Helvetica-Bold").fontSize(16).fillColor(color).text("CONTRATO DE PRÉSTAMO", { align: "center" });
-  document.font("Helvetica").fontSize(10).fillColor("#555").text(`${data.organizationName} · Préstamo ${data.loanCode} · ${longDate(data.issuedOn)}`, { align: "center" });
+  document.font("Helvetica-Bold").fontSize(16).fillColor(color).text(data.sale ? "CONTRATO DE VENTA A PLAZOS" : "CONTRATO DE PRÉSTAMO", { align: "center" });
+  document.font("Helvetica").fontSize(10).fillColor("#555").text(`${data.organizationName} · ${data.sale ? "Venta" : "Préstamo"} ${data.loanCode} · ${longDate(data.issuedOn)}`, { align: "center" });
   document.moveDown(1);
 
   paragraph(
     `Entre ${data.organizationName}${lenderText(data.lender)}, en adelante EL ACREEDOR, y ${data.borrower.fullName}, con DNI ${data.borrower.nationalId}` +
       `${data.borrower.address ? `, con domicilio en ${data.borrower.address}` : ""}` +
-      `${data.borrower.phone ? ` y teléfono ${data.borrower.phone}` : ""}, en adelante EL DEUDOR, se celebra el presente contrato de préstamo, que se rige por las siguientes cláusulas:`,
+      `${data.borrower.phone ? ` y teléfono ${data.borrower.phone}` : ""}, en adelante EL DEUDOR, se celebra el presente contrato de ${kind}, que se rige por las siguientes cláusulas:`,
   );
 
-  heading("PRIMERA: Monto");
-  paragraph(`EL ACREEDOR entrega a EL DEUDOR, y este recibe a su satisfacción, la cantidad de ${money(data.principalCents)} (${lempirasInWords(principal).toLowerCase()}).`);
+  if (data.sale) {
+    heading("PRIMERA: Artículo, precio y prima");
+    paragraph(
+      `EL ACREEDOR vende a EL DEUDOR el artículo «${data.sale.itemName}» por un precio de ${money(data.sale.priceCents)}, y se lo entrega a su satisfacción. ` +
+        (data.sale.downPaymentCents > 0
+          ? `Al recibirlo, EL DEUDOR paga una prima de ${money(data.sale.downPaymentCents)}. `
+          : "La venta se hace sin prima. ") +
+        `El saldo de ${money(data.principalCents)} (${lempirasInWords(principal).toLowerCase()}) se paga a plazos según este contrato.`,
+    );
+  } else {
+    heading("PRIMERA: Monto");
+    paragraph(`EL ACREEDOR entrega a EL DEUDOR, y este recibe a su satisfacción, la cantidad de ${money(data.principalCents)} (${lempirasInWords(principal).toLowerCase()}).`);
+  }
 
   heading("SEGUNDA: Interés");
   paragraph(
-    `El préstamo devenga un interés del ${percent(data.rateBp)} ${ratePeriod}, bajo la modalidad de ${METHOD_TEXT[data.interestMethod] ?? data.interestMethod}. ` +
-      `La tasa efectiva anual (TEA) resultante del conjunto de cuotas es del ${percent(data.aprBp)}.`,
+    data.rateBp === 0
+      ? `El ${data.sale ? "saldo" : "préstamo"} no devenga interés (0 %). La tasa efectiva anual (TEA) es del ${percent(data.aprBp)}.`
+      : `El ${data.sale ? "saldo" : "préstamo"} devenga un interés del ${percent(data.rateBp)} ${ratePeriod}, bajo la modalidad de ${METHOD_TEXT[data.interestMethod] ?? data.interestMethod}. ` +
+          `La tasa efectiva anual (TEA) resultante del conjunto de cuotas es del ${percent(data.aprBp)}.`,
   );
 
   heading("TERCERA: Forma de pago");
@@ -131,7 +146,7 @@ export function renderContractPdf(data: ContractData, brand?: PdfBrand | null): 
   paragraph("EL ACREEDOR emitirá un recibo por cada pago recibido, con un código de verificación que puede comprobarse escaneando el código QR impreso en él.");
 
   heading("SEXTA: Pagaré");
-  paragraph("Como garantía de pago, EL DEUDOR suscribe junto a este contrato un pagaré por el monto del préstamo, que se adjunta en la página siguiente.");
+  paragraph(`Como garantía de pago, EL DEUDOR suscribe junto a este contrato un pagaré por el monto ${data.sale ? "del saldo financiado" : "del préstamo"}, que se adjunta en la página siguiente.`);
 
   if (data.guarantor) {
     heading("SÉPTIMA: Fiador");
@@ -163,7 +178,7 @@ export function renderContractPdf(data: ContractData, brand?: PdfBrand | null): 
   document.moveDown(1.2);
   paragraph(
     `Yo, ${data.borrower.fullName}, con DNI ${data.borrower.nationalId}, debo y pagaré incondicionalmente a ${data.organizationName}, o a su orden, ` +
-      `la suma de ${lempirasInWords(principal)}, más los intereses pactados en el contrato de préstamo ${data.loanCode}, ` +
+      `la suma de ${lempirasInWords(principal)}, más los intereses pactados en el contrato de ${kind} ${data.loanCode}, ` +
       `en las fechas y cuotas indicadas en dicho contrato.`,
   );
   paragraph("En caso de incumplimiento, EL DEUDOR reconoce que el saldo pendiente se vuelve exigible en su totalidad.");

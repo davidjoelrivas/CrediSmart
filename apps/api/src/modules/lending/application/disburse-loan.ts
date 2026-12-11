@@ -33,6 +33,11 @@ export class DisburseLoan {
         throw new NotFoundError("Préstamo", input.loanId);
       }
 
+      // Una venta a plazos no se desembolsa: se entrega el artículo (DeliverSale), sin sacar dinero de caja.
+      if (await repositories.installmentSales.findByLoan(context.organizationId, existing.id)) {
+        throw new ConflictError(`${existing.code} es una venta a plazos: no se entrega dinero, se entrega el artículo (botón «Entregar el artículo»).`);
+      }
+
       let loan: Loan;
       try {
         loan = activateLoan(existing, today);

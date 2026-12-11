@@ -85,6 +85,32 @@ export interface LoanDetailView extends LoanSummaryView {
   aprCapOverrideReason: string | null;
   installmentsDetail: InstallmentView[];
   payments: PaymentView[];
+  /** Si es una venta a plazos de un artículo del catálogo; null si es un préstamo de dinero. */
+  sale: InstallmentSaleView | null;
+}
+
+// ---------- Catálogo y venta a plazos ----------
+
+export interface ProductView {
+  id: string;
+  name: string;
+  sku: string | null;
+  priceCents: number;
+  active: boolean;
+  /** Cuántas veces se ha vendido a plazos. */
+  salesCount: number;
+}
+
+export interface InstallmentSaleView {
+  productId: string;
+  /** Nombre del artículo tal como se vendió (aunque después cambie en el catálogo). */
+  itemName: string;
+  priceCents: number;
+  downPaymentCents: number;
+  financedCents: number;
+  /** Fecha de entrega; null mientras no se entrega. */
+  deliveredOn: string | null;
+  downPaymentMethod: string | null;
 }
 
 export interface SimulationView {
@@ -304,6 +330,8 @@ export interface AccountingReportView {
   incomeStatement: {
     interestCents: number;
     lateFeeCents: number;
+    /** Precio de lo entregado en ventas a plazos (cuenta 4103). */
+    installmentSalesCents: number;
     badDebtCents: number;
     operatingCents: number;
     netIncomeCents: number;

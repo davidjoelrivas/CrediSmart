@@ -38,7 +38,7 @@ await runCli(async () => {
     const [existing] = await selectRows(pool, "SELECT id FROM organizations WHERE name = $1", [values.org]);
     const organizationId = existing ? String(existing.id) : newUuidV7();
     if (!existing) {
-      await runStatement(pool, "INSERT INTO organizations (id, name) VALUES ($1, $2)", [organizationId, values.org]);
+      await runStatement(pool, "INSERT INTO organizations (id, name, disabled_modules) VALUES ($1, $2, '{CATALOG}')", [organizationId, values.org]);
       console.log(`Organización creada: ${values.org}`);
     }
 

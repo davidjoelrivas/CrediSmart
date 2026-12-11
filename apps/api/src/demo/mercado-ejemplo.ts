@@ -1,6 +1,6 @@
 import { randomBytes } from "node:crypto";
 import { Money } from "@app/domain";
-import type { ApplicantProfile, BusinessType, CreditOfferRequest, CreditRequestRequest, LenderApplicationRequest } from "@app/contracts";
+import type { ApplicantProfile, BusinessType, CreditOfferRequest, CreditRequestRequest, LenderApplicationRequest, ProductView } from "@app/contracts";
 import type { Services } from "../http/services";
 import type { RequestContext } from "../shared/application/ports";
 import { PLATFORM_ORGANIZATION_ID } from "../shared/application/platform";
@@ -342,6 +342,77 @@ async function cargarHistorial(services: Services, reloj: { date: string }, cont
   }
 }
 
+/** Lo que vende la casa comercial del ejemplo (precios en lempiras). */
+const CATALOGO_DE_EJEMPLO = [
+  { name: "Refrigeradora de 14 pies", sku: "REF-14", lempiras: "18000" },
+  { name: "Lavadora de 18 libras", sku: "LAV-18", lempiras: "12500" },
+  { name: "Televisor de 50 pulgadas", sku: "TV-50", lempiras: "14000" },
+  { name: "Motocicleta 125 cc", sku: "MOTO-125", lempiras: "45000" },
+  { name: "Celular de gama media", sku: "CEL-MED", lempiras: "6000" },
+] as const;
+
+/**
+ * Historial de la casa comercial: su catálogo y ventas a plazos de verdad (vender, entregar el artículo con su prima y cobrar
+ * cada cuota sin interés). Además deja una venta entregada que se está pagando y otra que espera la entrega, para la demostración.
+ */
+async function cargarVentas(services: Services, reloj: { date: string }, context: RequestContext, comercio: number, ventas: number, conHistorial = true): Promise<void> {
+  const productos: ProductView[] = [];
+  for (const item of CATALOGO_DE_EJEMPLO) {
+    productos.push(await services.productCatalog.create(context, { name: item.name, sku: item.sku, priceCents: Money.fromLempiras(item.lempiras).toCents() }));
+  }
+  const vender = async (i: number, inicio: string, cuotas: number) => {
+    reloj.date = inicio;
+    const numero = String(comercio * 100 + i + 1).padStart(5, "0");
+    const borrower = await services.createBorrower.execute(context, {
+      fullName: `Cliente de ejemplo ${numero}`,
+      nationalId: `0000-1985-${numero}`,
+      phone: `98${numero.slice(-2)}${String(comercio).padStart(2, "0")}${String(i).padStart(2, "0")}`,
+      privacyConsent: true,
+    });
+    const producto = productos[i % productos.length]!;
+    return services.createInstallmentSale.execute(context, {
+      productId: producto.id,
+      borrowerId: borrower.id,
+      // Prima del 20 % del precio.
+      downPaymentCents: Math.round(producto.priceCents / 5),
+      rateBp: 0,
+      ratePeriod: "MONTHLY",
+      paymentFrequency: "WEEKLY",
+      installments: cuotas,
+      interestMethod: "FLAT",
+      startDate: inicio,
+      lateFee: { type: "NONE" },
+      graceDays: 2,
+    });
+  };
+  const cobrar = async (loanId: string, inicio: string, desde: number, hasta: number) => {
+    for (let cuota = desde; cuota <= hasta; cuota += 1) {
+      reloj.date = sumarDias(inicio, cuota * 7);
+      const detalle = await services.loanQueries.get(context, loanId);
+      const fila = detalle.installmentsDetail.find((item) => item.number === cuota)!;
+      await services.registerPayment.execute(context, {
+        loanId,
+        amount: Money.fromCents(fila.outstandingCents),
+        method: "CASH",
+        receivedOn: reloj.date,
+        idempotencyKey: `mercado-${detalle.code}-${comercio}-${cuota}`,
+      });
+    }
+  };
+
+  for (let i = 0; conHistorial && i < ventas; i += 1) {
+    const inicio = sumarDias("2026-09-02", i * 6);
+    const venta = await vender(i, inicio, 4);
+    await services.deliverSale.execute(context, venta.id, { downPaymentMethod: "CASH" });
+    await cobrar(venta.id, inicio, 1, 4);
+  }
+  // Una venta entregada a mitad de pago y otra que espera que el cliente firme y se lleve el artículo.
+  const enCurso = await vender(ventas, "2026-11-20", 8);
+  await services.deliverSale.execute(context, enCurso.id, { downPaymentMethod: "TRANSFER" });
+  await cobrar(enCurso.id, "2026-11-20", 1, 2);
+  await vender(ventas + 1, "2026-12-08", 6);
+}
+
 async function cargarParte(services: Services, deps: DependenciasDelMercado, parte: Parte, resumen: ResumenDelMercado): Promise<void> {
   const ofertas: Array<{ context: RequestContext; plan: PlanDePrestamista; resumen: PrestamistaDeEjemplo }> = [];
 
@@ -354,7 +425,11 @@ async function cargarParte(services: Services, deps: DependenciasDelMercado, par
     // Capital propio para poder prestar o vender a plazos (si no, no podría atender a quien lo elija).
     await services.recordCapitalMovement.execute(context, { type: "CONTRIBUTION", amount: Money.fromLempiras(plan.capitalLempiras), method: "CASH" });
     if (deps.reloj && hoy) {
-      await cargarHistorial(services, deps.reloj, context, plan.numero, plan.creditosPagados);
+      if (plan.aplicacion.businessType === "COMMERCE") {
+        await cargarVentas(services, deps.reloj, context, plan.numero, plan.creditosPagados);
+      } else {
+        await cargarHistorial(services, deps.reloj, context, plan.numero, plan.creditosPagados);
+      }
       deps.reloj.date = hoy;
     }
     const item: PrestamistaDeEjemplo = {
@@ -401,6 +476,20 @@ async function cargarParte(services: Services, deps: DependenciasDelMercado, par
     item.resumen.oferta.teaBp = oferta.aprBp;
     item.resumen.oferta.totalCents = oferta.totalToPayCents;
   }
+}
+
+/** Correo del dueño de la casa comercial del ejemplo (para reconocerla si ya estaba cargada). */
+export const CORREO_DE_LA_CASA_COMERCIAL = "ventas@comercial-laeconomica.com";
+
+/**
+ * Para una casa comercial del ejemplo que se cargó antes de existir el catálogo: agrega sus 5 artículos, una venta entregada a
+ * mitad de pago y otra por entregar. No repite su historial (ya tiene sus créditos pagados) y deja el reloj donde estaba.
+ */
+export async function cargarCatalogoDeEjemplo(services: Services, reloj: { date: string }, context: RequestContext): Promise<void> {
+  const plan = PARTES.ampliacion.prestamistas.find((item) => item.aplicacion.email === CORREO_DE_LA_CASA_COMERCIAL)!;
+  const hoy = reloj.date;
+  await cargarVentas(services, reloj, context, plan.numero, plan.creditosPagados, false);
+  reloj.date = hoy;
 }
 
 /** Carga las partes pedidas (por defecto, las dos) en orden. Falla si alguna ya estaba: los correos y teléfonos no se repiten. */

@@ -138,6 +138,7 @@ export class AccountingQueries {
       incomeStatement: {
         interestCents: period_.interestIncome.toCents(),
         lateFeeCents: period_.lateFeeIncome.toCents(),
+        installmentSalesCents: period_.installmentSalesIncome.toCents(),
         badDebtCents: period_.badDebtExpense.toCents(),
         operatingCents: period_.operatingExpense.toCents(),
         netIncomeCents: period_.netIncome.toCents(),
