@@ -973,6 +973,77 @@ if (PLATFORM_ADMIN && PLATFORM_PASSWORD) {
     await shot(hr, "07-planilla-aplicada");
     await hr.context().close();
   });
+
+  await step("la plataforma cobra a la casa comercial por módulos: emite su factura con el detalle de cada línea y el negocio ve lo que paga", async () => {
+    if (!commerceLogin) throw new Error("la casa comercial no quedó verificada");
+    const admin = await (await browser.newContext({ viewport: { width: 1280, height: 900 }, locale: "es-HN" })).newPage();
+    admin.setDefaultTimeout(8000);
+    watch(admin, "plataforma-facturas");
+    await admin.goto(`${BASE}/login`);
+    await admin.fill('input[autocomplete="username"]', PLATFORM_ADMIN);
+    await admin.fill('input[type="password"]', PLATFORM_PASSWORD);
+    await admin.click('button[type="submit"]');
+    await admin.getByRole("heading", { name: "Verificación en dos pasos", exact: true }).waitFor();
+    const fresh = await freshTotp(platformTotpSecret, platformTotpPeriod);
+    platformTotpPeriod = fresh.period;
+    await admin.fill('input[autocomplete="one-time-code"]', fresh.code);
+    await admin.click('button[type="submit"]');
+    await admin.getByRole("tab", { name: "Prestamistas" }).waitFor();
+
+    // La plataforma fija el precio del núcleo y de cada módulo, y le da un plan al negocio (el plan pone los límites de uso).
+    const prices = { CORE: 1500, TEAM: 1000, ACCOUNTING: 800, PRESCREENING: 500, MARKETPLACE: 1000, CATALOG: 800, PAYROLL: 1500, BRANDING: 500, API: 1500 };
+    for (const [module, priceCents] of Object.entries(prices)) {
+      const saved = await api(admin, "PUT", `/api/v1/platform/module-prices/${module}`, { priceCents });
+      if (saved.status !== 200) throw new Error(`no se fijó el precio de ${module}: ${saved.status}`);
+    }
+    const list = await api(admin, "GET", "/api/v1/platform/organizations");
+    const organization = list.json?.organizations?.find((item) => item.name === COMMERCE_NAME);
+    if (!organization) throw new Error("no se encontró a la casa comercial en la plataforma");
+    if (organization.billingModel !== "PLAN") throw new Error("un negocio nuevo debía cobrarse por plan");
+    const plan = await api(admin, "POST", `/api/v1/platform/organizations/${organization.id}/plan`, { plan: "BASICO" });
+    if (plan.status !== 200) throw new Error("no se le dio plan: " + plan.status);
+
+    // Desde la pantalla: elegir «por módulos» y ver el total antes de guardar.
+    await admin.getByRole("tab", { name: "Prestamistas" }).click();
+    await admin.getByRole("button", { name: `Módulos de ${COMMERCE_NAME}` }).click();
+    const dialog = admin.getByRole("dialog");
+    await dialog.getByLabel("Cómo se le cobra la suscripción").selectOption("MODULES");
+    await dialog.getByText(/pagaría US\$ /).waitFor();
+    await dialog.getByRole("button", { name: "Guardar" }).click();
+    await admin.getByText("Sistema del negocio guardado.").waitFor();
+
+    // Emitir las facturas del mes: la de la casa comercial sale por módulos y trae su detalle.
+    await admin.getByRole("tab", { name: "Facturación" }).click();
+    await admin.getByRole("button", { name: "Emitir facturas" }).click();
+    await admin.getByText(/facturas nuevas/).waitFor();
+    const row = admin.locator("tr", { hasText: COMMERCE_NAME });
+    await row.waitFor();
+    await row.getByText("Por módulos").waitFor();
+    await row.getByText("Núcleo del sistema: US$ 15.00").waitFor();
+    await row.getByText("Catálogo y venta a plazos: US$ 8.00").waitFor();
+    await noError(admin);
+    await shot(admin, "08-factura-por-modulos");
+    // La factura guardó su detalle: cambiar el precio de un módulo después no la reescribe.
+    const invoices = await api(admin, "GET", "/api/v1/platform/billing/invoices?status=PENDING");
+    const invoice = invoices.json?.invoices?.find((item) => item.organizationName === COMMERCE_NAME);
+    if (!invoice || invoice.billingModel !== "MODULES" || invoice.amountCents !== invoice.lines.reduce((sum, line) => sum + line.cents, 0)) throw new Error("la factura por módulos no coincide con su detalle");
+    await api(admin, "PUT", "/api/v1/platform/module-prices/CORE", { priceCents: 9900 });
+    const after = await api(admin, "GET", "/api/v1/platform/billing/invoices?status=PENDING");
+    const same = after.json?.invoices?.find((item) => item.id === invoice.id);
+    if (!same || same.amountCents !== invoice.amountCents) throw new Error("cambiar un precio reescribió una factura ya emitida");
+    await api(admin, "PUT", "/api/v1/platform/module-prices/CORE", { priceCents: 1500 });
+    await admin.context().close();
+
+    // El negocio ve lo que paga y por qué.
+    const shop = await loginPage(commerceLogin.email, commerceLogin.password);
+    await shop.locator('nav[aria-label="Principal"]').waitFor();
+    await shop.goto(`${BASE}/configuracion`);
+    await shop.getByText(/Pagas por módulos: US\$ /).waitFor();
+    await shop.getByText("Núcleo del sistema: US$ 15.00").first().waitFor();
+    await noError(shop);
+    await shot(shop, "08-mi-suscripcion-por-modulos");
+    await shop.context().close();
+  });
 }
 
 await step("el prestamista abre el mercado de ofertas y ve que nunca muestra datos personales", async () => {

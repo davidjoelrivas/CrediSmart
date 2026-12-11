@@ -175,7 +175,7 @@ export function PlanBuilder() {
       <h2 id="arma-tu-sistema" className="section-title" style={{ margin: 0 }}>
         Arma tu sistema
       </h2>
-      <p className="muted">Pagas el núcleo y solo los módulos que usas. Un prestamista que trabaja solo no paga «Equipo»; una casa comercial no necesita el mercado.</p>
+      <p className="muted">Pagas el núcleo y solo los módulos que usas. Un prestamista que trabaja solo no paga «Equipo»; una casa comercial no necesita el mercado. Al pedir acceso acuerdas con CrediSmart si tu factura sale por plan (con límites de uso) o por módulos; en tu cuenta ves cada línea de lo que pagas.</p>
       <label className="check">
         <input type="checkbox" checked disabled /> <span><strong>{MODULE_INFO.CORE.label}</strong> ({priceText(prices.data?.CORE)}): {MODULE_INFO.CORE.description}</span>
       </label>

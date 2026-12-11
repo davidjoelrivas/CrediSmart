@@ -22,7 +22,14 @@ function productOf(row: Row): Product {
 
 /** Catálogo de artículos en Postgres. Siempre filtrado por negocio. */
 export class PostgresProductRepository implements ProductRepository {
-  constructor(private readonly db: Executor) {}
+  /**
+   * `lockRows`: dentro de una transacción, leer un artículo bloquea su fila. Así vender, entregar y mover existencias del mismo artículo
+   * se atienden uno tras otro y dos ventas simultáneas no apartan la misma última unidad.
+   */
+  constructor(
+    private readonly db: Executor,
+    private readonly lockRows = false,
+  ) {}
 
   async save(product: Product): Promise<void> {
     await runStatement(
@@ -38,9 +45,10 @@ export class PostgresProductRepository implements ProductRepository {
   }
 
   async findById(organizationId: string, id: string): Promise<Product | null> {
+    const lock = this.lockRows ? " FOR UPDATE" : "";
     const [row] = await selectRows(
       this.db,
-      `SELECT ${PRODUCT_COLUMNS} FROM products WHERE organization_id = $1 AND id = $2`,
+      `SELECT ${PRODUCT_COLUMNS} FROM products WHERE organization_id = $1 AND id = $2${lock}`,
       [organizationId, id],
     );
     return row ? productOf(row) : null;
