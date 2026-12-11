@@ -73,6 +73,12 @@
     },
     {
       "name": "Avisos"
+    },
+    {
+      "name": "Red de confianza"
+    },
+    {
+      "name": "Mi sistema"
     }
   ],
   "paths": {
@@ -1159,13 +1165,327 @@
         "x-permission": "accounting:read"
       }
     },
+    "/api/v1/alerts": {
+      "get": {
+        "tags": [
+          "Red de confianza"
+        ],
+        "summary": "Las alertas que reportó el negocio",
+        "description": "Requiere sesión y el permiso `alerts:report`.",
+        "operationId": "GET_api_v1_alerts",
+        "parameters": [],
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "responses": {
+          "400": {
+            "description": "Datos con formato inválido",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sin sesión o sesión vencida",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Sin permiso para esto",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No existe (o es de otro negocio)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflicto con el estado actual",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Regla de negocio no cumplida (el mensaje dice cuál)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Demasiadas solicitudes",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "2XX": {
+            "description": "Correcto",
+            "content": {
+              "application/json": {}
+            }
+          }
+        },
+        "x-permission": "alerts:report"
+      }
+    },
+    "/api/v1/alerts/{id}/withdraw": {
+      "post": {
+        "tags": [
+          "Red de confianza"
+        ],
+        "summary": "Quitar un reporte propio (por ejemplo, hubo un arreglo)",
+        "description": "Requiere sesión y el permiso `alerts:report`.",
+        "operationId": "POST_api_v1_alerts_id_withdraw",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "responses": {
+          "400": {
+            "description": "Datos con formato inválido",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sin sesión o sesión vencida",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Sin permiso para esto",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No existe (o es de otro negocio)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflicto con el estado actual",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Regla de negocio no cumplida (el mensaje dice cuál)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Demasiadas solicitudes",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "2XX": {
+            "description": "Correcto",
+            "content": {
+              "application/json": {}
+            }
+          }
+        },
+        "x-permission": "alerts:report"
+      }
+    },
+    "/api/v1/alerts/check": {
+      "post": {
+        "tags": [
+          "Red de confianza"
+        ],
+        "summary": "¿Este DNI tiene alertas de incumplimiento en la red? Solo cuántas y la fecha; nunca quién reportó",
+        "description": "Requiere sesión y el permiso `borrowers:write`.",
+        "operationId": "POST_api_v1_alerts_check",
+        "parameters": [],
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "responses": {
+          "400": {
+            "description": "Datos con formato inválido",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sin sesión o sesión vencida",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Sin permiso para esto",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No existe (o es de otro negocio)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflicto con el estado actual",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Regla de negocio no cumplida (el mensaje dice cuál)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Demasiadas solicitudes",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "2XX": {
+            "description": "Correcto",
+            "content": {
+              "application/json": {}
+            }
+          }
+        },
+        "x-permission": "borrowers:write",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "nationalId": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 20
+                  }
+                },
+                "required": [
+                  "nationalId"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/api-keys": {
       "get": {
         "tags": [
           "Configuración"
         ],
         "summary": "Las claves de API del negocio (nombre, prefijo, último uso); nunca la clave completa",
-        "description": "Requiere sesión y el permiso `settings:manage`.",
+        "description": "Requiere sesión y el permiso `integrations:manage`.",
         "operationId": "GET_api_v1_api_keys",
         "parameters": [],
         "security": [
@@ -1251,14 +1571,14 @@
             }
           }
         },
-        "x-permission": "settings:manage"
+        "x-permission": "integrations:manage"
       },
       "post": {
         "tags": [
           "Configuración"
         ],
         "summary": "Crear una clave de API de solo lectura: se muestra completa una sola vez",
-        "description": "Requiere sesión y el permiso `settings:manage`.",
+        "description": "Requiere sesión y el permiso `integrations:manage`.",
         "operationId": "POST_api_v1_api_keys",
         "parameters": [],
         "security": [
@@ -1344,7 +1664,7 @@
             }
           }
         },
-        "x-permission": "settings:manage",
+        "x-permission": "integrations:manage",
         "requestBody": {
           "required": true,
           "content": {
@@ -1373,7 +1693,7 @@
           "Configuración"
         ],
         "summary": "Revocar una clave de API: deja de servir al instante",
-        "description": "Requiere sesión y el permiso `settings:manage`.",
+        "description": "Requiere sesión y el permiso `integrations:manage`.",
         "operationId": "DELETE_api_v1_api_keys_id",
         "parameters": [
           {
@@ -1468,7 +1788,7 @@
             }
           }
         },
-        "x-permission": "settings:manage"
+        "x-permission": "integrations:manage"
       }
     },
     "/api/v1/audit": {
@@ -3057,6 +3377,10 @@
                   },
                   "privacyConsent": {
                     "type": "boolean"
+                  },
+                  "alertAcknowledgement": {
+                    "type": "string",
+                    "maxLength": 300
                   }
                 },
                 "required": [
@@ -4484,7 +4808,7 @@
           "Configuración"
         ],
         "summary": "La marca del negocio: color y si tiene logo",
-        "description": "Requiere sesión y el permiso `settings:manage`.",
+        "description": "Requiere sesión y el permiso `branding:manage`.",
         "operationId": "GET_api_v1_branding",
         "parameters": [],
         "security": [
@@ -4570,7 +4894,7 @@
             }
           }
         },
-        "x-permission": "settings:manage"
+        "x-permission": "branding:manage"
       }
     },
     "/api/v1/branding/color": {
@@ -4579,7 +4903,7 @@
           "Configuración"
         ],
         "summary": "Elegir el color de la marca (o volver al de CrediSmart con null)",
-        "description": "Requiere sesión y el permiso `settings:manage`.",
+        "description": "Requiere sesión y el permiso `branding:manage`.",
         "operationId": "PUT_api_v1_branding_color",
         "parameters": [],
         "security": [
@@ -4665,7 +4989,7 @@
             }
           }
         },
-        "x-permission": "settings:manage",
+        "x-permission": "branding:manage",
         "requestBody": {
           "required": true,
           "content": {
@@ -4700,7 +5024,7 @@
           "Configuración"
         ],
         "summary": "Subir el logo del negocio (PNG o JPG, hasta 256 KB)",
-        "description": "Requiere sesión y el permiso `settings:manage`.",
+        "description": "Requiere sesión y el permiso `branding:manage`.",
         "operationId": "PUT_api_v1_branding_logo",
         "parameters": [],
         "security": [
@@ -4786,7 +5110,7 @@
             }
           }
         },
-        "x-permission": "settings:manage",
+        "x-permission": "branding:manage",
         "requestBody": {
           "required": true,
           "content": {
@@ -4819,7 +5143,7 @@
           "Configuración"
         ],
         "summary": "Quitar el logo del negocio",
-        "description": "Requiere sesión y el permiso `settings:manage`.",
+        "description": "Requiere sesión y el permiso `branding:manage`.",
         "operationId": "DELETE_api_v1_branding_logo",
         "parameters": [],
         "security": [
@@ -4905,14 +5229,14 @@
             }
           }
         },
-        "x-permission": "settings:manage"
+        "x-permission": "branding:manage"
       },
       "get": {
         "tags": [
           "Configuración"
         ],
         "summary": "Ver el logo del negocio",
-        "description": "Requiere sesión y el permiso `settings:manage`.",
+        "description": "Requiere sesión y el permiso `branding:manage`.",
         "operationId": "GET_api_v1_branding_logo",
         "parameters": [],
         "security": [
@@ -4998,7 +5322,337 @@
             }
           }
         },
+        "x-permission": "branding:manage"
+      }
+    },
+    "/api/v1/business": {
+      "get": {
+        "tags": [
+          "Mi sistema"
+        ],
+        "summary": "El perfil del negocio: tipo, nombre comercial y módulos encendidos",
+        "description": "Requiere sesión y el permiso `settings:manage`.",
+        "operationId": "GET_api_v1_business",
+        "parameters": [],
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "responses": {
+          "400": {
+            "description": "Datos con formato inválido",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sin sesión o sesión vencida",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Sin permiso para esto",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No existe (o es de otro negocio)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflicto con el estado actual",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Regla de negocio no cumplida (el mensaje dice cuál)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Demasiadas solicitudes",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "2XX": {
+            "description": "Correcto",
+            "content": {
+              "application/json": {}
+            }
+          }
+        },
         "x-permission": "settings:manage"
+      }
+    },
+    "/api/v1/business/display-name": {
+      "put": {
+        "tags": [
+          "Mi sistema"
+        ],
+        "summary": "Cambiar el nombre comercial (módulo de marca propia)",
+        "description": "Requiere sesión y el permiso `branding:manage`.",
+        "operationId": "PUT_api_v1_business_display_name",
+        "parameters": [],
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "responses": {
+          "400": {
+            "description": "Datos con formato inválido",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sin sesión o sesión vencida",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Sin permiso para esto",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No existe (o es de otro negocio)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflicto con el estado actual",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Regla de negocio no cumplida (el mensaje dice cuál)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Demasiadas solicitudes",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "2XX": {
+            "description": "Correcto",
+            "content": {
+              "application/json": {}
+            }
+          }
+        },
+        "x-permission": "branding:manage",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "displayName": {
+                    "type": "string",
+                    "maxLength": 80
+                  }
+                },
+                "required": [
+                  "displayName"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/business/modules/request": {
+      "post": {
+        "tags": [
+          "Mi sistema"
+        ],
+        "summary": "Pedir a la plataforma que encienda un módulo",
+        "description": "Requiere sesión y el permiso `settings:manage`.",
+        "operationId": "POST_api_v1_business_modules_request",
+        "parameters": [],
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "responses": {
+          "400": {
+            "description": "Datos con formato inválido",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sin sesión o sesión vencida",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Sin permiso para esto",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No existe (o es de otro negocio)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflicto con el estado actual",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Regla de negocio no cumplida (el mensaje dice cuál)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Demasiadas solicitudes",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "2XX": {
+            "description": "Correcto",
+            "content": {
+              "application/json": {}
+            }
+          }
+        },
+        "x-permission": "settings:manage",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "module": {
+                    "type": "string",
+                    "enum": [
+                      "TEAM",
+                      "ACCOUNTING",
+                      "PRESCREENING",
+                      "MARKETPLACE",
+                      "BRANDING",
+                      "API"
+                    ]
+                  }
+                },
+                "required": [
+                  "module"
+                ]
+              }
+            }
+          }
+        }
       }
     },
     "/api/v1/capital": {
@@ -7757,6 +8411,231 @@
         "x-permission": "loans:read"
       }
     },
+    "/api/v1/loans/{id}/alert": {
+      "get": {
+        "tags": [
+          "Red de confianza"
+        ],
+        "summary": "Si el préstamo ya está reportado o si se puede reportar (y por qué no)",
+        "description": "Requiere sesión y el permiso `loans:read`.",
+        "operationId": "GET_api_v1_loans_id_alert",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "responses": {
+          "400": {
+            "description": "Datos con formato inválido",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sin sesión o sesión vencida",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Sin permiso para esto",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No existe (o es de otro negocio)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflicto con el estado actual",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Regla de negocio no cumplida (el mensaje dice cuál)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Demasiadas solicitudes",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "2XX": {
+            "description": "Correcto",
+            "content": {
+              "application/json": {}
+            }
+          }
+        },
+        "x-permission": "loans:read"
+      },
+      "post": {
+        "tags": [
+          "Red de confianza"
+        ],
+        "summary": "Reportar a la red un préstamo castigado o con más de 90 días de atraso",
+        "description": "Requiere sesión y el permiso `alerts:report`.",
+        "operationId": "POST_api_v1_loans_id_alert",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "responses": {
+          "400": {
+            "description": "Datos con formato inválido",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sin sesión o sesión vencida",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Sin permiso para esto",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No existe (o es de otro negocio)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflicto con el estado actual",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Regla de negocio no cumplida (el mensaje dice cuál)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Demasiadas solicitudes",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "2XX": {
+            "description": "Correcto",
+            "content": {
+              "application/json": {}
+            }
+          }
+        },
+        "x-permission": "alerts:report",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "confirm": {
+                    "type": "boolean",
+                    "const": true
+                  }
+                },
+                "required": [
+                  "confirm"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/loans/{id}/cancellation.pdf": {
       "get": {
         "tags": [
@@ -10012,6 +10891,355 @@
         "x-permission": "marketplace:request"
       }
     },
+    "/api/v1/marketplace/alerts/{id}/dispute": {
+      "post": {
+        "tags": [
+          "Red de confianza"
+        ],
+        "summary": "Disputar una alerta sobre mi DNI: la revisa una persona de la plataforma",
+        "description": "Requiere sesión y el permiso `marketplace:request`.",
+        "operationId": "POST_api_v1_marketplace_alerts_id_dispute",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "responses": {
+          "400": {
+            "description": "Datos con formato inválido",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sin sesión o sesión vencida",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Sin permiso para esto",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No existe (o es de otro negocio)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflicto con el estado actual",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Regla de negocio no cumplida (el mensaje dice cuál)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Demasiadas solicitudes",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "2XX": {
+            "description": "Correcto",
+            "content": {
+              "application/json": {}
+            }
+          }
+        },
+        "x-permission": "marketplace:request",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "reason": {
+                    "type": "string",
+                    "minLength": 10,
+                    "maxLength": 500
+                  }
+                },
+                "required": [
+                  "reason"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/marketplace/identity": {
+      "get": {
+        "tags": [
+          "Red de confianza"
+        ],
+        "summary": "Mi identidad (estado de la revisión) y las alertas sobre mi DNI",
+        "description": "Requiere sesión y el permiso `marketplace:request`.",
+        "operationId": "GET_api_v1_marketplace_identity",
+        "parameters": [],
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "responses": {
+          "400": {
+            "description": "Datos con formato inválido",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sin sesión o sesión vencida",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Sin permiso para esto",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No existe (o es de otro negocio)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflicto con el estado actual",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Regla de negocio no cumplida (el mensaje dice cuál)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Demasiadas solicitudes",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "2XX": {
+            "description": "Correcto",
+            "content": {
+              "application/json": {}
+            }
+          }
+        },
+        "x-permission": "marketplace:request"
+      },
+      "post": {
+        "tags": [
+          "Red de confianza"
+        ],
+        "summary": "Enviar mi DNI, la foto del DNI y una selfie sosteniéndolo para que la plataforma los revise",
+        "description": "Requiere sesión y el permiso `marketplace:request`.",
+        "operationId": "POST_api_v1_marketplace_identity",
+        "parameters": [],
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "responses": {
+          "400": {
+            "description": "Datos con formato inválido",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sin sesión o sesión vencida",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Sin permiso para esto",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No existe (o es de otro negocio)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflicto con el estado actual",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Regla de negocio no cumplida (el mensaje dice cuál)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Demasiadas solicitudes",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "2XX": {
+            "description": "Correcto",
+            "content": {
+              "application/json": {}
+            }
+          }
+        },
+        "x-permission": "marketplace:request",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "nationalId": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 20
+                  },
+                  "documentPhotoBase64": {
+                    "type": "string",
+                    "minLength": 8,
+                    "maxLength": 2900000
+                  },
+                  "selfiePhotoBase64": {
+                    "type": "string",
+                    "minLength": 8,
+                    "maxLength": 2900000
+                  },
+                  "consent": {
+                    "type": "boolean",
+                    "const": true
+                  }
+                },
+                "required": [
+                  "nationalId",
+                  "documentPhotoBase64",
+                  "selfiePhotoBase64",
+                  "consent"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/marketplace/lender/offers/{id}/revise": {
       "post": {
         "tags": [
@@ -11090,6 +12318,232 @@
         "summary": "Quitar la constancia de mi solicitud",
         "description": "Requiere sesión y el permiso `marketplace:request`.",
         "operationId": "DELETE_api_v1_marketplace_requests_id_certificate",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "responses": {
+          "400": {
+            "description": "Datos con formato inválido",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sin sesión o sesión vencida",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Sin permiso para esto",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No existe (o es de otro negocio)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflicto con el estado actual",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Regla de negocio no cumplida (el mensaje dice cuál)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Demasiadas solicitudes",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "2XX": {
+            "description": "Correcto",
+            "content": {
+              "application/json": {}
+            }
+          }
+        },
+        "x-permission": "marketplace:request"
+      }
+    },
+    "/api/v1/marketplace/requests/{id}/rating": {
+      "post": {
+        "tags": [
+          "Red de confianza"
+        ],
+        "summary": "Calificar (1 a 5 estrellas) al negocio que aprobó mi crédito",
+        "description": "Requiere sesión y el permiso `marketplace:request`.",
+        "operationId": "POST_api_v1_marketplace_requests_id_rating",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "responses": {
+          "400": {
+            "description": "Datos con formato inválido",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sin sesión o sesión vencida",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Sin permiso para esto",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No existe (o es de otro negocio)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflicto con el estado actual",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Regla de negocio no cumplida (el mensaje dice cuál)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Demasiadas solicitudes",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "2XX": {
+            "description": "Correcto",
+            "content": {
+              "application/json": {}
+            }
+          }
+        },
+        "x-permission": "marketplace:request",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "stars": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 5
+                  }
+                },
+                "required": [
+                  "stars"
+                ]
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "tags": [
+          "Red de confianza"
+        ],
+        "summary": "Mi calificación de ese crédito (o null)",
+        "description": "Requiere sesión y el permiso `marketplace:request`.",
+        "operationId": "GET_api_v1_marketplace_requests_id_rating",
         "parameters": [
           {
             "name": "id",
@@ -13271,6 +14725,233 @@
         "x-permission": "platform:manage"
       }
     },
+    "/api/v1/platform/alerts/{id}/review": {
+      "post": {
+        "tags": [
+          "Red de confianza"
+        ],
+        "summary": "Decidir una disputa: mantener o quitar la alerta",
+        "description": "Requiere sesión y el permiso `platform:manage`.",
+        "operationId": "POST_api_v1_platform_alerts_id_review",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "responses": {
+          "400": {
+            "description": "Datos con formato inválido",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sin sesión o sesión vencida",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Sin permiso para esto",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No existe (o es de otro negocio)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflicto con el estado actual",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Regla de negocio no cumplida (el mensaje dice cuál)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Demasiadas solicitudes",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "2XX": {
+            "description": "Correcto",
+            "content": {
+              "application/json": {}
+            }
+          }
+        },
+        "x-permission": "platform:manage",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "decision": {
+                    "type": "string",
+                    "enum": [
+                      "KEEP",
+                      "REMOVE"
+                    ]
+                  },
+                  "note": {
+                    "type": "string",
+                    "minLength": 5,
+                    "maxLength": 500
+                  }
+                },
+                "required": [
+                  "decision",
+                  "note"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/platform/alerts/disputed": {
+      "get": {
+        "tags": [
+          "Red de confianza"
+        ],
+        "summary": "Alertas en disputa",
+        "description": "Requiere sesión y el permiso `platform:manage`.",
+        "operationId": "GET_api_v1_platform_alerts_disputed",
+        "parameters": [],
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "responses": {
+          "400": {
+            "description": "Datos con formato inválido",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sin sesión o sesión vencida",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Sin permiso para esto",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No existe (o es de otro negocio)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflicto con el estado actual",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Regla de negocio no cumplida (el mensaje dice cuál)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Demasiadas solicitudes",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "2XX": {
+            "description": "Correcto",
+            "content": {
+              "application/json": {}
+            }
+          }
+        },
+        "x-permission": "platform:manage"
+      }
+    },
     "/api/v1/platform/applications": {
       "get": {
         "tags": [
@@ -15017,6 +16698,343 @@
         "x-permission": "platform:manage"
       }
     },
+    "/api/v1/platform/identities": {
+      "get": {
+        "tags": [
+          "Red de confianza"
+        ],
+        "summary": "Identidades por revisar",
+        "description": "Requiere sesión y el permiso `platform:manage`.",
+        "operationId": "GET_api_v1_platform_identities",
+        "parameters": [],
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "responses": {
+          "400": {
+            "description": "Datos con formato inválido",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sin sesión o sesión vencida",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Sin permiso para esto",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No existe (o es de otro negocio)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflicto con el estado actual",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Regla de negocio no cumplida (el mensaje dice cuál)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Demasiadas solicitudes",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "2XX": {
+            "description": "Correcto",
+            "content": {
+              "application/json": {}
+            }
+          }
+        },
+        "x-permission": "platform:manage"
+      }
+    },
+    "/api/v1/platform/identities/{userId}/photo/{which}": {
+      "get": {
+        "tags": [
+          "Red de confianza"
+        ],
+        "summary": "La foto del DNI o la selfie de una identidad por revisar",
+        "description": "Requiere sesión y el permiso `platform:manage`.",
+        "operationId": "GET_api_v1_platform_identities_userId_photo_which",
+        "parameters": [
+          {
+            "name": "userId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "which",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "responses": {
+          "400": {
+            "description": "Datos con formato inválido",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sin sesión o sesión vencida",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Sin permiso para esto",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No existe (o es de otro negocio)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflicto con el estado actual",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Regla de negocio no cumplida (el mensaje dice cuál)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Demasiadas solicitudes",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "2XX": {
+            "description": "Correcto",
+            "content": {
+              "image/jpeg": {}
+            }
+          }
+        },
+        "x-permission": "platform:manage"
+      }
+    },
+    "/api/v1/platform/identities/{userId}/review": {
+      "post": {
+        "tags": [
+          "Red de confianza"
+        ],
+        "summary": "Verificar o rechazar una identidad (con nota si se rechaza)",
+        "description": "Requiere sesión y el permiso `platform:manage`.",
+        "operationId": "POST_api_v1_platform_identities_userId_review",
+        "parameters": [
+          {
+            "name": "userId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "responses": {
+          "400": {
+            "description": "Datos con formato inválido",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sin sesión o sesión vencida",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Sin permiso para esto",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No existe (o es de otro negocio)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflicto con el estado actual",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Regla de negocio no cumplida (el mensaje dice cuál)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Demasiadas solicitudes",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "2XX": {
+            "description": "Correcto",
+            "content": {
+              "application/json": {}
+            }
+          }
+        },
+        "x-permission": "platform:manage",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "decision": {
+                    "type": "string",
+                    "enum": [
+                      "VERIFIED",
+                      "REJECTED"
+                    ]
+                  },
+                  "note": {
+                    "type": "string",
+                    "maxLength": 300
+                  }
+                },
+                "required": [
+                  "decision"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/platform/market/metrics": {
       "get": {
         "tags": [
@@ -15368,6 +17386,137 @@
         }
       }
     },
+    "/api/v1/platform/module-prices/{module}": {
+      "put": {
+        "tags": [
+          "Plataforma"
+        ],
+        "summary": "Fijar o quitar el precio mensual del núcleo o de un módulo",
+        "description": "Requiere sesión y el permiso `platform:manage`.",
+        "operationId": "PUT_api_v1_platform_module_prices_module",
+        "parameters": [
+          {
+            "name": "module",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "responses": {
+          "400": {
+            "description": "Datos con formato inválido",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sin sesión o sesión vencida",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Sin permiso para esto",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No existe (o es de otro negocio)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflicto con el estado actual",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Regla de negocio no cumplida (el mensaje dice cuál)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Demasiadas solicitudes",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "2XX": {
+            "description": "Correcto",
+            "content": {
+              "application/json": {}
+            }
+          }
+        },
+        "x-permission": "platform:manage",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "priceCents": {
+                    "anyOf": [
+                      {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 100000
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "priceCents"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/platform/organizations": {
       "get": {
         "tags": [
@@ -15484,6 +17633,267 @@
           }
         },
         "x-permission": "platform:manage"
+      }
+    },
+    "/api/v1/platform/organizations/{id}/business-type": {
+      "put": {
+        "tags": [
+          "Plataforma"
+        ],
+        "summary": "Cambiar el tipo de negocio (prestamista, casa comercial o empresa)",
+        "description": "Requiere sesión y el permiso `platform:manage`.",
+        "operationId": "PUT_api_v1_platform_organizations_id_business_type",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "responses": {
+          "400": {
+            "description": "Datos con formato inválido",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sin sesión o sesión vencida",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Sin permiso para esto",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No existe (o es de otro negocio)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflicto con el estado actual",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Regla de negocio no cumplida (el mensaje dice cuál)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Demasiadas solicitudes",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "2XX": {
+            "description": "Correcto",
+            "content": {
+              "application/json": {}
+            }
+          }
+        },
+        "x-permission": "platform:manage",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "businessType": {
+                    "type": "string",
+                    "enum": [
+                      "LENDER",
+                      "COMMERCE",
+                      "EMPLOYER"
+                    ]
+                  }
+                },
+                "required": [
+                  "businessType"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/platform/organizations/{id}/modules": {
+      "put": {
+        "tags": [
+          "Plataforma"
+        ],
+        "summary": "Encender y apagar los módulos de un negocio (lo apagado da 403)",
+        "description": "Requiere sesión y el permiso `platform:manage`.",
+        "operationId": "PUT_api_v1_platform_organizations_id_modules",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "responses": {
+          "400": {
+            "description": "Datos con formato inválido",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sin sesión o sesión vencida",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Sin permiso para esto",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No existe (o es de otro negocio)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflicto con el estado actual",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Regla de negocio no cumplida (el mensaje dice cuál)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Demasiadas solicitudes",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "2XX": {
+            "description": "Correcto",
+            "content": {
+              "application/json": {}
+            }
+          }
+        },
+        "x-permission": "platform:manage",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "enabled": {
+                    "maxItems": 6,
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "enum": [
+                        "TEAM",
+                        "ACCOUNTING",
+                        "PRESCREENING",
+                        "MARKETPLACE",
+                        "BRANDING",
+                        "API"
+                      ]
+                    }
+                  }
+                },
+                "required": [
+                  "enabled"
+                ]
+              }
+            }
+          }
+        }
       }
     },
     "/api/v1/platform/organizations/{id}/plan": {
@@ -19688,6 +22098,14 @@
                       "Más de 200 préstamos"
                     ]
                   },
+                  "businessType": {
+                    "type": "string",
+                    "enum": [
+                      "LENDER",
+                      "COMMERCE",
+                      "EMPLOYER"
+                    ]
+                  },
                   "notes": {
                     "type": "string",
                     "maxLength": 1000
@@ -19872,6 +22290,76 @@
         }
       }
     },
+    "/api/v1/public/module-prices": {
+      "get": {
+        "tags": [
+          "Público"
+        ],
+        "summary": "Precio mensual del núcleo y de cada módulo, en centavos de dólar (null = a confirmar)",
+        "description": "Pública: no requiere sesión.",
+        "operationId": "GET_api_v1_public_module_prices",
+        "parameters": [],
+        "security": [],
+        "responses": {
+          "400": {
+            "description": "Datos con formato inválido",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No existe (o es de otro negocio)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflicto con el estado actual",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Regla de negocio no cumplida (el mensaje dice cuál)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Demasiadas solicitudes",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "2XX": {
+            "description": "Correcto",
+            "content": {
+              "application/json": {}
+            }
+          }
+        }
+      }
+    },
     "/api/v1/public/plan-prices": {
       "get": {
         "tags": [
@@ -19881,6 +22369,110 @@
         "description": "Pública: no requiere sesión.",
         "operationId": "GET_api_v1_public_plan_prices",
         "parameters": [],
+        "security": [],
+        "responses": {
+          "400": {
+            "description": "Datos con formato inválido",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No existe (o es de otro negocio)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflicto con el estado actual",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Regla de negocio no cumplida (el mensaje dice cuál)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Demasiadas solicitudes",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "2XX": {
+            "description": "Correcto",
+            "content": {
+              "application/json": {}
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/public/ranking": {
+      "get": {
+        "tags": [
+          "Público"
+        ],
+        "summary": "Índice de Confianza de los negocios verificados (fórmula pública)",
+        "description": "Pública: no requiere sesión.",
+        "operationId": "GET_api_v1_public_ranking",
+        "parameters": [
+          {
+            "name": "department",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 60
+            }
+          },
+          {
+            "name": "kind",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "LENDER",
+                "COMMERCE",
+                "EMPLOYER"
+              ]
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "default": 20,
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 50
+            }
+          }
+        ],
         "security": [],
         "responses": {
           "400": {
@@ -19960,6 +22552,76 @@
             }
           }
         ],
+        "security": [],
+        "responses": {
+          "400": {
+            "description": "Datos con formato inválido",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No existe (o es de otro negocio)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflicto con el estado actual",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Regla de negocio no cumplida (el mensaje dice cuál)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Demasiadas solicitudes",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "2XX": {
+            "description": "Correcto",
+            "content": {
+              "application/json": {}
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/public/stats": {
+      "get": {
+        "tags": [
+          "Público"
+        ],
+        "summary": "Números reales de la plataforma para la portada (solo agregados)",
+        "description": "Pública: no requiere sesión.",
+        "operationId": "GET_api_v1_public_stats",
+        "parameters": [],
         "security": [],
         "responses": {
           "400": {

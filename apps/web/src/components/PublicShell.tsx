@@ -30,6 +30,7 @@ export function PublicShell({ children, wide }: { children: ReactNode; wide?: bo
         <nav className="public-nav" aria-label="Principal">
           <NavLink to="/prestamistas">Soy prestamista</NavLink>
           <NavLink to="/credito">Necesito un crédito</NavLink>
+          <NavLink to="/ranking">Ranking</NavLink>
           <NavLink to="/planes">Planes</NavLink>
         </nav>
         <div className="public-actions">

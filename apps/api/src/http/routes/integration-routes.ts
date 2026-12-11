@@ -25,7 +25,7 @@ function limitKeyOf(request: FastifyRequest): string {
  */
 export function registerIntegrationRoutes(app: FastifyInstance, services: Services): void {
   // ---------- Administración de las claves (dueño, con sesión) ----------
-  const owner = { preHandler: authorize(services, "settings:manage") };
+  const owner = { preHandler: authorize(services, "integrations:manage") };
 
   app.get("/api/v1/api-keys", owner, async (request) => ({ apiKeys: await services.apiKeys.list(contextOf(request)) }));
 

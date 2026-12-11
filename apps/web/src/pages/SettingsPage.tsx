@@ -9,6 +9,8 @@ import { bpToPercentInput, centsToInput, parseLempiras, parsePercentToBp } from 
 import { decimalText, integerText, phoneText, rtnText } from "../lib/input-filters";
 import { ApiKeysCard } from "../components/api-keys";
 import { BrandingCard } from "../components/branding";
+import { BusinessNameCard, MySystemCard } from "../components/my-system";
+import { useAuth } from "../lib/auth";
 import { NoticeState, PayHere, ReportPaymentModal, useMyNotices } from "../components/subscription-payments";
 
 const LATE_FEE_LABELS: Record<LoanDefaultsView["lateFee"]["type"], string> = {
@@ -126,6 +128,7 @@ export function requestOf(form: Form): UpdateSettingsRequest | string {
 export function SettingsPage() {
   const queryClient = useQueryClient();
   const toast = useToast();
+  const { can } = useAuth();
   const settings = useQuery({
     queryKey: ["settings"],
     queryFn: () => api<{ settings: SettingsView }>("/settings"),
@@ -178,10 +181,12 @@ export function SettingsPage() {
         </Button>
       </PageHead>
       {problem ? <div className="notice danger">{problem}</div> : null}
+      <MySystemCard />
       <PlanCard />
       <SubscriptionCard />
-      <BrandingCard />
-      <ApiKeysCard />
+      {can("branding:manage") ? <BusinessNameCard /> : null}
+      {can("branding:manage") ? <BrandingCard /> : null}
+      {can("integrations:manage") ? <ApiKeysCard /> : null}
       <form id="ajustes-del-negocio" className="stack" onSubmit={submit}>
       {save.isError ? <ErrorNotice error={save.error} /> : null}
 

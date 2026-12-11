@@ -88,7 +88,7 @@ describe("marca del prestamista (migración 0030)", () => {
   it("guarda el color y el logo, los lee y los quita", async () => {
     const repository = new PostgresBrandingRepository(pool);
     expect(await repository.get(newUuidV7())).toBeNull();
-    expect(await repository.get(organizationId)).toEqual({ name: "Prestamista de prueba", color: null, logo: null });
+    expect(await repository.get(organizationId)).toEqual({ name: "Prestamista de prueba", displayName: null, color: null, logo: null });
 
     await repository.saveColor(organizationId, "#1a237e");
     await repository.saveLogo(organizationId, { contentType: "image/png", content: PNG });
@@ -99,7 +99,7 @@ describe("marca del prestamista (migración 0030)", () => {
 
     await repository.saveLogo(organizationId, null);
     await repository.saveColor(organizationId, null);
-    expect(await repository.get(organizationId)).toEqual({ name: "Prestamista de prueba", color: null, logo: null });
+    expect(await repository.get(organizationId)).toEqual({ name: "Prestamista de prueba", displayName: null, color: null, logo: null });
   });
 
   it("la base rechaza un color mal escrito, un logo de otro tipo y un logo enorme", async () => {

@@ -52,7 +52,6 @@ export const PLANS: Plan[] = [
 export const ADD_ONS = [
   "Avisos automáticos por WhatsApp (próximamente)",
   "Lectura automática de comprobantes",
-  "Marca propia en el portal y los documentos",
   "Migración de tu cuaderno al sistema (pago único)",
 ];
 

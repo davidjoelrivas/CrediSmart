@@ -1,3 +1,4 @@
+import { requestModuleRequest, setBusinessTypeRequest, setDisplayNameRequest, setModulePriceRequest, setModulesRequest } from "@app/contracts";
 import {
   createApiKeyRequest,
   integrationBorrowersQuery,
@@ -69,6 +70,14 @@ import {
   updateSettingsRequest,
   uploadAttachmentRequest,
   writeOffLoanRequest,
+  alertCheckRequest,
+  disputeAlertRequest,
+  rankingQuery,
+  rateLenderRequest,
+  reportDefaultRequest,
+  reviewDisputeRequest,
+  reviewIdentityRequest,
+  submitIdentityRequest,
 } from "@app/contracts";
 import { z, type ZodType } from "zod";
 
@@ -295,4 +304,31 @@ export const ROUTE_DOCS: Record<string, RouteDoc> = {
   // Avisos
   "GET /api/v1/notifications": { tag: "Avisos", summary: "Mis avisos (la campana) y cuántos no he leído" },
   "POST /api/v1/notifications/read": { tag: "Avisos", summary: "Marcar avisos como leídos (por id, o todos)", body: markNotificationsRequest },
+
+  // Red de confianza
+  "POST /api/v1/alerts/check": { tag: "Red de confianza", summary: "¿Este DNI tiene alertas de incumplimiento en la red? Solo cuántas y la fecha; nunca quién reportó", body: alertCheckRequest },
+  "GET /api/v1/alerts": { tag: "Red de confianza", summary: "Las alertas que reportó el negocio" },
+  "GET /api/v1/loans/:id/alert": { tag: "Red de confianza", summary: "Si el préstamo ya está reportado o si se puede reportar (y por qué no)" },
+  "POST /api/v1/loans/:id/alert": { tag: "Red de confianza", summary: "Reportar a la red un préstamo castigado o con más de 90 días de atraso", body: reportDefaultRequest },
+  "POST /api/v1/alerts/:id/withdraw": { tag: "Red de confianza", summary: "Quitar un reporte propio (por ejemplo, hubo un arreglo)" },
+  "GET /api/v1/marketplace/identity": { tag: "Red de confianza", summary: "Mi identidad (estado de la revisión) y las alertas sobre mi DNI" },
+  "POST /api/v1/marketplace/identity": { tag: "Red de confianza", summary: "Enviar mi DNI, la foto del DNI y una selfie sosteniéndolo para que la plataforma los revise", body: submitIdentityRequest },
+  "POST /api/v1/marketplace/alerts/:id/dispute": { tag: "Red de confianza", summary: "Disputar una alerta sobre mi DNI: la revisa una persona de la plataforma", body: disputeAlertRequest },
+  "POST /api/v1/marketplace/requests/:id/rating": { tag: "Red de confianza", summary: "Calificar (1 a 5 estrellas) al negocio que aprobó mi crédito", body: rateLenderRequest },
+  "GET /api/v1/marketplace/requests/:id/rating": { tag: "Red de confianza", summary: "Mi calificación de ese crédito (o null)" },
+  "GET /api/v1/platform/identities": { tag: "Red de confianza", summary: "Identidades por revisar" },
+  "GET /api/v1/platform/identities/:userId/photo/:which": { tag: "Red de confianza", summary: "La foto del DNI o la selfie de una identidad por revisar", produces: "image/jpeg" },
+  "POST /api/v1/platform/identities/:userId/review": { tag: "Red de confianza", summary: "Verificar o rechazar una identidad (con nota si se rechaza)", body: reviewIdentityRequest },
+  "GET /api/v1/platform/alerts/disputed": { tag: "Red de confianza", summary: "Alertas en disputa" },
+  "POST /api/v1/platform/alerts/:id/review": { tag: "Red de confianza", summary: "Decidir una disputa: mantener o quitar la alerta", body: reviewDisputeRequest },
+  "GET /api/v1/public/ranking": { tag: "Público", summary: "Índice de Confianza de los negocios verificados (fórmula pública)", query: rankingQuery, public: true },
+  "GET /api/v1/public/stats": { tag: "Público", summary: "Números reales de la plataforma para la portada (solo agregados)", public: true },
+  // Tipo de negocio y módulos («Arma tu sistema»)
+  "GET /api/v1/public/module-prices": { tag: "Público", summary: "Precio mensual del núcleo y de cada módulo, en centavos de dólar (null = a confirmar)", public: true },
+  "GET /api/v1/business": { tag: "Mi sistema", summary: "El perfil del negocio: tipo, nombre comercial y módulos encendidos" },
+  "PUT /api/v1/business/display-name": { tag: "Mi sistema", summary: "Cambiar el nombre comercial (módulo de marca propia)", body: setDisplayNameRequest },
+  "POST /api/v1/business/modules/request": { tag: "Mi sistema", summary: "Pedir a la plataforma que encienda un módulo", body: requestModuleRequest },
+  "PUT /api/v1/platform/organizations/:id/modules": { tag: "Plataforma", summary: "Encender y apagar los módulos de un negocio (lo apagado da 403)", body: setModulesRequest },
+  "PUT /api/v1/platform/organizations/:id/business-type": { tag: "Plataforma", summary: "Cambiar el tipo de negocio (prestamista, casa comercial o empresa)", body: setBusinessTypeRequest },
+  "PUT /api/v1/platform/module-prices/:module": { tag: "Plataforma", summary: "Fijar o quitar el precio mensual del núcleo o de un módulo", body: setModulePriceRequest },
 };

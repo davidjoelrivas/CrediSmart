@@ -31,6 +31,7 @@ import { PlatformPage } from "./pages/PlatformPage";
 import { ForgotPasswordPage, ResetPasswordPage } from "./pages/PasswordRecoveryPages";
 import { ApplicantRegisterPage, MarketApplicantPage, MarketplacePage } from "./pages/MarketPages";
 import { CreditDoorPage, LandingPage, LenderApplyPage, LenderEntryPage, LenderInfoPage, PlansPage } from "./pages/PublicPages";
+import { RankingPage } from "./pages/RankingPage";
 
 /** Primera pantalla según el rol: el cliente va a su portal; el personal, a su tablero o a lo que sí puede ver. */
 function Home() {
@@ -62,6 +63,7 @@ export function App() {
       <Route path="/aplicar/:slug" element={<ApplyPage />} />
       <Route path="/privacidad" element={<PrivacyPage />} />
       <Route path="/planes" element={<PlansPage />} />
+      <Route path="/ranking" element={<RankingPage />} />
       <Route path="/prestamistas" element={<LenderInfoPage />} />
       <Route path="/prestamistas/solicitar" element={<LenderApplyPage />} />
       <Route path="/credito" element={<CreditDoorPage />} />

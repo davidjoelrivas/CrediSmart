@@ -1,3 +1,4 @@
+import { PLATFORM_ORGANIZATION_ID } from "../shared/application/platform";
 import { BillingAdmin, MySubscription } from "../modules/billing/application/billing-use-cases";
 import { SubscriptionNotices } from "../modules/billing/application/notices";
 import { InMemoryNoticeRepository } from "../modules/billing/infrastructure/memory/in-memory-notices";
@@ -31,6 +32,8 @@ import { ApiKeys } from "../modules/integrations/application/api-keys";
 import { InMemoryApiKeyRepository } from "../modules/integrations/infrastructure/memory/in-memory-api-keys";
 import { Branding } from "../modules/organizations/application/branding";
 import { InMemoryBrandingRepository } from "../modules/organizations/infrastructure/memory/in-memory-branding";
+import { BusinessProfiles } from "../modules/organizations/application/business-profiles";
+import { InMemoryBusinessProfileRepository } from "../modules/organizations/infrastructure/memory/in-memory-business-profiles";
 import { AssignPortfolio, CollectorResults, PortfolioAccess, ReassignPortfolio } from "../modules/borrowers/application/portfolio";
 import { CompleteTwoFactorLogin, ResetTwoFactor, TwoFactorAccount } from "../modules/identity/application/two-factor";
 import { InMemoryTwoFactor } from "../modules/identity/infrastructure/memory/in-memory-two-factor";
@@ -70,11 +73,24 @@ import {
 } from "../modules/marketplace/application/marketplace-use-cases";
 import { InMemoryMarketplaceRepository } from "../modules/marketplace/infrastructure/memory/in-memory-marketplace";
 import type { Services } from "../http/services";
+import { outstandingOf } from "@app/domain";
+import { ApplicantIdentities, DefaultAlerts, TrustRanking } from "../modules/trust/application/trust-use-cases";
+import { InMemoryNationalIdProtector, InMemoryTrustRepository } from "../modules/trust/infrastructure/memory/in-memory-trust";
 import { UuidV7Generator } from "../shared/infrastructure/postgres/uuid";
 import { createHarness } from "./harness";
 
 /** El sistema completo en memoria: sirve para probar la API HTTP en milisegundos y sin base de datos. */
-export function createMemoryServices(options: { today?: string; aprCapBp?: number | null; requireFunds?: boolean; mailer?: Mailer; twoFactorEnforced?: boolean } = {}) {
+export function createMemoryServices(
+  options: {
+    today?: string;
+    aprCapBp?: number | null;
+    requireFunds?: boolean;
+    mailer?: Mailer;
+    twoFactorEnforced?: boolean;
+    /** Exige la identidad para publicar en el mercado (como en producción). Las pruebas viejas del mercado no la piden. */
+    requireIdentity?: boolean;
+  } = {},
+) {
   const ids = new UuidV7Generator();
   // El plan vive en la plataforma, que se crea después: se le pregunta a través de esta referencia.
   const planRef: { gate: PlanGate } = { gate: NO_PLAN_LIMITS };
@@ -102,16 +118,67 @@ export function createMemoryServices(options: { today?: string; aprCapBp?: numbe
   const lenderName = async (organizationId: string) => (await platform.listOrganizations()).find((organization) => organization.id === organizationId)?.name ?? (await harness.repositories.organizations.findById(organizationId))?.name ?? "Prestamista";
   const certificates = new PaymentCertificates({ repository: new InMemoryCertificateRepository(), repositories: harness.repositories, organizationName: lenderName, requests: market, audit: harness.repositories.audit, clock: harness.clock, instants, ids });
   const apiKeyRepository = new InMemoryApiKeyRepository();
+  const brandingRepository = new InMemoryBrandingRepository(async (organizationId) => (await platform.listOrganizations()).find((organization) => organization.id === organizationId)?.name ?? (await harness.repositories.organizations.findById(organizationId))?.name ?? null);
+  const profiles = new InMemoryBusinessProfileRepository({
+    organization: async (organizationId) => {
+      if (organizationId === PLATFORM_ORGANIZATION_ID) return { name: "Plataforma", slug: "plataforma", kind: "PLATFORM" };
+      const lender = platform.organizations.get(organizationId);
+      if (lender) return { name: lender.name, slug: lender.slug, kind: lender.kind, businessType: lender.businessType };
+      const organization = await harness.repositories.organizations.findById(organizationId);
+      return organization ? { name: organization.name, slug: null, kind: "LENDER" } : null;
+    },
+    platformAdminIds: async () => [...users.records.values()].filter((user) => user.role === "PLATFORM_ADMIN" && user.status === "ACTIVE").map((user) => user.id),
+  });
+  platform.disabledModulesOf = (organizationId) => profiles.entries.get(organizationId)?.disabledModules ?? [];
+  const businessProfiles = new BusinessProfiles({ repository: profiles, branding: brandingRepository, notifier: market, audit: harness.repositories.audit, clock: harness.clock, instants });
   const twoFactor = new InMemoryTwoFactor();
   const twoFactorDeps = { users, sessions, twoFactor, ids, instants, clock: harness.clock, audit: harness.repositories.audit };
   const createUser = new CreateUser({ users, hasher, ids });
+  // Red de confianza: los datos de préstamos, clientes y negocios salen de los repositorios en memoria de siempre.
+  const protector = new InMemoryNationalIdProtector();
+  const trust = new InMemoryTrustRepository({
+    loanSnapshot: async (organizationId, loanId) => {
+      const loan = await harness.repositories.loans.findById(organizationId, loanId);
+      const borrower = loan ? await harness.repositories.borrowers.findById(organizationId, loan.borrowerId) : null;
+      if (!loan || !borrower) return null;
+      const unpaid = loan.balances.filter((balance) => !outstandingOf(balance).total.isZero());
+      return {
+        loanId,
+        borrowerId: borrower.id,
+        borrowerName: borrower.fullName,
+        status: loan.status,
+        nationalIdHash: protector.hash(borrower.nationalId),
+        outstandingCents: unpaid.reduce((sum, balance) => sum + outstandingOf(balance).total.toCents(), 0),
+        oldestUnpaidDueDate: unpaid.map((balance) => balance.dueDate).sort((a, b) => a.localeCompare(b))[0] ?? null,
+        privacyConsented: borrower.privacyConsentOn !== null,
+      };
+    },
+    isPaidOff: async (organizationId, loanId) => (await harness.repositories.loans.findById(organizationId, loanId))?.status === "PAID_OFF",
+    organizationName: lenderName,
+    person: async (userId) => {
+      const user = await users.findById(userId);
+      return user ? { fullName: user.fullName, phone: user.phone } : null;
+    },
+    acceptedLenderOf: async (requestId, applicantUserId) => {
+      const request = await market.findRequest(requestId);
+      if (!request || request.applicantUserId !== applicantUserId || request.status !== "ACCEPTED" || !request.acceptedOfferId) return null;
+      const offer = await market.findOffer(request.acceptedOfferId);
+      if (!offer) return null;
+      const handoff = request.handoffLoanRequestId ? await market.handoffStatus(offer.lenderOrganizationId, request.handoffLoanRequestId) : null;
+      return { organizationId: offer.lenderOrganizationId, approved: handoff?.status === "APPROVED" };
+    },
+  });
+  const trustDeps = { repository: trust, protector, notifier: { addNotifications: (items: Parameters<typeof market.addNotifications>[0], at: Date) => market.addNotifications(items, at) }, audit: harness.repositories.audit, clock: harness.clock, instants, ids };
+  const defaultAlerts = new DefaultAlerts(trustDeps);
+  const applicantIdentities = new ApplicantIdentities({ ...trustDeps, alerts: defaultAlerts });
+  const trustRanking = new TrustRanking({ repository: trust, instants });
 
   const services: Services = {
     clock: instants,
     login: new Login({ users, sessions, hasher, clock: instants, ids, organizationGate: platform, organizationDirectory: platform, twoFactor }),
     logout: new Logout({ sessions, clock: instants }),
     // Las pruebas rápidas no obligan a nadie a tener dos pasos (salvo las que lo piden); la verificación real sí lo exige.
-    authenticate: new AuthenticateSession({ users, sessions, clock: instants, organizationGate: platform, ...(options.twoFactorEnforced ? { twoFactor } : {}) }),
+    authenticate: new AuthenticateSession({ users, sessions, clock: instants, organizationGate: platform, modules: businessProfiles, ...(options.twoFactorEnforced ? { twoFactor } : {}) }),
     createUser: new CreateUser({ users, hasher, ids }),
     createStaffUser: new CreateStaffUser({ createUser: new CreateUser({ users, hasher, ids }), users, plans: platform }),
     changePassword: new ChangePassword({ users, sessions, hasher, clock: instants }),
@@ -126,8 +193,9 @@ export function createMemoryServices(options: { today?: string; aprCapBp?: numbe
     mailEnabled: mailer.enabled,
     users,
     certificates,
-    apiKeys: new ApiKeys({ repository: apiKeyRepository, organizationGate: platform, audit: harness.repositories.audit, clock: harness.clock, instants, ids }),
-    branding: new Branding({ repository: new InMemoryBrandingRepository(async (organizationId) => (await platform.listOrganizations()).find((organization) => organization.id === organizationId)?.name ?? (await harness.repositories.organizations.findById(organizationId))?.name ?? null), directory: platform, audit: harness.repositories.audit, clock: harness.clock }),
+    apiKeys: new ApiKeys({ repository: apiKeyRepository, organizationGate: platform, modules: businessProfiles, audit: harness.repositories.audit, clock: harness.clock, instants, ids }),
+    branding: new Branding({ repository: brandingRepository, directory: platform, audit: harness.repositories.audit, clock: harness.clock, modules: businessProfiles }),
+    businessProfiles,
     portfolio: new PortfolioAccess({ repositories: harness.repositories }),
     assignPortfolio: new AssignPortfolio({ unitOfWork: harness.unitOfWork, users, clock: harness.clock }),
     reassignPortfolio: new ReassignPortfolio({ unitOfWork: harness.unitOfWork, users, clock: harness.clock }),
@@ -193,21 +261,24 @@ export function createMemoryServices(options: { today?: string; aprCapBp?: numbe
     planUsage: new PlanUsage({ plans: platform, repositories: harness.repositories, users }),
     setApplicantStatus: new SetApplicantStatus({ repository: market, users, sessions, clock: harness.clock, instants, audit: harness.repositories.audit }),
     exportApplicantData: new ExportApplicantData({ users, repository: market, instants }),
-    deleteApplicantAccount: new DeleteApplicantAccount({ repository: market, users, sessions, hasher, clock: harness.clock, instants, audit: harness.repositories.audit }),
+    deleteApplicantAccount: new DeleteApplicantAccount({ repository: market, users, sessions, hasher, clock: harness.clock, instants, audit: harness.repositories.audit, identities: applicantIdentities }),
     registerApplicant: new RegisterApplicant({ createUser, ids }),
-    publishCreditRequest: new PublishCreditRequest({ repository: market, instants, ids }),
+    publishCreditRequest: new PublishCreditRequest({ repository: market, instants, ids, ...(options.requireIdentity ? { identities: applicantIdentities } : {}) }),
     cancelCreditRequest: new CancelCreditRequest({ repository: market }),
-    marketplaceQueries: new MarketplaceQueries({ repository: market, instants, certificates }),
+    marketplaceQueries: new MarketplaceQueries({ repository: market, instants, certificates, identities: applicantIdentities, trustScores: (organizationIds) => trustRanking.scoresOf(organizationIds) }),
     submitOffer: new SubmitOffer({ repository: market, organizations: harness.repositories.organizations, clock: harness.clock, instants, ids }),
     withdrawOffer: new WithdrawOffer({ repository: market }),
     reviseOffer: new ReviseOffer({ repository: market, organizations: harness.repositories.organizations, clock: harness.clock, instants }),
-    acceptOffer: new AcceptOffer({ repository: market, users, createBorrower: harness.createBorrower, borrowerQueries: harness.borrowerQueries, loanRequests: harness.loanRequests, loanQueries: harness.loanQueries, clock: harness.clock, instants }),
+    acceptOffer: new AcceptOffer({ repository: market, users, createBorrower: harness.createBorrower, borrowerQueries: harness.borrowerQueries, loanRequests: harness.loanRequests, loanQueries: harness.loanQueries, clock: harness.clock, instants, identities: applicantIdentities }),
     notifications: new Notifications({ repository: market }),
     billingAdmin,
     subscriptionNotices: new SubscriptionNotices({ notices: new InMemoryNoticeRepository(billing, users), billing, billingAdmin, notifier, clock: harness.clock, instants, ids, audit: harness.repositories.audit }),
     mySubscription: new MySubscription({ repository: billing, plans: platform, clock: harness.clock }),
     marketMetrics: new MarketMetrics({ repository: market, instants }),
     moderateCreditRequests: new ModerateCreditRequests({ repository: market, clock: harness.clock, instants, audit: harness.repositories.audit }),
+    defaultAlerts,
+    applicantIdentities,
+    trustRanking,
     getPublicForm: new GetPublicForm({ repositories: harness.repositories }),
     submitPrescreening: new SubmitPrescreening({ unitOfWork: harness.unitOfWork, clock: harness.clock, ids }),
     prescreeningQueries: new PrescreeningQueries({ repositories: harness.repositories }),
@@ -215,5 +286,5 @@ export function createMemoryServices(options: { today?: string; aprCapBp?: numbe
     saveFormTemplate: new SaveFormTemplate({ unitOfWork: harness.unitOfWork, clock: harness.clock }),
     checkHealth: async () => undefined,
   };
-  return { services, harness, users, sessions, instants, platform, market, billing, accounts, twoFactor, apiKeyRepository };
+  return { services, harness, users, sessions, instants, platform, market, billing, accounts, twoFactor, apiKeyRepository, trust, protector, profiles };
 }

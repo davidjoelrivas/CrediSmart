@@ -16,11 +16,13 @@ import {
 import { Button, Card, ErrorNotice, Field, PageHead, useToast } from "../components/ui";
 import { api } from "../lib/api";
 import { useAuth } from "../lib/auth";
+import { useVocabulary } from "../lib/vocabulary";
 import { formatBp, formatCents } from "../lib/format";
 import { useApplyLoanDefaults } from "../lib/loan-defaults";
 import { useBorrowers } from "../lib/queries";
 
 export function LoanNewPage() {
+  const words = useVocabulary();
   const [params] = useSearchParams();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
@@ -97,7 +99,7 @@ export function LoanNewPage() {
 
   return (
     <div className="stack">
-      <PageHead title="Nuevo préstamo" subtitle={<Link to="/prestamos">← Préstamos</Link>} />
+      <PageHead title={words.newLoan} subtitle={<Link to="/prestamos">← {words.loans}</Link>} />
 
       <Card title="1. ¿A quién se le presta?">
         <Field label="Cliente" hint="¿No está en la lista? Primero regístralo en Clientes.">

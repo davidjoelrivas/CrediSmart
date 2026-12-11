@@ -6,6 +6,7 @@ import { ContactHistoryCard } from "../components/contact-log";
 import { LoanStatusBadge } from "../components/loan-parts";
 import { DocumentsCard } from "../components/documents";
 import { GuarantorCard } from "../components/people-cards";
+import { LoanAlertCard } from "../components/trust";
 import { Badge, Button, Card, ErrorNotice, Field, Loading, Modal, MoneyInput, PageHead, Stat, useToast } from "../components/ui";
 import { ApiError, api, newIdempotencyKey } from "../lib/api";
 import { currentLocation, mapLink, type CapturedLocation } from "../lib/geolocation";
@@ -721,6 +722,7 @@ export function LoanDetailPage() {
         )}
       </Card>
 
+      {(data.status === "ACTIVE" && data.daysOverdue > 0) || data.status === "WRITTEN_OFF" || data.status === "PAID_OFF" ? <LoanAlertCard loanId={data.id} /> : null}
       {data.status === "ACTIVE" || data.status === "PENDING_SIGNATURE" ? <GuarantorCard loanId={data.id} canEdit={can("loans:approve")} /> : null}
 
       {data.status === "PENDING_SIGNATURE" || data.status === "ACTIVE" || data.status === "PAID_OFF" ? (

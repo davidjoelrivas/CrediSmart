@@ -6,12 +6,14 @@ import { Badge, Button, Card, EmptyState, ErrorNotice, Loading, PageHead, Stat, 
 import { greeting } from "../components/welcome";
 import { api, messageOf } from "../lib/api";
 import { useAuth } from "../lib/auth";
+import { useVocabulary } from "../lib/vocabulary";
 import { PAYMENT_METHOD_LABELS, formatBp, formatCents, formatDate, formatDays, labelOf } from "../lib/format";
 import { useDashboard } from "../lib/queries";
 
 export function DashboardPage() {
   const dashboard = useDashboard();
   const { can, user } = useAuth();
+  const words = useVocabulary();
   const firstName = user?.fullName.trim().split(/\s+/)[0] ?? "";
   const queryClient = useQueryClient();
   const toast = useToast();
@@ -56,12 +58,12 @@ export function DashboardPage() {
         ) : null}
         {can("borrowers:write") ? (
           <Link className="btn secondary" to="/clientes">
-            Nuevo cliente
+            {words.newBorrower}
           </Link>
         ) : null}
         {can("loans:approve") ? (
           <Link className="btn accent" to="/prestamos/nuevo">
-            Nuevo préstamo
+            {words.newLoan}
           </Link>
         ) : null}
       </PageHead>

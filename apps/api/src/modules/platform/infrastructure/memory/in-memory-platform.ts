@@ -1,4 +1,4 @@
-import type { LenderPlan, PlatformOrganizationView } from "@app/contracts";
+import { moduleStates, type BusinessType, type LenderPlan, type PlatformOrganizationView } from "@app/contracts";
 import { PLATFORM_ORGANIZATION_ID } from "../../../../shared/application/platform";
 import { DuplicateUserError } from "../../../identity/application/ports";
 import type { UserRecord } from "../../../identity/domain/user";
@@ -12,12 +12,15 @@ interface MemoryOrganization extends OrganizationStatusInfo {
   municipality: string | null;
   createdOn: string;
   plan: LenderPlan | null;
+  businessType: BusinessType;
 }
 
 /** Plataforma en memoria, para probar la API sin base de datos. Los usuarios se guardan en el mismo repositorio de cuentas de las pruebas. */
 export class InMemoryPlatformRepository implements PlatformRepository {
   readonly applications = new Map<string, LenderApplication>();
   readonly organizations = new Map<string, MemoryOrganization>();
+  /** Los módulos apagados de cada negocio (en las pruebas los guarda el repositorio de perfiles). */
+  disabledModulesOf: (organizationId: string) => string[] = () => [];
 
   constructor(private readonly users: { records: Map<string, UserRecord>; create(record: UserRecord): Promise<void> }) {}
 
@@ -67,6 +70,7 @@ export class InMemoryPlatformRepository implements PlatformRepository {
       municipality: input.organization.municipality,
       createdOn: input.today,
       plan: "PRUEBA",
+      businessType: input.organization.businessType,
     });
     const application = this.applications.get(input.applicationId)!;
     this.applications.set(input.applicationId, {
@@ -104,6 +108,8 @@ export class InMemoryPlatformRepository implements PlatformRepository {
         borrowers: 0,
         activeLoans: 0,
         plan: organization.plan,
+        businessType: organization.businessType,
+        modules: moduleStates(this.disabledModulesOf(organization.id)),
       }));
   }
 

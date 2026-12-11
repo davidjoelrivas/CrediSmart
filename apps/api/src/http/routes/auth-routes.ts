@@ -15,6 +15,7 @@ import {
 import { z } from "zod";
 import type { FastifyInstance, FastifyReply } from "fastify";
 import { TwoFactorRequiredError, type LoginResult } from "../../modules/identity/application/login";
+import { effectivePermissions, type User } from "../../modules/identity/domain/user";
 import { sessionUserOf } from "../presenters";
 import { authorize, contextOf, requireSession, SESSION_COOKIE } from "../security";
 import type { AppConfig } from "../config";
@@ -22,7 +23,13 @@ import type { Services } from "../services";
 
 export function registerAuthRoutes(app: FastifyInstance, services: Services, config: AppConfig): void {
   /** La sesión nace en la cookie (httpOnly): el token nunca llega al JavaScript de la página. */
-  const startSession = (reply: FastifyReply, result: LoginResult): LoginResponse => {
+  /** La sesión lleva los permisos efectivos (rol menos módulos apagados) y el perfil del negocio (nombre, tipo y módulos). */
+  const sessionFor = async (user: User) => {
+    const disabled = await services.businessProfiles.disabledModulesOf(user.organizationId);
+    return sessionUserOf(user, effectivePermissions(user.role, disabled), await services.businessProfiles.view(user.organizationId));
+  };
+
+  const startSession = async (reply: FastifyReply, result: LoginResult): Promise<LoginResponse> => {
     void reply.setCookie(SESSION_COOKIE, result.token, {
       httpOnly: true,
       secure: config.secureCookies,
@@ -30,7 +37,7 @@ export function registerAuthRoutes(app: FastifyInstance, services: Services, con
       path: "/",
       expires: result.expiresAt,
     });
-    return { user: sessionUserOf(result.user) };
+    return { user: await sessionFor(result.user) };
   };
 
   app.post(
@@ -39,7 +46,7 @@ export function registerAuthRoutes(app: FastifyInstance, services: Services, con
     async (request, reply): Promise<LoginResponse> => {
       const body = loginRequest.parse(request.body);
       try {
-        return startSession(
+        return await startSession(
           reply,
           await services.login.execute({
             login: body.login,
@@ -78,7 +85,7 @@ export function registerAuthRoutes(app: FastifyInstance, services: Services, con
   app.get("/api/v1/auth/me", { preHandler: requireSession(services, { allowTwoFactorSetup: true }) }, async (request) => {
     const auth = request.auth!;
     const user = (await services.users.findById(auth.userId))!;
-    return { user: sessionUserOf(user) };
+    return { user: await sessionFor(user) };
   });
 
   app.post("/api/v1/auth/change-password", { preHandler: requireSession(services) }, async (request) => {

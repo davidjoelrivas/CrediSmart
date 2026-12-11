@@ -1,3 +1,4 @@
+import type { BusinessType } from "@app/contracts";
 import type { LenderPlan, PlatformOrganizationView } from "@app/contracts";
 import type { UserRecord } from "../../identity/domain/user";
 import type { LenderApplication, LenderApplicationStatus } from "../domain/lender-application";
@@ -12,6 +13,7 @@ export interface NewLenderOrganization {
   phone: string | null;
   department: string;
   municipality: string | null;
+  businessType: BusinessType;
 }
 
 export interface OrganizationStatusInfo {

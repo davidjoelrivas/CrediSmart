@@ -1,3 +1,4 @@
+import type { BusinessType, ModuleKey, PricedModule } from "@app/contracts";
 import type { PaymentAccount } from "../domain/payment-account";
 import type { OrganizationSettings } from "../domain/settings";
 
@@ -34,8 +35,30 @@ export interface OrganizationLogo {
 
 /** La marca del prestamista: color y logo. Sin nada guardado, el sistema usa los colores de CrediSmart. */
 export interface BrandingRepository {
-  /** null si la organización no existe. */
-  get(organizationId: string): Promise<{ name: string; color: string | null; logo: OrganizationLogo | null } | null>;
+  /** null si la organización no existe. `displayName` es el nombre comercial (null = se usa `name`). */
+  get(organizationId: string): Promise<{ name: string; displayName: string | null; color: string | null; logo: OrganizationLogo | null } | null>;
   saveColor(organizationId: string, color: string | null): Promise<void>;
   saveLogo(organizationId: string, logo: OrganizationLogo | null): Promise<void>;
+  saveDisplayName(organizationId: string, displayName: string | null): Promise<void>;
+}
+
+/** Lo que hace falta del negocio para armar su perfil: su tipo y sus módulos apagados. */
+export interface BusinessProfileRecord {
+  name: string;
+  slug: string | null;
+  /** LENDER = un negocio; PLATFORM = la propia plataforma (no tiene tipo ni módulos). */
+  kind: "LENDER" | "PLATFORM";
+  businessType: BusinessType;
+  disabledModules: ModuleKey[];
+}
+
+export interface BusinessProfileRepository {
+  profile(organizationId: string): Promise<BusinessProfileRecord | null>;
+  saveBusinessType(organizationId: string, businessType: BusinessType): Promise<void>;
+  saveDisabledModules(organizationId: string, modules: ModuleKey[]): Promise<void>;
+  /** Precio mensual de cada parte, en centavos de dólar (lo que no tiene fila, no está). */
+  modulePrices(): Promise<Partial<Record<PricedModule, number>>>;
+  saveModulePrice(module: PricedModule, priceCents: number | null, actorId: string): Promise<void>;
+  /** Las cuentas activas de administrador de plataforma (para avisarles de un pedido de módulo). */
+  platformAdminIds(): Promise<string[]>;
 }

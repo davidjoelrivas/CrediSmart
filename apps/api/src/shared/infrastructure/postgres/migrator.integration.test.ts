@@ -78,15 +78,19 @@ describe("runMigrations", () => {
       "0030_lender_branding.sql",
       "0031_payment_certificates.sql",
       "0032_api_keys.sql",
+      "0033_trust_network.sql",
+      "0034_business_type_and_modules.sql",
     ]);
     expect(second.applied).toEqual([]);
-    expect(second.alreadyApplied).toHaveLength(32);
+    expect(second.alreadyApplied).toHaveLength(34);
   });
 
   it("crea todas las tablas del esquema", async () => {
     expect(await tablesOf(SCRATCH_DATABASE)).toEqual(
       [
+        "alert_acknowledgements",
         "api_keys",
+        "applicant_identities",
         "attachments",
         "audit_chain_heads",
         "audit_log",
@@ -96,10 +100,12 @@ describe("runMigrations", () => {
         "credit_offers",
         "credit_request_certificates",
         "credit_requests",
+        "default_alerts",
         "email_verification_codes",
         "installments",
         "interview_checklists",
         "lender_applications",
+        "lender_ratings",
         "journal_entries",
         "journal_lines",
         "loan_counters",
@@ -107,6 +113,7 @@ describe("runMigrations", () => {
         "loan_requests",
         "loans",
         "login_challenges",
+        "module_prices",
         "notifications",
         "organizations",
         "password_reset_tokens",

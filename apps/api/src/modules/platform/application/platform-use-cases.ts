@@ -31,6 +31,7 @@ export function applicationView(application: LenderApplication): LenderApplicati
     department: application.department,
     municipality: application.municipality,
     portfolioSize: application.portfolioSize,
+    businessType: application.businessType,
     notes: application.notes,
     status: application.status,
     createdOn: application.createdOn,
@@ -89,6 +90,7 @@ export class SubmitLenderApplication {
       department: input.department,
       municipality: clean(input.municipality),
       portfolioSize: input.portfolioSize ?? null,
+      businessType: input.businessType ?? "LENDER",
       notes: clean(input.notes),
       status: "REQUESTED",
       createdOn: this.deps.clock.today(),
@@ -190,6 +192,7 @@ export class VerifyLenderApplication {
           phone: application.phone,
           department: application.department,
           municipality: application.municipality,
+          businessType: application.businessType,
         },
         owner,
       });

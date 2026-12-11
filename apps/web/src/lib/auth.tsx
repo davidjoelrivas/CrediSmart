@@ -13,6 +13,8 @@ interface AuthState {
   completeTwoFactor(input: TwoFactorLoginRequest): Promise<SessionUser>;
   logout(): Promise<void>;
   can(permission: string): boolean;
+  /** Vuelve a leer la sesión (por ejemplo, después de cambiar el nombre comercial o los módulos). */
+  refresh(): Promise<void>;
 }
 
 const AuthContext = createContext<AuthState | null>(null);
@@ -120,9 +122,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   }, [queryClient]);
 
+  const refresh = useCallback(async () => {
+    const result = await api<{ user: SessionUser }>("/auth/me");
+    saveProfile(result.user);
+    setUser(result.user);
+  }, []);
+
   const value = useMemo<AuthState>(
-    () => ({ user, login, completeTwoFactor, logout, can: (permission) => user?.permissions.includes(permission) ?? false }),
-    [user, login, completeTwoFactor, logout],
+    () => ({ user, login, completeTwoFactor, logout, refresh, can: (permission) => user?.permissions.includes(permission) ?? false }),
+    [user, login, completeTwoFactor, logout, refresh],
   );
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }

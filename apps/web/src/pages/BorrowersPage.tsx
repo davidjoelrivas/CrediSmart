@@ -3,6 +3,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useDeferredValue, useState, type FormEvent } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { AssignModal, useCollectors } from "../components/portfolio";
+import { AlertCheckNotice } from "../components/trust";
 import { Badge, Button, Card, EmptyState, ErrorNotice, Field, Loading, Modal, PageHead, useToast } from "../components/ui";
 import { api } from "../lib/api";
 import { useAuth } from "../lib/auth";
@@ -10,6 +11,7 @@ import { BORROWER_STATUS_LABELS, formatDate, labelOf } from "../lib/format";
 import { Pager } from "../components/Pager";
 import { useBorrowersPage } from "../lib/queries";
 import { dniText, phoneText } from "../lib/input-filters";
+import { useVocabulary } from "../lib/vocabulary";
 
 export function statusTone(status: BorrowerView["status"]) {
   return status === "ACTIVE" ? "ok" : status === "BLOCKED" ? "danger" : "neutral";
@@ -20,6 +22,8 @@ function NewBorrowerModal({ onClose, initial }: { onClose: () => void; initial?:
   const navigate = useNavigate();
   const toast = useToast();
   const [form, setForm] = useState({ fullName: initial?.fullName ?? "", nationalId: "", phone: initial?.phone ?? "", address: "", privacyConsent: false });
+  const [alertAcknowledgement, setAlertAcknowledgement] = useState("");
+  const words = useVocabulary();
 
   const create = useMutation({
     mutationFn: (body: CreateBorrowerRequest) => api<{ borrower: BorrowerView }>("/borrowers", { method: "POST", body }),
@@ -39,6 +43,7 @@ function NewBorrowerModal({ onClose, initial }: { onClose: () => void; initial?:
       phone: form.phone || undefined,
       address: form.address || undefined,
       privacyConsent: form.privacyConsent,
+      alertAcknowledgement: alertAcknowledgement.trim() || undefined,
     });
   }
 
@@ -46,7 +51,7 @@ function NewBorrowerModal({ onClose, initial }: { onClose: () => void; initial?:
     setForm((current) => ({ ...current, [key]: event.target.value }));
 
   return (
-    <Modal title="Nuevo cliente" onClose={onClose}>
+    <Modal title={words.newBorrower} onClose={onClose}>
       <form onSubmit={submit} className="stack">
         {create.isError ? <ErrorNotice error={create.error} /> : null}
         <div className="form-grid">
@@ -63,6 +68,7 @@ function NewBorrowerModal({ onClose, initial }: { onClose: () => void; initial?:
             {(props) => <input {...props} value={form.address} onChange={set("address")} autoComplete="off" />}
           </Field>
         </div>
+        <AlertCheckNotice nationalId={form.nationalId} acknowledgement={alertAcknowledgement} onAcknowledgementChange={setAlertAcknowledgement} />
         <label className="check">
           <input
             type="checkbox"
@@ -86,6 +92,7 @@ function NewBorrowerModal({ onClose, initial }: { onClose: () => void; initial?:
 
 export function BorrowersPage() {
   const { can } = useAuth();
+  const words = useVocabulary();
   const canAssign = can("users:manage");
   const [search, setSearch] = useState("");
   const deferred = useDeferredValue(search.trim());
@@ -102,8 +109,8 @@ export function BorrowersPage() {
 
   return (
     <div className="stack">
-      <PageHead title="Clientes" subtitle={canAssign ? "Personas a las que les prestas. El DNI siempre se muestra enmascarado." : "Tu cartera: los clientes que el dueño te asignó, más los que registres tú. El DNI siempre se muestra enmascarado."}>
-        {can("borrowers:write") ? <Button onClick={() => setCreating(true)}>Nuevo cliente</Button> : null}
+      <PageHead title={words.borrowers} subtitle={canAssign ? "Personas a las que les prestas. El DNI siempre se muestra enmascarado." : "Tu cartera: los clientes que el dueño te asignó, más los que registres tú. El DNI siempre se muestra enmascarado."}>
+        {can("borrowers:write") ? <Button onClick={() => setCreating(true)}>{words.newBorrower}</Button> : null}
       </PageHead>
 
       <div className="row" style={{ alignItems: "end" }}>

@@ -1,5 +1,5 @@
 import type { PublicFormView } from "@app/contracts";
-import { PORTFOLIO_SIZES, formatUsdPrice, type LenderPlan, type PlanPricesView } from "@app/contracts";
+import { BUSINESS_TYPES, BUSINESS_TYPE_LABELS, PORTFOLIO_SIZES, formatUsdPrice, type BusinessType, type LenderPlan, type PlanPricesView } from "@app/contracts";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useRef, useState, type CSSProperties, type FormEvent } from "react";
 import { Link, useParams } from "react-router-dom";
@@ -11,6 +11,9 @@ import { ApiError, api, messageOf } from "../lib/api";
 import { phoneText, rtnText } from "../lib/input-filters";
 import { ADD_ONS, PLANS, type Plan } from "../lib/plans";
 import { brandStyle, LenderLogo, useLenderBrand } from "../lib/brand";
+import { RankingList } from "../components/trust";
+import { PlanBuilder } from "../components/my-system";
+import { usePublicStats, useRanking } from "./RankingPage";
 
 /** Precio de cada plan (en dólares), fijado por la plataforma. Mientras un plan no tenga precio se dice «a confirmar». */
 function usePlanPrices() {
@@ -314,6 +317,8 @@ export function LandingPage() {
         </div>
       </section>
 
+      <TrustNetworkSection />
+
       <section className="lp-section dark">
         <div className="lp-wrap">
           <h2 className="lp-h2 reveal">Si pides un crédito, aquí te sientes seguro.</h2>
@@ -376,6 +381,47 @@ const SAFE: Array<[string, string]> = [
   ["Nunca pagas a CrediSmart", "El servicio lo pagan los prestamistas. Pedir un crédito aquí no te cuesta."],
   ["Tu constancia es tuya", "Quien paga bien puede llevar una constancia con código verificable, y decide a quién se la muestra."],
 ];
+
+/** La red de confianza en la portada: números reales de la plataforma y los 3 primeros del ranking. */
+function TrustNetworkSection() {
+  const stats = usePublicStats();
+  const ranking = useRanking("", 3);
+  const count = (value: number) => Math.round(value).toLocaleString("es-HN");
+  const figures: [string, number][] = stats.data
+    ? [
+        ["negocios verificados", stats.data.verifiedBusinesses],
+        ["créditos pagados completos", stats.data.completedLoans],
+        ["recibos emitidos", stats.data.receiptsIssued],
+        ["solicitudes con oferta", stats.data.requestsAnswered],
+      ]
+    : [];
+  return (
+    <section className="lp-section">
+      <div className="lp-wrap">
+        <h2 className="lp-h2 reveal">Una red donde la confianza se mide.</h2>
+        <p className="lp-sub reveal">
+          Cada negocio gana su Índice de Confianza con números: créditos pagados, costo frente al mercado, rapidez y opinión de sus clientes. Y si alguien deja de
+          pagar en un negocio, los demás lo saben antes de prestarle.
+        </p>
+        {figures.length > 0 ? (
+          <div className="stats" style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(160px, 1fr))", gap: 16, margin: "16px 0" }}>
+            {figures.map(([label, value]) => (
+              <div key={label} className="card" style={{ padding: 16 }}>
+                <CountUp className="lp-big num" value={value} format={count} />
+                <div className="muted small">{label}</div>
+              </div>
+            ))}
+          </div>
+        ) : null}
+        {ranking.data && ranking.data.entries.length > 0 ? <RankingList entries={ranking.data.entries} compact /> : null}
+        <Link className="btn secondary large reveal" to="/ranking" style={{ marginTop: 16 }}>
+          Ver el ranking completo
+          <Arrow />
+        </Link>
+      </div>
+    </section>
+  );
+}
 
 /** Una tarjeta de plan: precio en dólares, límites y la forma de empezar. */
 function PlanCard({ plan, price, heading: Heading = "h3" }: { plan: Plan; price: number | null | undefined; heading?: "h2" | "h3" }) {
@@ -507,14 +553,15 @@ export function PlansPage() {
         <p>Elige según el tamaño de tu cartera. Los precios son mensuales y en dólares. Quien pide crédito nunca paga.</p>
       </section>
       <p className="notice info-box" role="note">
-        <strong>Estado actual:</strong> el sistema ya aplica los límites de cada plan (préstamos abiertos y usuarios del equipo). Hoy todos los planes incluyen todas
-        las funciones y el cobro todavía no es automático: se paga por transferencia y CrediSmart confirma el pago.
+        <strong>Estado actual:</strong> el sistema ya aplica los límites de cada plan (préstamos abiertos y usuarios del equipo) y los módulos que tiene encendidos cada
+        negocio. El cobro todavía no es automático: se paga por transferencia y CrediSmart confirma el pago.
       </p>
       <div className="lp-plans">
         {PLANS.map((plan) => (
           <PlanCard key={plan.id} plan={plan} price={prices.data?.[plan.id.toUpperCase() as LenderPlan]} heading="h2" />
         ))}
       </div>
+      <PlanBuilder />
       <section>
         <h2 className="section-title">Complementos</h2>
         <ul className="steps">
@@ -536,6 +583,7 @@ export function PlansPage() {
 export function LenderApplyPage() {
   const [form, setForm] = useState({
     businessName: "",
+    businessType: "LENDER" as BusinessType,
     ownerName: "",
     email: "",
     phone: "",
@@ -557,6 +605,7 @@ export function LenderApplyPage() {
         method: "POST",
         body: {
           businessName: form.businessName,
+          businessType: form.businessType,
           ownerName: form.ownerName,
           email: form.email,
           phone: form.phone,
@@ -610,6 +659,17 @@ export function LenderApplyPage() {
         ) : null}
         <div className="form-grid">
           <Field label="Nombre de tu negocio">{(props) => <input {...props} value={form.businessName} maxLength={160} autoComplete="organization" onChange={(event) => set("businessName", event.target.value)} />}</Field>
+          <Field label="¿Qué tipo de negocio es?" hint="Así el sistema usa las palabras de tu negocio.">
+            {(props) => (
+              <select {...props} value={form.businessType} onChange={(event) => set("businessType", event.target.value as BusinessType)}>
+                {BUSINESS_TYPES.map((type) => (
+                  <option key={type} value={type}>
+                    {BUSINESS_TYPE_LABELS[type]}
+                  </option>
+                ))}
+              </select>
+            )}
+          </Field>
           <Field label="Tu nombre completo">{(props) => <input {...props} value={form.ownerName} maxLength={160} autoComplete="name" onChange={(event) => set("ownerName", event.target.value)} />}</Field>
           <Field label="Correo" hint="Con este correo entrarás al sistema.">
             {(props) => <input {...props} type="email" value={form.email} maxLength={190} autoComplete="email" onChange={(event) => set("email", event.target.value)} />}

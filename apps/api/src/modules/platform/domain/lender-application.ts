@@ -1,3 +1,4 @@
+import type { BusinessType } from "@app/contracts";
 export type LenderApplicationStatus = "REQUESTED" | "IN_REVIEW" | "VERIFIED" | "REJECTED";
 
 /** Solicitud de acceso de un prestamista. Todavía no es un negocio: lo será cuando un administrador de plataforma la verifique. */
@@ -12,6 +13,7 @@ export interface LenderApplication {
   department: string;
   municipality: string | null;
   portfolioSize: string | null;
+  businessType: BusinessType;
   notes: string | null;
   status: LenderApplicationStatus;
   createdOn: string;

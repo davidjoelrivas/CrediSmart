@@ -21,6 +21,7 @@ import { FREQUENCY_ADJECTIVES, FREQUENCY_LABELS, INTEREST_METHOD_LABELS, formatB
 import { dniText, integerText, phoneText } from "../lib/input-filters";
 import { bpToPercentInput, parsePercentToBp, parseLempiras } from "../lib/money-input";
 import { ApplicantCertificate, CertificateSummary } from "../components/certificates";
+import { MyIdentityCard, RateLender, TrustScoreBadge } from "../components/trust";
 
 const STATUS_LABELS: Record<string, string> = { OPEN: "Abierta", ACCEPTED: "Aceptada", EXPIRED: "Caducó", CANCELLED: "Cancelada" };
 /** «6 cuotas quincenales»: el plural que corresponde a cada frecuencia. */
@@ -119,6 +120,7 @@ export function MarketApplicantPage() {
   return (
     <div className="stack">
       <PageHead title="Mi solicitud de crédito" subtitle="Publica qué necesitas, compara las ofertas y elige. Nunca pagas nada a CrediSmart." />
+      <MyIdentityCard />
       {open ? <RequestCard request={open} /> : <PublishForm />}
       {past.map((request) => (
         <RequestCard key={request.id} request={request} />
@@ -336,6 +338,9 @@ function RequestCard({ request }: { request: MyCreditRequestView }) {
           {request.handoff ? <HandoffLine handoff={request.handoff} lenderName={request.acceptedLenderName} /> : null}
         </div>
       ) : null}
+      {request.status === "ACCEPTED" && request.acceptedLenderName && request.handoff?.status === "APPROVED" ? (
+        <RateLender requestId={request.id} lenderName={request.acceptedLenderName} />
+      ) : null}
       {cancel.isError ? (
         <div className="notice danger" role="alert">
           {messageOf(cancel.error)}
@@ -352,7 +357,7 @@ function RequestCard({ request }: { request: MyCreditRequestView }) {
             <li key={offer.id} className={`offer${offer.status === "SENT" && offer.aprBp === best ? " best" : ""}`}>
               <div className="offer-head">
                 <div>
-                  <strong>{offer.lenderName}</strong>
+                  <strong>{offer.lenderName}</strong> <TrustScoreBadge score={offer.lenderTrustScore} />
                   <div className="muted">
                     {[offer.lenderMunicipality, offer.lenderDepartment].filter(Boolean).join(", ")}
                     {offer.lenderVerifiedSince ? ` · en CrediSmart desde ${formatDate(offer.lenderVerifiedSince)}` : ""}
@@ -522,6 +527,7 @@ export function MarketplacePage() {
                       <strong>{formatCents(request.amountCents)}</strong>
                       <div className="muted">caduca {formatDate(request.expiresOn)}</div>
                       {request.certificate ? <CertificateSummary certificate={request.certificate} /> : null}
+                      {request.applicantIdentity === "VERIFIED" ? <Badge tone="ok">Identidad verificada</Badge> : request.applicantIdentity === "PENDING" ? <Badge tone="neutral">Identidad en revisión</Badge> : null}
                     </td>
                     <td>
                       {request.installments} cuotas {PLURAL[request.paymentFrequency]}

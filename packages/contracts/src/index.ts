@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { BUSINESS_TYPES, type BusinessProfileView, type BusinessType, type ModuleStates } from "./business";
 import type { CertificateSummaryView } from "./views";
 
 // Los mensajes de validación por defecto salen en español.
@@ -113,6 +114,8 @@ export const createBorrowerRequest = z.object({
   phone: text(30).optional(),
   address: text(300).optional(),
   privacyConsent: z.boolean(),
+  /** Si el DNI tiene una alerta de incumplimiento en la red, por qué el negocio decide registrarlo igual. */
+  alertAcknowledgement: text(300).optional(),
 });
 export type CreateBorrowerRequest = z.infer<typeof createBorrowerRequest>;
 
@@ -495,7 +498,10 @@ export interface SessionUser {
   role: RoleName;
   email: string | null;
   phone: string | null;
+  /** Permisos efectivos: los del rol, menos los de los módulos que el negocio tiene apagados. */
   permissions: string[];
+  /** El negocio de la persona (nombre, tipo y módulos). No viene para la plataforma ni para quien pide crédito en el mercado. */
+  business?: BusinessProfileView | null;
 }
 
 /** Una persona del equipo tal como la ve el dueño, con el estado de su verificación en dos pasos. */
@@ -539,6 +545,8 @@ export function formatUsdPrice(totalCents: number): string {
 }
 
 export * from "./views";
+export * from "./trust";
+export * from "./business";
 
 // ---------- Plataforma: prestamistas que piden acceso ----------
 
@@ -580,6 +588,8 @@ export const lenderApplicationRequest = z.object({
   department: z.enum(HONDURAS_DEPARTMENTS, "Elige tu departamento"),
   municipality: text(80).optional(),
   portfolioSize: z.enum(PORTFOLIO_SIZES).optional(),
+  /** Qué es el negocio: prestamista, casa comercial o empresa. Sin dato, prestamista. */
+  businessType: z.enum(BUSINESS_TYPES).optional(),
   notes: text(1000).optional(),
   acceptTerms: z.boolean(),
   /** Campo trampa: las personas no lo ven ni lo llenan; si trae algo, es un programa automático. */
@@ -601,6 +611,7 @@ export interface LenderApplicationView {
   department: string;
   municipality: string | null;
   portfolioSize: string | null;
+  businessType: BusinessType;
   notes: string | null;
   status: LenderApplicationStatus;
   createdOn: string;
@@ -623,6 +634,8 @@ export interface PlatformOrganizationView {
   activeLoans: number;
   /** null = piloto, sin límites. */
   plan: LenderPlan | null;
+  businessType: BusinessType;
+  modules: ModuleStates;
 }
 
 export interface VerifiedLenderView {
@@ -705,6 +718,8 @@ export interface CreditOfferView {
   createdOn: string;
   /** Si el prestamista la corrigió después de enviarla, la fecha (AAAA-MM-DD). */
   revisedOn: string | null;
+  /** Índice de Confianza del negocio (0 a 100); null si todavía no tiene suficientes créditos pagados para medirlo. */
+  lenderTrustScore?: number | null;
 }
 
 /** En qué va el pedido que se creó en el negocio del prestamista elegido. */
@@ -751,6 +766,8 @@ export interface LenderRequestView {
   expiresOn: string;
   offersCount: number;
   myOffer: CreditOfferView | null;
+  /** Estado de la identidad de quien pide (DNI y selfie revisados por la plataforma); null si no la ha enviado. */
+  applicantIdentity?: "PENDING" | "VERIFIED" | "REJECTED" | null;
 }
 
 export interface NotificationView {

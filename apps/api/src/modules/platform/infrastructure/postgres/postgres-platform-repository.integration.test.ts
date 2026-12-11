@@ -33,6 +33,7 @@ function applicationOf(overrides: Partial<LenderApplication> = {}): LenderApplic
   const id = newUuidV7();
   return {
     id,
+    businessType: "LENDER",
     businessName: `Negocio ${id.slice(-6)}`,
     ownerName: "Dueño de prueba",
     email: `dueno-${id.slice(-8)}@prueba.test`,
@@ -113,12 +114,12 @@ describe("solicitudes de acceso de prestamistas", () => {
       applicationId: application.id,
       reviewerId: adminId,
       today: "2026-12-03",
-      organization: { id: organizationId, name: application.businessName, slug, rtn: application.rtn, permitNumber: null, phone: application.phone, department: "Copán", municipality: "Santa Rita" },
+      organization: { id: organizationId, name: application.businessName, slug, rtn: application.rtn, permitNumber: null, phone: application.phone, department: "Copán", municipality: "Santa Rita", businessType: "COMMERCE" },
       owner: ownerOf(organizationId, application.email),
     });
 
-    const [organization] = await selectRows(pool, "SELECT kind, verification_status, slug, department FROM organizations WHERE id = $1", [organizationId]);
-    expect(organization).toEqual({ kind: "LENDER", verification_status: "VERIFIED", slug, department: "Copán" });
+    const [organization] = await selectRows(pool, "SELECT kind, verification_status, slug, department, business_type FROM organizations WHERE id = $1", [organizationId]);
+    expect(organization).toEqual({ kind: "LENDER", verification_status: "VERIFIED", slug, department: "Copán", business_type: "COMMERCE" });
     const owners = await selectRows(pool, "SELECT role FROM users WHERE organization_id = $1", [organizationId]);
     expect(owners).toEqual([{ role: "OWNER" }]);
     expect(await repository.findApplication(application.id)).toMatchObject({ status: "VERIFIED", organizationId, reviewedBy: adminId, reviewedOn: "2026-12-03" });
@@ -133,7 +134,7 @@ describe("solicitudes de acceso de prestamistas", () => {
       applicationId: taken.id,
       reviewerId: adminId,
       today: "2026-12-03",
-      organization: { id: takenOrganization, name: taken.businessName, slug: `p-${takenOrganization.slice(-8)}`, rtn: null, permitNumber: null, phone: null, department: "Copán", municipality: null },
+      organization: { id: takenOrganization, name: taken.businessName, slug: `p-${takenOrganization.slice(-8)}`, rtn: null, permitNumber: null, phone: null, department: "Copán", municipality: null, businessType: "LENDER" },
       owner: ownerOf(takenOrganization, taken.email),
     });
 
@@ -146,7 +147,7 @@ describe("solicitudes de acceso de prestamistas", () => {
         applicationId: second.id,
         reviewerId: adminId,
         today: "2026-12-03",
-        organization: { id: organizationId, name: second.businessName, slug: `p-${organizationId.slice(-8)}`, rtn: null, permitNumber: null, phone: null, department: "Copán", municipality: null },
+        organization: { id: organizationId, name: second.businessName, slug: `p-${organizationId.slice(-8)}`, rtn: null, permitNumber: null, phone: null, department: "Copán", municipality: null, businessType: "LENDER" },
         owner: ownerOf(organizationId, taken.email),
       }),
     ).rejects.toBeInstanceOf(DuplicateUserError);

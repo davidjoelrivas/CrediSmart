@@ -32,6 +32,9 @@ import { api, messageOf } from "../lib/api";
 import { formatBp, formatDate } from "../lib/format";
 import { PaymentAccountsCard } from "../components/payment-accounts";
 import { NoticesQueue } from "../components/subscription-payments";
+import { PlatformTrustSection } from "../components/trust";
+import { ModulePricesCard, OrganizationModulesModal } from "../components/my-system";
+import { BUSINESS_TYPE_LABELS, MODULE_KEYS } from "@app/contracts";
 
 const STATUS_LABELS: Record<LenderApplicationStatus, string> = {
   REQUESTED: "Por revisar",
@@ -42,7 +45,7 @@ const STATUS_LABELS: Record<LenderApplicationStatus, string> = {
 const STATUS_TONES: Record<LenderApplicationStatus, Tone> = { REQUESTED: "warn", IN_REVIEW: "info", VERIFIED: "ok", REJECTED: "danger" };
 const ORG_LABELS: Record<PlatformOrganizationView["verificationStatus"], string> = { PENDING: "Pendiente", VERIFIED: "Activo", SUSPENDED: "Suspendido" };
 
-type Tab = "applications" | "lenders" | "market" | "billing" | "accounts";
+type Tab = "applications" | "lenders" | "market" | "trust" | "billing" | "accounts";
 
 /** Panel del administrador de plataforma: revisa y verifica prestamistas. Nunca muestra datos de los clientes de un prestamista. */
 export function PlatformPage() {
@@ -60,6 +63,9 @@ export function PlatformPage() {
         <button role="tab" aria-selected={tab === "market"} className={`btn small ${tab === "market" ? "" : "secondary"}`} onClick={() => setTab("market")}>
           Mercado
         </button>
+        <button role="tab" aria-selected={tab === "trust"} className={`btn small ${tab === "trust" ? "" : "secondary"}`} onClick={() => setTab("trust")}>
+          Confianza
+        </button>
         <button role="tab" aria-selected={tab === "billing"} className={`btn small ${tab === "billing" ? "" : "secondary"}`} onClick={() => setTab("billing")}>
           Facturación
         </button>
@@ -67,7 +73,7 @@ export function PlatformPage() {
           Cuentas
         </button>
       </div>
-      {tab === "applications" ? <Applications /> : tab === "lenders" ? <Lenders /> : tab === "market" ? <MarketOps /> : tab === "billing" ? <Billing /> : <Accounts />}
+      {tab === "applications" ? <Applications /> : tab === "lenders" ? <Lenders /> : tab === "market" ? <MarketOps /> : tab === "trust" ? <PlatformTrustSection /> : tab === "billing" ? <Billing /> : <Accounts />}
     </>
   );
 }
@@ -281,6 +287,7 @@ function Lenders() {
   const client = useQueryClient();
   const toast = useToast();
   const [offset, setOffset] = useState(0);
+  const [editing, setEditing] = useState<PlatformOrganizationView | null>(null);
   const organizations = useQuery({
     queryKey: ["platform", "organizations", offset],
     queryFn: () => api<{ organizations: PlatformOrganizationView[]; page: PageInfo }>(`/platform/organizations?offset=${offset}`),
@@ -334,6 +341,12 @@ function Lenders() {
                   <td>
                     {organization.name}
                     {organization.slug ? <div className="muted">/l/{organization.slug}</div> : null}
+                    <div className="small muted">
+                      {BUSINESS_TYPE_LABELS[organization.businessType]} · {MODULE_KEYS.filter((key) => organization.modules[key]).length} de {MODULE_KEYS.length} módulos
+                    </div>
+                    <Button small variant="ghost" aria-label={`Módulos de ${organization.name}`} onClick={() => setEditing(organization)}>
+                      Módulos
+                    </Button>
                   </td>
                   <td>{organization.department ?? "—"}</td>
                   <td className="num">{organization.staffUsers}</td>
@@ -376,6 +389,7 @@ function Lenders() {
         </div>
       )}
       <Pager page={organizations.data.page} onChange={setOffset} />
+      {editing ? <OrganizationModulesModal organization={editing} onClose={() => setEditing(null)} /> : null}
     </Card>
   );
 }
@@ -732,6 +746,7 @@ function Billing() {
       <NoticesQueue />
       <PaymentAccountsCard scope="platform" />
       <PlanPrices />
+      <ModulePricesCard />
       <GenerateInvoices />
       <Invoices />
     </div>

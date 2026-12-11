@@ -31,6 +31,11 @@ export function startLateFeeScheduler(services: Services, logger: Logger, everyM
           logger.info({ organizationId, ...result }, "mora actualizada");
         }
       }
+      // Red de confianza: se cierran solas las alertas de préstamos ya pagados y las que vencieron.
+      const closedAlerts = await services.defaultAlerts.sweep();
+      if (closedAlerts > 0) {
+        logger.info({ closedAlerts }, "alertas de incumplimiento cerradas");
+      }
     } catch (error) {
       logger.error({ err: error }, "falló el cálculo automático de mora");
     } finally {

@@ -9,6 +9,41 @@ import { NotificationBell } from "./NotificationBell";
 import { ThemeToggle } from "./theme-toggle";
 import { UserMenu } from "./UserMenu";
 import { RequireTwoFactor } from "./two-factor";
+import type { BusinessProfileView, Vocabulary } from "@app/contracts";
+import { useVocabulary } from "../lib/vocabulary";
+
+/** Las entradas del menú que cambian de nombre según el tipo de negocio. */
+function labelOf(item: NavItem, words: Vocabulary): string {
+  if (item.to === "/clientes") return words.borrowers;
+  if (item.to === "/prestamos") return words.loans;
+  if (item.to === "/importar") return `Importar ${words.portfolio.toLowerCase()}`;
+  return item.label;
+}
+
+/** El nombre que ve la gente: el comercial si lo tiene (marca propia), si no, el del negocio. */
+export function businessNameOf(business: BusinessProfileView | null | undefined): string {
+  return business ? (business.displayName ?? business.name) : "CrediSmart";
+}
+
+/** Logo y nombre del negocio (o los de CrediSmart para la plataforma). */
+function BusinessBrand({ business }: { business: BusinessProfileView | null | undefined }) {
+  const logo = business?.hasLogo && business.slug ? `/api/v1/public/lenders/${encodeURIComponent(business.slug)}/logo` : null;
+  return (
+    <>
+      {logo ? <img src={logo} alt="" style={{ height: 28, width: "auto", maxWidth: 96, objectFit: "contain" }} /> : <BrandMark />}
+      {businessNameOf(business)}
+    </>
+  );
+}
+
+/** El negocio se vende con su nombre; CrediSmart firma abajo. */
+function PoweredBy({ business }: { business: BusinessProfileView | null | undefined }) {
+  return business ? (
+    <p className="small muted" style={{ margin: "auto 16px 16px", fontSize: "0.75rem" }}>
+      Con tecnología de CrediSmart
+    </p>
+  ) : null;
+}
 
 interface NavItem {
   to: string;
@@ -52,7 +87,9 @@ export function Layout() {
 }
 
 function AppShell() {
-  const { can } = useAuth();
+  const { can, user } = useAuth();
+  const words = useVocabulary();
+  const business = user?.business;
   const [menuOpen, setMenuOpen] = useState(false);
   const location = useLocation();
   const items = NAV.filter((item) => can(item.permission));
@@ -79,8 +116,7 @@ function AppShell() {
       <aside id="menu-principal" className={`sidebar${menuOpen ? " open" : ""}`}>
         <div className="sidebar-top">
           <a className="brand" href="/">
-            <BrandMark />
-            CrediSmart
+            <BusinessBrand business={business} />
           </a>
           <button type="button" className="menu-close" aria-label="Cerrar menú" onClick={() => setMenuOpen(false)}>
             <Icon name="close" />
@@ -90,10 +126,11 @@ function AppShell() {
           {items.map((item) => (
             <NavLink key={item.to} to={item.to} end={item.end}>
               <Icon name={item.icon} />
-              {item.label}
+              {labelOf(item, words)}
             </NavLink>
           ))}
         </nav>
+        <PoweredBy business={business} />
       </aside>
       {menuOpen ? <div className="scrim" onClick={() => setMenuOpen(false)} aria-hidden="true" /> : null}
       <div className="app-body">
@@ -102,7 +139,7 @@ function AppShell() {
           <button type="button" className="menu-open" aria-label="Abrir menú" aria-expanded={menuOpen} aria-controls="menu-principal" onClick={() => setMenuOpen(true)}>
             <Icon name="menu" />
           </button>
-          <strong className="topbar-brand">CrediSmart</strong>
+          <strong className="topbar-brand">{businessNameOf(business)}</strong>
           <div className="topbar-actions">
             <NotificationBell />
             <ThemeToggle className="icon-only" />
@@ -122,12 +159,14 @@ function AppShell() {
 
 /** Pantalla del cliente final: sin menú de gestión, solo lo suyo. */
 export function PortalLayout() {
+  const { user } = useAuth();
+  const business = user?.business;
   return (
     <div>
       <header className="topbar portal">
         <span className="topbar-brand">
-          <BrandMark />
-          CrediSmart
+          <BusinessBrand business={business} />
+          {business ? <span className="small muted" style={{ marginLeft: 8, fontWeight: 400 }}>· con tecnología de CrediSmart</span> : null}
         </span>
         <div className="topbar-actions">
           <NotificationBell />

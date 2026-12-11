@@ -626,6 +626,14 @@ await step("una persona crea su cuenta de solicitante, entra y publica lo que ne
   await juan.fill('input[type="password"]', APPLICANT_PASSWORD);
   await juan.click('button[type="submit"]');
   await juan.waitForSelector("text=Mi solicitud de crédito");
+  // Para publicar hace falta enviar la identidad (DNI, foto del DNI y selfie). Aquí va por la API con una imagen mínima.
+  await juan.waitForSelector("text=Mi identidad");
+  const png = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==";
+  const dni = `0000-1999-${String(Date.now()).slice(-5)}`;
+  const identity = await api(juan, "POST", "/api/v1/marketplace/identity", { nationalId: dni, documentPhotoBase64: png, selfiePhotoBase64: png, consent: true });
+  if (identity.status !== 201 && identity.status !== 200) throw new Error("no se envió la identidad: " + identity.status);
+  await juan.reload();
+  await juan.waitForSelector("text=En revisión");
   await juan.getByLabel("¿Cuánto necesitas?").fill("15000");
   await juan.getByLabel("Departamento donde vives").selectOption("Copán");
   await juan.getByRole("checkbox", { name: /Acepto que un resumen/ }).check();

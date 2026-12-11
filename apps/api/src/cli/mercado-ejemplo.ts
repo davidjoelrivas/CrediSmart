@@ -1,7 +1,9 @@
 import { parseArgs } from "node:util";
 import { formatCents } from "@app/contracts";
 import { CORREOS_DEL_EJEMPLO, cargarMercadoDeEjemplo, TELEFONO_DEL_SOLICITANTE } from "../demo/mercado-ejemplo";
+import { RelojDelEscenario } from "../demo/escenario-diciembre";
 import { composePostgresServices } from "../http/compose-postgres";
+import { SystemClock } from "../shared/infrastructure/system-clock";
 import { FieldCipher } from "../shared/infrastructure/crypto/field-cipher";
 import { createPool, databaseConfigFromEnv } from "../shared/infrastructure/postgres/connection";
 import { selectRows } from "../shared/infrastructure/postgres/sql";
@@ -10,7 +12,8 @@ import { runCli } from "./run-cli";
 const USO = `Uso: pnpm --filter @app/api db:mercado --yes
 
 AGREGA (no borra nada) el mercado de ofertas para la demostración: dos prestamistas del piloto verificados en Copán, una solicitud
-pendiente de revisión, una persona que pide L 15,000 y las ofertas de esos dos prestamistas. Usa los mismos casos de uso del sistema.
+pendiente de revisión, una persona que pide L 15,000 (con su identidad verificada) y las ofertas de esos dos prestamistas.
+Cada prestamista trae créditos ya pagados desde septiembre (6 y 11), para que el ranking de confianza tenga números. Usa los mismos casos de uso del sistema.
   --yes   Confirma. Sin esto solo explica qué haría.
 Requiere haber aplicado las migraciones y tener una cuenta de administrador de plataforma (db:... platform:create-admin).
 Si ya se cargó antes, no lo repite. Los nombres de este ejemplo son inventados: no los uses con personas reales sin su permiso.`;
@@ -35,9 +38,11 @@ await runCli(async () => {
     if (!admin) {
       throw new Error("No hay ninguna cuenta de administrador de plataforma activa. Crea una con platform:create-admin.");
     }
-    const services = composePostgresServices(pool, FieldCipher.fromEnv());
+    const reloj = new RelojDelEscenario(new SystemClock().today());
+    const services = composePostgresServices(pool, FieldCipher.fromEnv(), { clock: reloj });
     const resumen = await cargarMercadoDeEjemplo(services, {
       admin: { organizationId: String(admin.organization_id), actorId: String(admin.id) },
+      reloj,
       duenoDe: async (organizationId) => {
         const [dueno] = await selectRows(pool, "SELECT id FROM users WHERE organization_id = $1 AND role = 'OWNER' ORDER BY created_at LIMIT 1", [organizationId]);
         return String(dueno!.id);

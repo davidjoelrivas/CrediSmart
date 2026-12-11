@@ -94,6 +94,24 @@ Este documento resume cómo está protegido el sistema, ordenado según el está
 - Las pruebas de integración se niegan a correr contra un servidor que no sea local, para no tocar producción por error.
 - Las cuentas de la demostración usan una clave simple **a propósito**; la cuenta real de Mauricio debe tener una clave fuerte.
 
+### Red de confianza (2026-12-10, ADR 0012)
+- **Cruce de DNI sin descifrar:** las alertas y la identidad se buscan por el resumen HMAC del DNI (la misma llave para todas las organizaciones); el DNI se guarda cifrado (AES-256-GCM) y solo se muestran los últimos 4 dígitos.
+- **Lo que ve otro negocio:** cuántas alertas abiertas tiene un DNI y la fecha de la más reciente. No ve quién reportó, ni el monto, ni el nombre.
+- **Fotos de identidad:** tipo comprobado por contenido (solo JPEG/PNG), máximo 2 MB, se sirven sin caché (`no-store`) y solo al administrador de plataforma (403 para cualquier otro rol); se borran al eliminar la cuenta.
+- **Abuso del reporte:** solo préstamos castigados o con más de 90 días de atraso y con consentimiento; disputa revisada por una persona, nota obligatoria, vencimiento a 2 años, resolución automática al pagar y todo en la bitácora.
+- **Tablas nuevas** (`default_alerts`, `alert_acknowledgements`, `applicant_identities`, `lender_ratings`) con seguridad por fila activada y sin políticas, igual que las demás.
+- **Pendiente legal:** que un abogado confirme si compartir alertas entre negocios requiere algo más (registro, aviso o autorización).
+
+### Módulos del negocio (2026-12-10, ADR 0013)
+- **Apagar un módulo quita permisos:**
+  - Los permisos de cada solicitud son los del rol menos los de los módulos apagados. Lo apagado responde 403 en la API, no solo desaparece del menú.
+  - Las claves de API se rechazan si el módulo API está apagado.
+- **Quién cambia qué:**
+  - Encender o apagar módulos, cambiar el tipo de negocio y fijar precios es solo del administrador de plataforma.
+  - El dueño solo puede pedir un módulo.
+  - Todo queda en la bitácora.
+- **Tabla nueva** `module_prices` con seguridad por fila activada y una política que niega el acceso directo.
+
 ## Cómo se comprueba
 - **Pruebas automáticas** de acceso indebido en cada ruta sensible (`apps/api/src/http/app.test.ts` y `app.integration.test.ts`).
 - **Prueba de arquitectura** (`apps/api/src/architecture.test.ts`): capas separadas y SQL siempre con parámetros.

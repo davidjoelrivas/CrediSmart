@@ -1,3 +1,4 @@
+import { BUSINESS_TYPE_LABELS, MODULE_INFO, formatUsdPrice, type BusinessType, type PricedModule } from "@app/contracts";
 import { FREQUENCY_LABELS, formatCents, formatDate } from "./format";
 
 type Details = Readonly<Record<string, string | number | boolean | null>>;
@@ -34,6 +35,16 @@ const money = (cents: string | number | boolean | null | undefined): string => f
 const loanOf = (details: Details): string => text(details.loanCode ?? details.code) || "el préstamo";
 const note = (value: string | number | boolean | null | undefined, label: string): string => (text(value).trim() ? ` ${label}: ${text(value).trim()}.` : "");
 const sizeOf = (bytes: string | number | boolean | null | undefined): string => `${Math.max(1, Math.round(Number(bytes ?? 0) / 1024))} KB`;
+
+const moduleName = (key: string): string => MODULE_INFO[key as PricedModule]?.label ?? key;
+const moduleList = (value: string | number | boolean | null | undefined): string =>
+  text(value)
+    .split(",")
+    .map((key) => key.trim())
+    .filter(Boolean)
+    .map((key) => `«${moduleName(key)}»`)
+    .join(", ");
+const businessTypeName = (value: string | number | boolean | null | undefined): string => BUSINESS_TYPE_LABELS[text(value) as BusinessType] ?? text(value);
 
 /** Nombres claros para los datos que no tienen una frase propia. */
 const KEY_LABELS: Record<string, string> = {
@@ -158,6 +169,35 @@ export function describeAudit(action: string, details: Details): string {
       return `Una persona decidió ${DECISIONS[text(details.decision)] ?? text(details.decision)}${details.contradictsOutcome === true ? ", aunque el resultado orientativo decía otra cosa" : ""}.${note(details.note, "Nota")}`;
     case "PRESCREENING_FORM_UPDATED":
       return `Se actualizaron las preguntas de la precalificación (versión ${text(details.version)}: ${text(details.questions)} preguntas y ${text(details.rules)} reglas).`;
+    case "DEFAULT_ALERT_ACKNOWLEDGED":
+      return `Se registró a una persona que tenía ${text(details.activeAlerts)} ${Number(details.activeAlerts) === 1 ? "alerta" : "alertas"} de incumplimiento en la red.${note(details.reason, "Motivo para seguir")}`;
+    case "DEFAULT_ALERT_REPORTED":
+      return `Se reportó a la red una alerta de incumplimiento por ${money(details.amountDueCents)} (${text(details.daysOverdue)} días de atraso). Vence el ${formatDate(text(details.expiresOn))} o antes si la persona paga.`;
+    case "DEFAULT_ALERT_WITHDRAWN":
+      return `Se quitó la alerta de incumplimiento.${note(details.note, "Motivo")}`;
+    case "DEFAULT_ALERT_REMOVED":
+      return `La plataforma revisó una disputa y quitó la alerta de incumplimiento.${note(details.note, "Nota")}`;
+    case "DEFAULT_ALERT_KEPT":
+      return `La plataforma revisó una disputa y mantuvo la alerta de incumplimiento.${note(details.note, "Nota")}`;
+    case "IDENTITY_VERIFIED":
+      return "La plataforma verificó la identidad de una persona que pide crédito.";
+    case "IDENTITY_REJECTED":
+      return `La plataforma no aceptó la identidad enviada por una persona que pide crédito.${note(details.note, "Motivo")}`;
+    case "BUSINESS_NAME_CHANGED":
+      return details.displayName ? `Se cambió el nombre que ven los clientes a «${text(details.displayName)}».` : "Se quitó el nombre comercial: los clientes ven el nombre registrado del negocio.";
+    case "MODULE_REQUESTED":
+      return `El negocio pidió activar el módulo «${moduleName(text(details.module))}».`;
+    case "LENDER_MODULES_CHANGED": {
+      const verb = (value: typeof details.on, one: string, many: string) => (text(value).includes(",") ? many : one);
+      const parts = [details.on ? `se ${verb(details.on, "activó", "activaron")} ${moduleList(details.on)}` : "", details.off ? `se ${verb(details.off, "apagó", "apagaron")} ${moduleList(details.off)}` : ""].filter(Boolean);
+      return `La plataforma cambió los módulos del negocio: ${parts.join(" y ") || "sin cambios"}.`;
+    }
+    case "LENDER_BUSINESS_TYPE_CHANGED":
+      return `La plataforma cambió el tipo de negocio de «${businessTypeName(details.from)}» a «${businessTypeName(details.to)}».`;
+    case "MODULE_PRICE_CHANGED":
+      return details.priceCents === null || details.priceCents === undefined
+        ? `El precio del módulo «${moduleName(text(details.module))}» quedó «a confirmar».`
+        : `El precio del módulo «${moduleName(text(details.module))}» quedó en ${formatUsdPrice(Number(details.priceCents))} al mes.`;
     default: {
       const pairs = Object.entries(details)
         .filter(([, value]) => value !== null && value !== "")

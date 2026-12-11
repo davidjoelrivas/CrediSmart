@@ -2,7 +2,7 @@ import { mkdir, writeFile } from "node:fs/promises";
 import { resolve } from "node:path";
 import { parseArgs } from "node:util";
 import { formatCents } from "@app/contracts";
-import { CORTE_DEL_ESCENARIO, cargarEscenarioDeDiciembre, RelojDelEscenario } from "../demo/escenario-diciembre";
+import { CORTE_DEL_ESCENARIO, cargarAlertaDeEjemplo, cargarEscenarioDeDiciembre, RelojDelEscenario } from "../demo/escenario-diciembre";
 import { datosAntesDeLimpiar, datosRestantes, limpiarDatosDelNegocio, LimpiezaRechazada } from "../demo/limpiar-datos";
 import { composePostgresServices } from "../http/compose-postgres";
 import { FieldCipher } from "../shared/infrastructure/crypto/field-cipher";
@@ -14,7 +14,7 @@ import { runCli } from "./run-cli";
 const USO = `Uso: pnpm --filter @app/api db:reiniciar --yes [--vacio]
 
 BORRA todos los datos del negocio (clientes, préstamos, pagos, recibos, contabilidad, bitácora, pedidos y archivos) y
-carga un negocio de ejemplo con 10 clientes, dos constancias de pagos, el color de la marca y una clave de API de solo lectura.
+carga un negocio de ejemplo con 10 clientes (más uno castigado y reportado a la red de confianza), dos constancias de pagos, el color de la marca y una clave de API de solo lectura.
 CONSERVA el negocio, las cuentas del personal con sus contraseñas y lo de la plataforma (precios de planes, solicitudes de prestamistas y
 las cuentas de banco donde se cobra la suscripción).
   --yes     Confirma que quieres borrar. Sin esto solo muestra lo que se borraría, y no cambia nada.
@@ -93,6 +93,8 @@ await runCli(async () => {
     console.log(`\nConstancias de pagos emitidas (se verifican en /constancia/<código>): ${resumen.constancias.join(", ")}`);
     console.log(`Color de la marca del negocio: ${resumen.colorDeMarca}  (el logo lo sube el dueño en Configuración).`);
     console.log(`Clave de API de ejemplo, de solo lectura (se muestra SOLO ahora; anótala si la vas a usar): ${resumen.claveDeApi}`);
+    const reportado = await cargarAlertaDeEjemplo(services, reloj, { organizationId: antes.organizationId, ownerId: String(dueno.id) });
+    console.log(`\nRed de confianza: ${reportado.nombre} (DNI ${reportado.dni}) no pagó, se castigó su préstamo y quedó reportado. Escribe ese DNI en «Nuevo cliente» (aquí o en otro negocio) y aparece la alerta.`);
     console.log("\nLas sesiones abiertas se cerraron: el personal debe volver a entrar con su usuario y contraseña de siempre.");
   } finally {
     await pool.end();
