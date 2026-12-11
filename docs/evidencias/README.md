@@ -21,7 +21,7 @@ Capturas del sistema funcionando, tomadas el 27 de noviembre de 2026 con la **or
 | 15 | [Importar cartera: errores](15-importar-cartera-errores.png) | Si una fila falla, **no se importa nada** y se dice la línea y el motivo (aquí, un pago con fecha futura y un DNI inválido) |
 | 16 | [Contabilidad](16-contabilidad-resumen.png) | Estado de resultados y balance general; "lo que tienes" siempre es igual a "lo que es tuyo" |
 | 17 | [Liquidación anticipada](17-liquidacion-anticipada.png) | "¿Cuánto para cancelar hoy?": desglose y el interés futuro que se perdona |
-| 18 | [Pagos reportados por clientes](18-pagos-reportados.png) | Bandeja donde el prestamista revisa los pagos que los clientes avisan desde su portal |
+| 18 | [Pagos reportados por clientes](18-pagos-reportados.png) | Bandeja donde el prestamista revisa los pagos que los clientes avisan desde su portal |
 | 19 | [Registrar contacto de cobranza](19-contacto-cobranza.png) | Cada llamada, mensaje o visita queda anotada, con la promesa de pago (fecha y monto) si la hay |
 | 20 | [Cobranza con promesas](20-cobranza-promesas.png) | La lista de atrasados muestra el último contacto y si la promesa está pendiente, cumplida o incumplida |
 | 21 | [Exportar datos](21-exportar-datos.png) | El prestamista descarga clientes, préstamos y pagos en CSV; el documento sale enmascarado |
@@ -66,6 +66,13 @@ Capturas del sistema funcionando, tomadas el 27 de noviembre de 2026 con la **or
 | 59 | [Constancia de pagos pública](59-constancia-publica.png) | Cualquiera comprueba el código sin iniciar sesión; solo sale el nombre de pila con inicial y los hechos |
 | 60 | [Resultados por cobrador](60-resultados-por-cobrador.png) | Clientes, préstamos, saldo, atraso y cobrado de la cartera de cada cobrador |
 | 61 | [Lector de comprobantes](61-lector-de-comprobantes.png) | Foto de una transferencia: el sistema sugiere monto, fecha y referencia y la persona confirma con «Usar estos datos» |
+| 62 | [Catálogo de una casa comercial](62-catalogo-casa-comercial.png) | Comercial La Económica con sus artículos y precios; el menú usa sus palabras («Ventas a plazos») |
+| 63 | [Venta a plazos](63-venta-a-plazos.png) | Un televisor vendido con prima, entregado y con sus primeras cuotas pagadas: artículo, precio, prima, lo financiado y el plan de cuotas |
+| 64 | [Arma tu sistema](64-arma-tu-sistema.png) | Núcleo y módulos con su precio mensual: el negocio paga solo lo que usa (precios sugeridos en la base local; los reales los fija la plataforma) |
+| 65 | [Ranking de confianza](65-ranking-de-confianza.png) | Página pública: negocios verificados ordenados por su Índice de Confianza, con los pesos a la vista |
+| 66 | [¿Cuánto te costaría?](66-cuanto-te-costaria.png) | Calculadora de la portada: total, cuota y TEA según 3 ofertas reales del mercado, y los tres tipos de negocio |
+
+Las capturas 62 a 66 se tomaron el 11 de diciembre de 2026 en la base local de pruebas, cargada con `db:reset:demo --sample` y `db:mercado` (todos los negocios y personas son inventados).
 
 Las capturas 56 a 61 se tomaron el 7 de diciembre de 2026 en la base local de pruebas (todo ficticio). La 61 es el lector de comprobantes leyendo, en el navegador, una imagen de un comprobante inventado.
 
