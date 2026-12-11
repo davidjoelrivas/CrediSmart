@@ -34,6 +34,8 @@ export class ApiKeys {
       repository: ApiKeyRepository;
       /** Una clave de un negocio suspendido deja de funcionar, igual que sus sesiones. */
       organizationGate?: { isOrganizationActive(organizationId: string): Promise<boolean> };
+      /** Con el módulo de API apagado, las claves del negocio dejan de funcionar (no se borran: vuelven si se enciende). */
+      modules?: { disabledModulesOf(organizationId: string): Promise<readonly string[]> };
       audit: AuditLog;
       clock: Clock;
       instants: InstantClock;
@@ -93,6 +95,9 @@ export class ApiKeys {
       throw rejected;
     }
     if (this.deps.organizationGate && !(await this.deps.organizationGate.isOrganizationActive(key.organizationId))) {
+      throw rejected;
+    }
+    if (this.deps.modules && (await this.deps.modules.disabledModulesOf(key.organizationId)).includes("API")) {
       throw rejected;
     }
     // El último uso es información, no una condición: si no se puede anotar, la petición igual se atiende.

@@ -18,7 +18,7 @@ function sendLogo(reply: FastifyReply, logo: OrganizationLogo) {
 
 /** La marca del prestamista: el dueño sube su logo y elige su color; su dirección pública y lo que imprime los usan. */
 export function registerBrandingRoutes(app: FastifyInstance, services: Services): void {
-  const owner = { preHandler: authorize(services, "settings:manage") };
+  const owner = { preHandler: authorize(services, "branding:manage") };
 
   app.get("/api/v1/branding", owner, async (request) => ({ branding: await services.branding.get(contextOf(request)) }));
 

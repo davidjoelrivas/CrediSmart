@@ -112,3 +112,14 @@ export { assessRisk, RISK_LEVEL_LABELS, RISK_RULES } from "./risk-assessment";
 export type { RiskAssessment, RiskEffect, RiskFactor, RiskLevel, RiskLoan, RiskPayment, RiskStats } from "./risk-assessment";
 export { InvalidRescheduleError, MAX_EXTENSION_DAYS, rescheduleInstallments } from "./reschedule";
 export type { RescheduleInput, RescheduleResult } from "./reschedule";
+export {
+  ALERT_MIN_DAYS_OVERDUE,
+  ALERT_VALIDITY_DAYS,
+  alertEligibility,
+  clientsRange,
+  median,
+  RANKING_MIN_COMPLETED,
+  TRUST_WEIGHTS,
+  trustIndex,
+} from "./trust";
+export type { AlertEligibility, AlertEligibilityInput, AlertLoanStatus, TrustIndex, TrustInputs } from "./trust";

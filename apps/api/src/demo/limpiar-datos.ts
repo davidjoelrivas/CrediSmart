@@ -43,12 +43,13 @@ export async function datosAntesDeLimpiar(pool: Pool): Promise<DatosAntesDeLimpi
 }
 
 /**
- * Lo que NO es del negocio que se reinicia sino de la plataforma, y por eso sobrevive a la limpieza: los precios de los planes, las
+ * Lo que NO es del negocio que se reinicia sino de la plataforma, y por eso sobrevive a la limpieza: los precios de los planes y de los módulos, las
  * solicitudes de acceso de prestamistas y las cuentas de banco donde CrediSmart recibe la suscripción (las de cualquier organización
  * que no sea un prestamista). Las cuentas de banco del propio prestamista sí se borran: son parte de su negocio.
  */
 const DE_LA_PLATAFORMA: ReadonlyArray<{ table: string; where: string }> = [
   { table: "plan_prices", where: "true" },
+  { table: "module_prices", where: "true" },
   { table: "lender_applications", where: "true" },
   { table: "payment_accounts", where: "organization_id NOT IN (SELECT id FROM organizations WHERE kind = 'LENDER')" },
 ];

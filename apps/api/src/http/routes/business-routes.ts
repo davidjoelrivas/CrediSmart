@@ -42,7 +42,7 @@ import { Money } from "@app/domain";
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { z } from "zod";
 import { ForbiddenError, NotFoundError } from "../../shared/application/errors";
-import { can, type Permission } from "../../modules/identity/domain/user";
+import type { Permission } from "../../modules/identity/domain/user";
 import type { OwnerType } from "../../modules/documents/domain/attachment";
 import { renderCancellationPdf } from "../../modules/lending/infrastructure/cancellation-pdf";
 import { renderContractPdf } from "../../modules/lending/infrastructure/contract-pdf";
@@ -107,9 +107,14 @@ export function registerBusinessRoutes(app: FastifyInstance, services: Services,
   });
 
   app.post("/api/v1/borrowers", { preHandler: authorize(services, "borrowers:write") }, async (request, reply) => {
-    const body = createBorrowerRequest.parse(request.body);
+    const { alertAcknowledgement, ...body } = createBorrowerRequest.parse(request.body);
+    const context = contextOf(request);
+    // Red de confianza: si el DNI tiene una alerta de incumplimiento activa, el negocio decide, pero debe decir por qué sigue.
+    await services.defaultAlerts.guardNewBorrower(context, body.nationalId, alertAcknowledgement);
     // Si lo registra un cobrador, el cliente nace en su cartera.
-    const borrower = await services.createBorrower.execute(contextOf(request), { ...body, collectorId: services.portfolio.scopeOf(request.auth!) ?? null });
+    const borrower = await services.createBorrower.execute(context, { ...body, collectorId: services.portfolio.scopeOf(request.auth!) ?? null });
+    // Anti-suplantación: si ese DNI tiene cuenta en el mercado, a esa persona le llega un aviso.
+    await services.defaultAlerts.notifyIdentityOwner(context, body.nationalId);
     void reply.status(201);
     return { borrower };
   });
@@ -276,7 +281,7 @@ export function registerBusinessRoutes(app: FastifyInstance, services: Services,
     if (!ownerType) {
       throw new NotFoundError("Archivo", id);
     }
-    if (!can(request.auth!.role, FILE_PERMISSIONS[ownerType].view)) {
+    if (!request.auth!.permissions.includes(FILE_PERMISSIONS[ownerType].view)) {
       throw new ForbiddenError();
     }
     await mine.file(request, id);
@@ -292,7 +297,7 @@ export function registerBusinessRoutes(app: FastifyInstance, services: Services,
       throw new NotFoundError("Archivo", id);
     }
     const permission = FILE_PERMISSIONS[ownerType].remove;
-    if (!permission || !can(request.auth!.role, permission)) {
+    if (!permission || !request.auth!.permissions.includes(permission)) {
       throw new ForbiddenError();
     }
     await mine.file(request, id);

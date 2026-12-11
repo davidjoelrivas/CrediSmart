@@ -2,6 +2,7 @@ import type { BrandingRepository, OrganizationLogo } from "../../application/por
 
 interface Entry {
   name: string;
+  displayName: string | null;
   color: string | null;
   logo: OrganizationLogo | null;
 }
@@ -17,7 +18,7 @@ export class InMemoryBrandingRepository implements BrandingRepository {
     if (existing) return existing;
     const name = await this.nameOf(organizationId);
     if (name === null) return null;
-    const created: Entry = { name, color: null, logo: null };
+    const created: Entry = { name, displayName: null, color: null, logo: null };
     this.entries.set(organizationId, created);
     return created;
   }
@@ -30,6 +31,11 @@ export class InMemoryBrandingRepository implements BrandingRepository {
   async saveColor(organizationId: string, color: string | null): Promise<void> {
     const entry = await this.entry(organizationId);
     if (entry) entry.color = color;
+  }
+
+  async saveDisplayName(organizationId: string, displayName: string | null): Promise<void> {
+    const entry = await this.entry(organizationId);
+    if (entry) entry.displayName = displayName;
   }
 
   async saveLogo(organizationId: string, logo: OrganizationLogo | null): Promise<void> {

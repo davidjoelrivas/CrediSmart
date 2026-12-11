@@ -135,10 +135,20 @@ export class RegisterApplicant {
 }
 
 /** Quien necesita un crédito publica su solicitud; los prestamistas verificados de su departamento reciben un aviso. */
+/** La red de confianza: identidad de quien pide y su alerta de incumplimiento (la implementa el módulo trust). */
+export interface IdentityGate {
+  assertCanPublish(userId: string): Promise<void>;
+  assertSameNationalId(userId: string, nationalId: string): Promise<void>;
+  statusesOf(userIds: readonly string[]): Promise<Map<string, "PENDING" | "VERIFIED" | "REJECTED">>;
+  purgePhotos(userId: string): Promise<void>;
+}
+
 export class PublishCreditRequest {
-  constructor(private readonly deps: { repository: MarketplaceRepository; instants: InstantClock; ids: IdGenerator }) {}
+  constructor(private readonly deps: { repository: MarketplaceRepository; instants: InstantClock; ids: IdGenerator; identities?: IdentityGate }) {}
 
   async execute(context: RequestContext, input: CreditRequestRequest): Promise<{ id: string }> {
+    // Un DNI, una cuenta, y quien tiene una alerta de incumplimiento activa no publica hasta resolverla.
+    await this.deps.identities?.assertCanPublish(context.actorId);
     if (!input.consent) {
       throw new ValidationError("Debes aceptar que un resumen de tu solicitud lo vean prestamistas verificados de tu zona");
     }
@@ -203,7 +213,16 @@ export class CancelCreditRequest {
 }
 
 export class MarketplaceQueries {
-  constructor(private readonly deps: { repository: MarketplaceRepository; instants: InstantClock; certificates?: { summariesFor(requestIds: readonly string[]): Promise<Map<string, CertificateSummaryView>> } }) {}
+  constructor(
+    private readonly deps: {
+      repository: MarketplaceRepository;
+      instants: InstantClock;
+      certificates?: { summariesFor(requestIds: readonly string[]): Promise<Map<string, CertificateSummaryView>> };
+      identities?: Pick<IdentityGate, "statusesOf">;
+      /** Índice de Confianza de cada negocio (módulo trust). */
+      trustScores?: (organizationIds: readonly string[]) => Promise<Map<string, number>>;
+    },
+  ) {}
 
   /** Las solicitudes de quien pidió crédito, con las ofertas recibidas ordenadas de la más barata a la más cara (por TEA). */
   async myRequests(context: RequestContext): Promise<MyCreditRequestView[]> {
@@ -214,10 +233,13 @@ export class MarketplaceQueries {
     const allOffers = (await repository.offersOfRequests(requests.map((request) => request.id))).filter((offer) => offer.status !== "WITHDRAWN");
     const lenders = await repository.lenderInfos(allOffers.map((offer) => offer.lenderOrganizationId));
     const certificates = (await this.deps.certificates?.summariesFor(requests.map((request) => request.id))) ?? new Map<string, CertificateSummaryView>();
+    const scores = (await this.deps.trustScores?.(allOffers.map((offer) => offer.lenderOrganizationId))) ?? new Map<string, number>();
     const views: MyCreditRequestView[] = [];
     for (const request of requests) {
       const offers = allOffers.filter((offer) => offer.requestId === request.id);
-      const withNames = offers.map((offer) => offerView(offer, lenders.get(offer.lenderOrganizationId))).sort((first, second) => first.aprBp - second.aprBp);
+      const withNames = offers
+        .map((offer) => ({ ...offerView(offer, lenders.get(offer.lenderOrganizationId)), lenderTrustScore: scores.get(offer.lenderOrganizationId) ?? null }))
+        .sort((first, second) => first.aprBp - second.aprBp);
       const accepted = withNames.find((offer) => offer.status === "ACCEPTED");
       const acceptedOffer = offers.find((offer) => offer.status === "ACCEPTED");
       const handoff =
@@ -254,6 +276,7 @@ export class MarketplaceQueries {
     const requests = await repository.openRequestsInDepartment(lender.department, now);
     const allOffers = (await repository.offersOfRequests(requests.map((request) => request.id))).filter((offer) => offer.status !== "WITHDRAWN");
     const certificates = (await this.deps.certificates?.summariesFor(requests.map((request) => request.id))) ?? new Map<string, CertificateSummaryView>();
+    const identities = (await this.deps.identities?.statusesOf(requests.map((request) => request.applicantUserId))) ?? new Map<string, "PENDING" | "VERIFIED" | "REJECTED">();
     const views: LenderRequestView[] = [];
     for (const request of requests) {
       const offers = allOffers.filter((offer) => offer.requestId === request.id);
@@ -271,6 +294,7 @@ export class MarketplaceQueries {
         expiresOn: hondurasDate(request.expiresAt),
         offersCount: offers.length,
         myOffer: mine ? offerView(mine, lender) : null,
+        applicantIdentity: identities.get(request.applicantUserId) ?? null,
       });
     }
     return views;
@@ -375,6 +399,7 @@ export class AcceptOffer {
       loanQueries: LoanQueries;
       clock: Clock;
       instants: InstantClock;
+      identities?: Pick<IdentityGate, "assertSameNationalId">;
     },
   ) {}
 
@@ -383,6 +408,7 @@ export class AcceptOffer {
     if (!input.consentShare) {
       throw new ValidationError("Debes aceptar entregar tus datos al prestamista que elijas");
     }
+    await this.deps.identities?.assertSameNationalId(context.actorId, input.nationalId);
     const now = this.deps.instants.now();
     await repository.expireOverdue(now);
     const offer = await repository.findOffer(offerId);
@@ -555,6 +581,7 @@ export class DeleteApplicantAccount {
       clock: Clock;
       instants: InstantClock;
       audit: AuditLog;
+      identities?: Pick<IdentityGate, "purgePhotos">;
     },
   ) {}
 
@@ -568,6 +595,7 @@ export class DeleteApplicantAccount {
       await this.deps.repository.cancelRequest(open.id);
     }
     await this.deps.repository.deleteNotificationsOf(user.id);
+    await this.deps.identities?.purgePhotos(user.id);
     // La contraseña pasa a ser un valor al azar que nadie conoce: aunque la cuenta se reactivara, no se podría entrar con ella.
     await this.deps.users.setPasswordHash(user.id, await this.deps.hasher.hash(randomBytes(24).toString("base64url")));
     await this.deps.users.anonymize(user.id, `eliminada-${user.id}@cuenta-eliminada.invalid`);

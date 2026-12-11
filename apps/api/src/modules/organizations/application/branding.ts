@@ -24,8 +24,15 @@ export class Branding {
       directory: { idBySlug(slug: string): Promise<string | null> };
       audit: AuditLog;
       clock: Clock;
+      /** Si se indica, con el módulo de marca propia apagado la entrada pública y los PDF salen con los colores de CrediSmart. */
+      modules?: { disabledModulesOf(organizationId: string): Promise<readonly string[]> };
     },
   ) {}
+
+  /** ¿El negocio tiene encendida la marca propia? Sin la consulta de módulos, siempre. */
+  private async branded(organizationId: string): Promise<boolean> {
+    return !this.deps.modules || !(await this.deps.modules.disabledModulesOf(organizationId)).includes("BRANDING");
+  }
 
   async get(context: RequestContext): Promise<BrandingView> {
     const brand = await this.require(context.organizationId);
@@ -63,7 +70,7 @@ export class Branding {
 
   async logo(organizationId: string): Promise<OrganizationLogo> {
     const brand = await this.require(organizationId);
-    if (!brand.logo) {
+    if (!brand.logo || !(await this.branded(organizationId))) {
       throw new NotFoundError("Logo", organizationId);
     }
     return brand.logo;
@@ -72,7 +79,10 @@ export class Branding {
   /** Para imprimir: nunca falla por la marca; sin ella, los PDF salen con los colores de CrediSmart. */
   async forPdf(organizationId: string): Promise<PdfBrand> {
     const brand = await this.deps.repository.get(organizationId);
-    return { color: brand?.color ?? null, logo: brand?.logo ?? null };
+    if (!brand || !(await this.branded(organizationId))) {
+      return { color: null, logo: null };
+    }
+    return { color: brand.color, logo: brand.logo };
   }
 
   /** Lo que ve cualquiera que abre la dirección de un prestamista. */
@@ -82,7 +92,10 @@ export class Branding {
     if (!organizationId || !brand) {
       throw new NotFoundError("Prestamista", slug);
     }
-    return { organizationId, name: brand.name, color: brand.color, hasLogo: brand.logo !== null };
+    if (!(await this.branded(organizationId))) {
+      return { organizationId, name: brand.name, color: null, hasLogo: false };
+    }
+    return { organizationId, name: brand.displayName ?? brand.name, color: brand.color, hasLogo: brand.logo !== null };
   }
 
   private async require(organizationId: string) {

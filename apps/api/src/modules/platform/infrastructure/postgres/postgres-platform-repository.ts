@@ -1,4 +1,4 @@
-import type { LenderPlan, PlatformOrganizationView } from "@app/contracts";
+import { moduleStates, type BusinessType, type LenderPlan, type PlatformOrganizationView } from "@app/contracts";
 import type { Pool } from "pg";
 import { asNullableString, asNumber, asString, runStatement, selectRows, type Row } from "../../../../shared/infrastructure/postgres/sql";
 import { DuplicateUserError } from "../../../identity/application/ports";
@@ -8,7 +8,7 @@ import type { OrganizationStatusInfo, PlatformAccount, PlatformRepository } from
 const UNIQUE_VIOLATION = "23505";
 
 const APPLICATION_COLUMNS = `id, business_name, owner_name, email, phone, rtn, permit_number, department, municipality,
-  portfolio_size, notes, status, to_char(created_at AT TIME ZONE 'America/Tegucigalpa', 'YYYY-MM-DD') AS created_on,
+  portfolio_size, business_type, notes, status, to_char(created_at AT TIME ZONE 'America/Tegucigalpa', 'YYYY-MM-DD') AS created_on,
   accepted_terms_at, reviewed_by, to_char(reviewed_on, 'YYYY-MM-DD') AS reviewed_on, review_note, organization_id`;
 
 function applicationOf(row: Row): LenderApplication {
@@ -23,6 +23,7 @@ function applicationOf(row: Row): LenderApplication {
     department: asString(row.department),
     municipality: asNullableString(row.municipality),
     portfolioSize: asNullableString(row.portfolio_size),
+    businessType: asString(row.business_type) as BusinessType,
     notes: asNullableString(row.notes),
     status: asString(row.status) as LenderApplicationStatus,
     createdOn: asString(row.created_on),
@@ -41,8 +42,8 @@ export class PostgresPlatformRepository implements PlatformRepository {
     await runStatement(
       this.pool,
       `INSERT INTO lender_applications (id, business_name, owner_name, email, phone, rtn, permit_number, department,
-         municipality, portfolio_size, notes, status, accepted_terms_at)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, 'REQUESTED', $12)`,
+         municipality, portfolio_size, notes, status, accepted_terms_at, business_type)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, 'REQUESTED', $12, $13)`,
       [
         application.id,
         application.businessName,
@@ -56,6 +57,7 @@ export class PostgresPlatformRepository implements PlatformRepository {
         application.portfolioSize,
         application.notes,
         application.acceptedTermsAt,
+        application.businessType,
       ],
     );
   }
@@ -97,8 +99,8 @@ export class PostgresPlatformRepository implements PlatformRepository {
       const { organization, owner } = input;
       await runStatement(
         client,
-        `INSERT INTO organizations (id, name, slug, rtn, permit_number, phone, department, municipality, kind, verification_status, plan)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, 'LENDER', 'VERIFIED', 'PRUEBA')`,
+        `INSERT INTO organizations (id, name, slug, rtn, permit_number, phone, department, municipality, kind, verification_status, plan, business_type)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, 'LENDER', 'VERIFIED', 'PRUEBA', $9)`,
         [
           organization.id,
           organization.name,
@@ -108,6 +110,7 @@ export class PostgresPlatformRepository implements PlatformRepository {
           organization.phone,
           organization.department,
           organization.municipality,
+          organization.businessType,
         ],
       );
       try {
@@ -154,7 +157,7 @@ export class PostgresPlatformRepository implements PlatformRepository {
   async listOrganizations(): Promise<PlatformOrganizationView[]> {
     const rows = await selectRows(
       this.pool,
-      `SELECT o.id, o.name, o.slug, o.verification_status, o.department, o.municipality, o.plan,
+      `SELECT o.id, o.name, o.slug, o.verification_status, o.department, o.municipality, o.plan, o.business_type, o.disabled_modules,
               to_char(o.created_at AT TIME ZONE 'America/Tegucigalpa', 'YYYY-MM-DD') AS created_on,
               (SELECT count(*) FROM users u WHERE u.organization_id = o.id AND u.role IN ('OWNER', 'COLLECTOR', 'ACCOUNTANT'))::int AS staff_users,
               (SELECT count(*) FROM borrowers b WHERE b.organization_id = o.id)::int AS borrowers,
@@ -175,6 +178,8 @@ export class PostgresPlatformRepository implements PlatformRepository {
       borrowers: asNumber(row.borrowers),
       activeLoans: asNumber(row.active_loans),
       plan: asNullableString(row.plan) as LenderPlan | null,
+      businessType: asString(row.business_type) as BusinessType,
+      modules: moduleStates((row.disabled_modules as string[] | null) ?? []),
     }));
   }
 

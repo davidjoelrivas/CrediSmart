@@ -94,18 +94,75 @@ export interface DependenciasDelMercado {
   admin: RequestContext;
   /** Dueño de un negocio recién verificado (para actuar en su nombre). */
   duenoDe: (organizationId: string) => Promise<string>;
+  /**
+   * Reloj que se mueve a mano (el mismo con el que se armaron los servicios). Si viene, cada prestamista trae su historial desde
+   * septiembre: créditos ya pagados completos, con sus cobros en cada fecha. Así el ranking tiene números de verdad que mostrar.
+   */
+  reloj?: { date: string };
+}
+
+/** Cuántos créditos pagados completos trae cada prestamista del ejemplo (en el mismo orden que PRESTAMISTAS). */
+const CREDITOS_PAGADOS = [6, 11] as const;
+/** DNI ficticio de quien pide el crédito en el ejemplo (formato válido, número inventado). */
+export const DNI_DEL_SOLICITANTE = "0000-1990-05001";
+/** Una imagen PNG de 1 × 1 píxel: hace de foto del DNI y de selfie en el ejemplo (la plataforma la «revisa» en vivo). */
+const FOTO_DE_EJEMPLO = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==";
+
+const sumarDias = (fecha: string, dias: number) => new Date(Date.parse(`${fecha}T12:00:00Z`) + dias * 86_400_000).toISOString().slice(0, 10);
+
+/**
+ * Historial de un prestamista del ejemplo: N clientes ficticios con un préstamo de 4 cuotas semanales, cada cuota cobrada el día que
+ * vence. Todo pasa por los casos de uso del sistema (recibos, contabilidad y bitácora coherentes).
+ */
+async function cargarHistorial(services: Services, reloj: { date: string }, context: RequestContext, prestamista: number, creditos: number): Promise<void> {
+  for (let i = 0; i < creditos; i += 1) {
+    const inicio = sumarDias("2026-09-02", i * 6);
+    reloj.date = inicio;
+    const numero = String(prestamista * 100 + i + 1).padStart(5, "0");
+    const borrower = await services.createBorrower.execute(context, {
+      fullName: `Cliente de ejemplo ${numero}`,
+      nationalId: `0000-1985-${numero}`,
+      phone: `98${numero.slice(-2)}${String(prestamista).padStart(2, "0")}${String(i).padStart(2, "0")}`,
+      privacyConsent: true,
+    });
+    const loan = await services.approveLoan.execute(context, {
+      borrowerId: borrower.id,
+      terms: { principal: Money.fromLempiras("3000"), rateBp: 400, ratePeriod: "MONTHLY", paymentFrequency: "WEEKLY", installments: 4, interestMethod: "FLAT", startDate: inicio },
+      lateFee: { type: "NONE" },
+      graceDays: 2,
+    });
+    await services.disburseLoan.execute(context, { loanId: loan.id, method: "CASH" });
+    for (let cuota = 1; cuota <= 4; cuota += 1) {
+      reloj.date = sumarDias(inicio, cuota * 7);
+      const detalle = await services.loanQueries.get(context, loan.id);
+      const fila = detalle.installmentsDetail.find((item) => item.number === cuota)!;
+      await services.registerPayment.execute(context, {
+        loanId: loan.id,
+        amount: Money.fromCents(fila.outstandingCents),
+        method: "CASH",
+        receivedOn: reloj.date,
+        idempotencyKey: `mercado-${detalle.code}-${prestamista}-${cuota}`,
+      });
+    }
+  }
 }
 
 export async function cargarMercadoDeEjemplo(services: Services, deps: DependenciasDelMercado): Promise<ResumenDelMercado> {
   const prestamistas: PrestamistaDeEjemplo[] = [];
   const ofertas: Array<{ context: RequestContext; body: CreditOfferRequest; resumen: PrestamistaDeEjemplo }> = [];
 
-  for (const plan of PRESTAMISTAS) {
+  const hoy = deps.reloj?.date;
+  for (const [indice, plan] of PRESTAMISTAS.entries()) {
+    if (deps.reloj) deps.reloj.date = "2026-09-01";
     const { id } = await services.submitLenderApplication.execute(plan.aplicacion);
     const verificado = await services.verifyLenderApplication.execute(deps.admin, id);
     const context = { organizationId: verificado.organizationId, actorId: await deps.duenoDe(verificado.organizationId) };
     // Capital propio para poder prestar (si no, no podría atender a quien lo elija).
     await services.recordCapitalMovement.execute(context, { type: "CONTRIBUTION", amount: Money.fromLempiras(plan.capitalLempiras), method: "CASH" });
+    if (deps.reloj && hoy) {
+      await cargarHistorial(services, deps.reloj, context, indice + 1, CREDITOS_PAGADOS[indice] ?? 5);
+      deps.reloj.date = hoy;
+    }
     const resumen: PrestamistaDeEjemplo = {
       negocio: plan.aplicacion.businessName,
       slug: verificado.slug,
@@ -123,7 +180,11 @@ export async function cargarMercadoDeEjemplo(services: Services, deps: Dependenc
   // La persona que pide el crédito.
   const contrasena = `Juan-${randomBytes(6).toString("base64url")}`;
   const solicitante = await services.registerApplicant.execute({ fullName: "Juan Pérez", phone: TELEFONO_DEL_SOLICITANTE, password: contrasena, acceptTerms: true });
-  const solicitudId = (await services.publishCreditRequest.execute({ organizationId: PLATFORM_ORGANIZATION_ID, actorId: solicitante.id }, SOLICITUD)).id;
+  const contextoDelSolicitante = { organizationId: PLATFORM_ORGANIZATION_ID, actorId: solicitante.id };
+  // Para publicar hace falta la identidad: la envía y la plataforma la verifica.
+  await services.applicantIdentities.submit(contextoDelSolicitante, { nationalId: DNI_DEL_SOLICITANTE, documentPhotoBase64: FOTO_DE_EJEMPLO, selfiePhotoBase64: FOTO_DE_EJEMPLO, consent: true });
+  await services.applicantIdentities.review(deps.admin, solicitante.id, { decision: "VERIFIED" });
+  const solicitudId = (await services.publishCreditRequest.execute(contextoDelSolicitante, SOLICITUD)).id;
 
   for (const item of ofertas) {
     const oferta = await services.submitOffer.execute(item.context, solicitudId, item.body);

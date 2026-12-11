@@ -126,7 +126,10 @@ export type Permission =
   | "payments:locate"
   | "platform:manage"
   | "marketplace:request"
-  | "marketplace:offer";
+  | "marketplace:offer"
+  | "alerts:report"
+  | "branding:manage"
+  | "integrations:manage";
 
 const PERMISSIONS_BY_ROLE: Record<Role, ReadonlySet<Permission>> = {
   // El dueño decide quién recibe dinero, cuánto y cuándo: aprobar, desembolsar y revertir son solo suyos.
@@ -159,6 +162,10 @@ const PERMISSIONS_BY_ROLE: Record<Role, ReadonlySet<Permission>> = {
     "reconciliation:read",
     "payments:locate",
     "marketplace:offer",
+    // Reportar un incumplimiento a la red es una decisión seria: solo el dueño.
+    "alerts:report",
+    "branding:manage",
+    "integrations:manage",
   ]),
   // El cobrador atiende clientes y cobra, pero no mueve el capital ni corrige pagos. Ve solo SU cartera (los clientes que el dueño le
   // asigna) y no el tablero del negocio: ahí están el capital, los ingresos y los clientes de los demás.
@@ -183,6 +190,31 @@ const PERMISSIONS_BY_ROLE: Record<Role, ReadonlySet<Permission>> = {
 
 export function permissionsOf(role: Role): Permission[] {
   return [...PERMISSIONS_BY_ROLE[role]];
+}
+
+/** Los módulos que un negocio puede encender o apagar («Arma tu sistema»). El núcleo no se apaga. */
+export type ModuleKey = "TEAM" | "ACCOUNTING" | "PRESCREENING" | "MARKETPLACE" | "BRANDING" | "API";
+
+/** Qué permisos trae cada módulo. Apagarlo los quita para todos los roles del negocio. */
+const MODULE_PERMISSIONS: Record<ModuleKey, readonly Permission[]> = {
+  TEAM: ["users:manage"],
+  ACCOUNTING: ["accounting:read", "reconciliation:read"],
+  PRESCREENING: ["prescreening:read", "prescreening:decide"],
+  MARKETPLACE: ["marketplace:offer"],
+  BRANDING: ["branding:manage"],
+  API: ["integrations:manage"],
+};
+
+/** Sin el módulo de equipo, el negocio es de una sola persona: los demás roles del personal no pueden hacer nada. */
+const ROLES_THAT_NEED_TEAM: readonly Role[] = ["COLLECTOR", "ACCOUNTANT"];
+
+/** Los permisos de verdad: los del rol, menos los de los módulos que el negocio tiene apagados. */
+export function effectivePermissions(role: Role, disabledModules: readonly ModuleKey[]): Permission[] {
+  if (disabledModules.includes("TEAM") && ROLES_THAT_NEED_TEAM.includes(role)) {
+    return [];
+  }
+  const removed = new Set(disabledModules.flatMap((module) => MODULE_PERMISSIONS[module]));
+  return permissionsOf(role).filter((permission) => !removed.has(permission));
 }
 
 export function can(role: Role, permission: Permission): boolean {

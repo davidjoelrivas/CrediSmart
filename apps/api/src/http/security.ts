@@ -3,7 +3,7 @@ import { ForbiddenError, TwoFactorSetupRequiredError, UnauthorizedError } from "
 import type { ApiKeyIdentity } from "../modules/integrations/application/api-keys";
 import { keyFromHeader } from "../modules/integrations/domain/api-key";
 import type { AuthenticatedUser } from "../modules/identity/application/authenticate-session";
-import { can, type Permission } from "../modules/identity/domain/user";
+import type { Permission } from "../modules/identity/domain/user";
 import type { RequestContext } from "../shared/application/ports";
 import type { AppConfig } from "./config";
 import type { Services } from "./services";
@@ -49,7 +49,7 @@ export function authorize(services: Services, permission: Permission) {
   return withAccess(
     async (request: FastifyRequest): Promise<void> => {
       const user = await services.authenticate.execute(request.cookies[SESSION_COOKIE]);
-      if (!can(user.role, permission)) {
+      if (!user.permissions.includes(permission)) {
         throw new ForbiddenError();
       }
       if (user.twoFactorSetupPending) {

@@ -1,6 +1,6 @@
 import { UnauthorizedError } from "../../../shared/application/errors";
 import type { InstantClock } from "../../../shared/application/ports";
-import type { Role } from "../domain/user";
+import { effectivePermissions, type ModuleKey, type Permission, type Role } from "../domain/user";
 import { hashSessionToken } from "./session-token";
 import type { OrganizationGate, SessionRepository, TwoFactorRepository, UserRepository } from "./ports";
 import { TWO_FACTOR_REQUIRED_ROLES } from "./two-factor";
@@ -15,6 +15,13 @@ export interface AuthenticatedUser {
   sessionId: string;
   /** Su rol exige verificación en dos pasos y todavía no la activó: solo puede configurarla. */
   twoFactorSetupPending: boolean;
+  /** Permisos efectivos: los de su rol, menos los de los módulos que su negocio tiene apagados. Se leen en cada solicitud. */
+  permissions: Permission[];
+}
+
+/** Los módulos apagados de un negocio («Arma tu sistema»). */
+export interface ModuleGate {
+  disabledModulesOf(organizationId: string): Promise<ModuleKey[]>;
 }
 
 /** Convierte el token de la cookie en la persona autenticada; falla si la sesión venció, se cerró o el usuario se desactivó. */
@@ -27,6 +34,8 @@ export class AuthenticateSession {
       organizationGate?: OrganizationGate;
       /** Si se indica, los roles obligados a tener dos pasos (el administrador de plataforma) no pueden hacer nada más hasta activarla. */
       twoFactor?: TwoFactorRepository;
+      /** Si se indica, los módulos apagados del negocio quitan sus permisos. Sin él, cada rol tiene todos los suyos. */
+      modules?: ModuleGate;
     },
   ) {}
 
@@ -54,6 +63,7 @@ export class AuthenticateSession {
       borrowerId: user.borrowerId,
       sessionId: session.id,
       twoFactorSetupPending: Boolean(this.deps.twoFactor) && TWO_FACTOR_REQUIRED_ROLES.includes(user.role) && !(await this.deps.twoFactor!.isEnabled(user.id)),
+      permissions: effectivePermissions(user.role, this.deps.modules ? await this.deps.modules.disabledModulesOf(user.organizationId) : []),
     };
   }
 }

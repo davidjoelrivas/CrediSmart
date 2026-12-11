@@ -16,6 +16,8 @@ import { ApiKeys } from "../modules/integrations/application/api-keys";
 import { PostgresApiKeyRepository } from "../modules/integrations/infrastructure/postgres/postgres-api-key-repository";
 import { Branding } from "../modules/organizations/application/branding";
 import { PostgresBrandingRepository } from "../modules/organizations/infrastructure/postgres/postgres-branding-repository";
+import { BusinessProfiles } from "../modules/organizations/application/business-profiles";
+import { PostgresBusinessProfileRepository } from "../modules/organizations/infrastructure/postgres/postgres-business-profile-repository";
 import { AssignPortfolio, CollectorResults, PortfolioAccess, ReassignPortfolio } from "../modules/borrowers/application/portfolio";
 import { AccountingQueries, RecordCapitalMovement } from "../modules/accounting/application/accounting-use-cases";
 import { ReceiptQueries } from "../modules/collections/application/receipt-queries";
@@ -102,6 +104,8 @@ import { PostgresMarketplaceRepository } from "../modules/marketplace/infrastruc
 import { GetDashboard } from "../modules/reporting/application/get-dashboard";
 import type { Clock, InstantClock } from "../shared/application/ports";
 import type { FieldCipher } from "../shared/infrastructure/crypto/field-cipher";
+import { ApplicantIdentities, DefaultAlerts, TrustRanking } from "../modules/trust/application/trust-use-cases";
+import { CipherNationalIdProtector, PostgresTrustRepository } from "../modules/trust/infrastructure/postgres/postgres-trust-repository";
 import { RandomVerificationCodes } from "../shared/infrastructure/crypto/random-verification-codes";
 import { PostgresDatabase } from "../shared/infrastructure/postgres/postgres-database";
 import { UuidV7Generator } from "../shared/infrastructure/postgres/uuid";
@@ -160,12 +164,20 @@ export function composePostgresServices(
   const loanRequests = new LoanRequests({ unitOfWork, clock, ids });
   const loanQueries = new LoanQueries({ repositories, clock });
   const registerPayment = new RegisterPayment({ unitOfWork, clock, ids, verificationCodes: new RandomVerificationCodes() });
+  // Red de confianza: la huella del DNI usa la MISMA llave que los clientes de todos los negocios.
+  const trust = new PostgresTrustRepository(pool, cipher);
+  const brandingRepository = new PostgresBrandingRepository(pool);
+  const businessProfiles = new BusinessProfiles({ repository: new PostgresBusinessProfileRepository(pool), branding: brandingRepository, notifier: market, audit, clock, instants });
+  const trustDeps = { repository: trust, protector: new CipherNationalIdProtector(cipher), notifier: market, audit, clock, instants, ids };
+  const defaultAlerts = new DefaultAlerts(trustDeps);
+  const applicantIdentities = new ApplicantIdentities({ ...trustDeps, alerts: defaultAlerts });
+  const trustRanking = new TrustRanking({ repository: trust, instants });
 
   return {
     clock: instants,
     login: new Login({ users, sessions, hasher, clock: instants, ids, organizationGate: platform, organizationDirectory: platform, twoFactor }),
     logout: new Logout({ sessions, clock: instants }),
-    authenticate: new AuthenticateSession({ users, sessions, clock: instants, organizationGate: platform, twoFactor }),
+    authenticate: new AuthenticateSession({ users, sessions, clock: instants, organizationGate: platform, twoFactor, modules: businessProfiles }),
     createUser: new CreateUser({ users, hasher, ids }),
     createStaffUser: new CreateStaffUser({ createUser: new CreateUser({ users, hasher, ids }), users, plans: platform }),
     changePassword: new ChangePassword({ users, sessions, hasher, clock: instants }),
@@ -180,8 +192,9 @@ export function composePostgresServices(
     twoFactor,
     users,
     certificates,
-    apiKeys: new ApiKeys({ repository: new PostgresApiKeyRepository(pool), organizationGate: platform, audit, clock, instants, ids }),
-    branding: new Branding({ repository: new PostgresBrandingRepository(pool), directory: platform, audit, clock }),
+    apiKeys: new ApiKeys({ repository: new PostgresApiKeyRepository(pool), organizationGate: platform, modules: businessProfiles, audit, clock, instants, ids }),
+    branding: new Branding({ repository: brandingRepository, directory: platform, audit, clock, modules: businessProfiles }),
+    businessProfiles,
     portfolio: new PortfolioAccess({ repositories }),
     assignPortfolio: new AssignPortfolio({ unitOfWork, users, clock }),
     reassignPortfolio: new ReassignPortfolio({ unitOfWork, users, clock }),
@@ -248,21 +261,24 @@ export function composePostgresServices(
     planUsage: new PlanUsage({ plans: platform, repositories, users }),
     setApplicantStatus: new SetApplicantStatus({ repository: market, users, sessions, clock, instants, audit }),
     exportApplicantData: new ExportApplicantData({ users, repository: market, instants }),
-    deleteApplicantAccount: new DeleteApplicantAccount({ repository: market, users, sessions, hasher, clock, instants, audit }),
+    deleteApplicantAccount: new DeleteApplicantAccount({ repository: market, users, sessions, hasher, clock, instants, audit, identities: applicantIdentities }),
     registerApplicant: new RegisterApplicant({ createUser, ids }),
-    publishCreditRequest: new PublishCreditRequest({ repository: market, instants, ids }),
+    publishCreditRequest: new PublishCreditRequest({ repository: market, instants, ids, identities: applicantIdentities }),
     cancelCreditRequest: new CancelCreditRequest({ repository: market }),
-    marketplaceQueries: new MarketplaceQueries({ repository: market, instants, certificates }),
+    marketplaceQueries: new MarketplaceQueries({ repository: market, instants, certificates, identities: applicantIdentities, trustScores: (organizationIds) => trustRanking.scoresOf(organizationIds) }),
     submitOffer: new SubmitOffer({ repository: market, organizations: repositories.organizations, clock, instants, ids }),
     withdrawOffer: new WithdrawOffer({ repository: market }),
     reviseOffer: new ReviseOffer({ repository: market, organizations: repositories.organizations, clock, instants }),
-    acceptOffer: new AcceptOffer({ repository: market, users, createBorrower, borrowerQueries, loanRequests, loanQueries, clock, instants }),
+    acceptOffer: new AcceptOffer({ repository: market, users, createBorrower, borrowerQueries, loanRequests, loanQueries, clock, instants, identities: applicantIdentities }),
     notifications: new Notifications({ repository: market }),
     billingAdmin,
     subscriptionNotices: new SubscriptionNotices({ notices: new PostgresNoticeRepository(pool), billing, billingAdmin, notifier, clock, instants, ids, audit }),
     mySubscription: new MySubscription({ repository: billing, plans: platform, clock }),
     marketMetrics: new MarketMetrics({ repository: market, instants }),
     moderateCreditRequests: new ModerateCreditRequests({ repository: market, clock, instants, audit }),
+    defaultAlerts,
+    applicantIdentities,
+    trustRanking,
     getPublicForm: new GetPublicForm({ repositories }),
     submitPrescreening: new SubmitPrescreening({ unitOfWork, clock, ids }),
     prescreeningQueries: new PrescreeningQueries({ repositories }),

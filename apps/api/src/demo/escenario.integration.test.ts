@@ -9,7 +9,8 @@ import { runMigrations } from "../shared/infrastructure/postgres/migrator";
 import { runStatement, selectRows } from "../shared/infrastructure/postgres/sql";
 import { newUuidV7 } from "../shared/infrastructure/postgres/uuid";
 import { adminConfig, migrationsDirectory, testCipher } from "../testing/postgres/test-database";
-import { cargarEscenarioDeDiciembre, RelojDelEscenario, type ResumenDelEscenario } from "./escenario-diciembre";
+import { cargarAlertaDeEjemplo, cargarEscenarioDeDiciembre, RelojDelEscenario, type ResumenDelEscenario } from "./escenario-diciembre";
+import { cargarMercadoDeEjemplo } from "./mercado-ejemplo";
 import { datosAntesDeLimpiar, datosRestantes, limpiarDatosDelNegocio, LimpiezaRechazada } from "./limpiar-datos";
 
 /**
@@ -240,5 +241,37 @@ describe("limpiar los datos del negocio y cargar el negocio de ejemplo", () => {
     expect(otra.capitalCents).toBe(resumen.capitalCents);
     expect(otra.disponibleCents).toBe(resumen.disponibleCents);
     expect(otra.prestamosEnMora).toBe(2);
+  });
+
+  it("la red de confianza de la demostración: una alerta reportada y un ranking con números reales", async () => {
+    reloj.date = "2026-12-10";
+    const reportado = await cargarAlertaDeEjemplo(services, reloj, { organizationId, ownerId });
+    expect(reloj.date).toBe("2026-12-10");
+    expect(await services.defaultAlerts.check(reportado.dni)).toMatchObject({ openAlerts: 1, disputed: 0 });
+    expect(await cifra("SELECT count(*)::int AS total FROM loans WHERE status = 'WRITTEN_OFF'")).toBe(1);
+
+    const plataforma = "01900000-0000-7000-8000-0000000000a1";
+    const admin = await services.createUser.execute({ organizationId: plataforma, role: "PLATFORM_ADMIN", fullName: "Admin", email: "admin@ejemplo.com", password: "Clave-Larga-12345" });
+    const mercado = await cargarMercadoDeEjemplo(services, {
+      admin: { organizationId: plataforma, actorId: admin.id },
+      duenoDe: async (orgId) => String((await selectRows(pool, "SELECT id FROM users WHERE organization_id = $1 AND role = 'OWNER' LIMIT 1", [orgId]))[0]!.id),
+      reloj,
+    });
+    expect(reloj.date).toBe("2026-12-10");
+    expect(mercado.prestamistas).toHaveLength(2);
+
+    const ranking = await services.trustRanking.ranking({ limit: 20 });
+    expect(ranking.entries.map((entry) => [entry.name, entry.completedLoans])).toEqual(
+      expect.arrayContaining([
+        ["Financiera Occidente", 6],
+        ["Préstamos La Esperanza", 11],
+      ]),
+    );
+    expect(ranking.entries.every((entry) => entry.score > 0 && entry.score <= 100)).toBe(true);
+    const estadisticas = await services.trustRanking.publicStats();
+    expect(estadisticas.completedLoans).toBeGreaterThanOrEqual(17);
+    // Juan Pérez quedó con su identidad verificada y su solicitud publicada.
+    expect(await cifra("SELECT count(*)::int AS total FROM applicant_identities WHERE status = 'VERIFIED'")).toBe(1);
+    expect(await cifra("SELECT count(*)::int AS total FROM credit_requests")).toBe(1);
   });
 });

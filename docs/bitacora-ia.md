@@ -397,3 +397,74 @@ Registro honesto de cómo se usó un asistente de IA (Claude Code, de Anthropic)
 - **Decisión frente a lo pedido:** **no se usa GSAP**: su licencia gratuita exige que a los usuarios no se les cobre por usar el producto, y CrediSmart cobra suscripción. El mismo movimiento se hizo con CSS y Lenis (MIT).
 - **Errores de la IA durante la sesión:** la bienvenida quedaba invisible encima de la pantalla y bloqueaba los clics (un temporizador cancelaba al otro al cambiar de fase); las pruebas unitarias no lo vieron y el recorrido E2E en navegador real sí (25 pasos fallaban). Corregido, con prueba. También: el servidor de prueba guarda el `index.html` al arrancar, así que hay que reiniciarlo después de compilar la web.
 - **Pruebas nuevas:** 12 (web 11 + contratos 1). Total al cerrar: contratos 24, dominio 295, API 617, web 359, integración 154, herramientas 13; E2E completo correcto.
+
+## 2026-12-10: red de confianza (alerta de incumplimiento, identidad, Índice de Confianza y ranking)
+
+- **Pedido de la persona:** el ingeniero dijo que el sistema es robusto pero se ve «enlatado» y de nicho. El equipo propuso varias ideas, entre ellas una «lista roja» entre negocios, verificar identidad contra la suplantación y un ranking de prestamistas. La persona pidió un análisis, un plan de 24 horas y un pitch, y después pidió avanzar lo más posible en código, con pocos commits grandes.
+- **La IA hizo (primer bloque, ADR 0012, migración 0033):**
+  1. **Reglas en el dominio** (`packages/domain/src/trust.ts`): cuándo se puede reportar y el Índice de Confianza con pesos públicos. Con pruebas de propiedades.
+  2. **Módulo `trust` en la API**, hexagonal, con repositorio en memoria y en Postgres:
+     - alertas: reportar, quitar, disputar y revisar; se resuelven solas al pagar y vencen solas
+     - identidad: enviar, revisar y ver las fotos solo la plataforma
+     - ranking y estadísticas públicas
+     - calificación del negocio
+     - aviso a la cuenta del mercado cuando un negocio registra su DNI
+  3. **Web:**
+     - aviso al escribir un DNI con alerta, con motivo para seguir
+     - tarjeta de la alerta en el préstamo
+     - «Mi identidad» y disputa en el mercado
+     - índice en cada oferta e identidad verificada en cada solicitud
+     - pestaña «Confianza» en Plataforma
+     - página pública `/ranking` y bloque en la portada con cifras reales
+     - frases de la bitácora
+  4. **Datos de ejemplo:** `db:reiniciar` carga un cliente castigado y reportado; `db:mercado` verifica la identidad del solicitante y da a los prestamistas de ejemplo créditos pagados desde septiembre (6 y 11), para que el ranking tenga números.
+- **Decisiones (las tomó la persona sobre la recomendación de la IA):**
+  - Se llama «alerta de incumplimiento», no «lista roja».
+  - Avisa en el negocio y bloquea en el mercado.
+  - Solo se reportan préstamos castigados o con más de 90 días de atraso, con consentimiento.
+  - Hay disputa y vencimiento a 2 años.
+  - El ranking muestra rangos, no cifras exactas.
+- **Errores atrapados durante la sesión:**
+  - Una fecha esperada no contaba el año bisiesto.
+  - Se esperaba 400 donde el proyecto responde 422.
+  - El aviso de «registraron un crédito con tu DNI» tomaba el nombre del negocio de una fuente equivocada.
+  - La prueba de arquitectura atrapó SQL armado con `${}`; se cambió por dos consultas fijas.
+  - **Riesgo real:** `db:mercado` iba a fallar en producción, porque publicar ahora exige identidad. Se corrigió y una prueba de integración lo cubre.
+- **Pendiente legal:** que un abogado confirme las condiciones para compartir alertas entre negocios. El consentimiento es un borrador.
+- **Migración nueva:** 0033 (aditiva). La aplica la persona en Supabase **antes** de fusionar.
+
+## 2026-12-10 (segundo bloque): tipo de negocio, vocabulario, marca propia y módulos («Arma tu sistema»)
+
+- **Pedido de la persona:** seguir con la siguiente construcción del plan de 24 horas, «como senior, como full stack». Ella sube los cambios después.
+- **La IA hizo (ADR 0013, migración 0034):**
+  1. **Tipo de negocio** (prestamista, casa comercial o empresa que presta a sus colaboradores):
+     - se elige al pedir acceso y la plataforma lo puede cambiar
+     - el menú y los títulos usan sus palabras («Ventas a plazos», «Colaboradores»)
+  2. **Marca propia:** nombre comercial en el panel, el portal y la entrada del cliente, con «Con tecnología de CrediSmart» abajo.
+  3. **Módulos** (equipo, contabilidad, precalificación, mercado, marca propia y API):
+     - apagar uno quita sus permisos en el servidor (403) y lo saca del menú
+     - los datos no se borran
+     - «Mi sistema» en Configuración muestra lo encendido, el precio y un botón para pedir más
+     - la plataforma enciende o apaga módulos y cambia el tipo desde Plataforma › Prestamistas
+  4. **Precios por módulo** (Plataforma › Facturación):
+     - «Arma tu sistema» en `/planes` suma el total en vivo
+     - sin precio dice «a confirmar»
+  5. Frases nuevas en la bitácora y documentación OpenAPI regenerada (205 operaciones).
+- **Decisiones (del plan de 24 horas que aprobó la persona):**
+  - Un solo producto con palabras distintas, no tres productos.
+  - Se guardan los módulos **apagados**, para que nada cambie en los negocios que ya existen.
+  - Encender un módulo lo hace una persona de la plataforma.
+- **Errores atrapados durante la sesión:**
+  - Un precio de módulo con letras se guardaba como 0. Ahora el botón no se deja usar y dice qué escribir.
+  - Dos pruebas de integración comparaban objetos exactos que ganaron un campo.
+  - Una respuesta 204 simulada con cuerpo hacía fallar la prueba, no el sistema.
+- **Línea de corte:**
+  - Las facturas siguen saliendo por plan.
+  - El remitente del correo con el nombre del negocio no se hizo.
+- **Pruebas nuevas:** 37:
+  - API: 14
+  - web: 14
+  - integración: 5
+  - contratos: 4
+- **Total:** dominio 307, contratos 28, API 640, web 382, integración 165 y herramientas 16. El E2E no se corrió en esta sesión.
+- **Migración nueva:** 0034 (aditiva). La aplica la persona en Supabase **antes** de fusionar.

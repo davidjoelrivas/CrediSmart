@@ -1,6 +1,6 @@
 import { Money, type LoanTerms } from "@app/domain";
-import type { ApproveLoanRequest, LoanTermsRequest, SessionUser, SimulationView } from "@app/contracts";
-import { permissionsOf, type User } from "../modules/identity/domain/user";
+import type { ApproveLoanRequest, BusinessProfileView, LoanTermsRequest, SessionUser, SimulationView } from "@app/contracts";
+import { permissionsOf, type Permission, type User } from "../modules/identity/domain/user";
 import type { LoanSimulation } from "../modules/lending/application/simulate-loan";
 
 export function termsFromRequest(terms: LoanTermsRequest): LoanTerms {
@@ -15,14 +15,16 @@ export function termsFromRequest(terms: LoanTermsRequest): LoanTerms {
   };
 }
 
-export function sessionUserOf(user: User): SessionUser {
+/** La persona como la ve la web. Sin `permissions`, los de su rol; en la sesión van los efectivos (con los módulos del negocio). */
+export function sessionUserOf(user: User, permissions?: readonly Permission[], business?: BusinessProfileView | null): SessionUser {
   return {
     id: user.id,
     fullName: user.fullName,
     role: user.role,
     email: user.email,
     phone: user.phone,
-    permissions: permissionsOf(user.role),
+    permissions: [...(permissions ?? permissionsOf(user.role))],
+    ...(business !== undefined ? { business } : {}),
   };
 }
 

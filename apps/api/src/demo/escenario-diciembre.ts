@@ -319,3 +319,42 @@ export async function cargarEscenarioDeDiciembre(
     clientesDelCobrador: carteraDelCobrador.length,
   };
 }
+
+/**
+ * La red de confianza en el negocio de ejemplo: Kevin Josué recibió L 5,000 el 2 de octubre, nunca pagó y dejó de contestar; el
+ * 30 de noviembre el dueño castigó el préstamo y lo reportó a la red. Así, al registrar de nuevo ese DNI (en este negocio o en
+ * cualquier otro) aparece la alerta de incumplimiento. Se carga aparte del escenario principal para no cambiar sus números.
+ */
+export async function cargarAlertaDeEjemplo(
+  services: Services,
+  clock: RelojDelEscenario,
+  ids: { organizationId: string; ownerId: string },
+): Promise<{ nombre: string; dni: string }> {
+  const dueno: RequestContext = { organizationId: ids.organizationId, actorId: ids.ownerId };
+  const persona = { nombre: "Kevin Josué Paz Hernández", dni: "0000-1994-00111" };
+  const hoy = clock.date;
+  clock.date = "2026-10-02";
+  const borrower = await services.createBorrower.execute(dueno, {
+    fullName: persona.nombre,
+    nationalId: persona.dni,
+    phone: "99000111",
+    address: "Aldea El Rosario, San Nicolás, Copán",
+    privacyConsent: true,
+  });
+  const loan = await services.approveLoan.execute(dueno, {
+    borrowerId: borrower.id,
+    terms: { principal: Money.fromLempiras("5000"), rateBp: 500, ratePeriod: "MONTHLY", paymentFrequency: "BIWEEKLY", installments: 4, interestMethod: "FLAT", startDate: "2026-10-02" },
+    lateFee: { type: "NONE" },
+    graceDays: 3,
+  });
+  await services.disburseLoan.execute(dueno, { loanId: loan.id, method: "CASH" });
+  clock.date = "2026-10-20";
+  await services.logContact.execute(dueno, { loanId: loan.id, channel: "CALL", outcome: "NO_ANSWER", note: "No pagó la primera cuota. No contesta." });
+  clock.date = "2026-11-10";
+  await services.logContact.execute(dueno, { loanId: loan.id, channel: "VISIT", outcome: "REFUSED", note: "Se le visitó: dice que no va a pagar. Ya no vive en la dirección que dio." });
+  clock.date = "2026-11-30";
+  await services.writeOffLoan.execute(dueno, { loanId: loan.id, reason: "Nunca pagó ninguna cuota, se negó a pagar y cambió de domicilio." });
+  await services.defaultAlerts.report(dueno, loan.id);
+  clock.date = hoy;
+  return persona;
+}

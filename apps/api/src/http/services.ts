@@ -24,6 +24,7 @@ import type { BackupData } from "../modules/reporting/application/backup-data";
 import type { ApiKeys } from "../modules/integrations/application/api-keys";
 import type { PaymentCertificates } from "../modules/certificates/application/certificates";
 import type { Branding } from "../modules/organizations/application/branding";
+import type { BusinessProfiles } from "../modules/organizations/application/business-profiles";
 import type { AssignPortfolio, CollectorResults, PortfolioAccess, ReassignPortfolio } from "../modules/borrowers/application/portfolio";
 import type { ExportData } from "../modules/reporting/application/export-data";
 import type { ReceiptQueries } from "../modules/collections/application/receipt-queries";
@@ -84,6 +85,7 @@ import type {
   VerifyLenderApplication,
 } from "../modules/platform/application/platform-use-cases";
 import type { GetDashboard } from "../modules/reporting/application/get-dashboard";
+import type { ApplicantIdentities, DefaultAlerts, TrustRanking } from "../modules/trust/application/trust-use-cases";
 import type { InstantClock } from "../shared/application/ports";
 
 /** Lectura de la bitácora y verificación de que nadie la alteró. */
@@ -128,6 +130,7 @@ export interface Services {
   certificates: PaymentCertificates;
   /** La marca del prestamista (logo y color). */
   branding: Branding;
+  businessProfiles: BusinessProfiles;
   /** La cartera de cada cobrador: quién ve qué y los resultados de cada uno. */
   portfolio: PortfolioAccess;
   assignPortfolio: AssignPortfolio;
@@ -205,6 +208,10 @@ export interface Services {
   subscriptionNotices: SubscriptionNotices;
   marketMetrics: MarketMetrics;
   moderateCreditRequests: ModerateCreditRequests;
+  /** Red de confianza: alerta de incumplimiento entre negocios, identidad de quien pide crédito e Índice de Confianza. */
+  defaultAlerts: DefaultAlerts;
+  applicantIdentities: ApplicantIdentities;
+  trustRanking: TrustRanking;
   getPublicForm: GetPublicForm;
   submitPrescreening: SubmitPrescreening;
   prescreeningQueries: PrescreeningQueries;

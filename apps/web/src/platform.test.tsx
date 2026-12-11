@@ -33,6 +33,7 @@ const application: LenderApplicationView = {
   reviewedOn: null,
   reviewNote: null,
   organizationId: null,
+  businessType: "LENDER",
 };
 
 const lender: PlatformOrganizationView = {
@@ -47,6 +48,8 @@ const lender: PlatformOrganizationView = {
   borrowers: 10,
   activeLoans: 6,
   plan: null,
+  businessType: "LENDER",
+  modules: { TEAM: true, ACCOUNTING: true, PRESCREENING: true, MARKETPLACE: true, BRANDING: true, API: true },
 };
 
 describe("portada pública", () => {
@@ -68,7 +71,7 @@ describe("portada pública", () => {
     renderAt("/planes");
 
     expect(await screen.findByRole("heading", { name: "Planes para prestamistas" })).toBeInTheDocument();
-    expect(screen.getByText(/ya aplica los límites de cada plan/i)).toHaveTextContent("el cobro todavía no es automático");
+    expect(screen.getByText(/ya aplica los límites de cada plan/i)).toHaveTextContent(/el cobro todavía no es automático/i);
     for (const name of ["Prueba", "Básico", "Profesional", "Empresarial"]) {
       expect(screen.getByRole("heading", { name })).toBeInTheDocument();
     }
