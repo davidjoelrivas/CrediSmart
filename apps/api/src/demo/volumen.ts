@@ -317,7 +317,7 @@ export async function cargarPrestamista(services: Services, reloj: RelojDelEscen
 
   const abrirCredito = async (fecha: string, borrowerId: string, userId: string | null, repetir: boolean): Promise<void> => {
     const frecuencia: Frecuencia = elegir(["WEEKLY", "WEEKLY", "BIWEEKLY", "MONTHLY"] as const, azar);
-    const cuotas = frecuencia === "WEEKLY" ? entre(4, 10, azar) : frecuencia === "BIWEEKLY" ? entre(3, 8, azar) : entre(3, 8, azar);
+    const cuotas = frecuencia === "WEEKLY" ? entre(4, 10, azar) : entre(3, 8, azar);
     const metodoInteres: Metodo = elegir(["FLAT", "FLAT", "DECLINING", "INTEREST_ONLY"] as const, azar);
     const perfil = repetir ? "AL_DIA" : elegirPerfil(azar);
     const prestamo = await services.approveLoan.execute(dueno, {

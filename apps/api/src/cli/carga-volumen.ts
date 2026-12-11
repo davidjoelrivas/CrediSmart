@@ -22,11 +22,19 @@ Escribe los accesos en un archivo (por omisión docs/investigacion/CREDENCIALES-
 SOLO corre contra una base LOCAL (127.0.0.1 o localhost): se niega a tocar producción.
   --yes   Confirma. Sin esto solo explica qué haría.`;
 
+/** ¿La cadena de conexión apunta a esta misma máquina? Solo se mira el host; nada de la cadena se muestra. */
+function esBaseLocal(cadena: string | undefined): boolean {
+  try {
+    return ["127.0.0.1", "localhost", "::1", "[::1]"].includes(new URL(cadena ?? "").hostname);
+  } catch {
+    return false;
+  }
+}
+
 await runCli(async () => {
   const { values } = parseArgs({ options: { yes: { type: "boolean" }, salida: { type: "string" } } });
-  const url = new URL(process.env.DATABASE_URL ?? "postgres://invalida");
-  if (!["127.0.0.1", "localhost", "::1", "[::1]"].includes(url.hostname)) {
-    console.error(`\nNo se hizo nada: esta carga solo corre contra una base local y DATABASE_URL apunta a «${url.hostname}».`);
+  if (!esBaseLocal(process.env.DATABASE_URL)) {
+    console.error("\nNo se hizo nada: esta carga solo corre contra una base local (127.0.0.1 o localhost) y DATABASE_URL apunta a otra parte.");
     process.exitCode = 1;
     return;
   }
