@@ -129,7 +129,9 @@ export type Permission =
   | "marketplace:offer"
   | "alerts:report"
   | "branding:manage"
-  | "integrations:manage";
+  | "integrations:manage"
+  | "catalog:read"
+  | "catalog:manage";
 
 const PERMISSIONS_BY_ROLE: Record<Role, ReadonlySet<Permission>> = {
   // El dueño decide quién recibe dinero, cuánto y cuándo: aprobar, desembolsar y revertir son solo suyos.
@@ -166,6 +168,9 @@ const PERMISSIONS_BY_ROLE: Record<Role, ReadonlySet<Permission>> = {
     "alerts:report",
     "branding:manage",
     "integrations:manage",
+    // Catálogo y venta a plazos (casas comerciales): vender a plazos compromete al negocio igual que aprobar un préstamo.
+    "catalog:read",
+    "catalog:manage",
   ]),
   // El cobrador atiende clientes y cobra, pero no mueve el capital ni corrige pagos. Ve solo SU cartera (los clientes que el dueño le
   // asigna) y no el tablero del negocio: ahí están el capital, los ingresos y los clientes de los demás.
@@ -193,7 +198,7 @@ export function permissionsOf(role: Role): Permission[] {
 }
 
 /** Los módulos que un negocio puede encender o apagar («Arma tu sistema»). El núcleo no se apaga. */
-export type ModuleKey = "TEAM" | "ACCOUNTING" | "PRESCREENING" | "MARKETPLACE" | "BRANDING" | "API";
+export type ModuleKey = "TEAM" | "ACCOUNTING" | "PRESCREENING" | "MARKETPLACE" | "CATALOG" | "BRANDING" | "API";
 
 /** Qué permisos trae cada módulo. Apagarlo los quita para todos los roles del negocio. */
 const MODULE_PERMISSIONS: Record<ModuleKey, readonly Permission[]> = {
@@ -201,6 +206,7 @@ const MODULE_PERMISSIONS: Record<ModuleKey, readonly Permission[]> = {
   ACCOUNTING: ["accounting:read", "reconciliation:read"],
   PRESCREENING: ["prescreening:read", "prescreening:decide"],
   MARKETPLACE: ["marketplace:offer"],
+  CATALOG: ["catalog:read", "catalog:manage"],
   BRANDING: ["branding:manage"],
   API: ["integrations:manage"],
 };

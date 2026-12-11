@@ -59,6 +59,7 @@ import {
 import { ScryptPasswordHasher } from "../modules/identity/infrastructure/scrypt-password-hasher";
 import { AccrueLateFees } from "../modules/lending/application/accrue-late-fees";
 import { ApproveLoan } from "../modules/lending/application/approve-loan";
+import { CreateInstallmentSale, DeliverSale, ProductCatalog } from "../modules/catalog/application/catalog-use-cases";
 import { ContractQueries } from "../modules/lending/application/contract-queries";
 import { DisburseLoan } from "../modules/lending/application/disburse-loan";
 import { ExtendLoan } from "../modules/lending/application/extend-loan";
@@ -173,6 +174,7 @@ export function composePostgresServices(
   const defaultAlerts = new DefaultAlerts(trustDeps);
   const applicantIdentities = new ApplicantIdentities({ ...trustDeps, alerts: defaultAlerts });
   const trustRanking = new TrustRanking({ repository: trust, instants });
+  const approveLoan = new ApproveLoan({ unitOfWork, clock, ids, legalCap, plans: platform });
 
   return {
     clock: instants,
@@ -204,7 +206,10 @@ export function composePostgresServices(
     updateBorrower: new UpdateBorrower({ unitOfWork, clock }),
     borrowerQueries: new BorrowerQueries({ repositories }),
     simulateLoan: new SimulateLoan({ legalCap }),
-    approveLoan: new ApproveLoan({ unitOfWork, clock, ids, legalCap, plans: platform }),
+    approveLoan,
+    productCatalog: new ProductCatalog({ unitOfWork, clock, ids }),
+    createInstallmentSale: new CreateInstallmentSale({ unitOfWork, approveLoan }),
+    deliverSale: new DeliverSale({ unitOfWork, clock }),
     disburseLoan: new DisburseLoan({ unitOfWork, clock }),
     writeOffLoan: new WriteOffLoan({ unitOfWork, clock }),
     cancellationQueries: new CancellationQueries({ unitOfWork, clock }),

@@ -1,4 +1,4 @@
-import { moduleStates, type BusinessType, type LenderPlan, type PlatformOrganizationView } from "@app/contracts";
+import { defaultDisabledModules, moduleStates, type BusinessType, type LenderPlan, type PlatformOrganizationView } from "@app/contracts";
 import type { Pool } from "pg";
 import { asNullableString, asNumber, asString, runStatement, selectRows, type Row } from "../../../../shared/infrastructure/postgres/sql";
 import { DuplicateUserError } from "../../../identity/application/ports";
@@ -99,8 +99,8 @@ export class PostgresPlatformRepository implements PlatformRepository {
       const { organization, owner } = input;
       await runStatement(
         client,
-        `INSERT INTO organizations (id, name, slug, rtn, permit_number, phone, department, municipality, kind, verification_status, plan, business_type)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, 'LENDER', 'VERIFIED', 'PRUEBA', $9)`,
+        `INSERT INTO organizations (id, name, slug, rtn, permit_number, phone, department, municipality, kind, verification_status, plan, business_type, disabled_modules)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, 'LENDER', 'VERIFIED', 'PRUEBA', $9, $10)`,
         [
           organization.id,
           organization.name,
@@ -111,6 +111,7 @@ export class PostgresPlatformRepository implements PlatformRepository {
           organization.department,
           organization.municipality,
           organization.businessType,
+          defaultDisabledModules(organization.businessType),
         ],
       );
       try {

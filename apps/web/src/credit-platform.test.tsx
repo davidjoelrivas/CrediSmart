@@ -175,7 +175,7 @@ const commerce: SessionUser = {
     slug: "la-economica",
     color: null,
     hasLogo: false,
-    modules: { TEAM: true, ACCOUNTING: true, PRESCREENING: true, MARKETPLACE: true, BRANDING: true, API: true },
+    modules: { TEAM: true, ACCOUNTING: true, PRESCREENING: true, MARKETPLACE: true, CATALOG: true, BRANDING: true, API: true },
   } satisfies BusinessProfileView,
 };
 

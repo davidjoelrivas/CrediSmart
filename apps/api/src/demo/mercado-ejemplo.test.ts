@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { MIN_OFFERS_FOR_ESTIMATE } from "@app/contracts";
 import { PLATFORM_ORGANIZATION_ID } from "../shared/application/platform";
 import { createMemoryServices } from "../testing/memory-services";
-import { cargarMercadoDeEjemplo, correosDe, type ParteDelMercado, telefonosDe } from "./mercado-ejemplo";
+import { CORREO_DE_LA_CASA_COMERCIAL, cargarCatalogoDeEjemplo, cargarMercadoDeEjemplo, correosDe, type ParteDelMercado, telefonosDe } from "./mercado-ejemplo";
 
 async function cargar(partes?: ParteDelMercado[]) {
   const system = createMemoryServices({ today: "2026-12-05", requireFunds: true });
@@ -19,6 +19,14 @@ async function cargar(partes?: ParteDelMercado[]) {
   };
   const resumen = await cargarMercadoDeEjemplo(system.services, deps, partes);
   return { system, resumen, deps };
+}
+
+async function duenoComercial(system: Awaited<ReturnType<typeof cargar>>["system"]) {
+  for (const organization of await system.platform.listOrganizations()) {
+    const owner = (await system.users.listByOrganization(organization.id)).find((user) => user.role === "OWNER" && user.email === CORREO_DE_LA_CASA_COMERCIAL);
+    if (owner) return owner;
+  }
+  return null;
 }
 
 async function cuentaDe(system: Awaited<ReturnType<typeof cargar>>["system"], telefono: string) {
@@ -95,6 +103,26 @@ describe("mercado de ejemplo para la demostración", () => {
     expect(ampliacion.prestamistas.map((prestamista) => prestamista.negocio)).toEqual(["Créditos El Roble", "Comercial La Económica"]);
     expect(ampliacion.solicitudPendiente).toBeNull();
     expect(ampliacion.solicitantes.map((persona) => persona.nombre)).toEqual(["María López", "Ana Rodríguez"]);
+  });
+
+  it("a una casa comercial cargada antes del catálogo se le agregan sus artículos y dos ventas, sin tocar lo demás", async () => {
+    const { system } = await cargar();
+    const owner = await duenoComercial(system);
+    const context = { organizationId: owner!.organizationId, actorId: owner!.id };
+    expect(await system.services.productCatalog.list(context)).toEqual([]);
+    const reloj = system.harness.clock;
+
+    await cargarCatalogoDeEjemplo(system.services, reloj, context);
+
+    expect(reloj.date).toBe("2026-12-05");
+    const productos = await system.services.productCatalog.list(context);
+    expect(productos.map((producto) => producto.name)).toHaveLength(5);
+    expect(productos.reduce((total, producto) => total + producto.salesCount, 0)).toBe(2);
+    const ventas = await system.services.loanQueries.list(context);
+    const entregada = ventas.find((loan) => loan.status === "ACTIVE")!;
+    const porEntregar = ventas.find((loan) => loan.status === "PENDING_SIGNATURE")!;
+    expect((await system.services.loanQueries.get(context, entregada.id)).sale?.deliveredOn).toBe("2026-11-20");
+    expect((await system.services.loanQueries.get(context, porEntregar.id)).sale?.deliveredOn).toBeNull();
   });
 
   it("cada parte se reconoce por sus correos y teléfonos, sin repetirse entre partes", () => {

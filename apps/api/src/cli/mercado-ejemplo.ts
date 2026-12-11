@@ -1,6 +1,6 @@
 import { parseArgs } from "node:util";
 import { formatCents } from "@app/contracts";
-import { cargarMercadoDeEjemplo, correosDe, PARTES_DEL_MERCADO, type ParteDelMercado, telefonosDe } from "../demo/mercado-ejemplo";
+import { CORREO_DE_LA_CASA_COMERCIAL, cargarCatalogoDeEjemplo, cargarMercadoDeEjemplo, correosDe, PARTES_DEL_MERCADO, type ParteDelMercado, telefonosDe } from "../demo/mercado-ejemplo";
 import { RelojDelEscenario } from "../demo/escenario-diciembre";
 import { composePostgresServices } from "../http/compose-postgres";
 import { SystemClock } from "../shared/infrastructure/system-clock";
@@ -18,6 +18,8 @@ AGREGA (no borra nada) el mercado de ofertas para la demostración, en dos parte
               María López pidiendo una refrigeradora a plazos (oferta de la casa comercial) y Ana Rodríguez pidiendo L 8,000
               (oferta de El Roble). Con esto la calculadora de la portada tiene 3 ofertas reales de dinero en Copán.
 Carga solo la parte que falte: si la base ya estaba, agrega la ampliación. Si las dos ya estaban, no hace nada.
+  catálogo    Si Comercial La Económica ya estaba pero sin catálogo (se cargó antes de que existiera), le agrega sus 5 artículos,
+              una venta a plazos entregada a mitad de pago y otra por entregar. No repite su historial.
 Quienes piden crédito tienen su identidad verificada y sus solicitudes vencen a los 7 días de cargarlas.
   --yes   Confirma. Sin esto solo explica qué haría.
 Requiere haber aplicado las migraciones y tener una cuenta de administrador de plataforma (platform:create-admin).
@@ -42,8 +44,20 @@ await runCli(async () => {
     for (const parte of PARTES_DEL_MERCADO) {
       if (!(await yaEsta(parte))) faltan.push(parte);
     }
-    if (faltan.length === 0) {
-      console.error("\nNo se hizo nada: las dos partes del mercado de ejemplo ya estaban cargadas.");
+    // La casa comercial del ejemplo que ya estaba y todavía no tiene artículos (se cargó antes de que existiera el catálogo).
+    const comercioSinCatalogo = async (): Promise<string | null> => {
+      const [fila] = await selectRows(
+        pool,
+        `SELECT u.organization_id FROM users u
+          WHERE lower(u.email) = lower($1) AND u.role = 'OWNER'
+            AND NOT EXISTS (SELECT 1 FROM products p WHERE p.organization_id = u.organization_id)
+          LIMIT 1`,
+        [CORREO_DE_LA_CASA_COMERCIAL],
+      );
+      return fila ? String(fila.organization_id) : null;
+    };
+    if (faltan.length === 0 && !(await comercioSinCatalogo())) {
+      console.error("\nNo se hizo nada: las dos partes del mercado de ejemplo (y el catálogo de la casa comercial) ya estaban cargadas.");
       process.exitCode = 1;
       return;
     }
@@ -53,18 +67,20 @@ await runCli(async () => {
     }
     const reloj = new RelojDelEscenario(new SystemClock().today());
     const services = composePostgresServices(pool, FieldCipher.fromEnv(), { clock: reloj });
-    const resumen = await cargarMercadoDeEjemplo(
-      services,
-      {
-        admin: { organizationId: String(admin.organization_id), actorId: String(admin.id) },
-        reloj,
-        duenoDe: async (organizationId) => {
-          const [dueno] = await selectRows(pool, "SELECT id FROM users WHERE organization_id = $1 AND role = 'OWNER' ORDER BY created_at LIMIT 1", [organizationId]);
-          return String(dueno!.id);
-        },
-      },
-      faltan,
-    );
+    const duenoDe = async (organizationId: string) => {
+      const [dueno] = await selectRows(pool, "SELECT id FROM users WHERE organization_id = $1 AND role = 'OWNER' ORDER BY created_at LIMIT 1", [organizationId]);
+      return String(dueno!.id);
+    };
+    const resumen = await cargarMercadoDeEjemplo(services, { admin: { organizationId: String(admin.organization_id), actorId: String(admin.id) }, reloj, duenoDe }, faltan);
+    // Si la casa comercial ya estaba de antes (sin catálogo), se le agrega ahora. Si se acaba de cargar, ya trae el suyo.
+    const sinCatalogo = await comercioSinCatalogo();
+    if (sinCatalogo) {
+      await cargarCatalogoDeEjemplo(services, reloj, { organizationId: sinCatalogo, actorId: await duenoDe(sinCatalogo) });
+      console.log("\n=== Comercial La Económica: catálogo de 5 artículos, una venta a plazos entregada a mitad de pago y otra por entregar ===");
+    }
+    if (faltan.length === 0) {
+      return;
+    }
 
     console.log(`\n=== Mercado de ejemplo: se cargó ${faltan.map((parte) => (parte === "base" ? "la base" : "la ampliación")).join(" y ")} ===`);
     for (const lender of resumen.prestamistas) {

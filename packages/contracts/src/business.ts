@@ -75,7 +75,7 @@ export function vocabularyOf(type: BusinessType | null | undefined): Vocabulary 
 // ---------- Módulos ----------
 
 /** Lo que se puede encender o apagar. El núcleo (clientes, préstamos, cobros, recibos, tablero, portal y red de confianza) siempre va. */
-export const MODULE_KEYS = ["TEAM", "ACCOUNTING", "PRESCREENING", "MARKETPLACE", "BRANDING", "API"] as const;
+export const MODULE_KEYS = ["TEAM", "ACCOUNTING", "PRESCREENING", "MARKETPLACE", "CATALOG", "BRANDING", "API"] as const;
 export type ModuleKey = (typeof MODULE_KEYS)[number];
 /** Lo que tiene precio: el núcleo y cada módulo. */
 export type PricedModule = "CORE" | ModuleKey;
@@ -99,6 +99,7 @@ export const MODULE_INFO: Record<PricedModule, ModuleInfo> = {
   ACCOUNTING: { label: "Contabilidad y conciliación", description: "Libro diario, balance, estado de resultados y cruce con el estado de cuenta del banco.", suggestedPriceCents: 800 },
   PRESCREENING: { label: "Precalificación por enlace", description: "Tus preguntas por WhatsApp con un enlace, reglas y un resultado que orienta (tú decides).", suggestedPriceCents: 500 },
   MARKETPLACE: { label: "Mercado de solicitudes", description: "Recibe solicitudes de personas de tu zona y envíales ofertas.", suggestedPriceCents: 1000 },
+  CATALOG: { label: "Catálogo y venta a plazos", description: "Tus artículos con su precio; los vendes a plazos con prima y cuotas, y entregas sin sacar dinero de caja.", suggestedPriceCents: 800 },
   BRANDING: { label: "Marca propia", description: "Tu nombre comercial, tu logo y tu color en el panel, el portal, tu entrada y los PDF.", suggestedPriceCents: 500 },
   API: { label: "API de solo lectura", description: "Claves para que tus otros sistemas lean tus datos.", suggestedPriceCents: 1500 },
 };
@@ -109,6 +110,14 @@ export type ModuleStates = Record<ModuleKey, boolean>;
 /** De la lista de módulos apagados a «encendido o apagado» por módulo. */
 export function moduleStates(disabled: readonly string[]): ModuleStates {
   return Object.fromEntries(MODULE_KEYS.map((key) => [key, !disabled.includes(key)])) as ModuleStates;
+}
+
+/**
+ * Con qué módulos apagados nace un negocio. El catálogo solo tiene sentido para quien vende artículos:
+ * un prestamista o una empresa que presta a su gente empiezan sin él (la plataforma lo enciende si lo pide).
+ */
+export function defaultDisabledModules(type: BusinessType): ModuleKey[] {
+  return type === "COMMERCE" ? [] : ["CATALOG"];
 }
 
 /** El negocio tal como lo ve su propio personal (encabezado, vocabulario y «Mi sistema»). */

@@ -495,3 +495,35 @@ Registro honesto de cómo se usó un asistente de IA (Claude Code, de Anthropic)
   - integración: 5
 - **Total:** dominio 310, contratos 33, API 655, web 392, integración 170. E2E de 40 pasos sin fallas (corrido en local con el asistente nuevo).
 - **Migración nueva:** 0035 (aditiva). La aplica la persona en Supabase **antes** de fusionar.
+
+## 2026-12-10 (cuarto bloque): catálogo y venta a plazos para casas comerciales
+
+- **Pedido de la persona:** «sigamos con el plan de construcción, en lo que está pendiente… siempre sólido». Ella sube los cambios por pull request después.
+- **Antes, en la misma sesión:** el CI del PR #70 falló porque una prueba con datos al azar generó «solo interés» al 0 %, que el motor ya rechaza a propósito. Se excluyó ese caso en la prueba (`fc.pre`) y la persona fusionó.
+- **La IA hizo (ADR 0015, migración 0036):**
+  1. **Catálogo** de la casa comercial: artículos con precio y código. Cambiar el precio no toca las ventas hechas.
+  2. **Vender a plazos:** artículo, cliente, prima y cuotas (0 % por omisión). Es un crédito con el mismo plan, contrato, recibos, mora y portal; no hay un segundo motor.
+  3. **«Entregar el artículo»** en lugar de «Desembolsar». No sale dinero: el asiento es Cartera + Caja/Bancos (prima) contra **4103 Ventas a plazos**, y cuadra. Desembolsar una venta responde 409. Las ventas por entregar no consumen capital.
+  4. **Contrato de venta a plazos** en PDF, con el artículo, el precio y la prima; dice «no devenga interés» al 0 %.
+  5. **Módulo CATALOG:** encendido para casas comerciales y apagado por omisión para prestamistas y empresas, para no llenarles el menú.
+  6. **Pantallas:**
+     - Catálogo (agregar, cambiar y desactivar artículos)
+     - Vender a plazos (lo financiado se calcula con la prima y avisa si es de contado)
+     - en el crédito, la tarjeta «Venta a plazos» y el botón de entrega
+     - en contabilidad, la línea «Ventas a plazos»
+     - frases nuevas en la bitácora
+  7. **Ejemplo:** `db:mercado` da a Comercial La Económica 5 artículos, 7 ventas pagadas, una entregada a mitad de pago y otra por entregar. Si ya estaba cargada (como en producción), solo le agrega eso.
+- **Decisiones:**
+  - La venta es una tabla acompañante del crédito, no un tipo nuevo de préstamo: no se toca el corazón probado del sistema antes de la feria.
+  - Sin inventario, costo de lo vendido, recibo propio de la prima ni factura SAR. Está escrito como limitación en la ADR, no se promete.
+- **Errores atrapados durante la sesión:**
+  - Las pruebas que listan módulos y precios esperaban 6 módulos.
+  - Una prueba de integración usaba un estado de préstamo que no existe en la base.
+  - Postgres revisa los `CHECK` del valor propuesto antes del `ON CONFLICT`, así que la prueba de «la entrega no cambia los montos» se reescribió con montos coherentes.
+- **Pruebas nuevas:** 43:
+  - dominio: 9
+  - API: 17
+  - web: 8
+  - integración: 9, más las comprobaciones del ejemplo en el escenario
+- **Total:** dominio 319, contratos 33, API 672, web 400, integración 179 y herramientas 16. El E2E no se corrió en esta sesión.
+- **Migración nueva:** 0036 (aditiva). La aplica la persona en Supabase **antes** de fusionar.

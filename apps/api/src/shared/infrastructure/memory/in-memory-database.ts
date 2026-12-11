@@ -34,6 +34,8 @@ import type {
 import type { Loan } from "../../../modules/lending/domain/loan";
 import type { Guarantor } from "../../../modules/lending/domain/guarantor";
 import type { BorrowerReference } from "../../../modules/borrowers/domain/reference";
+import type { InstallmentSaleRepository, ProductRepository } from "../../../modules/catalog/application/ports";
+import type { InstallmentSale, Product } from "../../../modules/catalog/domain/catalog";
 import type { Clock, IdGenerator, UnitOfWork } from "../../application/ports";
 import type { Repositories } from "../../application/repositories";
 
@@ -57,6 +59,8 @@ interface State {
   payments: Payment[];
   receipts: Receipt[];
   receiptCounters: Map<string, number>;
+  products: Product[];
+  installmentSales: InstallmentSale[];
 }
 
 function emptyState(): State {
@@ -80,6 +84,8 @@ function emptyState(): State {
     payments: [],
     receipts: [],
     receiptCounters: new Map(),
+    products: [],
+    installmentSales: [],
   };
 }
 
@@ -104,6 +110,8 @@ function copyOf(state: State): State {
     payments: [...state.payments],
     receipts: [...state.receipts],
     receiptCounters: new Map(state.receiptCounters),
+    products: [...state.products],
+    installmentSales: [...state.installmentSales],
   };
 }
 
@@ -141,6 +149,8 @@ export class InMemoryDatabase {
       receiptSequence: new InMemoryReceiptSequence(this),
       ledger: new InMemoryLedgerRepository(this),
       audit: new InMemoryAuditLog(this),
+      products: new InMemoryProductRepository(this),
+      installmentSales: new InMemoryInstallmentSaleRepository(this),
     };
   }
 }
@@ -738,5 +748,54 @@ export class SequentialVerificationCodes implements VerificationCodeGenerator {
   newCode(): string {
     this.counter += 1;
     return `VERIF-${String(this.counter).padStart(6, "0")}`;
+  }
+}
+
+class InMemoryProductRepository implements ProductRepository {
+  constructor(private readonly database: InMemoryDatabase) {}
+
+  async save(product: Product): Promise<void> {
+    this.database.state.products = [...this.database.state.products.filter((item) => item.id !== product.id), { ...product }];
+  }
+
+  async findById(organizationId: string, id: string): Promise<Product | null> {
+    const found = this.database.state.products.find((item) => item.organizationId === organizationId && item.id === id);
+    return found ? { ...found } : null;
+  }
+
+  async list(organizationId: string): Promise<Product[]> {
+    return this.database.state.products
+      .filter((item) => item.organizationId === organizationId)
+      .sort((a, b) => Number(b.active) - Number(a.active) || a.name.toLowerCase().localeCompare(b.name.toLowerCase()) || a.id.localeCompare(b.id))
+      .map((item) => ({ ...item }));
+  }
+
+  async skuTaken(organizationId: string, sku: string, exceptId: string | null): Promise<boolean> {
+    return this.database.state.products.some((item) => item.organizationId === organizationId && item.sku?.toLowerCase() === sku.toLowerCase() && item.id !== exceptId);
+  }
+
+  async salesCountByProduct(organizationId: string): Promise<Map<string, number>> {
+    const counts = new Map<string, number>();
+    for (const sale of this.database.state.installmentSales.filter((item) => item.organizationId === organizationId)) {
+      counts.set(sale.productId, (counts.get(sale.productId) ?? 0) + 1);
+    }
+    return counts;
+  }
+}
+
+class InMemoryInstallmentSaleRepository implements InstallmentSaleRepository {
+  constructor(private readonly database: InMemoryDatabase) {}
+
+  async save(sale: InstallmentSale): Promise<void> {
+    this.database.state.installmentSales = [...this.database.state.installmentSales.filter((item) => item.loanId !== sale.loanId), { ...sale }];
+  }
+
+  async findByLoan(organizationId: string, loanId: string): Promise<InstallmentSale | null> {
+    const found = this.database.state.installmentSales.find((item) => item.organizationId === organizationId && item.loanId === loanId);
+    return found ? { ...found } : null;
+  }
+
+  async undeliveredLoanIds(organizationId: string): Promise<Set<string>> {
+    return new Set(this.database.state.installmentSales.filter((item) => item.organizationId === organizationId && item.deliveredOn === null).map((item) => item.loanId));
   }
 }

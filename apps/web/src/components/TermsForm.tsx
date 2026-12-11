@@ -111,19 +111,24 @@ export function TermsFields({
   values,
   onChange,
   withLateFee,
+  hidePrincipal,
 }: {
   values: TermsValues;
   onChange: (values: TermsValues) => void;
   withLateFee?: boolean;
+  /** En una venta a plazos el monto no se escribe: es el precio menos la prima. */
+  hidePrincipal?: boolean;
 }) {
   const set = <K extends keyof TermsValues>(key: K, value: TermsValues[K]) => onChange({ ...values, [key]: value });
 
   return (
     <div className="stack">
       <div className="form-grid">
-        <Field label="Monto del préstamo">
-          {(props) => <MoneyInput {...props} value={values.principal} onChange={(value) => set("principal", value)} placeholder="10,000.00" />}
-        </Field>
+        {hidePrincipal ? null : (
+          <Field label="Monto del préstamo">
+            {(props) => <MoneyInput {...props} value={values.principal} onChange={(value) => set("principal", value)} placeholder="10,000.00" />}
+          </Field>
+        )}
         <Field label="Tasa de interés" hint="En porcentaje, por el periodo elegido">
           {(props) => (
             <div className="row" style={{ flexWrap: "nowrap" }}>

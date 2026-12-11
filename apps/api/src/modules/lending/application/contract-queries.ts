@@ -29,6 +29,8 @@ export interface ContractData {
   lateFee: LateFeeConfig;
   graceDays: number;
   issuedOn: string;
+  /** Si es una venta a plazos: el artículo, su precio y la prima. El contrato dice «venta a plazos» en lugar de «préstamo». */
+  sale: { itemName: string; priceCents: number; downPaymentCents: number } | null;
 }
 
 /** Arma los datos del contrato de un préstamo y deja constancia en la bitácora de que se generó. */
@@ -42,10 +44,11 @@ export class ContractQueries {
       if (!loan) {
         throw new NotFoundError("Préstamo", loanId);
       }
-      const [borrower, organization, guarantor] = await Promise.all([
+      const [borrower, organization, guarantor, sale] = await Promise.all([
         repositories.borrowers.findById(context.organizationId, loan.borrowerId),
         repositories.organizations.findById(context.organizationId),
         repositories.guarantors.findByLoan(context.organizationId, loan.id),
+        repositories.installmentSales.findByLoan(context.organizationId, loan.id),
       ]);
       if (!borrower) {
         throw new NotFoundError("Cliente", loan.borrowerId);
@@ -100,6 +103,7 @@ export class ContractQueries {
         lateFee: loan.lateFee,
         graceDays: loan.graceDays,
         issuedOn: today,
+        sale: sale ? { itemName: sale.itemName, priceCents: sale.priceCents, downPaymentCents: sale.downPaymentCents } : null,
       };
     });
   }

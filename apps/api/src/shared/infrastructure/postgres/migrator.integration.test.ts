@@ -81,9 +81,10 @@ describe("runMigrations", () => {
       "0033_trust_network.sql",
       "0034_business_type_and_modules.sql",
       "0035_detailed_credit_requests.sql",
+      "0036_catalog_and_installment_sales.sql",
     ]);
     expect(second.applied).toEqual([]);
-    expect(second.alreadyApplied).toHaveLength(35);
+    expect(second.alreadyApplied).toHaveLength(36);
   });
 
   it("crea todas las tablas del esquema", async () => {
@@ -103,6 +104,7 @@ describe("runMigrations", () => {
         "credit_requests",
         "default_alerts",
         "email_verification_codes",
+        "installment_sales",
         "installments",
         "interview_checklists",
         "lender_applications",
@@ -124,6 +126,7 @@ describe("runMigrations", () => {
         "payments",
         "plan_prices",
         "prescreening_forms",
+        "products",
         "prescreening_submissions",
         "receipt_counters",
         "reported_payments",

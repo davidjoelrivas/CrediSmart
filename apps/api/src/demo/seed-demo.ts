@@ -75,7 +75,7 @@ export async function seedDemo(pool: Pool, cipher: FieldCipher, clock: Clock): P
     return { created: false, organizationId: DEMO_ORGANIZATION_ID, loans: 0, payments: 0 };
   }
 
-  await runStatement(pool, "INSERT INTO organizations (id, name, slug) VALUES ($1, $2, $3)", [
+  await runStatement(pool, "INSERT INTO organizations (id, name, slug, disabled_modules) VALUES ($1, $2, $3, '{CATALOG}')", [
     DEMO_ORGANIZATION_ID,
     "Crédito Inteligente",
     DEMO_SLUG,
@@ -183,7 +183,7 @@ export interface DemoUsersResult {
 export async function ensureDemoOrganization(pool: Pool): Promise<void> {
   await runStatement(
     pool,
-    "INSERT INTO organizations (id, name, slug) VALUES ($1, $2, $3) ON CONFLICT (id) DO NOTHING",
+    "INSERT INTO organizations (id, name, slug, disabled_modules) VALUES ($1, $2, $3, '{CATALOG}') ON CONFLICT (id) DO NOTHING",
     [DEMO_ORGANIZATION_ID, "Crédito Inteligente", DEMO_SLUG],
   );
 }

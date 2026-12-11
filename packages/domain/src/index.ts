@@ -73,9 +73,12 @@ export {
   paymentEntry,
   paymentEntryFromAllocations,
   reverseEntry,
+  saleDeliveryEntry,
   writeOffEntry,
 } from "./journal-entry";
-export type { JournalEntry, JournalLine, PaymentMethod } from "./journal-entry";
+export type { JournalEntry, JournalLine, PaymentMethod, SaleDeliveryInput } from "./journal-entry";
+export { installmentSaleAmounts, InvalidInstallmentSaleError } from "./installment-sale";
+export type { InstallmentSaleAmounts } from "./installment-sale";
 export { balanceOf, isBalanced, loanPrincipalBalance, summarize, trialBalance } from "./ledger";
 export type { LedgerSummary, TrialBalanceRow } from "./ledger";
 export {

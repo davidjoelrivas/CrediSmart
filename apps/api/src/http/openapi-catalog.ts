@@ -1,3 +1,4 @@
+import { deliverSaleRequest, installmentSaleRequest, productRequest, updateProductRequest } from "@app/contracts";
 import { requestModuleRequest, setBusinessTypeRequest, setDisplayNameRequest, setModulePriceRequest, setModulesRequest } from "@app/contracts";
 import {
   createApiKeyRequest,
@@ -154,6 +155,11 @@ export const ROUTE_DOCS: Record<string, RouteDoc> = {
   "GET /api/v1/loans/:id/settlement": { tag: "Préstamos", summary: "Cuánto cuesta cancelar hoy (liquidación anticipada)" },
   "POST /api/v1/loans/:id/settle": { tag: "Préstamos", summary: "Liquidar el préstamo antes de tiempo", body: settleLoanRequest },
   "POST /api/v1/loans/:id/extend": { tag: "Préstamos", summary: "Reprogramar las cuotas pendientes", body: extendLoanRequest },
+  "GET /api/v1/catalog/products": { tag: "Catálogo y venta a plazos", summary: "Los artículos del negocio con su precio y cuántas veces se vendieron" },
+  "POST /api/v1/catalog/products": { tag: "Catálogo y venta a plazos", summary: "Agregar un artículo al catálogo (no es inventario: sin existencias ni costo)", body: productRequest },
+  "PATCH /api/v1/catalog/products/:id": { tag: "Catálogo y venta a plazos", summary: "Cambiar nombre, código o precio, o desactivar un artículo (las ventas hechas no cambian)", body: updateProductRequest },
+  "POST /api/v1/catalog/sales": { tag: "Catálogo y venta a plazos", summary: "Vender a plazos: precio menos prima es el capital del crédito (la tasa puede ser 0 %)", body: installmentSaleRequest },
+  "POST /api/v1/loans/:id/deliver": { tag: "Catálogo y venta a plazos", summary: "Entregar el artículo de una venta a plazos (no saca dinero de caja; registra la prima)", body: deliverSaleRequest },
   "POST /api/v1/loans/:id/disburse": { tag: "Préstamos", summary: "Entregar el dinero (exige contrato firmado y dinero en caja)", body: disburseLoanRequest },
   "GET /api/v1/loans/:id/signed-contracts": { tag: "Documentos", summary: "Contratos firmados del préstamo" },
   "POST /api/v1/loans/:id/signed-contracts": { tag: "Documentos", summary: "Subir el contrato firmado", body: uploadWithoutKind },

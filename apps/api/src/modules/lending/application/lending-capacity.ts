@@ -11,8 +11,10 @@ export interface LendingCapacity {
 
 export async function lendingCapacity(repositories: Repositories, organizationId: string): Promise<LendingCapacity> {
   const cash = summarize(await repositories.ledger.entriesOf(organizationId)).cash;
+  // Una venta a plazos sin entregar no compromete efectivo: al entregarla no sale dinero de caja.
+  const sales = await repositories.installmentSales.undeliveredLoanIds(organizationId);
   const committed = (await repositories.loans.listByOrganization(organizationId))
-    .filter((loan) => loan.status === "PENDING_SIGNATURE")
+    .filter((loan) => loan.status === "PENDING_SIGNATURE" && !sales.has(loan.id))
     .reduce((sum, loan) => sum.add(loan.terms.principal), Money.zero());
   return { cash, committed, available: cash.subtract(committed) };
 }

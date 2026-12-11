@@ -101,6 +101,35 @@ export function disbursementEntry(input: DisbursementInput): JournalEntry {
   });
 }
 
+export interface SaleDeliveryInput {
+  date: string;
+  loanId: string;
+  /** Lo que queda por cobrar en cuotas (precio menos prima): entra a la cartera. */
+  financed: Money;
+  /** La prima que se cobra al entregar; puede ser cero. */
+  downPayment: Money;
+  /** Cómo se cobró la prima (solo importa si es mayor que cero). */
+  downPaymentMethod: PaymentMethod;
+}
+
+/**
+ * Entrega de un artículo vendido a plazos (casa comercial). NO sale dinero de caja: entra a la cartera lo que se cobrará en cuotas,
+ * entra a caja o bancos la prima, y el precio completo es ingreso por ventas a plazos (4103). El interés se reconoce al cobrar las
+ * cuotas, igual que en un préstamo. No hay inventario: el costo del artículo no se registra aquí.
+ */
+export function saleDeliveryEntry(input: SaleDeliveryInput): JournalEntry {
+  const price = input.financed.add(input.downPayment);
+  return createJournalEntry({
+    date: input.date,
+    description: `Entrega de la venta a plazos ${input.loanId}`,
+    lines: [
+      debitLine(ACCOUNT_CODES.LOAN_PORTFOLIO, input.financed, input.loanId),
+      ...(input.downPayment.isZero() ? [] : [debitLine(cashOrBankAccount(input.downPaymentMethod), input.downPayment, input.loanId)]),
+      creditLine(ACCOUNT_CODES.INSTALLMENT_SALES_INCOME, price, input.loanId),
+    ],
+  });
+}
+
 export interface PaymentEntryInput {
   date: string;
   loanId: string;

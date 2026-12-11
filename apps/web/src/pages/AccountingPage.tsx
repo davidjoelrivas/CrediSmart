@@ -102,6 +102,7 @@ function Summary({ report }: { report: AccountingReportView }) {
             <tbody>
               {line("Intereses cobrados", income.interestCents)}
               {line("Mora cobrada", income.lateFeeCents)}
+              {income.installmentSalesCents > 0 ? line("Ventas a plazos (precio de lo entregado)", income.installmentSalesCents) : null}
               {line("Pérdida por incobrables", -income.badDebtCents)}
               {line("Gastos operativos", -income.operatingCents)}
               {line("Utilidad del periodo", income.netIncomeCents, true)}

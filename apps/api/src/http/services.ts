@@ -44,6 +44,7 @@ import type { Logout } from "../modules/identity/application/logout";
 import type { TwoFactorRepository, UserRepository } from "../modules/identity/application/ports";
 import type { AccrueLateFees } from "../modules/lending/application/accrue-late-fees";
 import type { ApproveLoan } from "../modules/lending/application/approve-loan";
+import type { CreateInstallmentSale, DeliverSale, ProductCatalog } from "../modules/catalog/application/catalog-use-cases";
 import type { ContractQueries } from "../modules/lending/application/contract-queries";
 import type { DisburseLoan } from "../modules/lending/application/disburse-loan";
 import type { ExtendLoan } from "../modules/lending/application/extend-loan";
@@ -142,6 +143,9 @@ export interface Services {
   borrowerQueries: BorrowerQueries;
   simulateLoan: SimulateLoan;
   approveLoan: ApproveLoan;
+  productCatalog: ProductCatalog;
+  createInstallmentSale: CreateInstallmentSale;
+  deliverSale: DeliverSale;
   disburseLoan: DisburseLoan;
   writeOffLoan: WriteOffLoan;
   cancellationQueries: CancellationQueries;

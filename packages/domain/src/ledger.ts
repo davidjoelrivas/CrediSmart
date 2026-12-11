@@ -76,9 +76,11 @@ export interface LedgerSummary {
   totalCapital: Money;
   interestIncome: Money;
   lateFeeIncome: Money;
+  /** Precio de lo vendido a plazos (casas comerciales), al entregarlo. */
+  installmentSalesIncome: Money;
   badDebtExpense: Money;
   operatingExpense: Money;
-  /** Intereses y mora cobrados menos pérdidas y gastos. */
+  /** Intereses, mora y ventas a plazos menos pérdidas y gastos. */
   netIncome: Money;
 }
 
@@ -92,6 +94,7 @@ export function summarize(
   const portfolio = balance(ACCOUNT_CODES.LOAN_PORTFOLIO);
   const interestIncome = balance(ACCOUNT_CODES.INTEREST_INCOME);
   const lateFeeIncome = balance(ACCOUNT_CODES.LATE_FEE_INCOME);
+  const installmentSalesIncome = balance(ACCOUNT_CODES.INSTALLMENT_SALES_INCOME);
   const badDebtExpense = balance(ACCOUNT_CODES.BAD_DEBT_EXPENSE);
   const operatingExpense = balance(ACCOUNT_CODES.OPERATING_EXPENSE);
 
@@ -101,8 +104,9 @@ export function summarize(
     totalCapital: cash.add(portfolio),
     interestIncome,
     lateFeeIncome,
+    installmentSalesIncome,
     badDebtExpense,
     operatingExpense,
-    netIncome: interestIncome.add(lateFeeIncome).subtract(badDebtExpense).subtract(operatingExpense),
+    netIncome: interestIncome.add(lateFeeIncome).add(installmentSalesIncome).subtract(badDebtExpense).subtract(operatingExpense),
   };
 }

@@ -78,6 +78,9 @@ export const BORROWER_STATUS_LABELS: Record<string, string> = {
 export const AUDIT_ACTION_LABELS: Record<string, string> = {
   LOAN_APPROVED: "Préstamo aprobado",
   LOAN_DISBURSED: "Préstamo desembolsado",
+  SALE_DELIVERED: "Artículo entregado",
+  PRODUCT_CREATED: "Artículo agregado al catálogo",
+  PRODUCT_UPDATED: "Artículo modificado",
   PAYMENT_REGISTERED: "Pago registrado",
   PAYMENT_REVERSED: "Pago revertido",
   LOAN_EXTENDED: "Prórroga de cuotas",
