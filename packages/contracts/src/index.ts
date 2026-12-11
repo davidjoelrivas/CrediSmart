@@ -224,11 +224,42 @@ export const productRequest = z.object({
   /** Código interno del negocio (opcional). */
   sku: text(40).optional(),
   priceCents: positiveCents.max(10_000_000_000, "El precio es demasiado alto"),
+  /** Lo que le cuesta el artículo al negocio (opcional; null o ausente = no lo sabe). Sirve para el margen. */
+  costCents: cents.min(0, "El costo no puede ser negativo").max(10_000_000_000, "El costo es demasiado alto").nullable().optional(),
+  /** Si el negocio lleva existencias de este artículo: sin existencias no se puede vender. */
+  trackStock: z.boolean().optional(),
 });
 export type ProductRequest = z.infer<typeof productRequest>;
 
 export const updateProductRequest = productRequest.partial().extend({ active: z.boolean().optional() });
 export type UpdateProductRequest = z.infer<typeof updateProductRequest>;
+
+export const STOCK_MOVEMENT_KINDS = ["RECEIPT", "SALE", "ADJUSTMENT"] as const;
+export type StockMovementKind = (typeof STOCK_MOVEMENT_KINDS)[number];
+export const STOCK_MOVEMENT_LABELS: Record<StockMovementKind, string> = { RECEIPT: "Entrada", SALE: "Venta entregada", ADJUSTMENT: "Ajuste" };
+
+/**
+ * Mover las existencias a mano: una entrada (llegó mercadería) o un ajuste (conteo, daño, pérdida), que puede sumar o restar y exige
+ * un motivo. Las salidas por venta las hace solo el sistema al entregar el artículo.
+ */
+export const stockMovementRequest = z
+  .object({
+    kind: z.enum(["RECEIPT", "ADJUSTMENT"]),
+    units: z.number().int("Escribe unidades enteras").min(-1_000_000).max(1_000_000),
+    note: text(200).optional(),
+  })
+  .superRefine((value, ctx) => {
+    if (value.units === 0) {
+      ctx.addIssue({ code: "custom", path: ["units"], message: "Las unidades no pueden ser cero" });
+    }
+    if (value.kind === "RECEIPT" && value.units < 0) {
+      ctx.addIssue({ code: "custom", path: ["units"], message: "Una entrada suma: para restar usa un ajuste" });
+    }
+    if (value.kind === "ADJUSTMENT" && (value.note ?? "").trim().length < 3) {
+      ctx.addIssue({ code: "custom", path: ["note"], message: "Explica el motivo del ajuste (mínimo 3 letras)" });
+    }
+  });
+export type StockMovementRequest = z.infer<typeof stockMovementRequest>;
 
 /** Vender a plazos un artículo del catálogo: lo financiado es el precio menos la prima. La tasa puede ser 0 %. */
 export const installmentSaleRequest = z.object({

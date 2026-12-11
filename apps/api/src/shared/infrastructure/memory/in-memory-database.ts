@@ -34,8 +34,8 @@ import type {
 import type { Loan } from "../../../modules/lending/domain/loan";
 import type { Guarantor } from "../../../modules/lending/domain/guarantor";
 import type { BorrowerReference } from "../../../modules/borrowers/domain/reference";
-import type { InstallmentSaleRepository, ProductRepository } from "../../../modules/catalog/application/ports";
-import type { InstallmentSale, Product } from "../../../modules/catalog/domain/catalog";
+import type { InstallmentSaleRepository, ProductRepository, StockMovementRepository } from "../../../modules/catalog/application/ports";
+import type { InstallmentSale, Product, SoldSummary, StockMovement } from "../../../modules/catalog/domain/catalog";
 import type { PayrollRepository } from "../../../modules/payroll/application/ports";
 import type { AppliedDeduction, PayrollDeductionRecord, PayrollRunSummary } from "../../../modules/payroll/domain/payroll";
 import type { Clock, IdGenerator, UnitOfWork } from "../../application/ports";
@@ -63,6 +63,7 @@ interface State {
   receiptCounters: Map<string, number>;
   products: Product[];
   installmentSales: InstallmentSale[];
+  stockMovements: StockMovement[];
   payrollDeductions: Array<PayrollDeductionRecord & { createdAt: string }>;
 }
 
@@ -89,6 +90,7 @@ function emptyState(): State {
     receiptCounters: new Map(),
     products: [],
     installmentSales: [],
+    stockMovements: [],
     payrollDeductions: [],
   };
 }
@@ -116,6 +118,7 @@ function copyOf(state: State): State {
     receiptCounters: new Map(state.receiptCounters),
     products: [...state.products],
     installmentSales: [...state.installmentSales],
+    stockMovements: [...state.stockMovements],
     payrollDeductions: [...state.payrollDeductions],
   };
 }
@@ -156,6 +159,7 @@ export class InMemoryDatabase {
       audit: new InMemoryAuditLog(this),
       products: new InMemoryProductRepository(this),
       installmentSales: new InMemoryInstallmentSaleRepository(this),
+      stockMovements: new InMemoryStockMovementRepository(this),
       payroll: new InMemoryPayrollRepository(this),
     };
   }
@@ -799,6 +803,13 @@ class InMemoryProductRepository implements ProductRepository {
     }
     return counts;
   }
+
+  async adjustStock(organizationId: string, id: string, change: number): Promise<number | null> {
+    const found = this.database.state.products.find((item) => item.organizationId === organizationId && item.id === id);
+    if (!found || found.stockUnits + change < 0) return null;
+    this.database.state.products = this.database.state.products.map((item) => (item === found ? { ...item, stockUnits: item.stockUnits + change } : item));
+    return found.stockUnits + change;
+  }
 }
 
 class InMemoryInstallmentSaleRepository implements InstallmentSaleRepository {
@@ -815,6 +826,46 @@ class InMemoryInstallmentSaleRepository implements InstallmentSaleRepository {
 
   async undeliveredLoanIds(organizationId: string): Promise<Set<string>> {
     return new Set(this.database.state.installmentSales.filter((item) => item.organizationId === organizationId && item.deliveredOn === null).map((item) => item.loanId));
+  }
+
+  async pendingDeliveriesByProduct(organizationId: string): Promise<Map<string, number>> {
+    const counts = new Map<string, number>();
+    for (const sale of this.database.state.installmentSales.filter((item) => item.organizationId === organizationId && item.deliveredOn === null)) {
+      counts.set(sale.productId, (counts.get(sale.productId) ?? 0) + 1);
+    }
+    return counts;
+  }
+
+  async soldSummaryByProduct(organizationId: string): Promise<SoldSummary[]> {
+    const byProduct = new Map<string, SoldSummary>();
+    for (const sale of this.database.state.installmentSales.filter((item) => item.organizationId === organizationId && item.deliveredOn !== null)) {
+      const current = byProduct.get(sale.productId) ?? { productId: sale.productId, units: 0, revenueCents: 0, costCents: 0, unitsWithCost: 0, revenueWithCostCents: 0 };
+      current.units += 1;
+      current.revenueCents += sale.priceCents;
+      if (sale.costCents !== null) {
+        current.costCents += sale.costCents;
+        current.unitsWithCost += 1;
+        current.revenueWithCostCents += sale.priceCents;
+      }
+      byProduct.set(sale.productId, current);
+    }
+    return [...byProduct.values()];
+  }
+}
+
+class InMemoryStockMovementRepository implements StockMovementRepository {
+  constructor(private readonly database: InMemoryDatabase) {}
+
+  async append(movement: StockMovement): Promise<void> {
+    this.database.state.stockMovements = [...this.database.state.stockMovements, { ...movement }];
+  }
+
+  async listByProduct(organizationId: string, productId: string, limit: number): Promise<(StockMovement & { loanCode: string | null })[]> {
+    return this.database.state.stockMovements
+      .filter((item) => item.organizationId === organizationId && item.productId === productId)
+      .reverse()
+      .slice(0, limit)
+      .map((item) => ({ ...item, loanCode: item.loanId ? (this.database.state.loans.get(loanKey(organizationId, item.loanId))?.code ?? null) : null }));
   }
 }
 

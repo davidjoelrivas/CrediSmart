@@ -19,7 +19,7 @@ import {
 } from "../../../modules/collections/infrastructure/postgres/postgres-receipt-repository";
 import { PostgresLoanRepository } from "../../../modules/lending/infrastructure/postgres/postgres-loan-repository";
 import { PostgresLoanCodeSequence } from "../../../modules/lending/infrastructure/postgres/postgres-loan-support";
-import { PostgresInstallmentSaleRepository, PostgresProductRepository } from "../../../modules/catalog/infrastructure/postgres/postgres-catalog-repositories";
+import { PostgresInstallmentSaleRepository, PostgresProductRepository, PostgresStockMovementRepository } from "../../../modules/catalog/infrastructure/postgres/postgres-catalog-repositories";
 import { PostgresPayrollRepository } from "../../../modules/payroll/infrastructure/postgres/postgres-payroll-repository";
 import type { UnitOfWork } from "../../application/ports";
 import type { Repositories } from "../../application/repositories";
@@ -74,6 +74,7 @@ export class PostgresDatabase {
       audit: new PostgresAuditLog(executor),
       products: new PostgresProductRepository(executor),
       installmentSales: new PostgresInstallmentSaleRepository(executor),
+      stockMovements: new PostgresStockMovementRepository(executor),
       payroll: new PostgresPayrollRepository(executor),
     };
   }

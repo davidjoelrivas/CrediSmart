@@ -1,5 +1,5 @@
 import { PLATFORM_ORGANIZATION_ID } from "../shared/application/platform";
-import { CreateInstallmentSale, DeliverSale, ProductCatalog } from "../modules/catalog/application/catalog-use-cases";
+import { CatalogReport, CreateInstallmentSale, DeliverSale, ProductCatalog, StockKeeper } from "../modules/catalog/application/catalog-use-cases";
 import { ApplyPayroll, PayrollQueries } from "../modules/payroll/application/payroll-use-cases";
 import { BillingAdmin, MySubscription } from "../modules/billing/application/billing-use-cases";
 import { SubscriptionNotices } from "../modules/billing/application/notices";
@@ -220,7 +220,9 @@ export function createMemoryServices(
     approveLoan: harness.approveLoan,
     productCatalog: new ProductCatalog({ unitOfWork: harness.unitOfWork, clock: harness.clock, ids }),
     createInstallmentSale: new CreateInstallmentSale({ unitOfWork: harness.unitOfWork, approveLoan: harness.approveLoan }),
-    deliverSale: new DeliverSale({ unitOfWork: harness.unitOfWork, clock: harness.clock }),
+    deliverSale: new DeliverSale({ unitOfWork: harness.unitOfWork, clock: harness.clock, ids }),
+    stockKeeper: new StockKeeper({ unitOfWork: harness.unitOfWork, clock: harness.clock, ids }),
+    catalogReport: new CatalogReport({ unitOfWork: harness.unitOfWork }),
     payrollQueries: new PayrollQueries({ unitOfWork: harness.unitOfWork, clock: harness.clock }),
     applyPayroll: new ApplyPayroll({ unitOfWork: harness.unitOfWork, clock: harness.clock, registerPayment: harness.registerPayment }),
     disburseLoan: harness.disburseLoan,

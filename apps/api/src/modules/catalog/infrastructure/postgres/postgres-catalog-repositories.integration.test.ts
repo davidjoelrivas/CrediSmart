@@ -5,16 +5,18 @@ import { runStatement, selectRows } from "../../../../shared/infrastructure/post
 import { newUuidV7 } from "../../../../shared/infrastructure/postgres/uuid";
 import { seedOrganization, testDatabaseConfig } from "../../../../testing/postgres/test-database";
 import type { InstallmentSale, Product } from "../../domain/catalog";
-import { PostgresInstallmentSaleRepository, PostgresProductRepository } from "./postgres-catalog-repositories";
+import { PostgresInstallmentSaleRepository, PostgresProductRepository, PostgresStockMovementRepository } from "./postgres-catalog-repositories";
 
 let pool: Pool;
 let products: PostgresProductRepository;
 let sales: PostgresInstallmentSaleRepository;
+let movements: PostgresStockMovementRepository;
 
 beforeAll(() => {
   pool = createPool(testDatabaseConfig());
   products = new PostgresProductRepository(pool);
   sales = new PostgresInstallmentSaleRepository(pool);
+  movements = new PostgresStockMovementRepository(pool);
 });
 
 afterAll(async () => {
@@ -22,7 +24,7 @@ afterAll(async () => {
 });
 
 function productOf(organizationId: string, overrides: Partial<Product> = {}): Product {
-  return { id: newUuidV7(), organizationId, name: "Refrigeradora de 14 pies", sku: `REF-${newUuidV7().slice(-6)}`, priceCents: 1_800_000, active: true, ...overrides };
+  return { id: newUuidV7(), organizationId, name: "Refrigeradora de 14 pies", sku: `REF-${newUuidV7().slice(-6)}`, priceCents: 1_800_000, active: true, costCents: null, trackStock: false, stockUnits: 0, ...overrides };
 }
 
 /** Un crédito aprobado (todavía sin entregar) que sirve de base a la venta. */
@@ -49,6 +51,8 @@ function saleOf(product: Product, loanId: string, overrides: Partial<Installment
     financedCents: 1_500_000,
     deliveredOn: null,
     downPaymentMethod: null,
+    costCents: null,
+    stockDiscounted: false,
     ...overrides,
   };
 }
@@ -158,5 +162,91 @@ describe("PostgresInstallmentSaleRepository", () => {
       { relname: "installment_sales", relrowsecurity: true },
       { relname: "products", relrowsecurity: true },
     ]);
+  });
+});
+
+describe("existencias, costo y margen (migración 0039)", () => {
+  it("guarda el costo y si lleva existencias, pero guardar un artículo no pisa sus existencias", async () => {
+    const { organizationId } = await seedOrganization(pool);
+    const product = productOf(organizationId, { costCents: 1_300_000, trackStock: true });
+    await products.save(product);
+    expect(await products.adjustStock(organizationId, product.id, 5)).toBe(5);
+
+    // Quien guarda con una copia vieja (stockUnits: 0) no debe borrar lo que otro registró.
+    await products.save({ ...product, priceCents: 1_850_000 });
+
+    expect(await products.findById(organizationId, product.id)).toMatchObject({ costCents: 1_300_000, trackStock: true, stockUnits: 5, priceCents: 1_850_000 });
+  });
+
+  it("las existencias no bajan de cero: la base lo impide aunque dos entregas lo intenten a la vez", async () => {
+    const { organizationId } = await seedOrganization(pool);
+    const product = productOf(organizationId, { trackStock: true });
+    await products.save(product);
+    await products.adjustStock(organizationId, product.id, 1);
+
+    const results = await Promise.all([products.adjustStock(organizationId, product.id, -1), products.adjustStock(organizationId, product.id, -1), products.adjustStock(organizationId, product.id, -1)]);
+
+    expect(results.filter((value) => value === 0)).toHaveLength(1);
+    expect(results.filter((value) => value === null)).toHaveLength(2);
+    expect((await products.findById(organizationId, product.id))!.stockUnits).toBe(0);
+    expect(await products.adjustStock(organizationId, newUuidV7(), 1)).toBeNull();
+    await expect(runStatement(pool, "UPDATE products SET stock_units = -1 WHERE id = $1", [product.id])).rejects.toThrow(/ck_products_stock/);
+  });
+
+  it("el historial de existencias solo se agrega, con su crédito y sin repetir una venta", async () => {
+    const { organizationId, borrowerId } = await seedOrganization(pool);
+    const product = productOf(organizationId, { trackStock: true });
+    await products.save(product);
+    const loanId = await approvedLoan(organizationId, borrowerId);
+    const base = { organizationId, productId: product.id, actorId: null, occurredOn: "2026-12-11" } as const;
+
+    await movements.append({ ...base, id: newUuidV7(), kind: "RECEIPT", units: 3, loanId: null, note: "Llegó el pedido" });
+    await movements.append({ ...base, id: newUuidV7(), kind: "SALE", units: -1, loanId, note: null });
+
+    const list = await movements.listByProduct(organizationId, product.id, 10);
+    expect(list.map((item) => [item.kind, item.units])).toEqual([["SALE", -1], ["RECEIPT", 3]]);
+    expect(list[0]!.loanCode).toMatch(/^V-/);
+    await expect(movements.append({ ...base, id: newUuidV7(), kind: "SALE", units: -1, loanId, note: null })).rejects.toThrow(/uq_stock_movements_sale/);
+    await expect(runStatement(pool, "UPDATE stock_movements SET units = 9 WHERE organization_id = $1", [organizationId])).rejects.toThrow();
+    await expect(runStatement(pool, "DELETE FROM stock_movements WHERE organization_id = $1", [organizationId])).rejects.toThrow();
+  });
+
+  it("la base rechaza movimientos incoherentes: entrada que resta, venta sin crédito, ajuste sin motivo", async () => {
+    const { organizationId } = await seedOrganization(pool);
+    const product = productOf(organizationId, { trackStock: true });
+    await products.save(product);
+    const base = { organizationId, productId: product.id, actorId: null, occurredOn: "2026-12-11" } as const;
+
+    await expect(movements.append({ ...base, id: newUuidV7(), kind: "RECEIPT", units: -2, loanId: null, note: null })).rejects.toThrow(/ck_stock_movements_units/);
+    await expect(movements.append({ ...base, id: newUuidV7(), kind: "SALE", units: -1, loanId: null, note: null })).rejects.toThrow(/ck_stock_movements_loan/);
+    await expect(movements.append({ ...base, id: newUuidV7(), kind: "ADJUSTMENT", units: -1, loanId: null, note: null })).rejects.toThrow(/ck_stock_movements_note/);
+    await expect(movements.append({ ...base, id: newUuidV7(), kind: "ADJUSTMENT", units: 0, loanId: null, note: "nada" })).rejects.toThrow(/ck_stock_movements_units/);
+  });
+
+  it("resume lo entregado con su costo fijo y deja aparte lo que no tenía costo; una venta sin entregar no cuenta", async () => {
+    const { organizationId, borrowerId } = await seedOrganization(pool);
+    const product = productOf(organizationId);
+    await products.save(product);
+    const deliveredWithCost = await approvedLoan(organizationId, borrowerId);
+    const deliveredNoCost = await approvedLoan(organizationId, borrowerId);
+    const pending = await approvedLoan(organizationId, borrowerId);
+    await sales.save(saleOf(product, deliveredWithCost, { deliveredOn: "2026-12-11", downPaymentMethod: "CASH", costCents: 1_300_000, stockDiscounted: true }));
+    await sales.save(saleOf(product, deliveredNoCost, { deliveredOn: "2026-12-11", downPaymentMethod: "CASH" }));
+    await sales.save(saleOf(product, pending));
+
+    expect(await sales.soldSummaryByProduct(organizationId)).toEqual([
+      { productId: product.id, units: 2, revenueCents: 3_600_000, costCents: 1_300_000, unitsWithCost: 1, revenueWithCostCents: 1_800_000 },
+    ]);
+    expect((await sales.pendingDeliveriesByProduct(organizationId)).get(product.id)).toBe(1);
+    expect(await sales.findByLoan(organizationId, deliveredWithCost)).toMatchObject({ costCents: 1_300_000, stockDiscounted: true });
+  });
+
+  it("una venta sin entregar no puede traer costo ni descuento de existencias", async () => {
+    const { organizationId, borrowerId } = await seedOrganization(pool);
+    const product = productOf(organizationId);
+    await products.save(product);
+    const loanId = await approvedLoan(organizationId, borrowerId);
+
+    await expect(sales.save(saleOf(product, loanId, { costCents: 5, stockDiscounted: true }))).rejects.toThrow(/ck_installment_sales_inventory_delivered/);
   });
 });

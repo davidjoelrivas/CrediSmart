@@ -5822,7 +5822,7 @@
         "tags": [
           "Catálogo y venta a plazos"
         ],
-        "summary": "Los artículos del negocio con su precio y cuántas veces se vendieron",
+        "summary": "Los artículos del negocio con su precio, costo, existencias y cuántas veces se vendieron",
         "description": "Requiere sesión y el permiso `catalog:read`.",
         "operationId": "GET_api_v1_catalog_products",
         "parameters": [],
@@ -5915,7 +5915,7 @@
         "tags": [
           "Catálogo y venta a plazos"
         ],
-        "summary": "Agregar un artículo al catálogo (no es inventario: sin existencias ni costo)",
+        "summary": "Agregar un artículo al catálogo (con costo y control de existencias opcionales)",
         "description": "Requiere sesión y el permiso `catalog:manage`.",
         "operationId": "POST_api_v1_catalog_products",
         "parameters": [],
@@ -6023,6 +6023,21 @@
                     "type": "integer",
                     "exclusiveMinimum": 0,
                     "maximum": 10000000000
+                  },
+                  "costCents": {
+                    "anyOf": [
+                      {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 10000000000
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "trackStock": {
+                    "type": "boolean"
                   }
                 },
                 "required": [
@@ -6040,7 +6055,7 @@
         "tags": [
           "Catálogo y venta a plazos"
         ],
-        "summary": "Cambiar nombre, código o precio, o desactivar un artículo (las ventas hechas no cambian)",
+        "summary": "Cambiar nombre, código, precio, costo o control de existencias, o desactivar un artículo (las ventas hechas no cambian)",
         "description": "Requiere sesión y el permiso `catalog:manage`.",
         "operationId": "PATCH_api_v1_catalog_products_id",
         "parameters": [
@@ -6158,6 +6173,21 @@
                     "exclusiveMinimum": 0,
                     "maximum": 10000000000
                   },
+                  "costCents": {
+                    "anyOf": [
+                      {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 10000000000
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "trackStock": {
+                    "type": "boolean"
+                  },
                   "active": {
                     "type": "boolean"
                   }
@@ -6166,6 +6196,341 @@
             }
           }
         }
+      }
+    },
+    "/api/v1/catalog/products/{id}/movements": {
+      "get": {
+        "tags": [
+          "Catálogo y venta a plazos"
+        ],
+        "summary": "El historial de existencias de un artículo, los más recientes primero",
+        "description": "Requiere sesión y el permiso `catalog:read`.",
+        "operationId": "GET_api_v1_catalog_products_id_movements",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "responses": {
+          "400": {
+            "description": "Datos con formato inválido",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sin sesión o sesión vencida",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Sin permiso para esto",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No existe (o es de otro negocio)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflicto con el estado actual",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Regla de negocio no cumplida (el mensaje dice cuál)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Demasiadas solicitudes",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "2XX": {
+            "description": "Correcto",
+            "content": {
+              "application/json": {}
+            }
+          }
+        },
+        "x-permission": "catalog:read"
+      }
+    },
+    "/api/v1/catalog/products/{id}/stock": {
+      "post": {
+        "tags": [
+          "Catálogo y venta a plazos"
+        ],
+        "summary": "Registrar una entrada de mercadería o un ajuste de existencias (el ajuste exige motivo y nunca deja menos de cero)",
+        "description": "Requiere sesión y el permiso `catalog:manage`.",
+        "operationId": "POST_api_v1_catalog_products_id_stock",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "responses": {
+          "400": {
+            "description": "Datos con formato inválido",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sin sesión o sesión vencida",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Sin permiso para esto",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No existe (o es de otro negocio)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflicto con el estado actual",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Regla de negocio no cumplida (el mensaje dice cuál)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Demasiadas solicitudes",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "2XX": {
+            "description": "Correcto",
+            "content": {
+              "application/json": {}
+            }
+          }
+        },
+        "x-permission": "catalog:manage",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "kind": {
+                    "type": "string",
+                    "enum": [
+                      "RECEIPT",
+                      "ADJUSTMENT"
+                    ]
+                  },
+                  "units": {
+                    "type": "integer",
+                    "minimum": -1000000,
+                    "maximum": 1000000
+                  },
+                  "note": {
+                    "type": "string",
+                    "maxLength": 200
+                  }
+                },
+                "required": [
+                  "kind",
+                  "units"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/catalog/report": {
+      "get": {
+        "tags": [
+          "Catálogo y venta a plazos"
+        ],
+        "summary": "Costo y margen de lo vendido y entregado, y lo que vale la bodega al costo",
+        "description": "Requiere sesión y el permiso `catalog:read`.",
+        "operationId": "GET_api_v1_catalog_report",
+        "parameters": [],
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "responses": {
+          "400": {
+            "description": "Datos con formato inválido",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sin sesión o sesión vencida",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Sin permiso para esto",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No existe (o es de otro negocio)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflicto con el estado actual",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Regla de negocio no cumplida (el mensaje dice cuál)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Demasiadas solicitudes",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "2XX": {
+            "description": "Correcto",
+            "content": {
+              "application/json": {}
+            }
+          }
+        },
+        "x-permission": "catalog:read"
       }
     },
     "/api/v1/catalog/sales": {

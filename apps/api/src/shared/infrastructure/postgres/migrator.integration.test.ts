@@ -84,9 +84,10 @@ describe("runMigrations", () => {
       "0036_catalog_and_installment_sales.sql",
       "0037_payroll_deductions.sql",
       "0038_module_billing.sql",
+      "0039_inventory_and_cost.sql",
     ]);
     expect(second.applied).toEqual([]);
-    expect(second.alreadyApplied).toHaveLength(38);
+    expect(second.alreadyApplied).toHaveLength(39);
   });
 
   it("crea todas las tablas del esquema", async () => {
@@ -136,6 +137,7 @@ describe("runMigrations", () => {
         "receipts",
         "schema_migrations",
         "sessions",
+        "stock_movements",
         "subscription_invoices",
         "subscription_payment_notices",
         "two_factor_backup_codes",

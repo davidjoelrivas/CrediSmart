@@ -1,4 +1,4 @@
-import { deliverSaleRequest, installmentSaleRequest, productRequest, updateProductRequest } from "@app/contracts";
+import { deliverSaleRequest, installmentSaleRequest, productRequest, stockMovementRequest, updateProductRequest } from "@app/contracts";
 import { applyPayrollRequest, payrollQuery } from "@app/contracts";
 import { requestModuleRequest, setBillingModelRequest, setBusinessTypeRequest, setDisplayNameRequest, setModulePriceRequest, setModulesRequest } from "@app/contracts";
 import {
@@ -156,9 +156,12 @@ export const ROUTE_DOCS: Record<string, RouteDoc> = {
   "GET /api/v1/loans/:id/settlement": { tag: "Préstamos", summary: "Cuánto cuesta cancelar hoy (liquidación anticipada)" },
   "POST /api/v1/loans/:id/settle": { tag: "Préstamos", summary: "Liquidar el préstamo antes de tiempo", body: settleLoanRequest },
   "POST /api/v1/loans/:id/extend": { tag: "Préstamos", summary: "Reprogramar las cuotas pendientes", body: extendLoanRequest },
-  "GET /api/v1/catalog/products": { tag: "Catálogo y venta a plazos", summary: "Los artículos del negocio con su precio y cuántas veces se vendieron" },
-  "POST /api/v1/catalog/products": { tag: "Catálogo y venta a plazos", summary: "Agregar un artículo al catálogo (no es inventario: sin existencias ni costo)", body: productRequest },
-  "PATCH /api/v1/catalog/products/:id": { tag: "Catálogo y venta a plazos", summary: "Cambiar nombre, código o precio, o desactivar un artículo (las ventas hechas no cambian)", body: updateProductRequest },
+  "GET /api/v1/catalog/products": { tag: "Catálogo y venta a plazos", summary: "Los artículos del negocio con su precio, costo, existencias y cuántas veces se vendieron" },
+  "POST /api/v1/catalog/products": { tag: "Catálogo y venta a plazos", summary: "Agregar un artículo al catálogo (con costo y control de existencias opcionales)", body: productRequest },
+  "PATCH /api/v1/catalog/products/:id": { tag: "Catálogo y venta a plazos", summary: "Cambiar nombre, código, precio, costo o control de existencias, o desactivar un artículo (las ventas hechas no cambian)", body: updateProductRequest },
+  "POST /api/v1/catalog/products/:id/stock": { tag: "Catálogo y venta a plazos", summary: "Registrar una entrada de mercadería o un ajuste de existencias (el ajuste exige motivo y nunca deja menos de cero)", body: stockMovementRequest },
+  "GET /api/v1/catalog/products/:id/movements": { tag: "Catálogo y venta a plazos", summary: "El historial de existencias de un artículo, los más recientes primero" },
+  "GET /api/v1/catalog/report": { tag: "Catálogo y venta a plazos", summary: "Costo y margen de lo vendido y entregado, y lo que vale la bodega al costo" },
   "POST /api/v1/catalog/sales": { tag: "Catálogo y venta a plazos", summary: "Vender a plazos: precio menos prima es el capital del crédito (la tasa puede ser 0 %)", body: installmentSaleRequest },
   "GET /api/v1/payroll": { tag: "Planilla de deducciones", summary: "Lo que se descuenta a cada colaborador en una fecha de pago (todo lo vencido hasta ese día)", query: payrollQuery },
   "GET /api/v1/payroll/deductions.csv": { tag: "Planilla de deducciones", summary: "La planilla en CSV para Recursos Humanos (protegido contra fórmulas)", query: payrollQuery, produces: "text/csv" },
