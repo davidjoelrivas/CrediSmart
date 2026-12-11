@@ -40,7 +40,7 @@ Hasta ahora todos los negocios tenían todas las funciones y se cobraba por plan
   - El precio refleja lo que se usa.
   - Apagar un módulo es una regla del servidor, no un menú escondido, y lo cubren pruebas (`business-profile.test.ts`, `effective-permissions.test.ts`).
 - **En contra y línea de corte:**
-  - Las facturas mensuales **siguen saliendo por plan**: «Arma tu sistema» muestra el total, pero no factura por módulo todavía.
+  - Las facturas mensuales salían por plan en esta decisión; la ADR 0017 agrega el cobro por módulos (núcleo más lo encendido) como modo que elige la plataforma por negocio.
   - El remitente del correo se completó el 2026-12-11:
     - A la **clientela** de un negocio se le escribe en su nombre: «Muebles Paz (vía CrediSmart)», con su nombre arriba y «Con tecnología de CrediSmart» al pie. Sin el módulo de marca propia se usa su nombre legal.
     - Al personal, a quien pide crédito en el mercado y a la plataforma les sigue escribiendo CrediSmart, que es con quien tratan. Así, una factura de la suscripción nunca sale a nombre del negocio.

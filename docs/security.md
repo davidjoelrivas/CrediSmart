@@ -112,6 +112,12 @@ Este documento resume cómo está protegido el sistema, ordenado según el está
   - Todo queda en la bitácora.
 - **Tabla nueva** `module_prices` con seguridad por fila activada y una política que niega el acceso directo.
 
+### Factura por módulo (2026-12-11, ADR 0017)
+- **Solo la plataforma cambia el modo de cobro** de un negocio (`PUT /platform/organizations/:id/billing-model`, con permiso `platform:manage`); queda en la bitácora con el valor anterior y el nuevo. El dueño solo lo ve.
+- **La factura es un registro que no se reescribe:** guarda el detalle del mes (`lines`) y un `CHECK` de la base impide una factura por módulos sin detalle o una por plan con detalle. Cambiar precios o módulos después no altera facturas emitidas.
+- **Sin dinero a medias:** si a una parte le falta precio no se emite la factura y se informa; nunca se factura un total incompleto.
+- Sin tablas nuevas: dos columnas en `organizations` y `subscription_invoices` (migración 0038).
+
 ### Solicitud detallada y costo del mercado (2026-12-10, ADR 0014)
 - **Datos mínimos y por rangos:** el perfil de quien pide un crédito guarda rangos (ingreso, antigüedad), no el sueldo exacto, el empleador ni nada que identifique. El negocio lo ve sin nombre, teléfono ni DNI, igual que el resto de la solicitud.
 - **Validación en las dos puntas:** el perfil se valida con Zod al recibirlo y otra vez al leerlo de la base; un `jsonb` que no cumple el esquema se trata como ausente. La base exige que sea un objeto (`CHECK jsonb_typeof`).
