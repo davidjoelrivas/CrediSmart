@@ -1,4 +1,4 @@
-import { createHmac } from "node:crypto";
+import { createHmac, randomBytes } from "node:crypto";
 import type {
   ApplicantIdentityRecord,
   DefaultAlertRecord,
@@ -9,10 +9,13 @@ import type {
   TrustRepository,
 } from "../../application/ports";
 
+/** Llave al azar por proceso: las pruebas solo necesitan que la misma cédula dé la misma huella. */
+const TEST_KEY = randomBytes(32);
+
 /** Huella y «cifrado» de prueba: misma normalización que el cifrador real (sin espacios ni guiones). */
 export class InMemoryNationalIdProtector implements NationalIdProtector {
   hash(nationalId: string): string {
-    return createHmac("sha256", "llave-de-prueba").update(nationalId.replace(/[\s-]/g, "").toUpperCase()).digest("hex");
+    return createHmac("sha256", TEST_KEY).update(nationalId.replace(/[\s-]/g, "").toUpperCase()).digest("hex");
   }
 
   encrypt(nationalId: string): Uint8Array {

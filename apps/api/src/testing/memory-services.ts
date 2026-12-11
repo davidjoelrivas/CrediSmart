@@ -149,7 +149,7 @@ export function createMemoryServices(
         status: loan.status,
         nationalIdHash: protector.hash(borrower.nationalId),
         outstandingCents: unpaid.reduce((sum, balance) => sum + outstandingOf(balance).total.toCents(), 0),
-        oldestUnpaidDueDate: unpaid.map((balance) => balance.dueDate).sort()[0] ?? null,
+        oldestUnpaidDueDate: unpaid.map((balance) => balance.dueDate).sort((a, b) => a.localeCompare(b))[0] ?? null,
         privacyConsented: borrower.privacyConsentOn !== null,
       };
     },
