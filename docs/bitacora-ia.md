@@ -565,3 +565,40 @@ Registro honesto de cómo se usó un asistente de IA (Claude Code, de Anthropic)
 - **Total:** dominio 319, contratos 33, API 680, web 400, integración 180 y herramientas 16. E2E de 42 pasos sin fallas y sin problemas de consola ni de red (corrido en local).
 - **Sin migración.**
 
+
+## 2026-12-11 (segundo bloque): planilla de deducciones para empresas (B7)
+
+- **Pedido de la persona:** «continúe con el resto que falta de implementación según el plan establecido, como senior y como full stack». Lo que faltaba del plan de 24 horas era el bloque B7, que antes se había dejado fuera por tiempo.
+- **La IA hizo (ADR 0016, migración 0037):**
+  1. **Código de empleado** en cada colaborador: opcional, único por negocio sin importar mayúsculas (en el caso de uso, con un mensaje claro, y en un índice único de la base).
+  2. **Qué se descuenta**, en el dominio puro: en cada día de pago, todo lo pendiente de las cuotas vencidas ese día o antes, nunca cuotas futuras. Una propiedad de fast-check comprueba que, al cobrarlo con el reparto de siempre, esas cuotas quedan en cero y las demás no cambian.
+  3. **Pantalla «Planilla»:** fecha de pago con atajos (hoy, 15 y fin de mes), totales por aplicar y ya aplicado, una línea por colaborador ordenada por código de empleado, y el **CSV para Recursos Humanos** con su fila de total y protección contra fórmulas.
+  4. **«Aplicar planilla»:** un pago por crédito con el mismo caso de uso de siempre (recibo con QR, asiento en Bancos y bitácora), todo en **una sola transacción**.
+     - Para eso, `RegisterPayment` se partió en `execute` y `registerWithin`, igual que la aprobación en la venta a plazos.
+     - Aplicarla dos veces no cobra de nuevo: la llave es (negocio, día de pago, crédito) y cada crédito se bloquea antes de revisarlo. Una prueba de integración aplica la misma planilla dos veces a la vez.
+     - No se aplica antes del día de pago.
+  5. **Cláusula del contrato** «Deducción por planilla» (borrador para el abogado) cuando el negocio usa la planilla. Las firmas pasan a la página siguiente si ya no caben.
+  6. **Módulo PAYROLL** (US$ 15 sugerido): encendido para empresas y apagado para los demás tipos de negocio. Ver la planilla es del dueño y del contador; aplicarla, solo del dueño.
+  7. **Ejemplo:** `db:mercado` tiene una tercera parte, **Cooperativa Empleados Copán** (plan Básico), con seis colaboradores con código de empleado, la planilla de la quincena anterior aplicada y la siguiente lista para aplicar en vivo. Si las otras dos partes ya estaban, solo carga esta.
+  8. **E2E de 43 pasos:** una empresa verificada registra un colaborador con su código, le da un crédito, abre la planilla, baja el CSV, la aplica y comprueba que aplicarla otra vez no cobra nada.
+  9. **Presentación de 27 diapositivas:** una nueva con las capturas 67 y 68. Los números quedan en 1,661 pruebas, 43 pasos y 37 migraciones, con 8 módulos. En «Lo que falta», la planilla se reemplaza por lo que de verdad falta: conectarla con el sistema de nómina de la empresa.
+- **Decisiones:**
+  - La planilla es una forma de **registrar pagos**, no un motor aparte: el reparto, los recibos y los asientos son los de siempre.
+  - Aplicarla la decide una persona. Se descartó cobrar solo por la noche, porque cobraría sin confirmar que Recursos Humanos sí descontó.
+  - Si un pago de planilla se revierte, la deducción sigue anotada y aplicar otra vez esa fecha no lo vuelve a cobrar. Lo pendiente se cobra en la planilla siguiente o con un pago normal.
+  - No se conecta con sistemas de nómina, no descuenta montos parciales ni revisa el tope legal de deducción del salario. Está escrito como limitación en la ADR.
+- **Errores atrapados durante la sesión:**
+  - El ejemplo de la cooperativa chocó con el límite del plan Prueba (3 créditos abiertos): se le asignó el plan Básico.
+  - Leer el colaborador sembrado en una prueba fallaba al descifrar un DNI hecho con bytes al azar. La planilla lee solo nombre y código (`collaboratorsByIds`), sin descifrar nada.
+  - El E2E buscaba el campo «DNI» y encontraba también la casilla del consentimiento que lo menciona; se buscó por la etiqueta exacta.
+  - Los atajos de fecha repetían la misma fecha a fin de mes; se filtraron.
+  - Un texto prometía que «si Recursos Humanos descontó menos» bastaba un pago normal, pero la planilla se aplica completa. Se corrigió el procedimiento (revertir ese pago y registrar lo real) y se agregó la prueba que lo comprueba.
+  - Dos pruebas web ajenas a la planilla fallaron por tiempo, una en cada corrida, con la cobertura y la máquina cargada. Pasan solas y en la corrida siguiente; quedan anotadas como inestables.
+- **Pruebas nuevas:** 33:
+  - dominio: 6
+  - API: 18 (una comprueba que un pago de planilla revertido no se vuelve a cobrar al aplicarla otra vez)
+  - web: 5
+  - integración: 4
+  - E2E: 1 paso más
+- **Total:** dominio 325, contratos 33, API 698, web 405, integración 184 y herramientas 16 (1,661). E2E de 43 pasos sin fallas y sin problemas de consola ni de red (corrido en local). Cobertura de líneas del proyecto: 93 %.
+- **Migración nueva:** 0037 (aditiva; apaga el módulo de planilla en los negocios que no son empresa). La aplica la persona en Supabase **antes** de fusionar.

@@ -117,7 +117,7 @@ const slides = [
     ${shot("62-catalogo-casa-comercial.png", "Catálogo de una casa comercial", "Su catálogo con precios; el menú dice «Ventas a plazos» y no «Préstamos» (datos de ejemplo)")}
     ${shot("63-venta-a-plazos.png", "Venta a plazos", "Un televisor vendido con prima, entregado y con sus primeras cuotas pagadas (datos de ejemplo)")}
   </div>
-  <p class="muted">Vende un artículo con prima y cuotas · «Entregar el artículo» en lugar de «Desembolsar»: no sale dinero de caja, la prima entra y la venta va al estado de resultados (cuenta 4103), con la partida doble cuadrada · el mismo contrato, recibo QR, mora, cobranza y portal que un préstamo · la empresa que presta a sus colaboradores usa el mismo motor con sus palabras.</p>
+  <p class="muted">Vende un artículo con prima y cuotas · «Entregar el artículo» en lugar de «Desembolsar»: no sale dinero de caja, la prima entra y la venta va al estado de resultados (cuenta 4103), con la partida doble cuadrada · el mismo contrato, recibo QR, mora, cobranza y portal que un préstamo · la empresa que presta a sus colaboradores usa el mismo motor y cobra por planilla.</p>
 </section>`,
 
   // 6a2. Arma tu sistema
@@ -127,11 +127,21 @@ const slides = [
     ${shot("64-arma-tu-sistema.png", "Arma tu sistema", "Núcleo y módulos con su precio mensual en la página de planes (precios sugeridos)")}
     <ul>
       <li><strong>Tres tipos de negocio:</strong> prestamista, casa comercial y empresa que presta a su gente. El menú y los títulos usan las palabras de cada uno.</li>
-      <li><strong>Núcleo y 7 módulos:</strong> equipo, contabilidad, precalificación, mercado, catálogo, marca propia y API. Un módulo apagado se quita en el servidor (responde 403), no solo en el menú; sus datos no se borran.</li>
+      <li><strong>Núcleo y 8 módulos:</strong> equipo, contabilidad, precalificación, mercado, catálogo, planilla, marca propia y API. Un módulo apagado se quita en el servidor (responde 403), no solo en el menú; sus datos no se borran.</li>
       <li><strong>Con su marca:</strong> su nombre comercial, logo y color en el panel, el portal, los PDF y los correos a sus clientes («Juan Créditos (vía CrediSmart)»), con «Con tecnología de CrediSmart» al pie.</li>
       <li>El dueño ve sus módulos en «Mi sistema» y pide los que le falten; la plataforma los enciende.</li>
     </ul>
   </div>
+</section>`,
+
+  // 6a3. La empresa: planilla
+  `<section class="slide">
+  <h2>La empresa que presta a su gente cobra por planilla</h2>
+  <div class="shots">
+    ${shot("67-planilla-de-deducciones.png", "Planilla de deducciones", "Lo que se descuenta a cada colaborador el día de pago, por código de empleado, con el CSV para Recursos Humanos (datos de ejemplo)")}
+    ${shot("68-planilla-aplicada.png", "Planilla aplicada", "La planilla aplicada: un pago y un recibo por colaborador, en una sola operación (datos de ejemplo)")}
+  </div>
+  <p class="muted">Código de empleado por colaborador · la planilla de cada día de pago con capital, interés y mora, en CSV para Recursos Humanos · «Aplicar planilla» cobra todo de una vez, con recibo y asiento, y aplicarla dos veces no cobra de nuevo · cláusula «autorizo la deducción por planilla» en el contrato.</p>
 </section>`,
 
   // 6b. Equipo y marca
@@ -271,12 +281,12 @@ const slides = [
   `<section class="slide">
   <h2>Calidad en números</h2>
   <div class="grid">
-    <div class="card"><div class="big">1,628</div><p>pruebas automáticas (dominio, API, integración con PostgreSQL real, web, contratos y herramientas)</p></div>
-    <div class="card"><div class="big">42</div><p>pasos de una prueba de punta a punta en un navegador real, de la portada a la venta a plazos</p></div>
+    <div class="card"><div class="big">1,661</div><p>pruebas automáticas (dominio, API, integración con PostgreSQL real, web, contratos y herramientas)</p></div>
+    <div class="card"><div class="big">43</div><p>pasos de una prueba de punta a punta en un navegador real, de la portada a la venta a plazos y la planilla</p></div>
     <div class="card"><div class="big">93 %</div><p>cobertura de líneas en todo el proyecto</p></div>
     <div class="card"><div class="big">0</div><p>violaciones de arquitectura: una prueba hace cumplir los límites entre módulos</p></div>
   </div>
-  <p class="muted">Análisis de calidad con SonarCloud en cada cambio · integración continua en GitHub · accesibilidad revisada con axe-core · 36 migraciones de base de datos versionadas · en producción en la nube.</p>
+  <p class="muted">Análisis de calidad con SonarCloud en cada cambio · integración continua en GitHub · accesibilidad revisada con axe-core · 37 migraciones de base de datos versionadas · en producción en la nube.</p>
 </section>`,
 
   // 14. Arquitectura
@@ -352,7 +362,7 @@ const slides = [
       <li>Pasar los servidores a un plan pagado (el gratuito se duerme si no se usa).</li></ul></div>
     <div class="card"><h3>Siguientes funciones</h3><ul>
       <li>Avisos por WhatsApp o SMS (los avisos y la recuperación de contraseña por correo ya funcionan en producción).</li>
-      <li>Planilla de deducciones para las empresas que prestan a sus colaboradores (el tipo de negocio y sus palabras ya existen).</li>
+      <li>Para empresas: conectar la planilla con su sistema de nómina (hoy se intercambia un CSV).</li>
       <li>Factura de la suscripción por módulo (hoy sale por plan) y cobro automático con tarjeta (hoy se paga por transferencia).</li>
       <li>Para casas comerciales: inventario, costo de lo vendido y factura fiscal.</li>
       <li>Un dominio propio y revisión legal de los textos.</li></ul></div>
