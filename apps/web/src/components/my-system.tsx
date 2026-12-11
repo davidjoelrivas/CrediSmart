@@ -15,6 +15,8 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { api } from "../lib/api";
 import { useAuth } from "../lib/auth";
+import { useVocabulary } from "../lib/vocabulary";
+import { shareBusinessLink } from "./credit-wizard";
 import { centsToInput, parseLempiras } from "../lib/money-input";
 import { Badge, Button, Card, ErrorNotice, Field, Loading, Modal, useToast } from "./ui";
 
@@ -130,6 +132,27 @@ export function BusinessNameCard() {
           Guardar nombre
         </Button>
       </form>
+    </Card>
+  );
+}
+
+/** «Compartir mi enlace»: la entrada propia del negocio, lista para mandar por WhatsApp a sus clientes. */
+export function ShareMyLinkCard() {
+  const { user } = useAuth();
+  const words = useVocabulary();
+  const business = user?.business;
+  if (!business?.slug) return null;
+  const name = business.displayName ?? business.name;
+  const address = `${window.location.origin}/l/${business.slug}`;
+  return (
+    <Card title="Tu enlace para clientes">
+      <p className="muted small">Por aquí tus clientes piden su {words.loan.toLowerCase()}, entran a su portal y ven sus cuotas. Mándalo por WhatsApp o ponlo en tus redes.</p>
+      <p>
+        <code>{address}</code>
+      </p>
+      <a className="btn secondary small" href={shareBusinessLink({ businessName: name, slug: business.slug, loans: words.loan })} target="_blank" rel="noopener noreferrer">
+        Compartir por WhatsApp
+      </a>
     </Card>
   );
 }

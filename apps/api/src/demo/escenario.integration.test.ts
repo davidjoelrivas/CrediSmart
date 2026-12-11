@@ -258,20 +258,28 @@ describe("limpiar los datos del negocio y cargar el negocio de ejemplo", () => {
       reloj,
     });
     expect(reloj.date).toBe("2026-12-10");
-    expect(mercado.prestamistas).toHaveLength(2);
+    expect(mercado.prestamistas).toHaveLength(4);
 
     const ranking = await services.trustRanking.ranking({ limit: 20 });
     expect(ranking.entries.map((entry) => [entry.name, entry.completedLoans])).toEqual(
       expect.arrayContaining([
         ["Financiera Occidente", 6],
         ["Préstamos La Esperanza", 11],
+        ["Créditos El Roble", 5],
+        ["Comercial La Económica", 7],
       ]),
     );
     expect(ranking.entries.every((entry) => entry.score > 0 && entry.score <= 100)).toBe(true);
     const estadisticas = await services.trustRanking.publicStats();
-    expect(estadisticas.completedLoans).toBeGreaterThanOrEqual(17);
-    // Juan Pérez quedó con su identidad verificada y su solicitud publicada.
-    expect(await cifra("SELECT count(*)::int AS total FROM applicant_identities WHERE status = 'VERIFIED'")).toBe(1);
-    expect(await cifra("SELECT count(*)::int AS total FROM credit_requests")).toBe(1);
+    expect(estadisticas.completedLoans).toBeGreaterThanOrEqual(29);
+    // Juan, María y Ana quedaron con su identidad verificada y su solicitud publicada; la de María es un artículo a plazos.
+    expect(await cifra("SELECT count(*)::int AS total FROM applicant_identities WHERE status = 'VERIFIED'")).toBe(3);
+    expect(await cifra("SELECT count(*)::int AS total FROM credit_requests")).toBe(3);
+    expect(await cifra("SELECT count(*)::int AS total FROM credit_requests WHERE kind = 'ITEM' AND profile IS NOT NULL")).toBe(1);
+    expect(await cifra("SELECT count(*)::int AS total FROM organizations WHERE business_type = 'COMMERCE'")).toBe(1);
+    // La calculadora de la portada ya tiene con qué estimar en Copán.
+    const costo = await services.marketCost.execute({ amountCents: 1_000_000, installments: 6, paymentFrequency: "MONTHLY", kind: "MONEY", department: "Copán" });
+    expect(costo.sample).toBe(3);
+    expect(costo.totalToPay).not.toBeNull();
   });
 });

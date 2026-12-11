@@ -9,7 +9,7 @@ import { bpToPercentInput, centsToInput, parseLempiras, parsePercentToBp } from 
 import { decimalText, integerText, phoneText, rtnText } from "../lib/input-filters";
 import { ApiKeysCard } from "../components/api-keys";
 import { BrandingCard } from "../components/branding";
-import { BusinessNameCard, MySystemCard } from "../components/my-system";
+import { BusinessNameCard, MySystemCard, ShareMyLinkCard } from "../components/my-system";
 import { useAuth } from "../lib/auth";
 import { NoticeState, PayHere, ReportPaymentModal, useMyNotices } from "../components/subscription-payments";
 
@@ -182,6 +182,7 @@ export function SettingsPage() {
       </PageHead>
       {problem ? <div className="notice danger">{problem}</div> : null}
       <MySystemCard />
+      <ShareMyLinkCard />
       <PlanCard />
       <SubscriptionCard />
       {can("branding:manage") ? <BusinessNameCard /> : null}

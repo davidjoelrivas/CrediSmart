@@ -1,12 +1,13 @@
 import { randomUUID } from "node:crypto";
 import type { UserRecord } from "../../../identity/domain/user";
-import type { LenderPlan, MarketMetricsView } from "@app/contracts";
+import type { BusinessType, CreditKind, LenderPlan, MarketMetricsView } from "@app/contracts";
 import type { CreditOffer, CreditRequest, CreditRequestStatus, OfferStatus } from "../../domain/credit-request";
-import type { HandoffInfo, LenderInfo, LenderTarget, MarketplaceRepository, NewNotification, NotificationRecord } from "../../application/ports";
+import type { HandoffInfo, LenderInfo, LenderTarget, MarketplaceRepository, NewNotification, NotificationRecord, OfferTerms } from "../../application/ports";
 
 interface MemoryOrganizations {
-  organizations: Map<string, { id: string; kind: "LENDER" | "PLATFORM"; verificationStatus: "PENDING" | "VERIFIED" | "SUSPENDED"; name: string; department: string | null; municipality: string | null; createdOn: string; plan?: LenderPlan | null }>;
+  organizations: Map<string, { id: string; kind: "LENDER" | "PLATFORM"; verificationStatus: "PENDING" | "VERIFIED" | "SUSPENDED"; name: string; department: string | null; municipality: string | null; createdOn: string; plan?: LenderPlan | null; businessType?: BusinessType }>;
   applications?: Map<string, { status: string }>;
+  disabledModulesOf?: (organizationId: string) => string[];
 }
 
 /** Mercado en memoria, para probar la API sin base de datos. Lee los negocios y las cuentas de la plataforma en memoria. */
@@ -38,8 +39,10 @@ export class InMemoryMarketplaceRepository implements MarketplaceRepository {
     return [...this.requests.values()].filter((request) => request.applicantUserId === userId).reverse();
   }
 
-  async openRequestsInDepartment(department: string, now: Date): Promise<CreditRequest[]> {
-    return [...this.requests.values()].filter((request) => request.department === department && request.status === "OPEN" && request.expiresAt > now).reverse();
+  async openRequestsInDepartment(department: string, kind: CreditKind, now: Date): Promise<CreditRequest[]> {
+    return [...this.requests.values()]
+      .filter((request) => request.department === department && request.kind === kind && request.status === "OPEN" && request.expiresAt > now)
+      .reverse();
   }
 
   async expireOverdue(now: Date): Promise<void> {
@@ -104,9 +107,16 @@ export class InMemoryMarketplaceRepository implements MarketplaceRepository {
     }
   }
 
-  async lendersInDepartment(department: string): Promise<LenderTarget[]> {
+  async lendersInDepartment(department: string, businessType: BusinessType): Promise<LenderTarget[]> {
     return [...this.platform.organizations.values()]
-      .filter((organization) => organization.kind === "LENDER" && organization.verificationStatus === "VERIFIED" && organization.department === department)
+      .filter(
+        (organization) =>
+          organization.kind === "LENDER" &&
+          organization.verificationStatus === "VERIFIED" &&
+          organization.department === department &&
+          (organization.businessType ?? "LENDER") === businessType &&
+          !(this.platform.disabledModulesOf?.(organization.id) ?? []).includes("MARKETPLACE"),
+      )
       .map((organization) => ({
         organizationId: organization.id,
         name: organization.name,
@@ -123,7 +133,19 @@ export class InMemoryMarketplaceRepository implements MarketplaceRepository {
       municipality: organization.municipality,
       active: organization.verificationStatus !== "SUSPENDED",
       verifiedSince: organization.createdOn,
+      businessType: organization.businessType ?? "LENDER",
     };
+  }
+
+  async recentOfferTerms(kind: CreditKind, department: string | undefined, since: Date, limit: number): Promise<OfferTerms[]> {
+    return [...this.offers.values()]
+      .filter((offer) => {
+        const request = this.requests.get(offer.requestId);
+        return offer.status !== "WITHDRAWN" && offer.createdAt >= since && request?.kind === kind && (department === undefined || request.department === department);
+      })
+      .sort((first, second) => second.createdAt.getTime() - first.createdAt.getTime())
+      .slice(0, limit)
+      .map((offer) => ({ rateBp: offer.rateBp, ratePeriod: offer.ratePeriod, interestMethod: offer.interestMethod }));
   }
 
   async lenderInfos(organizationIds: string[]): Promise<Map<string, LenderInfo>> {

@@ -66,6 +66,15 @@ describe("calculateApr: casos conocidos", () => {
   });
 });
 
+describe("calculateScheduleApr: sin interés", () => {
+  it("un plan al 0 % tiene TEA 0 y termina enseguida (no busca una tasa)", () => {
+    const principal = lempiras("18000");
+    const schedule = buildSchedule({ principal, rateBp: 0, ratePeriod: "MONTHLY", paymentFrequency: "MONTHLY", installments: 12, interestMethod: "FLAT", startDate: "2026-12-10" });
+
+    expect(calculateScheduleApr(principal, "2026-12-10", schedule)).toBe(0);
+  });
+});
+
 describe("calculateApr: validaciones", () => {
   const valid = {
     principal: lempiras("1000"),

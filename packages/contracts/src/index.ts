@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { BUSINESS_TYPES, type BusinessProfileView, type BusinessType, type ModuleStates } from "./business";
 import type { CertificateSummaryView } from "./views";
+import { CREDIT_KINDS, applicantProfile, type ApplicantProfile, type CreditKind } from "./request-profile";
 
 // Los mensajes de validación por defecto salen en español.
 z.config(z.locales.es());
@@ -546,6 +547,7 @@ export function formatUsdPrice(totalCents: number): string {
 
 export * from "./views";
 export * from "./trust";
+export * from "./request-profile";
 export * from "./business";
 
 // ---------- Plataforma: prestamistas que piden acceso ----------
@@ -659,16 +661,27 @@ export const applicantRegisterRequest = z.object({
 export type ApplicantRegisterRequest = z.infer<typeof applicantRegisterRequest>;
 
 /** Lo que publica quien pide un crédito. */
-export const creditRequestRequest = z.object({
-  amountCents: positiveCents,
-  installments: z.number().int().min(1).max(52),
-  paymentFrequency: z.enum(FREQUENCIES),
-  purpose: text(300).optional(),
-  department: z.enum(HONDURAS_DEPARTMENTS, "Elige tu departamento"),
-  municipality: text(80).optional(),
-  /** Acepta que un resumen (sin DNI ni nombre completo) lo vean prestamistas verificados de su zona. */
-  consent: z.boolean(),
-});
+export const creditRequestRequest = z
+  .object({
+    /** Dinero o un artículo a plazos. Sin este dato es dinero (las versiones anteriores de la aplicación no lo mandan). */
+    kind: z.enum(CREDIT_KINDS).optional(),
+    /** Qué artículo (solo si es un artículo). */
+    itemDescription: text(160).optional(),
+    /** Su situación (asistente de 4 pasos). Opcional para no romper a quien todavía tiene la versión anterior abierta. */
+    profile: applicantProfile.optional(),
+    amountCents: positiveCents,
+    installments: z.number().int().min(1).max(52),
+    paymentFrequency: z.enum(FREQUENCIES),
+    purpose: text(300).optional(),
+    department: z.enum(HONDURAS_DEPARTMENTS, "Elige tu departamento"),
+    municipality: text(80).optional(),
+    /** Acepta que un resumen (sin DNI ni nombre completo) lo vean prestamistas verificados de su zona. */
+    consent: z.boolean(),
+  })
+  .refine((request) => request.kind !== "ITEM" || (request.itemDescription ?? "").trim().length >= 3, {
+    message: "Escribe qué artículo necesitas",
+    path: ["itemDescription"],
+  });
 export type CreditRequestRequest = z.infer<typeof creditRequestRequest>;
 
 /** La oferta de un prestamista. La tasa efectiva anual y el total los calcula el sistema. */
@@ -689,6 +702,16 @@ export const acceptOfferRequest = z.object({
   consentShare: z.boolean(),
 });
 export type AcceptOfferRequest = z.infer<typeof acceptOfferRequest>;
+
+/** La calculadora pública: cuánto costaría un crédito con las ofertas reales del mercado. */
+export const marketCostQuery = z.object({
+  amountCents: z.coerce.number().int().min(50_000).max(500_000_000),
+  installments: z.coerce.number().int().min(1).max(52),
+  paymentFrequency: z.enum(FREQUENCIES),
+  kind: z.enum(CREDIT_KINDS).default("MONEY"),
+  department: z.enum(HONDURAS_DEPARTMENTS).optional(),
+});
+export type MarketCostQuery = z.infer<typeof marketCostQuery>;
 
 export const markNotificationsRequest = z.object({ ids: z.array(z.uuid()).max(100).optional() });
 
@@ -733,6 +756,9 @@ export interface HandoffView {
 /** Lo que ve quien pidió el crédito: su solicitud y las ofertas que recibió. */
 export interface MyCreditRequestView {
   id: string;
+  kind: CreditKind;
+  itemDescription: string | null;
+  profile: ApplicantProfile | null;
   /** La constancia de pagos que adjuntaste a esta solicitud, o null. */
   certificate: CertificateSummaryView | null;
   amountCents: number;
@@ -754,6 +780,10 @@ export interface MyCreditRequestView {
 /** Lo que ve un prestamista de una solicitud de su zona: datos mínimos, nunca el nombre, el teléfono ni el DNI. */
 export interface LenderRequestView {
   id: string;
+  kind: CreditKind;
+  itemDescription: string | null;
+  /** Su situación por rangos (sin nombre, teléfono ni DNI). */
+  profile: ApplicantProfile | null;
   /** La constancia de pagos que la persona adjuntó (vigente), o null. Sin nombre ni datos personales. */
   certificate: CertificateSummaryView | null;
   amountCents: number;

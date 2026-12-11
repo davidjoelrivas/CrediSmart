@@ -125,7 +125,7 @@ describe("accesibilidad de las pantallas principales", () => {
       "GET /notifications": { body: { unread: 0, notifications: [] } },
     });
     renderAt("/mercado");
-    await screen.findByRole("button", { name: "Publicar mi solicitud" });
+    await screen.findByRole("heading", { name: /Paso 1 de 4/ });
 
     expect(await violationsOf()).toEqual([]);
   });

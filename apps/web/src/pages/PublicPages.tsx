@@ -1,18 +1,32 @@
 import type { PublicFormView } from "@app/contracts";
-import { BUSINESS_TYPES, BUSINESS_TYPE_LABELS, PORTFOLIO_SIZES, formatUsdPrice, type BusinessType, type LenderPlan, type PlanPricesView } from "@app/contracts";
+import {
+  BUSINESS_TYPES,
+  BUSINESS_TYPE_LABELS,
+  FREQUENCIES,
+  PORTFOLIO_SIZES,
+  formatUsdPrice,
+  type BusinessType,
+  type CreditKind,
+  type Frequency,
+  type LenderPlan,
+  type PlanPricesView,
+} from "@app/contracts";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useRef, useState, type CSSProperties, type FormEvent } from "react";
-import { Link, useParams } from "react-router-dom";
+import { Link, useNavigate, useParams } from "react-router-dom";
 import { CountUp, SplitWords, useParallax, useSmoothScroll } from "../components/motion";
 import { PublicShell } from "../components/PublicShell";
 import { DepartmentField, HoneypotField, TermsConsent } from "../components/form-parts";
-import { Badge, Button, Card, Field, Loading } from "../components/ui";
+import { Badge, Button, Card, Field, Loading, MoneyInput } from "../components/ui";
 import { ApiError, api, messageOf } from "../lib/api";
-import { phoneText, rtnText } from "../lib/input-filters";
+import { integerText, phoneText, rtnText } from "../lib/input-filters";
 import { ADD_ONS, PLANS, type Plan } from "../lib/plans";
 import { brandStyle, LenderLogo, useLenderBrand } from "../lib/brand";
 import { RankingList } from "../components/trust";
 import { PlanBuilder } from "../components/my-system";
+import { MarketCostEstimate, saveCreditDraft, useMarketCost } from "../components/credit-wizard";
+import { FREQUENCY_LABELS } from "../lib/format";
+import { parseLempiras } from "../lib/money-input";
 import { usePublicStats, useRanking } from "./RankingPage";
 
 /** Precio de cada plan (en dólares), fijado por la plataforma. Mientras un plan no tenga precio se dice «a confirmar». */
@@ -70,7 +84,8 @@ export function LandingPage() {
               <SplitWords text="Presta con orden." /> <em><SplitWords text="Cobra con pruebas." from={3} /></em>
             </h1>
             <p className="lp-lead enter" style={{ "--d": 2 } as CSSProperties}>
-              CrediSmart junta tu cartera, tus cobros y tu contabilidad en un solo lugar. Y quien pide un crédito ve cuánto le cuesta de verdad.
+              La plataforma para dar crédito en cuotas: prestamistas, casas comerciales y empresas arman su sistema con su propia marca. Y quien pide un
+              crédito ve cuánto le cuesta de verdad.
             </p>
             <div className="lp-actions enter" style={{ "--d": 4 } as CSSProperties}>
               <Link className="btn accent large" to="/prestamistas/solicitar">
@@ -129,6 +144,8 @@ export function LandingPage() {
           </div>
         </div>
       </section>
+
+      <CreditCalculatorSection />
 
       <section className="lp-section">
         <div className="lp-wrap">
@@ -383,6 +400,77 @@ const SAFE: Array<[string, string]> = [
 ];
 
 /** La red de confianza en la portada: números reales de la plataforma y los 3 primeros del ranking. */
+/**
+ * «¿Cuánto me costaría?»: dinero o un artículo, con el costo medido en ofertas reales del mercado. Lo escrito pasa al asistente
+ * de la solicitud aunque la persona cree su cuenta en medio.
+ */
+function CreditCalculatorSection() {
+  const navigate = useNavigate();
+  const [kind, setKind] = useState<CreditKind>("MONEY");
+  const [amount, setAmount] = useState("10,000");
+  const [installments, setInstallments] = useState("6");
+  const [paymentFrequency, setPaymentFrequency] = useState<Frequency>("MONTHLY");
+  const cost = useMarketCost({ kind, amountCents: parseLempiras(amount), installments: Number(installments || 0), paymentFrequency });
+
+  function start(to: string) {
+    saveCreditDraft({ kind, amount, installments, paymentFrequency });
+    navigate(to);
+  }
+
+  return (
+    <section className="lp-section" aria-labelledby="calculadora">
+      <div className="lp-wrap">
+        <h2 id="calculadora" className="lp-h2 reveal">
+          ¿Cuánto te costaría?
+        </h2>
+        <div className="lp-calc">
+          <div className="lp-calc-toggle" role="group" aria-label="¿Qué necesitas?">
+            <button type="button" aria-pressed={kind === "MONEY"} onClick={() => setKind("MONEY")}>
+              Necesito dinero
+            </button>
+            <button type="button" aria-pressed={kind === "ITEM"} onClick={() => setKind("ITEM")}>
+              Necesito un artículo
+            </button>
+          </div>
+          <div className="form-grid">
+            <Field label={kind === "ITEM" ? "Precio del artículo" : "¿Cuánto necesitas?"}>{(props) => <MoneyInput {...props} value={amount} onChange={setAmount} />}</Field>
+            <Field label="Cuotas">{(props) => <input {...props} inputMode="numeric" value={installments} onChange={(event) => setInstallments(integerText(event.target.value, 2))} />}</Field>
+            <Field label="Pagos">
+              {(props) => (
+                <select {...props} value={paymentFrequency} onChange={(event) => setPaymentFrequency(event.target.value as Frequency)}>
+                  {FREQUENCIES.map((frequency) => (
+                    <option key={frequency} value={frequency}>
+                      {FREQUENCY_LABELS[frequency]}
+                    </option>
+                  ))}
+                </select>
+              )}
+            </Field>
+          </div>
+          <MarketCostEstimate cost={cost.data} pending={cost.isFetching} />
+          <div className="row">
+            <Button onClick={() => start("/credito/registro")}>Publicar mi solicitud</Button>
+            <Button variant="secondary" onClick={() => start("/login?negocio=plataforma")}>
+              Ya tengo cuenta
+            </Button>
+          </div>
+          <p className="small muted" style={{ margin: 0 }}>
+            {kind === "ITEM" ? "Las casas comerciales verificadas de tu departamento" : "Los prestamistas verificados de tu departamento"} te envían su oferta y tú eliges. Gratis, siempre.
+          </p>
+        </div>
+        <div className="lp-business-types" style={{ marginTop: 24 }}>
+          <Card title="Prestamistas y financieras">Cartera, cobros con recibo, mora y contabilidad. Reciben solicitudes de dinero de su zona.</Card>
+          <Card title="Casas comerciales">El mismo sistema dice «Ventas a plazos». Reciben solicitudes de artículos y cobran con recibo.</Card>
+          <Card title="Empresas que prestan a su gente">Créditos a sus colaboradores, con las palabras de su empresa y su propia marca.</Card>
+        </div>
+        <p style={{ marginTop: 16 }}>
+          <Link to="/planes">Arma tu sistema: paga solo los módulos que usas →</Link>
+        </p>
+      </div>
+    </section>
+  );
+}
+
 function TrustNetworkSection() {
   const stats = usePublicStats();
   const ranking = useRanking("", 3);

@@ -54,6 +54,9 @@ function requestOf(applicantUserId: string, overrides: Partial<CreditRequest> = 
   return {
     id: newUuidV7(),
     applicantUserId,
+    kind: "MONEY",
+    itemDescription: null,
+    profile: null,
     amountCents: 1_500_000,
     installments: 6,
     paymentFrequency: "BIWEEKLY",
@@ -203,7 +206,7 @@ describe("solicitudes y ofertas (migración 0022)", () => {
     const request = requestOf(await newApplicant(), { department: "Gracias a Dios", expiresAt: new Date(Date.now() - 1000) });
     await repository.saveRequest(request);
 
-    expect((await repository.openRequestsInDepartment("Gracias a Dios", new Date())).map((item) => item.id)).not.toContain(request.id);
+    expect((await repository.openRequestsInDepartment("Gracias a Dios", "MONEY", new Date())).map((item) => item.id)).not.toContain(request.id);
     await repository.expireOverdue(new Date());
     expect((await repository.findRequest(request.id))!.status).toBe("EXPIRED");
   });
@@ -216,7 +219,7 @@ describe("prestamistas de una zona", () => {
     const suspended = await newLender(department, "SUSPENDED");
     const elsewhere = await newLender("Atlántida");
 
-    const found = await repository.lendersInDepartment(department);
+    const found = await repository.lendersInDepartment(department, "LENDER");
 
     expect(found.map((lender) => lender.organizationId)).toContain(active.organizationId);
     expect(found.map((lender) => lender.organizationId)).not.toContain(suspended.organizationId);
@@ -255,5 +258,74 @@ describe("avisos", () => {
     await repository.markRead(first, undefined, new Date());
     expect(await repository.unreadCount(first)).toBe(0);
     expect(await repository.unreadCount(second)).toBe(1);
+  });
+});
+
+describe("solicitud detallada (migración 0035)", () => {
+  const profile = {
+    purposeCategory: "HOME" as const,
+    employment: "EMPLOYEE" as const,
+    tenure: "OVER_3Y" as const,
+    incomeRange: "15K_30K" as const,
+    hasOtherDebts: true,
+    otherDebtsMonthlyCents: 120_000,
+    dependents: 2,
+    canProvideGuarantor: false,
+  };
+
+  it("guarda el artículo y la situación, y los lee igual", async () => {
+    const request = requestOf(await newApplicant(), { kind: "ITEM", itemDescription: "Refrigeradora", profile, department: "La Paz" });
+    await repository.saveRequest(request);
+
+    expect(await repository.findRequest(request.id)).toMatchObject({ kind: "ITEM", itemDescription: "Refrigeradora", profile });
+    expect((await repository.openRequestsInDepartment("La Paz", "ITEM", new Date())).map((item) => item.id)).toContain(request.id);
+    expect((await repository.openRequestsInDepartment("La Paz", "MONEY", new Date())).map((item) => item.id)).not.toContain(request.id);
+  });
+
+  it("la base exige el artículo solo cuando es un artículo y que la situación sea un objeto", async () => {
+    const request = requestOf(await newApplicant());
+    await repository.saveRequest(request);
+
+    await expect(runStatement(pool, "UPDATE credit_requests SET kind = 'ITEM' WHERE id = $1", [request.id])).rejects.toThrow();
+    await expect(runStatement(pool, "UPDATE credit_requests SET item_description = 'Moto' WHERE id = $1", [request.id])).rejects.toThrow();
+    await expect(runStatement(pool, "UPDATE credit_requests SET kind = 'CASA', item_description = 'x' WHERE id = $1", [request.id])).rejects.toThrow();
+    await expect(runStatement(pool, "UPDATE credit_requests SET profile = '[1, 2]'::jsonb WHERE id = $1", [request.id])).rejects.toThrow();
+  });
+
+  it("un perfil guardado con otra forma se lee como si no hubiera (nunca a medias)", async () => {
+    const request = requestOf(await newApplicant());
+    await repository.saveRequest(request);
+    await runStatement(pool, `UPDATE credit_requests SET profile = '{"incomeRange": "MILLONES"}'::jsonb WHERE id = $1`, [request.id]);
+
+    expect((await repository.findRequest(request.id))!.profile).toBeNull();
+  });
+
+  it("los avisos van al tipo de negocio que corresponde y con el mercado encendido", async () => {
+    const department = "Islas de la Bahía";
+    const lender = await newLender(department);
+    const commerce = await newLender(department);
+    const off = await newLender(department);
+    await runStatement(pool, "UPDATE organizations SET business_type = 'COMMERCE' WHERE id = $1", [commerce.organizationId]);
+    await runStatement(pool, "UPDATE organizations SET disabled_modules = ARRAY['MARKETPLACE'] WHERE id = $1", [off.organizationId]);
+
+    expect((await repository.lendersInDepartment(department, "LENDER")).map((item) => item.organizationId)).toEqual([lender.organizationId]);
+    expect((await repository.lendersInDepartment(department, "COMMERCE")).map((item) => item.organizationId)).toEqual([commerce.organizationId]);
+    expect(await repository.lenderInfo(commerce.organizationId)).toMatchObject({ businessType: "COMMERCE" });
+  });
+
+  it("la calculadora lee solo las condiciones de ofertas vigentes, del tipo y la zona pedidos", async () => {
+    const department = "Gracias a Dios";
+    const lender = await newLender(department);
+    const money = requestOf(await newApplicant(), { department });
+    const item = requestOf(await newApplicant(), { department, kind: "ITEM", itemDescription: "Moto" });
+    await repository.saveRequest(money);
+    await repository.saveRequest(item);
+    await repository.saveOffer({ ...offerOf(money.id, lender.organizationId, lender.ownerId), rateBp: 420 });
+    await repository.saveOffer({ ...offerOf(item.id, lender.organizationId, lender.ownerId), rateBp: 150, ratePeriod: "BIWEEKLY", interestMethod: "DECLINING" });
+    const since = new Date(Date.now() - 60_000);
+
+    expect(await repository.recentOfferTerms("ITEM", department, since, 10)).toEqual([{ rateBp: 150, ratePeriod: "BIWEEKLY", interestMethod: "DECLINING" }]);
+    expect(await repository.recentOfferTerms("MONEY", department, since, 10)).toEqual([{ rateBp: 420, ratePeriod: "MONTHLY", interestMethod: "FLAT" }]);
+    expect(await repository.recentOfferTerms("MONEY", department, new Date(Date.now() + 60_000), 10)).toEqual([]);
   });
 });

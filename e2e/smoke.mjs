@@ -199,7 +199,7 @@ await step("un prestamista solicita acceso desde la portada pública", async () 
   await owner.fill("input[autocomplete=\"name\"]", "Persona de Prueba");
   await owner.fill("input[type=\"email\"]", `e2e-${stamp}@ejemplo.com`);
   await owner.fill("input[inputmode=\"numeric\"][autocomplete=\"tel-national\"]", `99${stamp.slice(-6)}`);
-  await owner.selectOption("select >> nth=0", "Copán");
+  await owner.getByLabel("Departamento", { exact: true }).selectOption("Copán");
   await owner.check("input[type=\"checkbox\"]");
   await owner.click("button[type=\"submit\"]");
   await owner.waitForSelector("text=Recibimos tu solicitud");
@@ -634,7 +634,23 @@ await step("una persona crea su cuenta de solicitante, entra y publica lo que ne
   if (identity.status !== 201 && identity.status !== 200) throw new Error("no se envió la identidad: " + identity.status);
   await juan.reload();
   await juan.waitForSelector("text=En revisión");
+  // Asistente de 4 pasos: qué necesita, para qué, su situación (por rangos) y su zona.
+  await juan.waitForSelector("text=Paso 1 de 4");
   await juan.getByLabel("¿Cuánto necesitas?").fill("15000");
+  await juan.getByRole("button", { name: "Siguiente" }).click();
+  await juan.waitForSelector("text=Paso 2 de 4");
+  await juan.getByRole("radio", { name: "Mi negocio" }).check();
+  await juan.getByRole("button", { name: "Siguiente" }).click();
+  await juan.waitForSelector("text=Paso 3 de 4");
+  const pick = (group, option) => juan.getByRole("group", { name: group }).getByRole("radio", { name: option, exact: true }).check();
+  await pick("¿Cómo obtienes tus ingresos?", "Tengo un negocio");
+  await pick("¿Desde cuándo?", "Más de 3 años");
+  await pick("¿Cuánto ganas al mes, más o menos?", "De L 8,000 a L 15,000");
+  await pick("¿Tienes otras deudas?", "No");
+  await juan.getByLabel("¿Cuántas personas dependen de ti?").fill("2");
+  await pick("¿Puedes presentar un fiador?", "Sí");
+  await juan.getByRole("button", { name: "Siguiente" }).click();
+  await juan.waitForSelector("text=Paso 4 de 4");
   await juan.getByLabel("Departamento donde vives").selectOption("Copán");
   await juan.getByRole("checkbox", { name: /Acepto que un resumen/ }).check();
   await juan.getByRole("button", { name: "Publicar mi solicitud" }).click();

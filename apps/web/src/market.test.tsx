@@ -1,5 +1,5 @@
 import type { CreditOfferView, LenderRequestView, MyCreditRequestView, SessionUser } from "@app/contracts";
-import { screen, within } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { mockServer, owner, renderAt } from "./test-utils";
@@ -48,6 +48,9 @@ function offer(over: Partial<CreditOfferView> = {}): CreditOfferView {
 function myRequest(over: Partial<MyCreditRequestView> = {}): MyCreditRequestView {
   return {
     id: "rrrrrrrr-rrrr-4rrr-8rrr-rrrrrrrrrrr1",
+    kind: "MONEY",
+    itemDescription: null,
+    profile: null,
     certificate: null,
     amountCents: 1_500_000,
     installments: 6,
@@ -111,22 +114,60 @@ describe("inicio de sesión de solicitante", () => {
 });
 
 describe("quien pide crédito", () => {
-  it("sin solicitud abierta publica una: monto en centavos, departamento y consentimiento", async () => {
+  it("sin solicitud abierta publica una en 4 pasos: monto en centavos, su situación, departamento y consentimiento", async () => {
     const user = userEvent.setup();
     const server = mockServer({
       "GET /auth/me": { body: { user: applicant } },
       "GET /marketplace/requests/mine": { body: { requests: [] } },
-      "POST /marketplace/requests": { status: 201, body: { id: "x" } },
+      "POST /marketplace/requests": { status: 201, body: { id: "x", notifiedBusinesses: 2 } },
       ...noNotifications,
     });
 
     renderAt("/mercado");
     await user.type(await screen.findByLabelText("¿Cuánto necesitas?"), "15000");
-    await user.selectOptions(screen.getByLabelText("Departamento donde vives"), "Copán");
+    await user.click(screen.getByRole("button", { name: "Siguiente" }));
+    await user.click(await screen.findByRole("radio", { name: "Mi negocio" }));
+    await user.click(screen.getByRole("button", { name: "Siguiente" }));
+    await user.click(await screen.findByRole("radio", { name: "Tengo un negocio" }));
+    await user.click(screen.getByRole("radio", { name: "Más de 3 años" }));
+    await user.click(screen.getByRole("radio", { name: "De L 8,000 a L 15,000" }));
+    await user.click(within(screen.getByRole("group", { name: "¿Tienes otras deudas?" })).getByRole("radio", { name: "No" }));
+    await user.click(within(screen.getByRole("group", { name: "¿Puedes presentar un fiador?" })).getByRole("radio", { name: "Sí" }));
+    await user.click(screen.getByRole("button", { name: "Siguiente" }));
+    await user.selectOptions(await screen.findByLabelText("Departamento donde vives"), "Copán");
     await user.click(screen.getByRole("checkbox", { name: /Acepto que un resumen/i }));
     await user.click(screen.getByRole("button", { name: "Publicar mi solicitud" }));
 
-    expect(server.last("POST", "/marketplace/requests")!.body).toMatchObject({ amountCents: 1_500_000, installments: 6, department: "Copán", consent: true });
+    await waitFor(() =>
+      expect(server.last("POST", "/marketplace/requests")!.body).toMatchObject({
+        kind: "MONEY",
+        amountCents: 1_500_000,
+        installments: 6,
+        department: "Copán",
+        consent: true,
+        profile: { purposeCategory: "BUSINESS", employment: "BUSINESS_OWNER", tenure: "OVER_3Y", incomeRange: "8K_15K", hasOtherDebts: false, otherDebtsMonthlyCents: null, dependents: 0, canProvideGuarantor: true },
+      }),
+    );
+    expect(await screen.findByText(/Le avisamos a 2 prestamistas de tu zona/)).toBeInTheDocument();
+  });
+
+  it("el asistente no deja seguir sin lo necesario y explica qué falta", async () => {
+    const user = userEvent.setup();
+    const server = mockServer({ "GET /auth/me": { body: { user: applicant } }, "GET /marketplace/requests/mine": { body: { requests: [] } }, ...noNotifications });
+
+    renderAt("/mercado");
+    await user.click(await screen.findByRole("radio", { name: "Un artículo a plazos" }));
+    await user.type(screen.getByLabelText("Precio aproximado"), "18000");
+    await user.click(screen.getByRole("button", { name: "Siguiente" }));
+
+    expect(screen.getByText("Escribe qué artículo necesitas.")).toHaveAttribute("role", "alert");
+    expect(screen.getByRole("heading", { name: /Paso 1 de 4/ })).toBeInTheDocument();
+    await user.type(screen.getByLabelText("¿Qué artículo?"), "Refrigeradora");
+    await user.click(screen.getByRole("button", { name: "Siguiente" }));
+    expect(await screen.findByRole("heading", { name: /Paso 2 de 4/ })).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Siguiente" }));
+    expect(screen.getByText("Elige para qué es.")).toHaveAttribute("role", "alert");
+    expect(server.last("POST", "/marketplace/requests")).toBeUndefined();
   });
 
   it("ve las ofertas ordenadas con su costo real y elige una entregando DNI y dirección", async () => {
@@ -163,13 +204,16 @@ describe("quien pide crédito", () => {
     renderAt("/mercado");
 
     expect(await screen.findByText(/Elegiste a/)).toHaveTextContent("Crédito Inteligente");
-    expect(screen.queryByRole("button", { name: "Publicar mi solicitud" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: /Paso 1 de 4/ })).toBeInTheDocument();
   });
 });
 
 describe("el prestamista", () => {
   const zone: LenderRequestView = {
     id: "rrrrrrrr-rrrr-4rrr-8rrr-rrrrrrrrrrr1",
+    kind: "MONEY",
+    itemDescription: null,
+    profile: null,
     certificate: null,
     amountCents: 1_500_000,
     installments: 6,
@@ -347,6 +391,9 @@ describe("perfil del prestamista, ofertas corregidas y seguimiento", () => {
     const user = userEvent.setup();
     const zone: LenderRequestView = {
       id: "rrrrrrrr-rrrr-4rrr-8rrr-rrrrrrrrrrr1",
+      kind: "MONEY",
+      itemDescription: null,
+      profile: null,
       certificate: null,
       amountCents: 1_500_000,
       installments: 6,
