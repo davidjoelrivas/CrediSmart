@@ -23,6 +23,7 @@ describe("CreateBorrower", () => {
       phone: "99887766",
       status: "ACTIVE",
       privacyConsentOn: "2026-12-01",
+      employeeCode: null,
     });
     expect(JSON.stringify(view)).not.toContain("0801199012345");
   });

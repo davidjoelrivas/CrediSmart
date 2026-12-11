@@ -15,6 +15,7 @@ import { errorHandler } from "./errors";
 import { registerAuthRoutes } from "./routes/auth-routes";
 import { registerBusinessRoutes } from "./routes/business-routes";
 import { registerCatalogRoutes } from "./routes/catalog-routes";
+import { registerPayrollRoutes } from "./routes/payroll-routes";
 import { registerMarketplaceRoutes } from "./routes/marketplace-routes";
 import { registerPlatformRoutes } from "./routes/platform-routes";
 import { originGuard, SESSION_COOKIE } from "./security";
@@ -116,6 +117,7 @@ export async function buildApp(services: Services, overrides: Partial<AppConfig>
   registerTrustRoutes(app, services);
   registerBusinessProfileRoutes(app, services);
   registerCatalogRoutes(app, services);
+  registerPayrollRoutes(app, services);
 
   if (config.webDist) {
     await app.register(fastifyStatic, {

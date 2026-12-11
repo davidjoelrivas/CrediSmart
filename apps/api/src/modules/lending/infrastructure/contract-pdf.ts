@@ -155,8 +155,25 @@ export function renderContractPdf(data: ContractData, brand?: PdfBrand | null): 
     );
   }
 
+  if (data.payrollDeduction) {
+    heading(`${data.guarantor ? "OCTAVA" : "SÉPTIMA"}: Deducción por planilla`);
+    const employee = data.payrollDeduction.employeeCode ? `, con código de empleado ${data.payrollDeduction.employeeCode}` : "";
+    paragraph(
+      `EL DEUDOR, colaborador de EL ACREEDOR${employee}, autoriza la deducción por planilla: en cada fecha de pago de su salario, EL ACREEDOR ` +
+        "descontará el monto de las cuotas de este contrato vencidas a esa fecha (y la mora, si la hubiera), nunca cuotas que aún no vencen, " +
+        "dentro de los límites que fije la ley laboral. Cada deducción se registra como un pago, con su recibo. Si en una planilla no se puede " +
+        "descontar lo vencido, o si termina la relación laboral, EL DEUDOR pagará directamente lo pendiente en las condiciones de este contrato. " +
+        "EL DEUDOR puede pedir en cualquier momento el detalle de lo descontado.",
+    );
+  }
+
+  // Las firmas van después del texto; si ya no caben en esta página, pasan a la siguiente (nunca encima del texto).
   document.moveDown(2);
-  const signY = Math.min(document.y + 20, document.page.height - (data.guarantor ? 190 : 150));
+  const signaturesHeight = data.guarantor ? 100 : 40;
+  if (document.y + 20 + signaturesHeight > document.page.height - document.page.margins.bottom) {
+    document.addPage();
+  }
+  const signY = document.y + 20;
   document.moveTo(left, signY).lineTo(left + 200, signY).strokeColor("#111").stroke();
   document.moveTo(left + width - 200, signY).lineTo(left + width, signY).stroke();
   document.font("Helvetica").fontSize(9).fillColor("#111");

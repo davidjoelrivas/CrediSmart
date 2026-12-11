@@ -25,6 +25,8 @@ export interface BorrowerView {
   createdOn: string;
   /** El cobrador a cargo de este cliente; null = sin cobrador (solo lo ve el dueño). */
   collectorId: string | null;
+  /** Código de empleado (empresas que prestan a sus colaboradores). */
+  employeeCode: string | null;
 }
 
 // ---------- Préstamos ----------
@@ -111,6 +113,58 @@ export interface InstallmentSaleView {
   /** Fecha de entrega; null mientras no se entrega. */
   deliveredOn: string | null;
   downPaymentMethod: string | null;
+}
+
+// ---------- Planilla de deducciones ----------
+
+/** Una línea de la planilla: lo que se le deduce a un colaborador por un crédito. */
+export interface PayrollRowView {
+  loanId: string;
+  loanCode: string;
+  borrowerId: string;
+  borrowerName: string;
+  employeeCode: string | null;
+  /** Números de las cuotas que vencen hasta la fecha de pago y siguen pendientes. */
+  installments: number[];
+  principalCents: number;
+  interestCents: number;
+  lateFeeCents: number;
+  amountCents: number;
+  /** Ya se aplicó en la planilla de esa fecha (no se vuelve a cobrar). */
+  applied: boolean;
+  /** El recibo del pago de planilla, si ya se aplicó. */
+  receiptFolio: string | null;
+}
+
+export interface PayrollPreviewView {
+  payDate: string;
+  rows: PayrollRowView[];
+  /** Lo que falta aplicar en esa fecha. */
+  pendingCount: number;
+  pendingCents: number;
+  /** Lo ya aplicado en esa fecha. */
+  appliedCount: number;
+  appliedCents: number;
+  /** Se puede aplicar solo si la fecha de pago ya llegó. */
+  canApply: boolean;
+}
+
+export interface PayrollApplyResultView {
+  payDate: string;
+  /** Pagos registrados ahora (cada uno con su recibo). */
+  applied: number;
+  appliedCents: number;
+  /** Los que ya estaban aplicados en esa fecha y no se tocaron. */
+  alreadyApplied: number;
+}
+
+/** Una planilla ya aplicada (historial). */
+export interface PayrollRunView {
+  payDate: string;
+  count: number;
+  totalCents: number;
+  /** Cuándo se aplicó por última vez algo de esa fecha. */
+  lastAppliedAt: string;
 }
 
 export interface SimulationView {

@@ -58,6 +58,7 @@ const NAV: NavItem[] = [
   { to: "/clientes", label: "Clientes", icon: "users", permission: "borrowers:read" },
   { to: "/prestamos", label: "Préstamos", icon: "loans", permission: "loans:read" },
   { to: "/catalogo", label: "Catálogo", icon: "tag", permission: "catalog:read" },
+  { to: "/planilla", label: "Planilla", icon: "payroll", permission: "payroll:read" },
   { to: "/precalificacion", label: "Solicitudes", icon: "inbox", permission: "prescreening:read" },
   { to: "/pedidos", label: "Pedidos de clientes", icon: "inbox", permission: "requests:read" },
   { to: "/pagos-reportados", label: "Pagos reportados", icon: "check", permission: "payments:register" },

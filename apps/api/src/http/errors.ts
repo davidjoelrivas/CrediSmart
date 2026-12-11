@@ -16,6 +16,7 @@ const BY_NAME: Record<string, { status: number; code: string }> = {
   InvalidLoanTermsError: { status: 422, code: "INVALID_LOAN_TERMS" },
   InvalidLateFeeInputError: { status: 422, code: "INVALID_LATE_FEE" },
   InvalidPaymentError: { status: 422, code: "INVALID_PAYMENT" },
+  InvalidPayrollError: { status: 422, code: "INVALID_PAYROLL" },
   InvalidBalanceError: { status: 422, code: "INVALID_BALANCE" },
   InvalidAprInputError: { status: 422, code: "INVALID_APR" },
   InvalidSettlementError: { status: 422, code: "INVALID_SETTLEMENT" },

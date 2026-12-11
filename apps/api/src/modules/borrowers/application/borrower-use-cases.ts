@@ -3,6 +3,7 @@ import type { Clock, IdGenerator, RequestContext, UnitOfWork } from "../../../sh
 import type { Repositories } from "../../../shared/application/repositories";
 import {
   cleanAddress,
+  cleanEmployeeCode,
   cleanName,
   cleanPhone,
   normalizeNationalId,
@@ -21,7 +22,11 @@ export interface CreateBorrowerInput {
   privacyConsent: boolean;
   /** Quien lo registra es un cobrador: el cliente nace en su cartera. El dueño lo deja sin cobrador y lo asigna después. */
   collectorId?: string | null;
+  /** Código de empleado (empresas que prestan a sus colaboradores). */
+  employeeCode?: string;
 }
+
+const EMPLOYEE_CODE_TAKEN = (code: string) => `Ya tienes a alguien con el código de empleado «${code}».`;
 
 /** Registra un cliente nuevo. El DNI no se puede repetir dentro de la organización. */
 export class CreateBorrower {
@@ -32,11 +37,15 @@ export class CreateBorrower {
       throw new ValidationError("Se necesita el consentimiento del cliente para guardar sus datos");
     }
     const nationalId = normalizeNationalId(input.nationalId);
+    const employeeCode = cleanEmployeeCode(input.employeeCode);
     const today = this.deps.clock.today();
 
     return this.deps.unitOfWork.run(async (repositories) => {
       if (await repositories.borrowers.findByNationalId(context.organizationId, nationalId)) {
         throw new ConflictError("Ya existe un cliente con ese DNI");
+      }
+      if (employeeCode && (await repositories.borrowers.employeeCodeTaken(context.organizationId, employeeCode, null))) {
+        throw new ConflictError(EMPLOYEE_CODE_TAKEN(employeeCode));
       }
       const borrower: Borrower = {
         id: this.deps.ids.newId(),
@@ -49,6 +58,7 @@ export class CreateBorrower {
         privacyConsentOn: today,
         createdOn: today,
         collectorId: input.collectorId ?? null,
+        employeeCode,
       };
       await repositories.borrowers.save(borrower);
       await repositories.audit.record({
@@ -71,6 +81,7 @@ export interface UpdateBorrowerInput {
   phone?: string | null;
   address?: string | null;
   status?: BorrowerStatus;
+  employeeCode?: string | null;
 }
 
 /** Corrige datos de contacto o cambia el estado de un cliente. El DNI no se edita. */
@@ -90,7 +101,15 @@ export class UpdateBorrower {
         phone: input.phone === undefined ? existing.phone : cleanPhone(input.phone),
         address: input.address === undefined ? existing.address : cleanAddress(input.address),
         status: input.status ?? existing.status,
+        employeeCode: input.employeeCode === undefined ? existing.employeeCode : cleanEmployeeCode(input.employeeCode),
       };
+      if (
+        updated.employeeCode &&
+        updated.employeeCode !== existing.employeeCode &&
+        (await repositories.borrowers.employeeCodeTaken(context.organizationId, updated.employeeCode, updated.id))
+      ) {
+        throw new ConflictError(EMPLOYEE_CODE_TAKEN(updated.employeeCode));
+      }
       await repositories.borrowers.save(updated);
       await repositories.audit.record({
         organizationId: context.organizationId,
@@ -99,7 +118,7 @@ export class UpdateBorrower {
         entity: "borrower",
         entityId: updated.id,
         on: today,
-        details: { status: updated.status },
+        details: { status: updated.status, ...(updated.employeeCode === existing.employeeCode ? {} : { employeeCode: updated.employeeCode }) },
       });
       return viewOf(updated);
     });

@@ -6,3 +6,10 @@ export function useVocabulary(): Vocabulary {
   const { user } = useAuth();
   return vocabularyOf(user?.business?.businessType);
 }
+
+/** ¿El negocio usa códigos de empleado? Las empresas que prestan a sus colaboradores y quien tiene la planilla encendida. */
+export function useEmployeeCodes(): boolean {
+  const { user } = useAuth();
+  const business = user?.business;
+  return business?.businessType === "EMPLOYER" || business?.modules.PAYROLL === true;
+}

@@ -103,6 +103,8 @@ export function describeAudit(action: string, details: Details): string {
       return `Se entregaron ${money(details.principalCents)} del préstamo ${loanOf(details)}, ${METHODS[text(details.method)] ?? ""}.`.replace(", .", ".");
     case "PAYMENT_REGISTERED":
       return `Se registró un pago de ${money(details.amountCents)} del préstamo ${loanOf(details)}, ${METHODS[text(details.method)] ?? ""}${details.receiptFolio ? `, con el recibo n.º ${text(details.receiptFolio)}` : ""}.${details.loanPaidOff === true ? " Con este pago el préstamo quedó pagado por completo." : ""}`.replace(", .", ".");
+    case "PAYROLL_APPLIED":
+      return `Se aplicó la planilla del ${formatDate(text(details.payDate))}: ${Number(details.applied ?? 0)} ${Number(details.applied ?? 0) === 1 ? "pago" : "pagos"} por ${money(details.appliedCents)}, cada uno con su recibo.${Number(details.alreadyApplied ?? 0) > 0 ? ` ${Number(details.alreadyApplied)} ya estaban aplicados y no se cobraron dos veces.` : ""}`;
     case "PAYMENT_REVERSED":
       return `Se revirtió un pago de ${money(details.amountCents)} del préstamo ${loanOf(details)}. El pago original no se borra: queda anulado y su recibo deja de ser válido.`;
     case "PAYMENT_REPORTED":
@@ -130,7 +132,7 @@ export function describeAudit(action: string, details: Details): string {
     case "BORROWER_CREATED":
       return `Se registró al cliente ${text(details.fullName)}.`;
     case "BORROWER_UPDATED":
-      return `Se actualizaron los datos del cliente${details.status ? `; su estado es ${BORROWER_STATUS[text(details.status)] ?? text(details.status)}` : ""}.`;
+      return `Se actualizaron los datos del cliente${details.status ? `; su estado es ${BORROWER_STATUS[text(details.status)] ?? text(details.status)}` : ""}${details.employeeCode !== undefined ? (details.employeeCode ? `; su código de empleado es ${text(details.employeeCode)}` : "; ya no tiene código de empleado") : ""}.`;
     case "BORROWER_REFERENCE_ADDED":
       return `Se agregó una referencia personal: ${text(details.referenceName)}.`;
     case "BORROWER_REFERENCE_REMOVED":

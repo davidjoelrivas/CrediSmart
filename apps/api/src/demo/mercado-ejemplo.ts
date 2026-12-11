@@ -1,6 +1,6 @@
 import { randomBytes } from "node:crypto";
 import { Money } from "@app/domain";
-import type { ApplicantProfile, BusinessType, CreditOfferRequest, CreditRequestRequest, LenderApplicationRequest, ProductView } from "@app/contracts";
+import type { ApplicantProfile, BusinessType, CreditOfferRequest, CreditRequestRequest, LenderApplicationRequest, LenderPlan, ProductView } from "@app/contracts";
 import type { Services } from "../http/services";
 import type { RequestContext } from "../shared/application/ports";
 import { PLATFORM_ORGANIZATION_ID } from "../shared/application/platform";
@@ -12,11 +12,13 @@ import { PLATFORM_ORGANIZATION_ID } from "../shared/application/platform";
  *  - AMPLIACIÓN: otro prestamista y una casa comercial de Copán, María López pidiendo una refrigeradora a plazos (la oferta es de la
  *    casa comercial) y Ana Rodríguez pidiendo dinero (la oferta es del prestamista nuevo). Con esto hay tres ofertas reales de dinero
  *    en Copán, lo mínimo para que la calculadora de la portada muestre cuánto cuesta un crédito.
+ *  - EMPRESA: la Cooperativa Empleados Copán, que presta a sus colaboradores y les cobra por planilla: seis colaboradores con su
+ *    código de empleado y su crédito de cuotas quincenales, y la planilla de la quincena anterior ya aplicada (con sus recibos).
  * NO elige ninguna oferta ni responde por Crédito Inteligente: eso se hace en vivo, durante la presentación.
  */
 
-export type ParteDelMercado = "base" | "ampliacion";
-export const PARTES_DEL_MERCADO: readonly ParteDelMercado[] = ["base", "ampliacion"];
+export type ParteDelMercado = "base" | "ampliacion" | "empresa";
+export const PARTES_DEL_MERCADO: readonly ParteDelMercado[] = ["base", "ampliacion", "empresa"];
 
 export interface PrestamistaDeEjemplo {
   negocio: string;
@@ -25,7 +27,10 @@ export interface PrestamistaDeEjemplo {
   correo: string;
   contrasenaProvisional: string;
   creditosPagados: number;
-  oferta: { para: string; tasa: string; teaBp: number; totalCents: number };
+  /** La oferta que hizo en el mercado; null si no oferta (la empresa le presta solo a su gente). */
+  oferta: { para: string; tasa: string; teaBp: number; totalCents: number } | null;
+  /** Solo la empresa: cuántos colaboradores tienen crédito y qué planilla quedó aplicada. */
+  planilla: { colaboradores: number; aplicada: string } | null;
 }
 
 export interface SolicitanteDeEjemplo {
@@ -50,10 +55,10 @@ interface PlanDePrestamista {
   creditosPagados: number;
   /** Número fijo de cada prestamista del ejemplo: los clientes de su historial llevan DNI y teléfono únicos gracias a él. */
   numero: number;
-  /** Clave del solicitante a quien le ofrece. */
-  ofreceA: string;
-  oferta: CreditOfferRequest;
-  tasa: string;
+  /** El plan que le pone la plataforma; sin esto queda en el de prueba (hasta 3 créditos abiertos). */
+  plan?: LenderPlan;
+  /** Clave del solicitante a quien le ofrece, su oferta y la tasa en palabras. La empresa no oferta en el mercado. */
+  ofrece: { a: string; oferta: CreditOfferRequest; tasa: string } | null;
 }
 
 interface PlanDeSolicitante {
@@ -124,10 +129,8 @@ const PARTES: Record<ParteDelMercado, Parte> = {
         capitalLempiras: "250000",
         creditosPagados: 6,
         numero: 1,
-        ofreceA: "juan",
         // Tasa «baja» pero sobre el monto original: parece barata y el sistema muestra que no lo es tanto.
-        oferta: { rateBp: 350, ratePeriod: "MONTHLY", interestMethod: "FLAT", installments: 6, paymentFrequency: "BIWEEKLY", requirements: "DNI y recibo de agua o luz" },
-        tasa: "3.5 % mensual sobre el monto",
+        ofrece: { a: "juan", oferta: { rateBp: 350, ratePeriod: "MONTHLY", interestMethod: "FLAT", installments: 6, paymentFrequency: "BIWEEKLY", requirements: "DNI y recibo de agua o luz" }, tasa: "3.5 % mensual sobre el monto" },
       },
       {
         aplicacion: {
@@ -144,10 +147,8 @@ const PARTES: Record<ParteDelMercado, Parte> = {
         capitalLempiras: "180000",
         creditosPagados: 11,
         numero: 2,
-        ofreceA: "juan",
         // Tasa más alta, pero sobre saldo: al final puede costar menos.
-        oferta: { rateBp: 500, ratePeriod: "MONTHLY", interestMethod: "DECLINING", installments: 6, paymentFrequency: "BIWEEKLY", requirements: "DNI y una referencia personal" },
-        tasa: "5 % mensual sobre saldo",
+        ofrece: { a: "juan", oferta: { rateBp: 500, ratePeriod: "MONTHLY", interestMethod: "DECLINING", installments: 6, paymentFrequency: "BIWEEKLY", requirements: "DNI y una referencia personal" }, tasa: "5 % mensual sobre saldo" },
       },
     ],
     pendiente: {
@@ -198,9 +199,7 @@ const PARTES: Record<ParteDelMercado, Parte> = {
         capitalLempiras: "200000",
         creditosPagados: 5,
         numero: 3,
-        ofreceA: "ana",
-        oferta: { rateBp: 400, ratePeriod: "MONTHLY", interestMethod: "DECLINING", installments: 4, paymentFrequency: "MONTHLY", requirements: "DNI y recibo de luz" },
-        tasa: "4 % mensual sobre saldo",
+        ofrece: { a: "ana", oferta: { rateBp: 400, ratePeriod: "MONTHLY", interestMethod: "DECLINING", installments: 4, paymentFrequency: "MONTHLY", requirements: "DNI y recibo de luz" }, tasa: "4 % mensual sobre saldo" },
       },
       {
         aplicacion: {
@@ -217,16 +216,18 @@ const PARTES: Record<ParteDelMercado, Parte> = {
         capitalLempiras: "300000",
         creditosPagados: 7,
         numero: 4,
-        ofreceA: "maria",
-        oferta: {
-          rateBp: 250,
-          ratePeriod: "MONTHLY",
-          interestMethod: "FLAT",
-          installments: 12,
-          paymentFrequency: "MONTHLY",
-          requirements: "DNI y recibo de luz. Entrega a domicilio en Santa Rosa de Copán",
+        ofrece: {
+          a: "maria",
+          oferta: {
+            rateBp: 250,
+            ratePeriod: "MONTHLY",
+            interestMethod: "FLAT",
+            installments: 12,
+            paymentFrequency: "MONTHLY",
+            requirements: "DNI y recibo de luz. Entrega a domicilio en Santa Rosa de Copán",
+          },
+          tasa: "2.5 % mensual sobre el precio",
         },
-        tasa: "2.5 % mensual sobre el precio",
       },
     ],
     pendiente: null,
@@ -269,6 +270,32 @@ const PARTES: Record<ParteDelMercado, Parte> = {
         },
       },
     ],
+  },
+  empresa: {
+    prestamistas: [
+      {
+        aplicacion: {
+          ...APLICACION_BASE,
+          portfolioSize: "1 a 10 préstamos",
+          businessName: "Cooperativa Empleados Copán",
+          ownerName: "Patricia Lanza",
+          email: "rrhh@cooperativa-copan.com",
+          phone: "9955-1006",
+          rtn: "04011970112233",
+          department: "Copán",
+          municipality: "Santa Rosa de Copán",
+          businessType: "EMPLOYER",
+        },
+        capitalLempiras: "150000",
+        creditosPagados: 0,
+        numero: 5,
+        // Seis colaboradores con crédito abierto a la vez: no caben en el plan de prueba.
+        plan: "BASICO",
+        ofrece: null,
+      },
+    ],
+    pendiente: null,
+    solicitantes: [],
   },
 };
 
@@ -413,6 +440,58 @@ async function cargarVentas(services: Services, reloj: { date: string }, context
   await vender(ventas + 1, "2026-12-08", 6);
 }
 
+/** Los colaboradores de la empresa del ejemplo, con su código de empleado y el monto de su crédito (nombres inventados). */
+const COLABORADORES_DE_EJEMPLO = [
+  { nombre: "Daniel Orellana", codigo: "EMP-0101", lempiras: "8000" },
+  { nombre: "Lucía Hernández", codigo: "EMP-0102", lempiras: "12000" },
+  { nombre: "Pedro Castillo", codigo: "EMP-0103", lempiras: "5000" },
+  { nombre: "Gabriela Romero", codigo: "EMP-0104", lempiras: "15000" },
+  { nombre: "Óscar Villeda", codigo: "EMP-0105", lempiras: "10000" },
+  { nombre: "Rosa Aguilar", codigo: "EMP-0106", lempiras: "6000" },
+] as const;
+
+/** La última fecha de pago de quincena (día 15 o último del mes) antes de `fecha`. */
+export function quincenaAnterior(fecha: string): string {
+  const [anio, mes, dia] = fecha.split("-").map(Number) as [number, number, number];
+  const iso = (y: number, m: number, d: number) => `${y}-${String(m).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
+  const ultimo = (y: number, m: number) => new Date(Date.UTC(y, m, 0)).getUTCDate();
+  if (dia > 15) {
+    return iso(anio, mes, 15);
+  }
+  return mes === 1 ? iso(anio - 1, 12, 31) : iso(anio, mes - 1, ultimo(anio, mes - 1));
+}
+
+/**
+ * La empresa del ejemplo: seis colaboradores con su código de empleado y un crédito de 6 cuotas quincenales al 2 % mensual, sin mora.
+ * La primera cuota de cada uno venció en la quincena anterior y esa planilla ya está aplicada (un pago con su recibo por persona); la
+ * segunda vence en los días que siguen, así que la planilla de «hoy» o de la próxima quincena tiene algo que aplicar en vivo.
+ */
+async function cargarColaboradores(services: Services, reloj: { date: string }, context: RequestContext, empresa: number, hoy: string): Promise<{ colaboradores: number; aplicada: string }> {
+  const aplicada = quincenaAnterior(hoy);
+  for (const [i, colaborador] of COLABORADORES_DE_EJEMPLO.entries()) {
+    const inicio = sumarDias(aplicada, -(14 + 2 * i));
+    reloj.date = inicio;
+    const numero = String(empresa * 100 + i + 1).padStart(5, "0");
+    const borrower = await services.createBorrower.execute(context, {
+      fullName: colaborador.nombre,
+      nationalId: `0000-1988-${numero}`,
+      phone: `97${numero.slice(-2)}${String(empresa).padStart(2, "0")}${String(i).padStart(2, "0")}`,
+      privacyConsent: true,
+      employeeCode: colaborador.codigo,
+    });
+    const loan = await services.approveLoan.execute(context, {
+      borrowerId: borrower.id,
+      terms: { principal: Money.fromLempiras(colaborador.lempiras), rateBp: 200, ratePeriod: "MONTHLY", paymentFrequency: "BIWEEKLY", installments: 6, interestMethod: "FLAT", startDate: inicio },
+      lateFee: { type: "NONE" },
+      graceDays: 0,
+    });
+    await services.disburseLoan.execute(context, { loanId: loan.id, method: "TRANSFER" });
+  }
+  reloj.date = aplicada;
+  await services.applyPayroll.execute(context, aplicada);
+  return { colaboradores: COLABORADORES_DE_EJEMPLO.length, aplicada };
+}
+
 async function cargarParte(services: Services, deps: DependenciasDelMercado, parte: Parte, resumen: ResumenDelMercado): Promise<void> {
   const ofertas: Array<{ context: RequestContext; plan: PlanDePrestamista; resumen: PrestamistaDeEjemplo }> = [];
 
@@ -422,11 +501,17 @@ async function cargarParte(services: Services, deps: DependenciasDelMercado, par
     const { id } = await services.submitLenderApplication.execute(plan.aplicacion);
     const verificado = await services.verifyLenderApplication.execute(deps.admin, id);
     const context = { organizationId: verificado.organizationId, actorId: await deps.duenoDe(verificado.organizationId) };
+    if (plan.plan) {
+      await services.setLenderPlan.execute(deps.admin, verificado.organizationId, plan.plan);
+    }
     // Capital propio para poder prestar o vender a plazos (si no, no podría atender a quien lo elija).
     await services.recordCapitalMovement.execute(context, { type: "CONTRIBUTION", amount: Money.fromLempiras(plan.capitalLempiras), method: "CASH" });
+    let planilla: PrestamistaDeEjemplo["planilla"] = null;
     if (deps.reloj && hoy) {
       if (plan.aplicacion.businessType === "COMMERCE") {
         await cargarVentas(services, deps.reloj, context, plan.numero, plan.creditosPagados);
+      } else if (plan.aplicacion.businessType === "EMPLOYER") {
+        planilla = await cargarColaboradores(services, deps.reloj, context, plan.numero, hoy);
       } else {
         await cargarHistorial(services, deps.reloj, context, plan.numero, plan.creditosPagados);
       }
@@ -439,7 +524,8 @@ async function cargarParte(services: Services, deps: DependenciasDelMercado, par
       correo: verificado.ownerEmail,
       contrasenaProvisional: verificado.temporaryPassword,
       creditosPagados: deps.reloj ? plan.creditosPagados : 0,
-      oferta: { para: "", tasa: plan.tasa, teaBp: 0, totalCents: 0 },
+      oferta: null,
+      planilla,
     };
     resumen.prestamistas.push(item);
     ofertas.push({ context, plan, resumen: item });
@@ -467,14 +553,16 @@ async function cargarParte(services: Services, deps: DependenciasDelMercado, par
   }
 
   for (const item of ofertas) {
-    const destino = solicitudes.get(item.plan.ofreceA);
-    if (!destino) {
-      throw new Error(`El ejemplo está mal armado: ${item.resumen.negocio} le ofrece a «${item.plan.ofreceA}», que no está en la misma parte.`);
+    const ofrece = item.plan.ofrece;
+    if (!ofrece) {
+      continue;
     }
-    const oferta = await services.submitOffer.execute(item.context, destino.id, item.plan.oferta);
-    item.resumen.oferta.para = destino.nombre;
-    item.resumen.oferta.teaBp = oferta.aprBp;
-    item.resumen.oferta.totalCents = oferta.totalToPayCents;
+    const destino = solicitudes.get(ofrece.a);
+    if (!destino) {
+      throw new Error(`El ejemplo está mal armado: ${item.resumen.negocio} le ofrece a «${ofrece.a}», que no está en la misma parte.`);
+    }
+    const oferta = await services.submitOffer.execute(item.context, destino.id, ofrece.oferta);
+    item.resumen.oferta = { para: destino.nombre, tasa: ofrece.tasa, teaBp: oferta.aprBp, totalCents: oferta.totalToPayCents };
   }
 }
 

@@ -13,6 +13,7 @@ const PRIVATE_PREFIXES = [
   "/clientes",
   "/prestamos",
   "/catalogo",
+  "/planilla",
   "/precalificacion",
   "/pedidos",
   "/cobranza",

@@ -138,7 +138,9 @@ export type Permission =
   | "branding:manage"
   | "integrations:manage"
   | "catalog:read"
-  | "catalog:manage";
+  | "catalog:manage"
+  | "payroll:read"
+  | "payroll:apply";
 
 const PERMISSIONS_BY_ROLE: Record<Role, ReadonlySet<Permission>> = {
   // El dueño decide quién recibe dinero, cuánto y cuándo: aprobar, desembolsar y revertir son solo suyos.
@@ -178,6 +180,9 @@ const PERMISSIONS_BY_ROLE: Record<Role, ReadonlySet<Permission>> = {
     // Catálogo y venta a plazos (casas comerciales): vender a plazos compromete al negocio igual que aprobar un préstamo.
     "catalog:read",
     "catalog:manage",
+    // Planilla (empresas que prestan a sus colaboradores): aplicarla registra pagos en lote, así que es solo del dueño.
+    "payroll:read",
+    "payroll:apply",
   ]),
   // El cobrador atiende clientes y cobra, pero no mueve el capital ni corrige pagos. Ve solo SU cartera (los clientes que el dueño le
   // asigna) y no el tablero del negocio: ahí están el capital, los ingresos y los clientes de los demás.
@@ -192,7 +197,8 @@ const PERMISSIONS_BY_ROLE: Record<Role, ReadonlySet<Permission>> = {
     "requests:read",
   ]),
   // El contador solo mira: ve cartera, clientes y reportes.
-  ACCOUNTANT: new Set<Permission>(["borrowers:read", "loans:read", "reports:read", "audit:read", "accounting:read", "data:export", "reconciliation:read"]),
+  // También ve y descarga la planilla para Recursos Humanos, pero no la aplica.
+  ACCOUNTANT: new Set<Permission>(["borrowers:read", "loans:read", "reports:read", "audit:read", "accounting:read", "data:export", "reconciliation:read", "payroll:read"]),
   CLIENT: new Set<Permission>(["portal:read", "payments:report", "loans:request"]),
   // El administrador de plataforma revisa y verifica prestamistas. NO tiene ningún permiso sobre la cartera de un prestamista.
   PLATFORM_ADMIN: new Set<Permission>(["platform:manage"]),
@@ -205,7 +211,7 @@ export function permissionsOf(role: Role): Permission[] {
 }
 
 /** Los módulos que un negocio puede encender o apagar («Arma tu sistema»). El núcleo no se apaga. */
-export type ModuleKey = "TEAM" | "ACCOUNTING" | "PRESCREENING" | "MARKETPLACE" | "CATALOG" | "BRANDING" | "API";
+export type ModuleKey = "TEAM" | "ACCOUNTING" | "PRESCREENING" | "MARKETPLACE" | "CATALOG" | "PAYROLL" | "BRANDING" | "API";
 
 /** Qué permisos trae cada módulo. Apagarlo los quita para todos los roles del negocio. */
 const MODULE_PERMISSIONS: Record<ModuleKey, readonly Permission[]> = {
@@ -214,6 +220,7 @@ const MODULE_PERMISSIONS: Record<ModuleKey, readonly Permission[]> = {
   PRESCREENING: ["prescreening:read", "prescreening:decide"],
   MARKETPLACE: ["marketplace:offer"],
   CATALOG: ["catalog:read", "catalog:manage"],
+  PAYROLL: ["payroll:read", "payroll:apply"],
   BRANDING: ["branding:manage"],
   API: ["integrations:manage"],
 };

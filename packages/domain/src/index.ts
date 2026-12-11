@@ -79,6 +79,8 @@ export {
 export type { JournalEntry, JournalLine, PaymentMethod, SaleDeliveryInput } from "./journal-entry";
 export { installmentSaleAmounts, InvalidInstallmentSaleError } from "./installment-sale";
 export type { InstallmentSaleAmounts } from "./installment-sale";
+export { InvalidPayrollError, payrollDeduction } from "./payroll";
+export type { PayrollDeduction } from "./payroll";
 export { balanceOf, isBalanced, loanPrincipalBalance, summarize, trialBalance } from "./ledger";
 export type { LedgerSummary, TrialBalanceRow } from "./ledger";
 export {

@@ -36,6 +36,8 @@ import type { Guarantor } from "../../../modules/lending/domain/guarantor";
 import type { BorrowerReference } from "../../../modules/borrowers/domain/reference";
 import type { InstallmentSaleRepository, ProductRepository } from "../../../modules/catalog/application/ports";
 import type { InstallmentSale, Product } from "../../../modules/catalog/domain/catalog";
+import type { PayrollRepository } from "../../../modules/payroll/application/ports";
+import type { AppliedDeduction, PayrollDeductionRecord, PayrollRunSummary } from "../../../modules/payroll/domain/payroll";
 import type { Clock, IdGenerator, UnitOfWork } from "../../application/ports";
 import type { Repositories } from "../../application/repositories";
 
@@ -61,6 +63,7 @@ interface State {
   receiptCounters: Map<string, number>;
   products: Product[];
   installmentSales: InstallmentSale[];
+  payrollDeductions: Array<PayrollDeductionRecord & { createdAt: string }>;
 }
 
 function emptyState(): State {
@@ -86,6 +89,7 @@ function emptyState(): State {
     receiptCounters: new Map(),
     products: [],
     installmentSales: [],
+    payrollDeductions: [],
   };
 }
 
@@ -112,6 +116,7 @@ function copyOf(state: State): State {
     receiptCounters: new Map(state.receiptCounters),
     products: [...state.products],
     installmentSales: [...state.installmentSales],
+    payrollDeductions: [...state.payrollDeductions],
   };
 }
 
@@ -151,6 +156,7 @@ export class InMemoryDatabase {
       audit: new InMemoryAuditLog(this),
       products: new InMemoryProductRepository(this),
       installmentSales: new InMemoryInstallmentSaleRepository(this),
+      payroll: new InMemoryPayrollRepository(this),
     };
   }
 }
@@ -428,6 +434,14 @@ class InMemoryBorrowerRepository implements BorrowerRepository {
     );
   }
 
+  async collaboratorsByIds(organizationId: string, ids: readonly string[]): Promise<Map<string, { fullName: string; employeeCode: string | null }>> {
+    return new Map(
+      this.ofOrganization(organizationId)
+        .filter((borrower) => ids.includes(borrower.id))
+        .map((borrower) => [borrower.id, { fullName: borrower.fullName, employeeCode: borrower.employeeCode }]),
+    );
+  }
+
   async search(organizationId: string, search: BorrowerSearch): Promise<Borrower[]> {
     const text = search.text?.toLowerCase();
     return this.ofOrganization(organizationId)
@@ -442,6 +456,10 @@ class InMemoryBorrowerRepository implements BorrowerRepository {
 
   async count(organizationId: string, text?: string, collectorId?: string | null): Promise<number> {
     return (await this.search(organizationId, { text, collectorId, limit: Number.MAX_SAFE_INTEGER, offset: 0 })).length;
+  }
+
+  async employeeCodeTaken(organizationId: string, code: string, exceptId: string | null): Promise<boolean> {
+    return this.ofOrganization(organizationId).some((borrower) => borrower.id !== exceptId && borrower.employeeCode?.toLowerCase() === code.toLowerCase());
   }
 
   async assignCollector(organizationId: string, borrowerIds: readonly string[], collectorId: string | null): Promise<number> {
@@ -797,5 +815,46 @@ class InMemoryInstallmentSaleRepository implements InstallmentSaleRepository {
 
   async undeliveredLoanIds(organizationId: string): Promise<Set<string>> {
     return new Set(this.database.state.installmentSales.filter((item) => item.organizationId === organizationId && item.deliveredOn === null).map((item) => item.loanId));
+  }
+}
+
+class InMemoryPayrollRepository implements PayrollRepository {
+  constructor(private readonly database: InMemoryDatabase) {}
+
+  async record(deduction: PayrollDeductionRecord): Promise<void> {
+    if (await this.isApplied(deduction.organizationId, deduction.payDate, deduction.loanId)) {
+      throw new Error("Esa deducción de planilla ya existe");
+    }
+    this.database.state.payrollDeductions = [...this.database.state.payrollDeductions, { ...deduction, createdAt: new Date().toISOString() }];
+  }
+
+  async isApplied(organizationId: string, payDate: string, loanId: string): Promise<boolean> {
+    return this.database.state.payrollDeductions.some((item) => item.organizationId === organizationId && item.payDate === payDate && item.loanId === loanId);
+  }
+
+  async appliedOn(organizationId: string, payDate: string): Promise<Map<string, AppliedDeduction>> {
+    const { payrollDeductions, receipts } = this.database.state;
+    return new Map(
+      payrollDeductions
+        .filter((item) => item.organizationId === organizationId && item.payDate === payDate)
+        .map(({ createdAt: _createdAt, ...item }) => [
+          item.loanId,
+          { ...item, receiptFolio: receipts.find((receipt) => receipt.organizationId === organizationId && receipt.paymentId === item.paymentId)?.folio ?? null },
+        ]),
+    );
+  }
+
+  async runs(organizationId: string, limit: number): Promise<PayrollRunSummary[]> {
+    const byDate = new Map<string, PayrollRunSummary>();
+    for (const item of this.database.state.payrollDeductions.filter((deduction) => deduction.organizationId === organizationId)) {
+      const run = byDate.get(item.payDate) ?? { payDate: item.payDate, count: 0, totalCents: 0, lastAppliedAt: item.createdAt };
+      byDate.set(item.payDate, {
+        ...run,
+        count: run.count + 1,
+        totalCents: run.totalCents + item.amountCents,
+        lastAppliedAt: item.createdAt > run.lastAppliedAt ? item.createdAt : run.lastAppliedAt,
+      });
+    }
+    return [...byDate.values()].sort((first, second) => second.payDate.localeCompare(first.payDate)).slice(0, limit);
   }
 }

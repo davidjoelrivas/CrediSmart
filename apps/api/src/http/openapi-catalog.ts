@@ -1,4 +1,5 @@
 import { deliverSaleRequest, installmentSaleRequest, productRequest, updateProductRequest } from "@app/contracts";
+import { applyPayrollRequest, payrollQuery } from "@app/contracts";
 import { requestModuleRequest, setBusinessTypeRequest, setDisplayNameRequest, setModulePriceRequest, setModulesRequest } from "@app/contracts";
 import {
   createApiKeyRequest,
@@ -159,6 +160,10 @@ export const ROUTE_DOCS: Record<string, RouteDoc> = {
   "POST /api/v1/catalog/products": { tag: "Catálogo y venta a plazos", summary: "Agregar un artículo al catálogo (no es inventario: sin existencias ni costo)", body: productRequest },
   "PATCH /api/v1/catalog/products/:id": { tag: "Catálogo y venta a plazos", summary: "Cambiar nombre, código o precio, o desactivar un artículo (las ventas hechas no cambian)", body: updateProductRequest },
   "POST /api/v1/catalog/sales": { tag: "Catálogo y venta a plazos", summary: "Vender a plazos: precio menos prima es el capital del crédito (la tasa puede ser 0 %)", body: installmentSaleRequest },
+  "GET /api/v1/payroll": { tag: "Planilla de deducciones", summary: "Lo que se descuenta a cada colaborador en una fecha de pago (todo lo vencido hasta ese día)", query: payrollQuery },
+  "GET /api/v1/payroll/deductions.csv": { tag: "Planilla de deducciones", summary: "La planilla en CSV para Recursos Humanos (protegido contra fórmulas)", query: payrollQuery, produces: "text/csv" },
+  "GET /api/v1/payroll/runs": { tag: "Planilla de deducciones", summary: "Las planillas ya aplicadas, por fecha de pago" },
+  "POST /api/v1/payroll/apply": { tag: "Planilla de deducciones", summary: "Aplicar la planilla: un pago con su recibo por colaborador, todo o nada e idempotente", body: applyPayrollRequest },
   "POST /api/v1/loans/:id/deliver": { tag: "Catálogo y venta a plazos", summary: "Entregar el artículo de una venta a plazos (no saca dinero de caja; registra la prima)", body: deliverSaleRequest },
   "POST /api/v1/loans/:id/disburse": { tag: "Préstamos", summary: "Entregar el dinero (exige contrato firmado y dinero en caja)", body: disburseLoanRequest },
   "GET /api/v1/loans/:id/signed-contracts": { tag: "Documentos", summary: "Contratos firmados del préstamo" },

@@ -56,6 +56,99 @@ export class RegisterPayment {
   ) {}
 
   async execute(context: RequestContext, input: RegisterPaymentInput): Promise<RegisterPaymentResult> {
+    this.validate(input);
+    return this.deps.unitOfWork.run((repositories) => this.registerWithin(repositories, context, input));
+  }
+
+  /**
+   * Registra el pago dentro de una transacción ya abierta. La planilla lo usa para aplicar los pagos de todos los colaboradores en una
+   * sola transacción (todo o nada); cada pago sigue teniendo su asiento, su recibo y su bitácora.
+   */
+  async registerWithin(repositories: Repositories, context: RequestContext, input: RegisterPaymentInput): Promise<RegisterPaymentResult> {
+    const { today, receivedOn, location } = this.validate(input);
+    // Primero se lee (y se bloquea) el préstamo y recién después se revisa la idempotencia:
+    // así, dos solicitudes iguales y simultáneas se atienden una tras otra y no duplican el pago.
+    const loan = await repositories.loans.findById(context.organizationId, input.loanId);
+    if (!loan) {
+      throw new NotFoundError("Préstamo", input.loanId);
+    }
+    const replay = await this.findReplay(repositories, context, input);
+    if (replay) {
+      return replay;
+    }
+
+    if (loan.status !== "ACTIVE") {
+      throw new ConflictError(`El préstamo ${loan.code} no admite pagos porque está ${loan.status}`);
+    }
+
+    const allocation = allocatePayment(loan.balances, input.amount);
+    if (!allocation.unallocated.isZero()) {
+      throw new ConflictError(
+        `El pago supera lo que se debe del préstamo ${loan.code} por ${allocation.unallocated.format()}`,
+      );
+    }
+
+    const updatedLoan = recordPaymentOnLoan(loan, allocation.balances, receivedOn);
+    const payment: Payment = {
+      id: this.deps.ids.newId(),
+      organizationId: context.organizationId,
+      loanId: loan.id,
+      amount: input.amount,
+      method: input.method,
+      reference: input.reference?.trim() || null,
+      receivedOn,
+      receivedBy: context.actorId,
+      idempotencyKey: input.idempotencyKey,
+      allocations: allocation.allocations,
+      reversesPaymentId: null,
+      reversalReason: null,
+      location: location
+        ? { latitude: Math.round(location.latitude * 1e6) / 1e6, longitude: Math.round(location.longitude * 1e6) / 1e6, accuracyM: location.accuracyM ?? null }
+        : null,
+    };
+
+    await repositories.loans.save(updatedLoan);
+    await repositories.payments.save(payment);
+    await repositories.ledger.append(
+      context.organizationId,
+      paymentEntryFromAllocations({
+        date: receivedOn,
+        loanId: loan.id,
+        method: input.method,
+        allocations: allocation.allocations,
+      }),
+    );
+
+    const receipt: Receipt = {
+      id: this.deps.ids.newId(),
+      organizationId: context.organizationId,
+      paymentId: payment.id,
+      folio: await repositories.receiptSequence.next(context.organizationId),
+      verificationCode: this.deps.verificationCodes.newCode(),
+      issuedOn: today,
+    };
+    await repositories.receipts.save(receipt);
+
+    await repositories.audit.record({
+      organizationId: context.organizationId,
+      actorId: context.actorId,
+      action: "PAYMENT_REGISTERED",
+      entity: "payment",
+      entityId: payment.id,
+      on: today,
+      details: {
+        loanCode: loan.code,
+        amountCents: input.amount.toCents(),
+        method: input.method,
+        receiptFolio: receipt.folio,
+        loanPaidOff: updatedLoan.status === "PAID_OFF",
+      },
+    });
+
+    return { payment, receipt, loan: updatedLoan, replayed: false };
+  }
+
+  private validate(input: RegisterPaymentInput): { today: string; receivedOn: string; location: RegisterPaymentInput["location"] } {
     if (input.idempotencyKey.trim() === "") {
       throw new InvalidPaymentError("La clave de idempotencia es obligatoria");
     }
@@ -72,89 +165,7 @@ export class RegisterPayment {
       throw new InvalidPaymentError("La fecha del pago debe ser válida y no puede ser futura");
     }
 
-    return this.deps.unitOfWork.run(async (repositories) => {
-      // Primero se lee (y se bloquea) el préstamo y recién después se revisa la idempotencia:
-      // así, dos solicitudes iguales y simultáneas se atienden una tras otra y no duplican el pago.
-      const loan = await repositories.loans.findById(context.organizationId, input.loanId);
-      if (!loan) {
-        throw new NotFoundError("Préstamo", input.loanId);
-      }
-
-      const replay = await this.findReplay(repositories, context, input);
-      if (replay) {
-        return replay;
-      }
-
-      if (loan.status !== "ACTIVE") {
-        throw new ConflictError(`El préstamo ${loan.code} no admite pagos porque está ${loan.status}`);
-      }
-
-      const allocation = allocatePayment(loan.balances, input.amount);
-      if (!allocation.unallocated.isZero()) {
-        throw new ConflictError(
-          `El pago supera lo que se debe del préstamo ${loan.code} por ${allocation.unallocated.format()}`,
-        );
-      }
-
-      const updatedLoan = recordPaymentOnLoan(loan, allocation.balances, receivedOn);
-      const payment: Payment = {
-        id: this.deps.ids.newId(),
-        organizationId: context.organizationId,
-        loanId: loan.id,
-        amount: input.amount,
-        method: input.method,
-        reference: input.reference?.trim() || null,
-        receivedOn,
-        receivedBy: context.actorId,
-        idempotencyKey: input.idempotencyKey,
-        allocations: allocation.allocations,
-        reversesPaymentId: null,
-        reversalReason: null,
-        location: location
-          ? { latitude: Math.round(location.latitude * 1e6) / 1e6, longitude: Math.round(location.longitude * 1e6) / 1e6, accuracyM: location.accuracyM ?? null }
-          : null,
-      };
-
-      await repositories.loans.save(updatedLoan);
-      await repositories.payments.save(payment);
-      await repositories.ledger.append(
-        context.organizationId,
-        paymentEntryFromAllocations({
-          date: receivedOn,
-          loanId: loan.id,
-          method: input.method,
-          allocations: allocation.allocations,
-        }),
-      );
-
-      const receipt: Receipt = {
-        id: this.deps.ids.newId(),
-        organizationId: context.organizationId,
-        paymentId: payment.id,
-        folio: await repositories.receiptSequence.next(context.organizationId),
-        verificationCode: this.deps.verificationCodes.newCode(),
-        issuedOn: today,
-      };
-      await repositories.receipts.save(receipt);
-
-      await repositories.audit.record({
-        organizationId: context.organizationId,
-        actorId: context.actorId,
-        action: "PAYMENT_REGISTERED",
-        entity: "payment",
-        entityId: payment.id,
-        on: today,
-        details: {
-          loanCode: loan.code,
-          amountCents: input.amount.toCents(),
-          method: input.method,
-          receiptFolio: receipt.folio,
-          loanPaidOff: updatedLoan.status === "PAID_OFF",
-        },
-      });
-
-      return { payment, receipt, loan: updatedLoan, replayed: false };
-    });
+    return { today, receivedOn, location };
   }
 
   /** Si la clave ya se usó con los mismos datos, devuelve el resultado original; con otros datos, es un conflicto. */

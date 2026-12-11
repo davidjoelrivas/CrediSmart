@@ -33,6 +33,7 @@ import { ApplicantRegisterPage, MarketApplicantPage, MarketplacePage } from "./p
 import { CreditDoorPage, LandingPage, LenderApplyPage, LenderEntryPage, LenderInfoPage, PlansPage } from "./pages/PublicPages";
 import { RankingPage } from "./pages/RankingPage";
 import { CatalogPage, SaleNewPage } from "./pages/CatalogPage";
+import { PayrollPage } from "./pages/PayrollPage";
 
 /** Primera pantalla según el rol: el cliente va a su portal; el personal, a su tablero o a lo que sí puede ver. */
 function Home() {
@@ -107,6 +108,7 @@ export function App() {
           <Route path="/contabilidad" element={<AccountingPage />} />
           <Route path="/catalogo" element={<CatalogPage />} />
           <Route path="/catalogo/vender" element={<SaleNewPage />} />
+          <Route path="/planilla" element={<PayrollPage />} />
           <Route path="/importar" element={<ImportPage />} />
           <Route path="/exportar" element={<ExportPage />} />
           <Route path="/simulador" element={<SimulatorPage />} />
