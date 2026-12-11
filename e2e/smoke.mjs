@@ -89,6 +89,17 @@ function totp(secret, ahead = 0) {
   return String(binary % 1_000_000).padStart(6, "0");
 }
 
+// El servidor no acepta dos veces un código del mismo periodo (ni uno anterior). Para volver a entrar con la misma cuenta se
+// espera, si hace falta, a un periodo que todavía no se usó.
+const totpPeriod = () => Math.floor(Date.now() / 30_000);
+async function freshTotp(secret, lastUsedPeriod) {
+  for (;;) {
+    const ahead = [0, 1].find((offset) => totpPeriod() + offset > lastUsedPeriod);
+    if (ahead !== undefined) return { code: totp(secret, ahead), period: totpPeriod() + ahead };
+    await new Promise((resolve) => setTimeout(resolve, 1000));
+  }
+}
+
 const browser = await chromium.launch({ executablePath, headless: true });
 const problems = [];
 const failures = [];
@@ -175,13 +186,24 @@ async function loginPage(login, password) {
 
 let loanId = "";
 let clientPassword = "";
+// La casa comercial que pide acceso al inicio. Con una cuenta de plataforma, se verifica y al final vende a plazos.
+const COMMERCE_NAME = `Comercial E2E ${stamp}`;
+let commerceLogin = null;
+// La clave de la app de la cuenta de plataforma y el último periodo de 30 s cuyo código se usó (no se puede repetir).
+let platformTotpSecret = null;
+let platformTotpPeriod = 0;
 
-await step("la portada pública muestra las dos puertas y la página de planes es honesta", async () => {
+await step("la portada pública muestra las dos puertas, la calculadora y el ranking, y la página de planes es honesta", async () => {
   await owner.goto(`${BASE}/`);
   await owner.waitForSelector("text=Soy prestamista");
   await owner.waitForSelector("text=Necesito un crédito");
   await owner.waitForSelector("text=no presta dinero");
+  // Costo según ofertas reales y red de confianza: responden sin iniciar sesión.
+  await owner.waitForSelector("text=¿Cuánto te costaría?");
   await shot(owner, "00-portada");
+  await owner.goto(`${BASE}/ranking`);
+  await owner.getByRole("heading", { name: "Ranking de confianza" }).waitFor();
+  await noError(owner);
   await owner.goto(`${BASE}/planes`);
   await owner.waitForSelector("text=ya aplica los límites de cada plan");
   // Las pantallas de recuperar la contraseña existen para el servidor (no dan 404) aunque el correo esté apagado.
@@ -193,9 +215,10 @@ await step("la portada pública muestra las dos puertas y la página de planes e
   await noError(owner);
 });
 
-await step("un prestamista solicita acceso desde la portada pública", async () => {
+await step("una casa comercial solicita acceso desde la portada pública y dice qué tipo de negocio es", async () => {
   await owner.goto(`${BASE}/prestamistas/solicitar`);
-  await owner.fill("input[autocomplete=\"organization\"]", `Créditos E2E ${stamp}`);
+  await owner.fill("input[autocomplete=\"organization\"]", COMMERCE_NAME);
+  await owner.getByLabel("¿Qué tipo de negocio es?").selectOption("COMMERCE");
   await owner.fill("input[autocomplete=\"name\"]", "Persona de Prueba");
   await owner.fill("input[type=\"email\"]", `e2e-${stamp}@ejemplo.com`);
   await owner.fill("input[inputmode=\"numeric\"][autocomplete=\"tel-national\"]", `99${stamp.slice(-6)}`);
@@ -712,10 +735,13 @@ if (PLATFORM_ADMIN && PLATFORM_PASSWORD) {
       const blocked = await api(admin, "GET", "/api/v1/platform/applications");
       if (blocked.status !== 403 || blocked.json?.error?.code !== "TWO_FACTOR_SETUP_REQUIRED") throw new Error("sin los dos pasos el panel debía estar bloqueado: " + blocked.status);
       await shot(admin, "04-dos-pasos-obligatoria");
-      await enrollTwoFactor(admin, admin.locator(".login-card"));
+      platformTotpSecret = (await enrollTwoFactor(admin, admin.locator(".login-card"))).secret;
+      platformTotpPeriod = totpPeriod();
     } else if (arrived === "second") {
       if (!PLATFORM_TOTP_SECRET) throw new Error("la cuenta de plataforma ya tiene dos pasos: da E2E_PLATFORM_TOTP_SECRET o quítalos con users:reset-two-factor");
+      platformTotpSecret = PLATFORM_TOTP_SECRET;
       await admin.fill('input[autocomplete="one-time-code"]', totp(PLATFORM_TOTP_SECRET, 1));
+      platformTotpPeriod = totpPeriod() + 1;
       await admin.click('button[type="submit"]');
     }
     await admin.getByRole("tab", { name: "Cuentas" }).waitFor();
@@ -746,6 +772,102 @@ if (PLATFORM_ADMIN && PLATFORM_PASSWORD) {
     await noError(admin);
     await admin.context().close();
   });
+
+  await step("la plataforma verifica a la casa comercial: nace con el catálogo encendido y el vocabulario de su negocio", async () => {
+    const admin = await (await browser.newContext({ viewport: { width: 1280, height: 900 }, locale: "es-HN" })).newPage();
+    admin.setDefaultTimeout(8000);
+    watch(admin, "plataforma-comercial");
+    await admin.goto(`${BASE}/login`);
+    await admin.fill('input[autocomplete="username"]', PLATFORM_ADMIN);
+    await admin.fill('input[type="password"]', PLATFORM_PASSWORD);
+    await admin.click('button[type="submit"]');
+    // La cuenta ya tiene los dos pasos (los activó el paso anterior o vienen de antes): se entra con el código de su app.
+    await admin.getByRole("heading", { name: "Verificación en dos pasos", exact: true }).waitFor();
+    if (!platformTotpSecret) throw new Error("falta la clave de la app de la cuenta de plataforma");
+    const fresh = await freshTotp(platformTotpSecret, platformTotpPeriod);
+    platformTotpPeriod = fresh.period;
+    await admin.fill('input[autocomplete="one-time-code"]', fresh.code);
+    await admin.click('button[type="submit"]');
+    await admin.getByRole("tab", { name: "Solicitudes" }).click();
+    const row = admin.locator("tr", { hasText: COMMERCE_NAME });
+    await row.getByRole("button", { name: "Revisar" }).click();
+    await admin.getByRole("button", { name: "Verificar y crear su espacio" }).click();
+    const verified = admin.locator(".modal", { hasText: "una sola vez" });
+    const password = ((await verified.locator("code").first().textContent()) ?? "").trim();
+    const email = ((await verified.locator("dd").first().textContent()) ?? "").trim();
+    if (!password || !email.includes("@")) throw new Error("no se leyó el acceso de la casa comercial");
+    commerceLogin = { email, password };
+    await verified.getByRole("button", { name: "Listo" }).click();
+    // En «Prestamistas» se ven sus módulos: el catálogo encendido por ser casa comercial.
+    await admin.getByRole("tab", { name: "Prestamistas" }).click();
+    await admin.getByRole("button", { name: `Módulos de ${COMMERCE_NAME}` }).click();
+    const dialog = admin.getByRole("dialog");
+    if (!(await dialog.getByRole("checkbox", { name: /Catálogo y venta a plazos/ }).isChecked())) throw new Error("la casa comercial debía nacer con el catálogo encendido");
+    await noError(admin);
+    await admin.context().close();
+  });
+
+  await step("la casa comercial agrega un artículo, lo vende a plazos con prima, lo entrega sin sacar dinero de caja y cobra la primera cuota", async () => {
+    if (!commerceLogin) throw new Error("la casa comercial no quedó verificada");
+    const item = `Refrigeradora E2E ${stamp}`;
+    const shop = await loginPage(commerceLogin.email, commerceLogin.password);
+    const nav = shop.locator('nav[aria-label="Principal"]');
+    // Su menú habla como casa comercial.
+    await nav.getByText("Ventas a plazos", { exact: true }).waitFor();
+    await nav.getByText("Catálogo", { exact: true }).click();
+    await shop.getByRole("button", { name: "Agregar artículo" }).click();
+    const form = shop.getByRole("dialog");
+    await form.getByLabel(/Nombre del artículo/).fill(item);
+    await form.getByLabel(/Precio de venta/).fill("18000");
+    await form.getByRole("button", { name: "Agregar al catálogo" }).click();
+    await shop.getByText("está en tu catálogo").waitFor();
+    const client = await api(shop, "POST", "/api/v1/borrowers", {
+      fullName: `Cliente Comercial E2E ${stamp}`,
+      nationalId: `0801-2001-${stamp.slice(-5)}`,
+      phone: `98${stamp.slice(-6)}`,
+      privacyConsent: true,
+    });
+    if (client.status !== 201) throw new Error("no se creó el cliente: " + client.status);
+
+    // Vender: L 18,000 con prima de L 3,000 → se financian L 15,000 al 0 %. La casa no puso capital y aun así vende.
+    await shop.getByRole("link", { name: `Vender ${item} a plazos` }).click();
+    await shop.getByLabel("Cliente").selectOption(client.json.borrower.id);
+    await shop.getByLabel(/Prima/).fill("3000");
+    await shop.getByText("L 15,000.00").first().waitFor();
+    await shop.getByRole("button", { name: "Registrar la venta" }).click();
+    await shop.getByRole("button", { name: "Entregar el artículo" }).waitFor({ timeout: 10_000 });
+    if ((await shop.getByRole("button", { name: "Desembolsar" }).count()) > 0) throw new Error("una venta no se desembolsa");
+    await shop.getByRole("link", { name: "← Ventas a plazos" }).waitFor();
+    const saleId = new URL(shop.url()).pathname.split("/").pop();
+    const contract = await shop.evaluate(async (id) => {
+      const response = await fetch(`/api/v1/loans/${id}/contract.pdf`);
+      return { status: response.status, type: response.headers.get("content-type") };
+    }, saleId);
+    if (contract.status !== 200 || !String(contract.type).includes("pdf")) throw new Error("el contrato de la venta no salió en PDF");
+    await shot(shop, "06-venta-a-plazos");
+
+    // Entregar el artículo: la prima entra a caja y la venta va al estado de resultados; no sale dinero.
+    await shop.getByRole("button", { name: "Entregar el artículo" }).click();
+    const deliver = shop.getByRole("dialog");
+    await deliver.getByLabel(/Cómo se cobró la prima/).selectOption("CASH");
+    await deliver.getByRole("button", { name: "Confirmar entrega" }).click();
+    await shop.getByRole("button", { name: "Registrar pago" }).waitFor({ timeout: 10_000 });
+    const report = await api(shop, "GET", "/api/v1/accounting/report");
+    if (report.json?.incomeStatement?.installmentSalesCents !== 1_800_000) throw new Error("la venta no llegó al estado de resultados");
+    if (report.json?.balanceSheet?.cashCents !== 300_000) throw new Error("en caja debía estar solo la prima: " + report.json?.balanceSheet?.cashCents);
+
+    // La primera cuota se cobra como cualquier crédito, con su recibo.
+    await shop.getByRole("button", { name: "Registrar pago" }).click();
+    await shop.waitForSelector(".modal");
+    await shop.click('.modal button[type="submit"]');
+    await shop.waitForSelector("text=Pago registrado", { timeout: 10_000 });
+    await shop.click('.modal button:has-text("Listo"), .modal button:has-text("Cerrar")');
+    await nav.getByText("Contabilidad", { exact: true }).click();
+    await shop.getByText("Ventas a plazos (precio de lo entregado)").waitFor();
+    await noError(shop);
+    await shot(shop, "06-contabilidad-venta");
+    await shop.context().close();
+  });
 }
 
 await step("el prestamista abre el mercado de ofertas y ve que nunca muestra datos personales", async () => {
@@ -762,6 +884,12 @@ await step("el dueño ve su plan y cuánto usa en Configuración", async () => {
   await owner.waitForSelector("text=Tu plan:");
   const plan = await api(owner, "GET", "/api/v1/plan");
   if (plan.status !== 200 || typeof plan.json.plan.openLoans !== "number") throw new Error("el plan no responde: " + plan.status);
+  // «Mi sistema»: un prestamista nace sin el catálogo (no vende artículos). Se ve apagado, con «Pedir», y no está en el menú.
+  const catalog = owner.locator("li", { hasText: "Catálogo y venta a plazos" });
+  await catalog.getByText("Apagado").waitFor();
+  await catalog.getByRole("button", { name: "Pedir" }).waitFor();
+  if ((await owner.locator('nav[aria-label="Principal"] >> text="Catálogo"').count()) > 0) throw new Error("el prestamista ve «Catálogo» en el menú");
+  if ((await api(owner, "GET", "/api/v1/catalog/products")).status !== 403) throw new Error("el catálogo apagado debía responder 403");
   await noError(owner);
 });
 
