@@ -15,6 +15,8 @@ const invoice: SubscriptionInvoiceView = {
   period: "2026-12",
   plan: "BASICO",
   planName: "Básico",
+  billingModel: "PLAN",
+  lines: null,
   amountCents: 50_000,
   status: "PENDING",
   overdue: false,
@@ -55,7 +57,7 @@ describe("facturación en la plataforma", () => {
 
   it("emite las facturas del mes elegido y dice cuántas se crearon", async () => {
     const user = userEvent.setup();
-    const server = mockServer({ ...base, "POST /platform/billing/generate": { body: { result: { period: "2026-12", created: 2, alreadyBilled: 1, notBillable: 3 } } } });
+    const server = mockServer({ ...base, "POST /platform/billing/generate": { body: { result: { period: "2026-12", created: 2, alreadyBilled: 1, notBillable: 3, unpriced: 1 } } } });
     await openBilling(user);
 
     const month = screen.getByLabelText("Mes");
@@ -64,7 +66,20 @@ describe("facturación en la plataforma", () => {
     await user.click(screen.getByRole("button", { name: "Emitir facturas" }));
 
     expect(await screen.findByText(/2 facturas nuevas · 1 ya estaban emitidas · 3 sin facturar/)).toBeInTheDocument();
+    expect(screen.getByText(/de ellas 1 cobran por módulos y les falta precio/)).toBeInTheDocument();
     expect(server.last("POST", "/platform/billing/generate")!.body).toEqual({ period: "2026-12" });
+  });
+
+  it("una factura por módulos muestra su detalle línea por línea", async () => {
+    const user = userEvent.setup();
+    const byModules = { ...invoice, billingModel: "MODULES", amountCents: 2_500, lines: [{ key: "CORE", label: "Núcleo", cents: 1_500 }, { key: "TEAM", label: "Equipo y cobradores", cents: 1_000 }] };
+    mockServer({ ...base, "GET /platform/billing/invoices": { body: { invoices: [byModules], page: { total: 1, limit: 25, offset: 0 } } } });
+    await openBilling(user);
+
+    const row = (await screen.findByText("Créditos Uno")).closest("tr")!;
+    expect(within(row).getByText("Por módulos")).toBeInTheDocument();
+    expect(within(row).getByText("Núcleo: US$ 15.00")).toBeInTheDocument();
+    expect(within(row).getByText("Equipo y cobradores: US$ 10.00")).toBeInTheDocument();
   });
 
   it("registra el pago de una factura con método y referencia", async () => {
@@ -115,6 +130,26 @@ describe("la suscripción del prestamista y los precios públicos", () => {
     expect(await screen.findByText("Plan Básico: US$ 500.00 al mes.")).toBeInTheDocument();
     expect(screen.getByRole("alert")).toHaveTextContent("Tienes una factura vencida");
     expect(screen.getByText("Vencida")).toBeInTheDocument();
+  });
+
+  it("en Configuración, quien paga por módulos ve el detalle de lo que paga al mes", async () => {
+    mockServer({
+      "GET /auth/me": { body: { user: owner } },
+      "GET /notifications": { body: { unread: 0, notifications: [] } },
+      "GET /settings": { body: { settings: { name: "Créditos Uno", rtn: null, permitNumber: null, address: null, phone: null, aprCapBp: null, loanDefaults: null, riskLimits: null } } },
+      "GET /plan": { body: { plan: { plan: "BASICO", planName: "Básico", maxOpenLoans: 50, maxStaffUsers: 2, openLoans: 3, staffUsers: 1 } } },
+      "GET /billing": { body: { subscription: { plan: "BASICO", planName: "Básico", billingModel: "MODULES", monthlyPriceCents: 2_500, monthlyLines: [{ key: "CORE", label: "Núcleo", cents: 1_500 }, { key: "TEAM", label: "Equipo y cobradores", cents: 1_000 }], dueCents: 0, overdueCount: 0, invoices: [] } } },
+      "GET /branding": { body: { branding: { color: null, hasLogo: false } } },
+      "GET /api-keys": { body: { apiKeys: [] } },
+      "GET /billing/notices": { body: { notices: [] } },
+      "GET /billing/payment-accounts": { body: { accounts: [] } },
+    });
+
+    renderAt("/configuracion");
+
+    expect(await screen.findByText("Pagas por módulos: US$ 25.00 al mes.")).toBeInTheDocument();
+    expect(screen.getByText("Núcleo: US$ 15.00")).toBeInTheDocument();
+    expect(screen.getByText("Equipo y cobradores: US$ 10.00")).toBeInTheDocument();
   });
 
   it("la página de planes muestra el precio que fijó la plataforma, y «a confirmar» en los demás", async () => {

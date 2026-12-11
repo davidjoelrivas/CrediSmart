@@ -840,7 +840,8 @@ function GenerateInvoices() {
       ) : null}
       {generate.data ? (
         <div className="notice ok" role="status">
-          {generate.data.result.created} facturas nuevas · {generate.data.result.alreadyBilled} ya estaban emitidas · {generate.data.result.notBillable} sin facturar (piloto o plan sin precio).
+          {generate.data.result.created} facturas nuevas · {generate.data.result.alreadyBilled} ya estaban emitidas · {generate.data.result.notBillable} sin facturar (piloto o plan sin precio)
+          {generate.data.result.unpriced > 0 ? `, de ellas ${generate.data.result.unpriced} cobran por módulos y les falta precio al núcleo o a un módulo` : ""}.
         </div>
       ) : null}
     </Card>
@@ -899,7 +900,16 @@ function Invoices() {
                 <tr key={invoice.id}>
                   <td>
                     {invoice.organizationName}
-                    <div className="muted">Plan {invoice.planName}</div>
+                    <div className="muted">{invoice.billingModel === "MODULES" ? "Por módulos" : `Plan ${invoice.planName}`}</div>
+                    {invoice.lines ? (
+                      <ul className="muted small" aria-label={`Detalle de ${invoice.organizationName}`}>
+                        {invoice.lines.map((line) => (
+                          <li key={line.key}>
+                            {line.label}: {formatUsd(line.cents)}
+                          </li>
+                        ))}
+                      </ul>
+                    ) : null}
                   </td>
                   <td>{invoice.period}</td>
                   <td className="num">{formatUsd(invoice.amountCents)}</td>

@@ -352,12 +352,25 @@ function SubscriptionCard() {
       <p>
         {data.plan === null
           ? "Eres prestamista piloto: por ahora no se te factura."
-          : data.monthlyPriceCents === null
+          : data.billingModel === "MODULES"
+            ? data.monthlyPriceCents === null
+              ? "Pagas por módulos: falta fijar el precio del núcleo o de un módulo que usas."
+              : `Pagas por módulos: ${formatUsd(data.monthlyPriceCents)} al mes.`
+            : data.monthlyPriceCents === null
             ? `Plan ${data.planName}: precio por confirmar.`
             : data.monthlyPriceCents === 0
               ? `Plan ${data.planName}: gratis.`
               : `Plan ${data.planName}: ${formatUsd(data.monthlyPriceCents)} al mes.`}
       </p>
+      {data.monthlyLines ? (
+        <ul className="muted" aria-label="Detalle del cobro mensual">
+          {data.monthlyLines.map((line) => (
+            <li key={line.key}>
+              {line.label}: {formatUsd(line.cents)}
+            </li>
+          ))}
+        </ul>
+      ) : null}
       {data.overdueCount > 0 ? (
         <div className="notice danger" role="alert">
           Tienes {data.overdueCount === 1 ? "una factura vencida" : `${data.overdueCount} facturas vencidas`}. Paga a una de las cuentas de abajo y avisa tu pago.

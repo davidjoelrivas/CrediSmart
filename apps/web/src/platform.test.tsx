@@ -48,6 +48,7 @@ const lender: PlatformOrganizationView = {
   borrowers: 10,
   activeLoans: 6,
   plan: null,
+  billingModel: "PLAN",
   businessType: "LENDER",
   modules: { TEAM: true, ACCOUNTING: true, PRESCREENING: true, MARKETPLACE: true, CATALOG: true, PAYROLL: true, BRANDING: true, API: true },
 };

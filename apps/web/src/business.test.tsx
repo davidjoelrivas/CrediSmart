@@ -191,6 +191,7 @@ const lender: PlatformOrganizationView = {
   borrowers: 10,
   activeLoans: 6,
   plan: null,
+  billingModel: "PLAN",
   businessType: "LENDER",
   modules: allOn,
 };
@@ -220,6 +221,30 @@ describe("plataforma: módulos, tipo y precios", () => {
     expect(server.last("PUT", `/platform/organizations/${lender.id}/business-type`)!.body).toEqual({ businessType: "COMMERCE" });
   });
 
+  it("cambia el cobro a «por módulos», lo previsualiza con los precios y solo lo envía si cambió", async () => {
+    const user = userEvent.setup();
+    const server = mockServer({
+      "GET /auth/me": { body: { user: admin } },
+      "GET /platform/applications": { body: { applications: [] } },
+      "GET /platform/organizations": { body: { organizations: [lender] } },
+      "GET /public/module-prices": { body: { prices: { ...prices, TEAM: 1_000 } } },
+      [`PUT /platform/organizations/${lender.id}/billing-model`]: { body: { ok: true } },
+      [`PUT /platform/organizations/${lender.id}/modules`]: { body: { modules: allOn } },
+    });
+
+    renderAt("/");
+    await user.click(await screen.findByRole("tab", { name: "Prestamistas" }));
+    await user.click(await screen.findByRole("button", { name: "Módulos de Crédito Inteligente" }));
+    const dialog = await screen.findByRole("dialog", { name: "Sistema de Crédito Inteligente" });
+    expect(within(dialog).getByText(/Se le cobra el precio de su plan/)).toBeInTheDocument();
+
+    await user.selectOptions(within(dialog).getByLabelText("Cómo se le cobra la suscripción"), "MODULES");
+    expect(await within(dialog).findByText(/pagaría US\$ 91 al mes/)).toBeInTheDocument();
+    await user.click(within(dialog).getByRole("button", { name: "Guardar" }));
+
+    await waitFor(() => expect(server.last("PUT", `/platform/organizations/${lender.id}/billing-model`)!.body).toEqual({ billingModel: "MODULES" }));
+  });
+
   it("sin cambiar el tipo no lo vuelve a enviar", async () => {
     const user = userEvent.setup();
     const server = mockServer({
@@ -236,6 +261,7 @@ describe("plataforma: módulos, tipo y precios", () => {
 
     await waitFor(() => expect(server.last("PUT", `/platform/organizations/${lender.id}/modules`)).toBeDefined());
     expect(server.last("PUT", `/platform/organizations/${lender.id}/business-type`)).toBeUndefined();
+    expect(server.last("PUT", `/platform/organizations/${lender.id}/billing-model`)).toBeUndefined();
   });
 
   it("fija el precio de un módulo en centavos, lo deja «a confirmar» si se vacía y no acepta letras", async () => {
@@ -280,6 +306,9 @@ describe("bitácora: frases del sistema por módulos", () => {
     expect(describeAudit("MODULE_REQUESTED", { module: "ACCOUNTING" })).toBe("El negocio pidió activar el módulo «Contabilidad y conciliación».");
     expect(describeAudit("LENDER_BUSINESS_TYPE_CHANGED", { from: "LENDER", to: "EMPLOYER" })).toBe(
       "La plataforma cambió el tipo de negocio de «Prestamista o financiera» a «Empresa que presta a sus colaboradores».",
+    );
+    expect(describeAudit("LENDER_BILLING_MODEL_CHANGED", { from: "PLAN", to: "MODULES" })).toBe(
+      "La plataforma cambió el cobro de la suscripción de «Por plan (paquete)» a «Por módulos (núcleo y los que tenga encendidos)».",
     );
     expect(describeAudit("MODULE_PRICE_CHANGED", { module: "CORE", priceCents: 1500 })).toBe("El precio del módulo «Núcleo» quedó en US$ 15 al mes.");
     expect(describeAudit("MODULE_PRICE_CHANGED", { module: "API", priceCents: null })).toBe("El precio del módulo «API de solo lectura» quedó «a confirmar».");
