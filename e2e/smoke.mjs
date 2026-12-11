@@ -835,7 +835,7 @@ if (PLATFORM_ADMIN && PLATFORM_PASSWORD) {
     await admin.context().close();
   });
 
-  await step("la casa comercial agrega un artículo, lo vende a plazos con prima, lo entrega sin sacar dinero de caja y cobra la primera cuota", async () => {
+  await step("la casa comercial agrega un artículo con costo y existencias, lo vende a plazos con prima, lo entrega sin sacar dinero de caja (baja la bodega y sale su ganancia) y cobra la primera cuota", async () => {
     if (!commerceLogin) throw new Error("la casa comercial no quedó verificada");
     const item = `Refrigeradora E2E ${stamp}`;
     const shop = await loginPage(commerceLogin.email, commerceLogin.password);
@@ -847,8 +847,20 @@ if (PLATFORM_ADMIN && PLATFORM_PASSWORD) {
     const form = shop.getByRole("dialog");
     await form.getByLabel(/Nombre del artículo/).fill(item);
     await form.getByLabel(/Precio de venta/).fill("18000");
+    await form.getByLabel(/Lo que te cuesta/).fill("13000");
+    await form.getByRole("checkbox", { name: /Llevar existencias/ }).check();
     await form.getByRole("button", { name: "Agregar al catálogo" }).click();
     await shop.getByText("está en tu catálogo").waitFor();
+    // Sin mercadería no se vende: el artículo sale «Sin existencias» y la API lo rechaza.
+    await shop.getByText("Sin existencias").waitFor();
+    // Llega una unidad.
+    await shop.getByRole("button", { name: `Existencias de ${item}` }).click();
+    const stockDialog = shop.getByRole("dialog");
+    await stockDialog.getByLabel("Unidades").fill("1");
+    await stockDialog.getByLabel(/Nota/).fill("Pedido del proveedor");
+    await stockDialog.getByRole("button", { name: "Registrar" }).click();
+    await shop.getByText("Ahora hay 1 de").waitFor();
+    await stockDialog.getByRole("button", { name: "Cerrar" }).click();
     const client = await api(shop, "POST", "/api/v1/borrowers", {
       fullName: `Cliente Comercial E2E ${stamp}`,
       nationalId: `0801-2001-${stamp.slice(-5)}`,
@@ -880,6 +892,10 @@ if (PLATFORM_ADMIN && PLATFORM_PASSWORD) {
     await deliver.getByLabel(/Cómo se cobró la prima/).selectOption("CASH");
     await deliver.getByRole("button", { name: "Confirmar entrega" }).click();
     await shop.getByRole("button", { name: "Registrar pago" }).waitFor({ timeout: 10_000 });
+    // La unidad salió de la bodega y la ganancia quedó con el costo de ese día: L 18,000 menos L 13,000.
+    const margin = await api(shop, "GET", "/api/v1/catalog/report");
+    const line = margin.json?.report?.lines?.find((entry) => entry.name === item);
+    if (!line || line.unitsSold !== 1 || line.marginCents !== 500_000 || line.stockUnits !== 0) throw new Error("el reporte de margen no coincide: " + JSON.stringify(line));
     const report = await api(shop, "GET", "/api/v1/accounting/report");
     if (report.json?.incomeStatement?.installmentSalesCents !== 1_800_000) throw new Error("la venta no llegó al estado de resultados");
     if (report.json?.balanceSheet?.cashCents !== 300_000) throw new Error("en caja debía estar solo la prima: " + report.json?.balanceSheet?.cashCents);

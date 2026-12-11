@@ -607,6 +607,17 @@ textarea:focus {
   outline: 3px solid color-mix(in srgb, var(--accent) 45%, transparent);
   border-color: var(--accent);
 }
+/* En iPhone el campo de fecha trae un ancho mínimo propio y se salía de su tarjeta: se le quita para que respete el ancho. */
+input[type="date"] {
+  display: block;
+  min-width: 0;
+  max-width: 100%;
+  -webkit-appearance: none;
+  appearance: none;
+}
+input[type="date"]::-webkit-date-and-time-value {
+  text-align: left;
+}
 input[type="checkbox"] {
   width: 18px;
   height: 18px;
