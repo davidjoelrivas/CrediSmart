@@ -72,7 +72,7 @@ export class PostgresDatabase {
       receiptSequence: new PostgresReceiptSequence(executor),
       ledger: new PostgresLedgerRepository(executor),
       audit: new PostgresAuditLog(executor),
-      products: new PostgresProductRepository(executor),
+      products: new PostgresProductRepository(executor, lockRows),
       installmentSales: new PostgresInstallmentSaleRepository(executor),
       stockMovements: new PostgresStockMovementRepository(executor),
       payroll: new PostgresPayrollRepository(executor),
