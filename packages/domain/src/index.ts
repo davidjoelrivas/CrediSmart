@@ -128,3 +128,5 @@ export {
   trustIndex,
 } from "./trust";
 export type { AlertEligibility, AlertEligibilityInput, AlertLoanStatus, TrustIndex, TrustInputs } from "./trust";
+export { moduleSubscription } from "./subscription";
+export type { ModuleSubscription, SubscriptionLine } from "./subscription";
