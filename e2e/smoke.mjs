@@ -174,7 +174,8 @@ async function enrollTwoFactor(page, root) {
 
 /** Inicia sesión en una pantalla nueva; devuelve la página lista en la pantalla del segundo paso (si la cuenta lo tiene). */
 async function loginPage(login, password) {
-  const page = await (await browser.newContext({ viewport: { width: 1280, height: 900 }, locale: "es-HN" })).newPage();
+  // Hora de Honduras, como el servidor: la fecha de «hoy» de la pantalla es la misma que la suya.
+  const page = await (await browser.newContext({ viewport: { width: 1280, height: 900 }, locale: "es-HN", timezoneId: "America/Tegucigalpa" })).newPage();
   page.setDefaultTimeout(8000);
   watch(page, "dos pasos");
   await page.goto(`${BASE}/login`);
@@ -189,6 +190,8 @@ let clientPassword = "";
 // La casa comercial que pide acceso al inicio. Con una cuenta de plataforma, se verifica y al final vende a plazos.
 const COMMERCE_NAME = `Comercial E2E ${stamp}`;
 let commerceLogin = null;
+const EMPLOYER_NAME = `Empresa E2E ${stamp}`;
+let employerLogin = null;
 // La clave de la app de la cuenta de plataforma y el último periodo de 30 s cuyo código se usó (no se puede repetir).
 let platformTotpSecret = null;
 let platformTotpPeriod = 0;
@@ -773,10 +776,22 @@ if (PLATFORM_ADMIN && PLATFORM_PASSWORD) {
     await admin.context().close();
   });
 
-  await step("la plataforma verifica a la casa comercial: nace con el catálogo encendido y el vocabulario de su negocio", async () => {
+  await step("la plataforma verifica a la casa comercial y a la empresa: cada una nace con su módulo encendido y el vocabulario de su negocio", async () => {
     const admin = await (await browser.newContext({ viewport: { width: 1280, height: 900 }, locale: "es-HN" })).newPage();
     admin.setDefaultTimeout(8000);
     watch(admin, "plataforma-comercial");
+    // La empresa que presta a sus colaboradores pide acceso por la API pública (el formulario ya se probó con la casa comercial).
+    await admin.goto(`${BASE}/`);
+    const employerRequest = await api(admin, "POST", "/api/v1/public/lender-applications", {
+      businessName: EMPLOYER_NAME,
+      ownerName: "Recursos Humanos E2E",
+      email: `e2e-empresa-${stamp}@ejemplo.com`,
+      phone: `97${stamp.slice(-6)}`,
+      department: "Copán",
+      acceptTerms: true,
+      businessType: "EMPLOYER",
+    });
+    if (employerRequest.status !== 201) throw new Error("la empresa no pudo pedir acceso: " + employerRequest.status);
     await admin.goto(`${BASE}/login`);
     await admin.fill('input[autocomplete="username"]', PLATFORM_ADMIN);
     await admin.fill('input[type="password"]', PLATFORM_PASSWORD);
@@ -798,11 +813,24 @@ if (PLATFORM_ADMIN && PLATFORM_PASSWORD) {
     if (!password || !email.includes("@")) throw new Error("no se leyó el acceso de la casa comercial");
     commerceLogin = { email, password };
     await verified.getByRole("button", { name: "Listo" }).click();
-    // En «Prestamistas» se ven sus módulos: el catálogo encendido por ser casa comercial.
+    // La empresa, igual.
+    await admin.locator("tr", { hasText: EMPLOYER_NAME }).getByRole("button", { name: "Revisar" }).click();
+    await admin.getByRole("button", { name: "Verificar y crear su espacio" }).click();
+    const employerVerified = admin.locator(".modal", { hasText: "una sola vez" });
+    const employerPassword = ((await employerVerified.locator("code").first().textContent()) ?? "").trim();
+    const employerEmail = ((await employerVerified.locator("dd").first().textContent()) ?? "").trim();
+    if (!employerPassword || !employerEmail.includes("@")) throw new Error("no se leyó el acceso de la empresa");
+    employerLogin = { email: employerEmail, password: employerPassword };
+    await employerVerified.getByRole("button", { name: "Listo" }).click();
+    // En «Prestamistas» se ven sus módulos: el catálogo encendido por ser casa comercial; la planilla, solo en la empresa.
     await admin.getByRole("tab", { name: "Prestamistas" }).click();
     await admin.getByRole("button", { name: `Módulos de ${COMMERCE_NAME}` }).click();
     const dialog = admin.getByRole("dialog");
     if (!(await dialog.getByRole("checkbox", { name: /Catálogo y venta a plazos/ }).isChecked())) throw new Error("la casa comercial debía nacer con el catálogo encendido");
+    if (await dialog.getByRole("checkbox", { name: /Planilla de deducciones/ }).isChecked()) throw new Error("la casa comercial no debía tener la planilla");
+    await dialog.getByRole("button", { name: "Cancelar" }).click();
+    await admin.getByRole("button", { name: `Módulos de ${EMPLOYER_NAME}` }).click();
+    if (!(await admin.getByRole("dialog").getByRole("checkbox", { name: /Planilla de deducciones/ }).isChecked())) throw new Error("la empresa debía nacer con la planilla encendida");
     await noError(admin);
     await admin.context().close();
   });
@@ -867,6 +895,67 @@ if (PLATFORM_ADMIN && PLATFORM_PASSWORD) {
     await noError(shop);
     await shot(shop, "06-contabilidad-venta");
     await shop.context().close();
+  });
+
+  await step("la empresa registra a un colaborador con su código de empleado, le da un crédito, saca su contrato y aplica la planilla de hoy", async () => {
+    if (!employerLogin) throw new Error("la empresa no quedó verificada");
+    const person = `Colaborador E2E ${stamp}`;
+    const code = `EMP-${stamp.slice(-4)}`;
+    const hr = await loginPage(employerLogin.email, employerLogin.password);
+    const nav = hr.locator('nav[aria-label="Principal"]');
+    // Su menú habla como empresa y trae la planilla.
+    await nav.getByText("Créditos", { exact: true }).waitFor();
+    await nav.getByText("Planilla", { exact: true }).waitFor();
+    const capital = await api(hr, "POST", "/api/v1/capital", { type: "CONTRIBUTION", amountCents: 5_000_000, method: "TRANSFER" });
+    if (capital.status !== 201) throw new Error("no se registró el capital: " + capital.status);
+
+    await nav.getByText("Colaboradores", { exact: true }).click();
+    await hr.getByRole("button", { name: "Nuevo colaborador" }).click();
+    const form = hr.getByRole("dialog");
+    await form.getByLabel("Nombre completo").fill(person);
+    await form.getByLabel("DNI", { exact: true }).fill(`0801-2002-${stamp.slice(-5)}`);
+    await form.getByLabel(/Código de empleado/).fill(code);
+    await form.locator('input[type="checkbox"]').check();
+    await form.getByRole("button", { name: "Guardar colaborador" }).click();
+    await hr.waitForURL(/[/]clientes[/][0-9a-f-]{36}$/, { timeout: 10_000 });
+    await hr.getByText(code, { exact: true }).waitFor();
+    const borrowerId = new URL(hr.url()).pathname.split("/").pop();
+
+    // Un crédito que empezó hace 20 días, con cuotas quincenales: la primera ya venció y entra en la planilla de hoy.
+    const hondurasDay = (ms) => new Date(ms).toLocaleDateString("en-CA", { timeZone: "America/Tegucigalpa" });
+    const startDate = hondurasDay(Date.now() - 20 * 86_400_000);
+    const loan = await api(hr, "POST", "/api/v1/loans", {
+      borrowerId,
+      terms: { principalCents: 600_000, rateBp: 200, ratePeriod: "MONTHLY", paymentFrequency: "BIWEEKLY", installments: 6, startDate },
+    });
+    if (loan.status !== 201) throw new Error("no se aprobó el crédito: " + loan.status);
+    const loanId = loan.json.loan.id;
+    const contract = await hr.evaluate(async (id) => (await fetch(`/api/v1/loans/${id}/contract.pdf`)).status, loanId);
+    if (contract !== 200) throw new Error("el contrato no salió: " + contract);
+    const disbursed = await api(hr, "POST", `/api/v1/loans/${loanId}/disburse`, { method: "TRANSFER" });
+    if (disbursed.status !== 200) throw new Error("no se desembolsó: " + disbursed.status);
+
+    // La planilla de hoy: el colaborador con su código y su deducción; el CSV para Recursos Humanos; y se aplica una sola vez.
+    await nav.getByText("Planilla", { exact: true }).click();
+    const row = hr.locator("tr", { hasText: code });
+    await row.getByText("Por aplicar").waitFor();
+    const csv = await hr.evaluate(async (href) => {
+      const response = await fetch(href);
+      return { status: response.status, type: response.headers.get("content-type"), text: await response.text() };
+    }, await hr.getByRole("link", { name: "Descargar CSV para Recursos Humanos" }).getAttribute("href"));
+    if (csv.status !== 200 || !String(csv.type).includes("text/csv") || !csv.text.includes(code)) throw new Error("el CSV de la planilla no es el esperado");
+    await shot(hr, "07-planilla");
+    await hr.getByRole("button", { name: "Aplicar planilla" }).click();
+    await hr.getByRole("dialog").getByRole("button", { name: "Aplicar planilla" }).click();
+    await hr.getByText(/Planilla aplicada: 1 pago/).waitFor({ timeout: 10_000 });
+    await row.getByText(/Aplicada · REC-/).waitFor();
+    const today = hondurasDay(Date.now());
+    const again = await api(hr, "POST", "/api/v1/payroll/apply", { payDate: today });
+    if (again.status !== 200 || again.json.result.applied !== 0 || again.json.result.alreadyApplied !== 1) throw new Error("aplicar otra vez no debía cobrar dos veces");
+    await hr.getByText("Planillas aplicadas").waitFor();
+    await noError(hr);
+    await shot(hr, "07-planilla-aplicada");
+    await hr.context().close();
   });
 }
 
