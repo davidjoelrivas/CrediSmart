@@ -1,4 +1,4 @@
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { FastifyInstance } from "fastify";
@@ -9,6 +9,22 @@ import { SESSION_COOKIE } from "./security";
 import { classifySiteRoute, looksLikeFile } from "./site";
 
 describe("rutas de la aplicación web", () => {
+  it("toda pantalla declarada en la web existe para el servidor (si no, al abrir o recargar su dirección sale un 404)", () => {
+    const app = readFileSync(join(__dirname, "../../../web/src/App.tsx"), "utf8");
+    const paths = [...app.matchAll(/path="([^"]+)"/g)].map((match) => match[1]!).filter((path) => path !== "*");
+    expect(paths.length).toBeGreaterThan(30);
+    for (const path of paths) {
+      // Los parámetros (:id, :slug) se prueban con un valor cualquiera.
+      expect(classifySiteRoute(path.replace(/:[a-z]+/gi, "x1")), path).not.toBe("unknown");
+    }
+  });
+
+  it("el ranking es público y el catálogo es privado", () => {
+    expect(classifySiteRoute("/ranking")).toBe("public");
+    expect(classifySiteRoute("/catalogo")).toBe("private");
+    expect(classifySiteRoute("/catalogo/vender?articulo=1")).toBe("private");
+  });
+
   it("reconoce las pantallas públicas", () => {
     for (const path of ["/", "/login", "/privacidad", "/planes", "/credito", "/prestamistas/solicitar", "/l/mauricio", "/verificar/ABC123", "/constancia/ABCDEFGH2345", "/aplicar/credito-inteligente", "/login?x=1", "/login/", "/recuperar", "/restablecer"]) {
       expect(classifySiteRoute(path), path).toBe("public");
