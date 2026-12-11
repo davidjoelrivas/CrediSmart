@@ -664,3 +664,15 @@ Registro honesto de cómo se usó un asistente de IA (Claude Code, de Anthropic)
 - **Pruebas nuevas:** 3 de integración. Totales: dominio 341, contratos 33, API 709, web 414, integración 200 y herramientas 16 (1,713). E2E de 44 pasos sin fallas ni problemas de consola o red.
 - **Migraciones nuevas:** ninguna.
 
+
+## 2026-12-11 (séptimo bloque): carga de volumen para el video
+
+- **Qué se pidió:** una carga grande de datos inventados (clientes, préstamos, recibos, todo el funcionamiento) y varias cuentas con contraseñas conocidas, para grabar el video con un sistema que se vea en uso, sin etiquetas de «demo».
+- **La IA hizo:**
+  1. **Comando `db:volumen`** (`demo/volumen.ts` y `cli/carga-volumen.ts`): reutiliza los mismos casos de uso del sistema (no escribe nada directo), con un reloj que se mueve día por día y un azar con semilla fija, así que da lo mismo cada vez.
+  2. **Crédito Inteligente:** 120 clientes con préstamos de varios métodos y frecuencias, cobros con recibo en su fecha, atrasos, mora, llamadas y promesas, prórrogas, dos carteras de cobradores, avisos de pago (aprobados, rechazado y por revisar), pedidos del portal, constancias y un retiro del dueño.
+  3. **Comercial La Económica:** artículos con costo y existencias, 45 ventas a plazos (entregadas, cobradas y por entregar) y un artículo agotado por conteo de bodega.
+  4. **Cooperativa Empleados Copán:** 28 colaboradores con código de empleado y las planillas de las quincenas pasadas aplicadas; las vencidas desde la última quedan para aplicar «hoy» en vivo.
+  5. **Plataforma:** planes de los negocios y facturas de septiembre a diciembre (pagadas, una vencida y las de diciembre pendientes; una casa comercial pasa a cobro por módulos en noviembre).
+- **Decisiones:** **solo corre contra una base local** (se niega si `DATABASE_URL` no apunta a 127.0.0.1 o localhost) y pide `--yes`; no repite una carga ya hecha. No inventa funciones que el sistema no tiene. Los accesos se escriben en un archivo local que no se sube a git.
+- **Pruebas nuevas:** 2 de API (el cargador sobre servicios en memoria). Sin migraciones.
