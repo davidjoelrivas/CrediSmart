@@ -1,4 +1,4 @@
-import { MODULE_INFO, MODULE_KEYS, PRICED_MODULES, moduleStates, type BusinessProfileView, type BusinessType, type ModuleKey, type ModulePricesView, type ModuleStates, type PricedModule } from "@app/contracts";
+import { MODULE_INFO, MODULE_KEYS, PRICED_MODULES, moduleStates, type BillingModel, type BusinessProfileView, type BusinessType, type ModuleKey, type ModulePricesView, type ModuleStates, type PricedModule } from "@app/contracts";
 import type { AuditLog } from "../../audit/application/ports";
 import { ConflictError, NotFoundError, ValidationError } from "../../../shared/application/errors";
 import type { Clock, InstantClock, RequestContext } from "../../../shared/application/ports";
@@ -101,6 +101,16 @@ export class BusinessProfiles {
     }
     await this.deps.repository.saveBusinessType(organizationId, businessType);
     await this.record(context, "LENDER_BUSINESS_TYPE_CHANGED", organizationId, { from: profile.businessType, to: businessType });
+  }
+
+  /** La plataforma decide cómo se le cobra a un negocio: por el precio de su plan o por núcleo y módulos (ADR 0017). */
+  async setBillingModel(context: RequestContext, organizationId: string, billingModel: BillingModel): Promise<void> {
+    const profile = await this.lender(organizationId);
+    if (profile.billingModel === billingModel) {
+      return;
+    }
+    await this.deps.repository.saveBillingModel(organizationId, billingModel);
+    await this.record(context, "LENDER_BILLING_MODEL_CHANGED", organizationId, { from: profile.billingModel, to: billingModel });
   }
 
   async prices(): Promise<ModulePricesView> {

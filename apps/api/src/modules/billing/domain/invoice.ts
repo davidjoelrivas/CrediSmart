@@ -1,4 +1,5 @@
-import type { InvoicePaymentMethod, LenderPlan } from "@app/contracts";
+import type { BillingModel, InvoicePaymentMethod, LenderPlan } from "@app/contracts";
+import type { SubscriptionLine } from "@app/domain";
 
 /** Días que tiene un prestamista para pagar desde que se emite la factura. */
 export const DUE_DAYS = 10;
@@ -11,6 +12,9 @@ export interface SubscriptionInvoice {
   organizationId: string;
   period: string;
   plan: LenderPlan;
+  /** PLAN = el precio de su plan; MODULES = núcleo más módulos, con el detalle en `lines` (precios de ese mes). */
+  billingModel: BillingModel;
+  lines: SubscriptionLine[] | null;
   amountCents: number;
   status: InvoiceStatus;
   issuedOn: string;

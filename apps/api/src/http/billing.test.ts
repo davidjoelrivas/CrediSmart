@@ -64,8 +64,8 @@ describe("emitir facturas", () => {
     const first = await send(admin, "POST", "/api/v1/platform/billing/generate", { period: "2026-12" });
     const second = await send(admin, "POST", "/api/v1/platform/billing/generate", { period: "2026-12" });
 
-    expect(first.json().result).toEqual({ period: "2026-12", created: 1, alreadyBilled: 0, notBillable: 2 });
-    expect(second.json().result).toEqual({ period: "2026-12", created: 0, alreadyBilled: 1, notBillable: 2 });
+    expect(first.json().result).toEqual({ period: "2026-12", created: 1, alreadyBilled: 0, notBillable: 2, unpriced: 0 });
+    expect(second.json().result).toEqual({ period: "2026-12", created: 0, alreadyBilled: 1, notBillable: 2, unpriced: 0 });
     const bell = (await send(basico.session, "GET", "/api/v1/notifications")).json();
     expect(bell.notifications[0]).toMatchObject({ kind: "INVOICE_ISSUED", title: "Factura de diciembre de 2026: US$ 500.00", link: "/configuracion" });
     const mine = (await send(basico.session, "GET", "/api/v1/billing")).json().subscription;
@@ -134,5 +134,84 @@ describe("cobrar, anular y vencidas", () => {
       expect((await send(lender.session, method, url, { paidOn: "2026-12-05", method: "CASH" })).statusCode, url).toBe(403);
     }
     expect((await send(null, "GET", "/api/v1/billing")).statusCode).toBe(401);
+  });
+});
+
+describe("cobro por módulos (ADR 0017)", () => {
+  const setPrice = (module: string, priceCents: number | null) => send(admin, "PUT", `/api/v1/platform/module-prices/${module}`, { priceCents });
+  const setModules = (organizationId: string, enabled: string[]) => send(admin, "PUT", `/api/v1/platform/organizations/${organizationId}/modules`, { enabled });
+  const setModel = (organizationId: string, billingModel: string) => send(admin, "PUT", `/api/v1/platform/organizations/${organizationId}/billing-model`, { billingModel });
+  const generate = async () => (await send(admin, "POST", "/api/v1/platform/billing/generate", { period: "2026-12" })).json().result;
+
+  it("por omisión todos pagan por plan; la plataforma pasa a un negocio a «por módulos» y queda en la bitácora", async () => {
+    const lender = await createLender("Créditos Uno", "uno@ejemplo.com", "BASICO");
+    const before = (await send(admin, "GET", "/api/v1/platform/organizations")).json().organizations.find((item: { id: string }) => item.id === lender.organizationId);
+    expect(before.billingModel).toBe("PLAN");
+
+    expect((await setModel(lender.organizationId, "MODULES")).statusCode).toBe(200);
+
+    const after = (await send(admin, "GET", "/api/v1/platform/organizations")).json().organizations.find((item: { id: string }) => item.id === lender.organizationId);
+    expect(after.billingModel).toBe("MODULES");
+    const audit = await system.harness.repositories.audit.recordsOf(PLATFORM_ORG);
+    expect(audit.find((entry) => entry.action === "LENDER_BILLING_MODEL_CHANGED")).toMatchObject({ entityId: lender.organizationId, details: { from: "PLAN", to: "MODULES" } });
+    expect((await setModel(lender.organizationId, "OTRO")).statusCode).toBe(400);
+    expect((await send(lender.session, "PUT", `/api/v1/platform/organizations/${lender.organizationId}/billing-model`, { billingModel: "PLAN" })).statusCode).toBe(403);
+  });
+
+  it("factura el núcleo más los módulos encendidos, con el detalle, y cambiar un precio después no altera la factura emitida", async () => {
+    const lender = await createLender("Créditos Uno", "uno@ejemplo.com", "BASICO");
+    await setModel(lender.organizationId, "MODULES");
+    await setModules(lender.organizationId, ["TEAM", "ACCOUNTING"]);
+    for (const [module, cents] of [["CORE", 1500], ["TEAM", 1000], ["ACCOUNTING", 800], ["API", 1500]] as const) await setPrice(module, cents);
+
+    const result = await generate();
+
+    expect(result).toEqual({ period: "2026-12", created: 1, alreadyBilled: 0, notBillable: 0, unpriced: 0 });
+    const bell = (await send(lender.session, "GET", "/api/v1/notifications")).json();
+    expect(bell.notifications[0]).toMatchObject({ kind: "INVOICE_ISSUED", title: "Factura de diciembre de 2026: US$ 33.00", body: "Núcleo y 2 módulos. Vence el 2026-12-15." });
+    await setPrice("TEAM", 2000);
+    const mine = (await send(lender.session, "GET", "/api/v1/billing")).json().subscription;
+    expect(mine.invoices[0]).toMatchObject({
+      billingModel: "MODULES",
+      amountCents: 3300,
+      lines: [
+        { key: "CORE", label: "Núcleo del sistema", cents: 1500 },
+        { key: "TEAM", label: "Equipo y cobradores", cents: 1000 },
+        { key: "ACCOUNTING", label: "Contabilidad y conciliación", cents: 800 },
+      ],
+    });
+    // Lo que paga cada mes de ahora en adelante usa los precios de hoy; la factura ya emitida conserva los de su mes.
+    expect(mine).toMatchObject({ billingModel: "MODULES", monthlyPriceCents: 4300, dueCents: 3300 });
+    expect(mine.monthlyLines.map((line: { key: string; cents: number }) => [line.key, line.cents])).toEqual([["CORE", 1500], ["TEAM", 2000], ["ACCOUNTING", 800]]);
+    const listed = (await send(admin, "GET", "/api/v1/platform/billing/invoices")).json().invoices;
+    expect(listed[0]).toMatchObject({ billingModel: "MODULES", amountCents: 3300 });
+  });
+
+  it("si a una parte no se le puso precio no se factura ni se inventa un monto, y se cuenta aparte", async () => {
+    const lender = await createLender("Créditos Uno", "uno@ejemplo.com", "BASICO");
+    await setModel(lender.organizationId, "MODULES");
+    await setModules(lender.organizationId, ["TEAM"]);
+    await setPrice("CORE", 1500);
+
+    expect(await generate()).toEqual({ period: "2026-12", created: 0, alreadyBilled: 0, notBillable: 1, unpriced: 1 });
+    expect((await send(lender.session, "GET", "/api/v1/billing")).json().subscription).toMatchObject({ billingModel: "MODULES", monthlyPriceCents: null, monthlyLines: null });
+
+    await setPrice("TEAM", 1000);
+    expect(await generate()).toEqual({ period: "2026-12", created: 1, alreadyBilled: 0, notBillable: 0, unpriced: 0 });
+  });
+
+  it("el piloto (sin plan) no se factura, aunque pague por módulos; y volver a «por plan» factura el precio del plan", async () => {
+    const pilot = await createLender("Piloto", "piloto@ejemplo.com", null);
+    const basico = await createLender("Básico", "basico@ejemplo.com", "BASICO");
+    await setModel(pilot.organizationId, "MODULES");
+    await setModel(basico.organizationId, "MODULES");
+    await setModel(basico.organizationId, "PLAN");
+    await send(admin, "PUT", "/api/v1/platform/billing/prices", prices);
+    await setPrice("CORE", 1500);
+
+    expect(await generate()).toEqual({ period: "2026-12", created: 1, alreadyBilled: 0, notBillable: 1, unpriced: 0 });
+    const mine = (await send(basico.session, "GET", "/api/v1/billing")).json().subscription;
+    expect(mine.invoices[0]).toMatchObject({ billingModel: "PLAN", lines: null, amountCents: 50_000 });
+    expect(mine).toMatchObject({ billingModel: "PLAN", monthlyPriceCents: 50_000, monthlyLines: null });
   });
 });

@@ -158,7 +158,7 @@ export class PostgresPlatformRepository implements PlatformRepository {
   async listOrganizations(): Promise<PlatformOrganizationView[]> {
     const rows = await selectRows(
       this.pool,
-      `SELECT o.id, o.name, o.slug, o.verification_status, o.department, o.municipality, o.plan, o.business_type, o.disabled_modules,
+      `SELECT o.id, o.name, o.slug, o.verification_status, o.department, o.municipality, o.plan, o.business_type, o.disabled_modules, o.billing_model,
               to_char(o.created_at AT TIME ZONE 'America/Tegucigalpa', 'YYYY-MM-DD') AS created_on,
               (SELECT count(*) FROM users u WHERE u.organization_id = o.id AND u.role IN ('OWNER', 'COLLECTOR', 'ACCOUNTANT'))::int AS staff_users,
               (SELECT count(*) FROM borrowers b WHERE b.organization_id = o.id)::int AS borrowers,
@@ -181,6 +181,7 @@ export class PostgresPlatformRepository implements PlatformRepository {
       plan: asNullableString(row.plan) as LenderPlan | null,
       businessType: asString(row.business_type) as BusinessType,
       modules: moduleStates((row.disabled_modules as string[] | null) ?? []),
+      billingModel: asString(row.billing_model) as PlatformOrganizationView["billingModel"],
     }));
   }
 

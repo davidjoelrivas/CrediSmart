@@ -1,4 +1,4 @@
-import type { InvoiceFilter, InvoicePaymentMethod, LenderPlan, NoticeStatus } from "@app/contracts";
+import type { BillingModel, InvoiceFilter, InvoicePaymentMethod, LenderPlan, ModuleKey, NoticeStatus } from "@app/contracts";
 import type { SubscriptionInvoice } from "../domain/invoice";
 import type { NoticeVoucher, PaymentNotice, PaymentNoticeDetail } from "../domain/notice";
 
@@ -7,6 +7,9 @@ export interface BillableLender {
   organizationId: string;
   name: string;
   plan: LenderPlan | null;
+  billingModel: BillingModel;
+  /** Los módulos que tiene encendidos (lo que se cobra si paga por módulos). */
+  enabledModules: ModuleKey[];
   ownerUserIds: string[];
 }
 
@@ -18,8 +21,12 @@ export interface BillingRepository {
   prices(): Promise<Map<LenderPlan, number>>;
   /** null quita el precio (el plan vuelve a «por confirmar»). */
   setPrice(plan: LenderPlan, cents: number | null, updatedBy: string): Promise<void>;
+  /** Precio mensual del núcleo (`CORE`) y de cada módulo, en centavos de dólar. Lo que no tiene precio no aparece. */
+  modulePrices(): Promise<Record<string, number>>;
   /** Prestamistas verificados (no suspendidos). */
   billableLenders(): Promise<BillableLender[]>;
+  /** Cómo se le cobra a un negocio y qué tiene encendido (null si no es un prestamista). */
+  billingOf(organizationId: string): Promise<{ billingModel: BillingModel; enabledModules: ModuleKey[] } | null>;
   /** Guarda la factura si ese prestamista no tiene ya una de ese mes. Devuelve si la creó. */
   saveIfAbsent(invoice: SubscriptionInvoice): Promise<boolean>;
   findInvoice(id: string): Promise<InvoiceWithLender | null>;

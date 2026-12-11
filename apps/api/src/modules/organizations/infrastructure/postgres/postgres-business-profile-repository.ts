@@ -1,4 +1,4 @@
-import type { BusinessType, ModuleKey, PricedModule } from "@app/contracts";
+import type { BillingModel, BusinessType, ModuleKey, PricedModule } from "@app/contracts";
 import type { Pool } from "pg";
 import { asNullableString, asNumber, asString, runStatement, selectRows } from "../../../../shared/infrastructure/postgres/sql";
 import type { BusinessProfileRecord, BusinessProfileRepository } from "../../application/ports";
@@ -7,7 +7,7 @@ export class PostgresBusinessProfileRepository implements BusinessProfileReposit
   constructor(private readonly pool: Pool) {}
 
   async profile(organizationId: string): Promise<BusinessProfileRecord | null> {
-    const [row] = await selectRows(this.pool, "SELECT name, slug, kind, business_type, disabled_modules FROM organizations WHERE id = $1", [organizationId]);
+    const [row] = await selectRows(this.pool, "SELECT name, slug, kind, business_type, disabled_modules, billing_model FROM organizations WHERE id = $1", [organizationId]);
     if (!row) {
       return null;
     }
@@ -17,6 +17,7 @@ export class PostgresBusinessProfileRepository implements BusinessProfileReposit
       kind: asString(row.kind) as BusinessProfileRecord["kind"],
       businessType: asString(row.business_type) as BusinessType,
       disabledModules: (row.disabled_modules as string[] | null ?? []) as ModuleKey[],
+      billingModel: asString(row.billing_model) as BillingModel,
     };
   }
 
@@ -26,6 +27,10 @@ export class PostgresBusinessProfileRepository implements BusinessProfileReposit
 
   async saveDisabledModules(organizationId: string, modules: ModuleKey[]): Promise<void> {
     await runStatement(this.pool, "UPDATE organizations SET disabled_modules = $2::text[] WHERE id = $1", [organizationId, modules]);
+  }
+
+  async saveBillingModel(organizationId: string, billingModel: BillingModel): Promise<void> {
+    await runStatement(this.pool, "UPDATE organizations SET billing_model = $2 WHERE id = $1", [organizationId, billingModel]);
   }
 
   async modulePrices(): Promise<Partial<Record<PricedModule, number>>> {

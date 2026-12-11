@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { BUSINESS_TYPES, type BusinessProfileView, type BusinessType, type ModuleStates } from "./business";
+import { BUSINESS_TYPES, type BillingModel, type BusinessProfileView, type BusinessType, type ModuleStates } from "./business";
 import type { CertificateSummaryView } from "./views";
 import { CREDIT_KINDS, applicantProfile, type ApplicantProfile, type CreditKind } from "./request-profile";
 
@@ -687,6 +687,7 @@ export interface PlatformOrganizationView {
   plan: LenderPlan | null;
   businessType: BusinessType;
   modules: ModuleStates;
+  billingModel: BillingModel;
 }
 
 export interface VerifiedLenderView {
@@ -1025,6 +1026,13 @@ export const rejectNoticeRequest = z.object({ note: text(300).min(5, "Explica po
 export const INVOICE_FILTERS = ["PENDING", "OVERDUE", "PAID", "VOID"] as const;
 export type InvoiceFilter = (typeof INVOICE_FILTERS)[number];
 
+/** Una línea del detalle de una factura por módulos: «Núcleo» o el nombre de un módulo, con su precio de ese mes. */
+export interface InvoiceLineView {
+  key: string;
+  label: string;
+  cents: number;
+}
+
 export interface SubscriptionInvoiceView {
   id: string;
   organizationId: string;
@@ -1032,6 +1040,9 @@ export interface SubscriptionInvoiceView {
   period: string;
   plan: LenderPlan;
   planName: string;
+  /** PLAN = el precio de su plan; MODULES = núcleo más módulos, con el detalle en `lines`. */
+  billingModel: BillingModel;
+  lines: InvoiceLineView[] | null;
   amountCents: number;
   status: "PENDING" | "PAID" | "VOID";
   /** Pendiente y ya pasó la fecha de vencimiento. */
@@ -1050,6 +1061,8 @@ export interface GenerateInvoicesResult {
   alreadyBilled: number;
   /** Prestamistas piloto (sin plan) o con un plan sin precio o de precio cero: no se les factura. */
   notBillable: number;
+  /** De los que no se facturaron, cuántos pagan por módulos y les falta ponerle precio al núcleo o a un módulo. */
+  unpriced: number;
 }
 
 /** Lo que el administrador ve arriba de la facturación. */
@@ -1064,7 +1077,11 @@ export interface BillingSummaryView {
 export interface MySubscriptionView {
   plan: LenderPlan | null;
   planName: string;
+  billingModel: BillingModel;
+  /** Lo que paga por mes: el precio de su plan o, por módulos, el núcleo más lo que tiene encendido. null = por confirmar. */
   monthlyPriceCents: number | null;
+  /** El detalle de ese cobro mensual cuando es por módulos. */
+  monthlyLines: InvoiceLineView[] | null;
   dueCents: number;
   overdueCount: number;
   invoices: SubscriptionInvoiceView[];
