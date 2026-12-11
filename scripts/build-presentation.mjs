@@ -228,7 +228,7 @@ const slides = [
         <tr><td>Empresarial</td><td>sin tope</td><td>a medida</td></tr>
       </table>
       <p>Los límites <strong>ya se aplican</strong> en el sistema. Además, cada negocio puede <strong>armar su sistema</strong>: el núcleo y los módulos que use, con un precio mensual en dólares que fija la plataforma (sugerido: núcleo US$ 15). Complementos por venir: avisos por WhatsApp y migración asistida del cuaderno.</p>
-      <p><span class="tag warn">Honesto</span> Los precios se confirman con los prestamistas piloto. La factura mensual todavía sale por plan (no suma los módulos). Hoy el negocio paga por transferencia y la plataforma confirma el pago; el cobro automático con tarjeta todavía no existe.</p>
+      <p><span class="tag warn">Honesto</span> Los precios se confirman con los prestamistas piloto. La plataforma elige por negocio si la factura sale por plan o por módulos (núcleo más lo encendido, con el detalle en cada factura). Hoy el negocio paga por transferencia y la plataforma confirma el pago; el cobro automático con tarjeta todavía no existe.</p>
     </div>
     ${shot("54-planes.png", "Planes", "La página pública de planes")}
   </div>
@@ -281,12 +281,12 @@ const slides = [
   `<section class="slide">
   <h2>Calidad en números</h2>
   <div class="grid">
-    <div class="card"><div class="big">1,661</div><p>pruebas automáticas (dominio, API, integración con PostgreSQL real, web, contratos y herramientas)</p></div>
+    <div class="card"><div class="big">1,681</div><p>pruebas automáticas (dominio, API, integración con PostgreSQL real, web, contratos y herramientas)</p></div>
     <div class="card"><div class="big">43</div><p>pasos de una prueba de punta a punta en un navegador real, de la portada a la venta a plazos y la planilla</p></div>
     <div class="card"><div class="big">93 %</div><p>cobertura de líneas en todo el proyecto</p></div>
     <div class="card"><div class="big">0</div><p>violaciones de arquitectura: una prueba hace cumplir los límites entre módulos</p></div>
   </div>
-  <p class="muted">Análisis de calidad con SonarCloud en cada cambio · integración continua en GitHub · accesibilidad revisada con axe-core · 37 migraciones de base de datos versionadas · en producción en la nube.</p>
+  <p class="muted">Análisis de calidad con SonarCloud en cada cambio · integración continua en GitHub · accesibilidad revisada con axe-core · 38 migraciones de base de datos versionadas · en producción en la nube.</p>
 </section>`,
 
   // 14. Arquitectura
@@ -363,7 +363,7 @@ const slides = [
     <div class="card"><h3>Siguientes funciones</h3><ul>
       <li>Avisos por WhatsApp o SMS (los avisos y la recuperación de contraseña por correo ya funcionan en producción).</li>
       <li>Para empresas: conectar la planilla con su sistema de nómina (hoy se intercambia un CSV).</li>
-      <li>Factura de la suscripción por módulo (hoy sale por plan) y cobro automático con tarjeta (hoy se paga por transferencia).</li>
+      <li>Cobro automático con tarjeta de la suscripción (hoy se paga por transferencia y la plataforma confirma).</li>
       <li>Para casas comerciales: inventario, costo de lo vendido y factura fiscal.</li>
       <li>Un dominio propio y revisión legal de los textos.</li></ul></div>
   </div>

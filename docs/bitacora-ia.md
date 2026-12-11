@@ -602,3 +602,39 @@ Registro honesto de cómo se usó un asistente de IA (Claude Code, de Anthropic)
   - E2E: 1 paso más
 - **Total:** dominio 325, contratos 33, API 698, web 405, integración 184 y herramientas 16 (1,661). E2E de 43 pasos sin fallas y sin problemas de consola ni de red (corrido en local). Cobertura de líneas del proyecto: 93 %.
 - **Migración nueva:** 0037 (aditiva; apaga el módulo de planilla en los negocios que no son empresa). La aplica la persona en Supabase **antes** de fusionar.
+
+## 2026-12-11 (tercer bloque): puesta en producción de la planilla y arreglo de `db:mercado`
+
+- **Qué pasó:** después de fusionar la planilla (PR #73), la persona corrió `db:mercado --yes` en producción **antes** de aplicar la migración 0037. Falló dos veces, y cada vez dejó cosas a medias:
+  - La solicitud de Créditos El Roble quedó pendiente, porque su aprobación chocó con la restricción vieja de módulos.
+  - La cooperativa quedó verificada pero sin colaboradores, porque la columna `employee_code` todavía no existía.
+  - Después, con la migración ya aplicada, el comando dijo que todo «ya estaba cargado», porque solo buscaba si existía alguna solicitud.
+  - Además, Financiera Occidente y La Esperanza se habían cargado el 5 de diciembre sin historial, y por eso el ranking público salía vacío.
+- **Cómo se encontró:** la IA revisó producción por la API pública, sin iniciar sesión (precios en `null`, 4 negocios verificados, 13 pagos y 1 crédito pagado) y de ahí dedujo el estado.
+- **La IA hizo:**
+  1. **`db:mercado` ahora completa lo que quedó a medias**, sin repetir nada:
+     - verifica una solicitud pendiente
+     - reutiliza un negocio ya verificado (su dueño recibe una contraseña provisional nueva) y le da su historial si no tiene créditos
+     - no vuelve a crear a quien ya pide crédito ni sus ofertas
+     - una parte se considera completa solo si sus negocios están verificados y con créditos
+  2. La lógica de «qué ya estaba» salió del comando a `src/demo/lo-que-ya-estaba.ts`, para poder probarla.
+  3. **Prueba de integración** que reproduce el estado de producción y comprueba que no queda nada duplicado: 5 negocios, 1 solicitud pendiente, 6 deducciones de planilla, 3 solicitantes, 4 ofertas y el ranking con 4 negocios.
+  4. Antes de pedir que se corriera en producción, la IA lo probó en una base local con una copia del estado de producción.
+- **Decisiones:** no se usó `db:reiniciar` en producción: se niega a correr con más de un negocio, y borraría los datos de prueba de Crédito Inteligente. La alerta de incumplimiento se muestra en el video, grabado en local.
+- **Precios:** quedaron puestos en producción con un SQL (planes: 0, 25, 59 y 139 dólares; núcleo 15 y módulos de 5 a 15). Es un cambio de datos de la plataforma, no de código.
+- **Lección:** el orden de siempre manda: migración, luego fusionar, luego los comandos de datos. Si un comando de datos se corta, hay que poder completarlo, no solo repetirlo.
+- **Pruebas nuevas:** 3 de integración (el total pasa de 184 a 187).
+
+## 2026-12-11 (cuarto bloque): factura de la suscripción por módulo
+
+- **Qué se pidió:** cerrar la diferencia entre lo que «Arma tu sistema» le muestra al negocio (núcleo más módulos) y lo que la factura mensual realmente cobraba (solo el precio del plan).
+- **La IA hizo:**
+  1. **Dominio:** `moduleSubscription` (núcleo primero, suma de módulos encendidos, rechaza precios negativos o con decimales y devuelve qué partes no tienen precio) con una propiedad de fast-check.
+  2. **Migración 0038** (aditiva): modo de cobro por negocio (`PLAN` por omisión o `MODULES`) y el detalle de cada factura (`lines`, jsonb) con un `CHECK` que impide una factura por módulos sin detalle o una por plan con detalle.
+  3. **API:** `PUT /platform/organizations/:id/billing-model` (solo plataforma, con bitácora del valor anterior y el nuevo); la emisión de facturas calcula por módulos, no emite si falta un precio y cuenta aparte esos negocios (`unpriced`); «Mi suscripción» devuelve el cobro mensual con su detalle. OpenAPI regenerado.
+  4. **Web:** selector «Cómo se le cobra la suscripción» en el sistema del negocio, con vista previa del total según los precios públicos; detalle por línea en las facturas de la plataforma y en la suscripción del negocio; el resultado de emitir facturas avisa cuántos negocios por módulos tienen partes sin precio; frase propia en la bitácora.
+  5. **Pruebas de integración** contra PostgreSQL real: modo de cobro y módulos encendidos, detalle que viaja intacto, los tres rechazos del `CHECK` y lectura de precios. Las pruebas de migraciones e inspección pasan de 37 a 38.
+  6. **Documentos:** ADR 0017, `docs/security.md`, ADR 0013 (nota), guion de demostración y presentación (27 diapositivas, 1,681 pruebas, 38 migraciones; la factura por módulo sale de «Lo que falta»).
+- **Decisiones:** todos los negocios siguen en `PLAN`: ninguna factura existente ni futura cambia hasta que la plataforma lo decida. No se prorratea y no hay descuentos por negocio (no se prometen). Una factura por módulos nunca se emite con un total incompleto.
+- **Pruebas nuevas:** dominio 6, API 4, web 3, integración 4. Totales: dominio 331, contratos 33, API 702, web 408, integración 191 y herramientas 16 (1,681).
+- **Migración nueva:** 0038. La aplica la persona en Supabase **antes** de fusionar, porque el código lee las columnas nuevas.

@@ -1,4 +1,6 @@
-import type { InvoiceFilter, InvoicePaymentMethod, LenderPlan } from "@app/contracts";
+import type { SubscriptionLine } from "@app/domain";
+import type { BillingModel, InvoiceFilter, InvoicePaymentMethod, LenderPlan, ModuleKey } from "@app/contracts";
+import { MODULE_KEYS } from "@app/contracts";
 import type { Pool } from "pg";
 import { asNullableString, asNumber, asString, runStatement, selectRows, type Row } from "../../../../shared/infrastructure/postgres/sql";
 import type { SubscriptionInvoice } from "../../domain/invoice";
@@ -6,7 +8,10 @@ import type { BillableLender, BillingRepository, InvoiceWithLender } from "../..
 
 const INVOICE_COLUMNS = `i.id, i.organization_id, o.name AS organization_name, i.period, i.plan, i.amount, i.status,
   to_char(i.issued_on, 'YYYY-MM-DD') AS issued_on, to_char(i.due_on, 'YYYY-MM-DD') AS due_on, to_char(i.paid_on, 'YYYY-MM-DD') AS paid_on,
-  i.payment_method, i.payment_reference, i.void_reason`;
+  i.payment_method, i.payment_reference, i.void_reason, i.billing_model, i.lines`;
+
+/** Los módulos encendidos, de la lista de apagados que guarda la base. */
+const enabledOf = (disabled: unknown): ModuleKey[] => MODULE_KEYS.filter((key) => !((disabled as string[] | null) ?? []).includes(key));
 
 function invoiceOf(row: Row): InvoiceWithLender {
   return {
@@ -15,6 +20,8 @@ function invoiceOf(row: Row): InvoiceWithLender {
     organizationName: asString(row.organization_name),
     period: asString(row.period),
     plan: asString(row.plan) as LenderPlan,
+    billingModel: asString(row.billing_model) as BillingModel,
+    lines: row.lines ? (row.lines as SubscriptionLine[]).map((line) => ({ key: String(line.key), cents: Number(line.cents) })) : null,
     amountCents: asNumber(row.amount),
     status: asString(row.status) as SubscriptionInvoice["status"],
     issuedOn: asString(row.issued_on),
@@ -47,20 +54,32 @@ export class PostgresBillingRepository implements BillingRepository {
     );
   }
 
+  async modulePrices(): Promise<Record<string, number>> {
+    const rows = await selectRows(this.pool, "SELECT module, monthly_price FROM module_prices");
+    return Object.fromEntries(rows.map((row) => [asString(row.module), asNumber(row.monthly_price)]));
+  }
+
+  async billingOf(organizationId: string): Promise<{ billingModel: BillingModel; enabledModules: ModuleKey[] } | null> {
+    const [row] = await selectRows(this.pool, "SELECT billing_model, disabled_modules FROM organizations WHERE id = $1 AND kind = 'LENDER'", [organizationId]);
+    return row ? { billingModel: asString(row.billing_model) as BillingModel, enabledModules: enabledOf(row.disabled_modules) } : null;
+  }
+
   async billableLenders(): Promise<BillableLender[]> {
     const rows = await selectRows(
       this.pool,
-      `SELECT o.id, o.name, o.plan, coalesce(array_agg(u.id::text) FILTER (WHERE u.id IS NOT NULL), '{}') AS owners
+      `SELECT o.id, o.name, o.plan, o.billing_model, o.disabled_modules, coalesce(array_agg(u.id::text) FILTER (WHERE u.id IS NOT NULL), '{}') AS owners
        FROM organizations o
        LEFT JOIN users u ON u.organization_id = o.id AND u.role = 'OWNER' AND u.status = 'ACTIVE'
        WHERE o.kind = 'LENDER' AND o.verification_status = 'VERIFIED'
-       GROUP BY o.id, o.name, o.plan
+       GROUP BY o.id, o.name, o.plan, o.billing_model, o.disabled_modules
        ORDER BY o.name`,
     );
     return rows.map((row) => ({
       organizationId: asString(row.id),
       name: asString(row.name),
       plan: asNullableString(row.plan) as LenderPlan | null,
+      billingModel: asString(row.billing_model) as BillingModel,
+      enabledModules: enabledOf(row.disabled_modules),
       ownerUserIds: (row.owners as string[]).map(String),
     }));
   }
@@ -68,10 +87,10 @@ export class PostgresBillingRepository implements BillingRepository {
   async saveIfAbsent(invoice: SubscriptionInvoice): Promise<boolean> {
     const inserted = await runStatement(
       this.pool,
-      `INSERT INTO subscription_invoices (id, organization_id, period, plan, amount, status, issued_on, due_on)
-       VALUES ($1, $2, $3, $4, $5, 'PENDING', $6, $7)
+      `INSERT INTO subscription_invoices (id, organization_id, period, plan, amount, status, issued_on, due_on, billing_model, lines)
+       VALUES ($1, $2, $3, $4, $5, 'PENDING', $6, $7, $8, $9::jsonb)
        ON CONFLICT (organization_id, period) DO NOTHING`,
-      [invoice.id, invoice.organizationId, invoice.period, invoice.plan, invoice.amountCents, invoice.issuedOn, invoice.dueOn],
+      [invoice.id, invoice.organizationId, invoice.period, invoice.plan, invoice.amountCents, invoice.issuedOn, invoice.dueOn, invoice.billingModel, invoice.lines ? JSON.stringify(invoice.lines) : null],
     );
     return inserted === 1;
   }

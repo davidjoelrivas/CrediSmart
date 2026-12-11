@@ -21,6 +21,7 @@ export class InMemoryPlatformRepository implements PlatformRepository {
   readonly organizations = new Map<string, MemoryOrganization>();
   /** Los módulos apagados de cada negocio (en las pruebas los guarda el repositorio de perfiles). */
   disabledModulesOf: (organizationId: string) => string[] = () => [];
+  billingModelOf: (organizationId: string) => "PLAN" | "MODULES" = () => "PLAN";
 
   constructor(private readonly users: { records: Map<string, UserRecord>; create(record: UserRecord): Promise<void> }) {}
 
@@ -110,6 +111,7 @@ export class InMemoryPlatformRepository implements PlatformRepository {
         plan: organization.plan,
         businessType: organization.businessType,
         modules: moduleStates(this.disabledModulesOf(organization.id)),
+        billingModel: this.billingModelOf(organization.id),
       }));
   }
 

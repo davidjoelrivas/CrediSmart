@@ -151,6 +151,15 @@ export type SetModulesRequest = z.infer<typeof setModulesRequest>;
 
 export const setBusinessTypeRequest = z.object({ businessType: z.enum(BUSINESS_TYPES) });
 
+/** Cómo se le cobra la suscripción a un negocio: por el precio de su plan (paquete) o por el núcleo más sus módulos. */
+export const BILLING_MODELS = ["PLAN", "MODULES"] as const;
+export type BillingModel = (typeof BILLING_MODELS)[number];
+export const BILLING_MODEL_LABELS: Record<BillingModel, string> = {
+  PLAN: "Por plan (paquete)",
+  MODULES: "Por módulos (núcleo y los que tenga encendidos)",
+};
+export const setBillingModelRequest = z.object({ billingModel: z.enum(BILLING_MODELS) });
+
 export const setDisplayNameRequest = z.object({
   displayName: z.string().trim().max(80, "Máximo 80 caracteres").refine((value) => value === "" || value.length >= 2, "Al menos 2 letras"),
 });

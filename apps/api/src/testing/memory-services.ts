@@ -137,6 +137,12 @@ export function createMemoryServices(
     platformAdminIds: async () => [...users.records.values()].filter((user) => user.role === "PLATFORM_ADMIN" && user.status === "ACTIVE").map((user) => user.id),
   });
   platform.disabledModulesOf = (organizationId) => profiles.entries.get(organizationId)?.disabledModules ?? [];
+  platform.billingModelOf = (organizationId) => profiles.entries.get(organizationId)?.billingModel ?? "PLAN";
+  billing.modules = {
+    disabledModulesOf: (organizationId) => profiles.entries.get(organizationId)?.disabledModules ?? [],
+    billingModelOf: (organizationId) => profiles.entries.get(organizationId)?.billingModel ?? "PLAN",
+    prices: () => Object.fromEntries(Object.entries(profiles.prices).filter(([, cents]) => typeof cents === "number")) as Record<string, number>,
+  };
   const businessProfiles = new BusinessProfiles({ repository: profiles, branding: brandingRepository, notifier: market, audit: harness.repositories.audit, clock: harness.clock, instants });
   const twoFactor = new InMemoryTwoFactor();
   const twoFactorDeps = { users, sessions, twoFactor, ids, instants, clock: harness.clock, audit: harness.repositories.audit };

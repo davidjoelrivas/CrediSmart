@@ -1,4 +1,4 @@
-import type { BusinessType, ModuleKey, PricedModule } from "@app/contracts";
+import type { BillingModel, BusinessType, ModuleKey, PricedModule } from "@app/contracts";
 import type { PaymentAccount } from "../domain/payment-account";
 import type { OrganizationSettings } from "../domain/settings";
 
@@ -50,12 +50,15 @@ export interface BusinessProfileRecord {
   kind: "LENDER" | "PLATFORM";
   businessType: BusinessType;
   disabledModules: ModuleKey[];
+  /** Cómo se le cobra la suscripción: por el precio de su plan o por el núcleo y sus módulos. */
+  billingModel: BillingModel;
 }
 
 export interface BusinessProfileRepository {
   profile(organizationId: string): Promise<BusinessProfileRecord | null>;
   saveBusinessType(organizationId: string, businessType: BusinessType): Promise<void>;
   saveDisabledModules(organizationId: string, modules: ModuleKey[]): Promise<void>;
+  saveBillingModel(organizationId: string, billingModel: BillingModel): Promise<void>;
   /** Precio mensual de cada parte, en centavos de dólar (lo que no tiene fila, no está). */
   modulePrices(): Promise<Partial<Record<PricedModule, number>>>;
   saveModulePrice(module: PricedModule, priceCents: number | null, actorId: string): Promise<void>;

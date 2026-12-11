@@ -1,6 +1,6 @@
 import { deliverSaleRequest, installmentSaleRequest, productRequest, updateProductRequest } from "@app/contracts";
 import { applyPayrollRequest, payrollQuery } from "@app/contracts";
-import { requestModuleRequest, setBusinessTypeRequest, setDisplayNameRequest, setModulePriceRequest, setModulesRequest } from "@app/contracts";
+import { requestModuleRequest, setBillingModelRequest, setBusinessTypeRequest, setDisplayNameRequest, setModulePriceRequest, setModulesRequest } from "@app/contracts";
 import {
   createApiKeyRequest,
   integrationBorrowersQuery,
@@ -343,5 +343,6 @@ export const ROUTE_DOCS: Record<string, RouteDoc> = {
   "POST /api/v1/business/modules/request": { tag: "Mi sistema", summary: "Pedir a la plataforma que encienda un módulo", body: requestModuleRequest },
   "PUT /api/v1/platform/organizations/:id/modules": { tag: "Plataforma", summary: "Encender y apagar los módulos de un negocio (lo apagado da 403)", body: setModulesRequest },
   "PUT /api/v1/platform/organizations/:id/business-type": { tag: "Plataforma", summary: "Cambiar el tipo de negocio (prestamista, casa comercial o empresa)", body: setBusinessTypeRequest },
+  "PUT /api/v1/platform/organizations/:id/billing-model": { tag: "Plataforma", summary: "Elegir cómo se cobra la suscripción de un negocio: por plan o por núcleo y módulos", body: setBillingModelRequest },
   "PUT /api/v1/platform/module-prices/:module": { tag: "Plataforma", summary: "Fijar o quitar el precio mensual del núcleo o de un módulo", body: setModulePriceRequest },
 };

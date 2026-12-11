@@ -1,9 +1,12 @@
 import {
+  BILLING_MODEL_LABELS,
+  BILLING_MODELS,
   BUSINESS_TYPE_LABELS,
   BUSINESS_TYPES,
   MODULE_INFO,
   MODULE_KEYS,
   formatUsdPrice,
+  type BillingModel,
   type BusinessType,
   type ModuleKey,
   type ModulePricesView,
@@ -201,8 +204,14 @@ export function OrganizationModulesModal({ organization, onClose }: { organizati
   const toast = useToast();
   const [modules, setModules] = useState<ModuleStates>(organization.modules);
   const [businessType, setBusinessType] = useState<BusinessType>(organization.businessType);
+  const [billingModel, setBillingModel] = useState<BillingModel>(organization.billingModel);
+  const prices = useModulePrices();
+  const preview = monthlyTotal(prices.data, MODULE_KEYS.filter((key) => modules[key]));
   const save = useMutation({
     mutationFn: async () => {
+      if (billingModel !== organization.billingModel) {
+        await api(`/platform/organizations/${organization.id}/billing-model`, { method: "PUT", body: { billingModel } });
+      }
       if (businessType !== organization.businessType) {
         await api(`/platform/organizations/${organization.id}/business-type`, { method: "PUT", body: { businessType } });
       }
@@ -234,6 +243,26 @@ export function OrganizationModulesModal({ organization, onClose }: { organizati
             <input type="checkbox" checked={modules[key]} onChange={(event) => setModules((current) => ({ ...current, [key]: event.target.checked }))} /> {MODULE_INFO[key].label}
           </label>
         ))}
+        <Field label="Cómo se le cobra la suscripción">
+          {(props) => (
+            <select {...props} value={billingModel} onChange={(event) => setBillingModel(event.target.value as BillingModel)}>
+              {BILLING_MODELS.map((model) => (
+                <option key={model} value={model}>
+                  {BILLING_MODEL_LABELS[model]}
+                </option>
+              ))}
+            </select>
+          )}
+        </Field>
+        {billingModel === "MODULES" ? (
+          <p className="small" aria-live="polite">
+            {preview.complete
+              ? `Con lo que tiene encendido pagaría ${formatUsdPrice(preview.cents)} al mes (núcleo incluido).`
+              : "Falta ponerle precio al núcleo o a un módulo encendido: mientras tanto no se le emite factura."}
+          </p>
+        ) : (
+          <p className="small muted">Se le cobra el precio de su plan, sin importar qué módulos tenga encendidos.</p>
+        )}
         {save.isError ? <ErrorNotice error={save.error} /> : null}
         <div className="row" style={{ justifyContent: "flex-end", gap: 8 }}>
           <Button variant="ghost" onClick={onClose}>

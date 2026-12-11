@@ -1,8 +1,11 @@
+import { moduleSubscription, type SubscriptionLine } from "@app/domain";
 import {
   LENDER_PLANS,
+  MODULE_INFO,
   formatUsd,
   planName,
   type BillingSummaryView,
+  type InvoiceLineView,
   type GenerateInvoicesResult,
   type InvoiceFilter,
   type InvoicePaymentMethod,
@@ -18,6 +21,10 @@ import type { Clock, IdGenerator, InstantClock, RequestContext } from "../../../
 import { addDays, DUE_DAYS, isOverdue, periodOf } from "../domain/invoice";
 import type { BillingNotifier, BillingRepository, InvoiceWithLender } from "./ports";
 
+/** «CORE» → «Núcleo del sistema»; un módulo, su nombre. */
+const lineLabel = (key: string): string => (key === "CORE" ? "Núcleo del sistema" : ((MODULE_INFO as Record<string, { label: string }>)[key]?.label ?? key));
+const lineViews = (lines: readonly SubscriptionLine[] | null): InvoiceLineView[] | null => (lines ? lines.map((line) => ({ key: line.key, label: lineLabel(line.key), cents: line.cents })) : null);
+
 const MONTHS = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"];
 /** «2026-12» → «diciembre de 2026». */
 export const periodName = (period: string): string => `${MONTHS[Number(period.slice(5, 7)) - 1]} de ${period.slice(0, 4)}`;
@@ -30,6 +37,8 @@ export function invoiceView(invoice: InvoiceWithLender, today: string): Subscrip
     period: invoice.period,
     plan: invoice.plan,
     planName: planName(invoice.plan),
+    billingModel: invoice.billingModel,
+    lines: lineViews(invoice.lines),
     amountCents: invoice.amountCents,
     status: invoice.status,
     overdue: isOverdue(invoice, today),
@@ -84,11 +93,24 @@ export class BillingAdmin {
       throw new ValidationError("No se pueden emitir facturas de un mes que todavía no empieza");
     }
     const prices = await this.deps.repository.prices();
+    const modulePrices = await this.deps.repository.modulePrices();
     const lenders = await this.deps.repository.billableLenders();
     const now = this.deps.instants.now();
-    const result: GenerateInvoicesResult = { period, created: 0, alreadyBilled: 0, notBillable: 0 };
+    const result: GenerateInvoicesResult = { period, created: 0, alreadyBilled: 0, notBillable: 0, unpriced: 0 };
     for (const lender of lenders) {
-      const amount = lender.plan ? (prices.get(lender.plan) ?? 0) : 0;
+      let amount = lender.plan ? (prices.get(lender.plan) ?? 0) : 0;
+      let lines: SubscriptionLine[] | null = null;
+      if (lender.billingModel === "MODULES" && lender.plan) {
+        // El plan sigue poniendo los límites; aquí lo que se cobra es el núcleo más lo que tiene encendido.
+        const subscription = moduleSubscription(modulePrices, lender.enabledModules);
+        if (!subscription.ok) {
+          result.notBillable++;
+          result.unpriced++;
+          continue;
+        }
+        amount = subscription.totalCents;
+        lines = subscription.lines;
+      }
       if (!lender.plan || amount <= 0) {
         result.notBillable++;
         continue;
@@ -98,6 +120,8 @@ export class BillingAdmin {
         organizationId: lender.organizationId,
         period,
         plan: lender.plan,
+        billingModel: lines ? "MODULES" : "PLAN",
+        lines,
         amountCents: amount,
         status: "PENDING",
         issuedOn: today,
@@ -117,7 +141,7 @@ export class BillingAdmin {
           userId,
           kind: "INVOICE_ISSUED",
           title: `Factura de ${periodName(period)}: ${formatUsd(amount)}`,
-          body: `Plan ${planName(lender.plan)}. Vence el ${addDays(today, DUE_DAYS)}.`,
+          body: lines ? `Núcleo y ${lines.length - 1} ${lines.length - 1 === 1 ? "módulo" : "módulos"}. Vence el ${addDays(today, DUE_DAYS)}.` : `Plan ${planName(lender.plan)}. Vence el ${addDays(today, DUE_DAYS)}.`,
           link: "/configuracion",
         })),
         now,
@@ -203,12 +227,18 @@ export class MySubscription {
     const today = this.deps.clock.today();
     const plan: LenderPlan | null = await this.deps.plans.planOf(context.organizationId);
     const prices = await this.deps.repository.prices();
+    const billing = await this.deps.repository.billingOf(context.organizationId);
+    const billingModel = billing?.billingModel ?? "PLAN";
+    // Por módulos: lo que paga cada mes es el núcleo más lo que tiene encendido, con los precios de hoy. Por plan: el precio de su plan.
+    const subscription = billingModel === "MODULES" && billing ? moduleSubscription(await this.deps.repository.modulePrices(), billing.enabledModules) : null;
     const { invoices } = await this.deps.repository.listInvoices({ organizationId: context.organizationId }, today, 12, 0);
     const pending = invoices.filter((invoice) => invoice.status === "PENDING");
     return {
       plan,
       planName: planName(plan),
-      monthlyPriceCents: plan ? (prices.get(plan) ?? null) : null,
+      billingModel,
+      monthlyPriceCents: billingModel === "MODULES" ? (subscription?.ok ? subscription.totalCents : null) : plan ? (prices.get(plan) ?? null) : null,
+      monthlyLines: subscription?.ok ? lineViews(subscription.lines) : null,
       dueCents: pending.reduce((sum, invoice) => sum + invoice.amountCents, 0),
       overdueCount: pending.filter((invoice) => isOverdue(invoice, today)).length,
       invoices: invoices.map((invoice) => invoiceView(invoice, today)),

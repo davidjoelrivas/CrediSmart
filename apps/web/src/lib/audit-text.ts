@@ -1,4 +1,4 @@
-import { BUSINESS_TYPE_LABELS, MODULE_INFO, formatUsdPrice, type BusinessType, type PricedModule } from "@app/contracts";
+import { BILLING_MODEL_LABELS, BUSINESS_TYPE_LABELS, MODULE_INFO, formatUsdPrice, type BillingModel, type BusinessType, type PricedModule } from "@app/contracts";
 import { FREQUENCY_LABELS, formatCents, formatDate } from "./format";
 
 type Details = Readonly<Record<string, string | number | boolean | null>>;
@@ -45,6 +45,7 @@ const moduleList = (value: string | number | boolean | null | undefined): string
     .map((key) => `«${moduleName(key)}»`)
     .join(", ");
 const businessTypeName = (value: string | number | boolean | null | undefined): string => BUSINESS_TYPE_LABELS[text(value) as BusinessType] ?? text(value);
+const billingModelName = (value: string | number | boolean | null | undefined): string => BILLING_MODEL_LABELS[text(value) as BillingModel] ?? text(value);
 
 /** Nombres claros para los datos que no tienen una frase propia. */
 const KEY_LABELS: Record<string, string> = {
@@ -205,6 +206,8 @@ export function describeAudit(action: string, details: Details): string {
     }
     case "LENDER_BUSINESS_TYPE_CHANGED":
       return `La plataforma cambió el tipo de negocio de «${businessTypeName(details.from)}» a «${businessTypeName(details.to)}».`;
+    case "LENDER_BILLING_MODEL_CHANGED":
+      return `La plataforma cambió el cobro de la suscripción de «${billingModelName(details.from)}» a «${billingModelName(details.to)}».`;
     case "MODULE_PRICE_CHANGED":
       return details.priceCents === null || details.priceCents === undefined
         ? `El precio del módulo «${moduleName(text(details.module))}» quedó «a confirmar».`

@@ -1,4 +1,4 @@
-import type { InvoiceFilter, InvoicePaymentMethod, LenderPlan } from "@app/contracts";
+import { MODULE_KEYS, type BillingModel, type InvoiceFilter, type InvoicePaymentMethod, type LenderPlan, type ModuleKey } from "@app/contracts";
 import type { UserRecord } from "../../../identity/domain/user";
 import { isOverdue, periodOf, type SubscriptionInvoice } from "../../domain/invoice";
 import type { BillableLender, BillingRepository, InvoiceWithLender } from "../../application/ports";
@@ -11,6 +11,8 @@ interface MemoryLenders {
 export class InMemoryBillingRepository implements BillingRepository {
   readonly invoices = new Map<string, SubscriptionInvoice>();
   private readonly planPrices = new Map<LenderPlan, number>();
+  /** Lo que sabe el perfil del negocio (módulos apagados, modelo de cobro y precios de los módulos). Lo conecta `memory-services`. */
+  modules: { disabledModulesOf(organizationId: string): ModuleKey[]; billingModelOf(organizationId: string): BillingModel; prices(): Record<string, number> } | null = null;
 
   constructor(
     private readonly platform: MemoryLenders,
@@ -26,6 +28,21 @@ export class InMemoryBillingRepository implements BillingRepository {
     else this.planPrices.set(plan, cents);
   }
 
+  async modulePrices(): Promise<Record<string, number>> {
+    return this.modules ? { ...this.modules.prices() } : {};
+  }
+
+  async billingOf(organizationId: string): Promise<{ billingModel: BillingModel; enabledModules: ModuleKey[] } | null> {
+    const organization = this.platform.organizations.get(organizationId);
+    if (!organization || organization.kind !== "LENDER") return null;
+    return { billingModel: this.modules?.billingModelOf(organizationId) ?? "PLAN", enabledModules: this.enabledOf(organizationId) };
+  }
+
+  private enabledOf(organizationId: string): ModuleKey[] {
+    const disabled = this.modules?.disabledModulesOf(organizationId) ?? [];
+    return MODULE_KEYS.filter((key) => !disabled.includes(key));
+  }
+
   async billableLenders(): Promise<BillableLender[]> {
     return [...this.platform.organizations.values()]
       .filter((organization) => organization.kind === "LENDER" && organization.verificationStatus === "VERIFIED")
@@ -33,6 +50,8 @@ export class InMemoryBillingRepository implements BillingRepository {
         organizationId: organization.id,
         name: organization.name,
         plan: organization.plan ?? null,
+        billingModel: this.modules?.billingModelOf(organization.id) ?? "PLAN",
+        enabledModules: this.enabledOf(organization.id),
         ownerUserIds: [...this.users.records.values()].filter((user) => user.organizationId === organization.id && user.role === "OWNER" && user.status === "ACTIVE").map((user) => user.id),
       }));
   }

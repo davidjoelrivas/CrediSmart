@@ -34,6 +34,8 @@ const invoiceOf = (organizationId: string, overrides: Partial<SubscriptionInvoic
   organizationId,
   period: "2026-12",
   plan: "BASICO",
+  billingModel: "PLAN",
+  lines: null,
   amountCents: 50_000,
   status: "PENDING",
   issuedOn: "2026-12-05",
@@ -105,5 +107,44 @@ describe("facturación de la suscripción (migración 0025)", () => {
 
     expect(lenders.find((item) => item.organizationId === verified)).toMatchObject({ plan: "BASICO", ownerUserIds: [ownerId] });
     expect(lenders.some((item) => item.organizationId === suspended)).toBe(false);
+  });
+});
+
+describe("cobro por módulos (migración 0038)", () => {
+  it("un negocio nace cobrándose por plan, y la lista de facturables trae su modelo y sus módulos encendidos", async () => {
+    const organizationId = await lender("BASICO");
+    expect(await repository.billingOf(organizationId)).toEqual({ billingModel: "PLAN", enabledModules: ["TEAM", "ACCOUNTING", "PRESCREENING", "MARKETPLACE", "CATALOG", "PAYROLL", "BRANDING", "API"] });
+
+    await runStatement(pool, "UPDATE organizations SET billing_model = 'MODULES', disabled_modules = '{CATALOG,PAYROLL,API}' WHERE id = $1", [organizationId]);
+
+    expect(await repository.billingOf(organizationId)).toEqual({ billingModel: "MODULES", enabledModules: ["TEAM", "ACCOUNTING", "PRESCREENING", "MARKETPLACE", "BRANDING"] });
+    expect((await repository.billableLenders()).find((item) => item.organizationId === organizationId)).toMatchObject({ billingModel: "MODULES", enabledModules: ["TEAM", "ACCOUNTING", "PRESCREENING", "MARKETPLACE", "BRANDING"] });
+    expect(await repository.billingOf(newUuidV7())).toBeNull();
+  });
+
+  it("guarda el detalle de una factura por módulos y lo devuelve igual; una por plan no lleva detalle", async () => {
+    const organizationId = await lender("BASICO");
+    const lines = [{ key: "CORE", cents: 1500 }, { key: "TEAM", cents: 1000 }];
+    const invoice = invoiceOf(organizationId, { period: "2026-11", billingModel: "MODULES", lines, amountCents: 2500 });
+
+    expect(await repository.saveIfAbsent(invoice)).toBe(true);
+
+    expect(await repository.findInvoice(invoice.id)).toMatchObject({ billingModel: "MODULES", lines, amountCents: 2500 });
+    const byPlan = invoiceOf(organizationId, { period: "2026-10" });
+    await repository.saveIfAbsent(byPlan);
+    expect(await repository.findInvoice(byPlan.id)).toMatchObject({ billingModel: "PLAN", lines: null });
+  });
+
+  it("la base rechaza una factura por módulos sin detalle, una por plan con detalle y un modelo desconocido", async () => {
+    const organizationId = await lender("BASICO");
+
+    await expect(repository.saveIfAbsent(invoiceOf(organizationId, { period: "2026-09", billingModel: "MODULES", lines: null }))).rejects.toThrow(/ck_subscription_invoices_lines/);
+    await expect(repository.saveIfAbsent(invoiceOf(organizationId, { period: "2026-08", billingModel: "PLAN", lines: [{ key: "CORE", cents: 1 }] }))).rejects.toThrow(/ck_subscription_invoices_lines/);
+    await expect(runStatement(pool, "UPDATE organizations SET billing_model = 'OTRO' WHERE id = $1", [organizationId])).rejects.toThrow(/ck_organizations_billing_model/);
+  });
+
+  it("lee los precios del núcleo y de los módulos", async () => {
+    await runStatement(pool, "INSERT INTO module_prices (module, monthly_price) VALUES ('CORE', 1500), ('TEAM', 1000) ON CONFLICT (module) DO UPDATE SET monthly_price = EXCLUDED.monthly_price");
+    expect(await repository.modulePrices()).toMatchObject({ CORE: 1500, TEAM: 1000 });
   });
 });

@@ -1,4 +1,4 @@
-import { PRICED_MODULES, requestModuleRequest, setBusinessTypeRequest, setDisplayNameRequest, setModulePriceRequest, setModulesRequest } from "@app/contracts";
+import { PRICED_MODULES, requestModuleRequest, setBillingModelRequest, setBusinessTypeRequest, setDisplayNameRequest, setModulePriceRequest, setModulesRequest } from "@app/contracts";
 import type { FastifyInstance } from "fastify";
 import { z } from "zod";
 import { authorize, contextOf } from "../security";
@@ -42,6 +42,13 @@ export function registerBusinessProfileRoutes(app: FastifyInstance, services: Se
     const { id } = idParams.parse(request.params);
     const body = setBusinessTypeRequest.parse(request.body);
     await services.businessProfiles.setBusinessType(contextOf(request), id, body.businessType);
+    return { ok: true };
+  });
+
+  app.put("/api/v1/platform/organizations/:id/billing-model", platform, async (request) => {
+    const { id } = idParams.parse(request.params);
+    const body = setBillingModelRequest.parse(request.body);
+    await services.businessProfiles.setBillingModel(contextOf(request), id, body.billingModel);
     return { ok: true };
   });
 
