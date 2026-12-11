@@ -653,3 +653,14 @@ Registro honesto de cómo se usó un asistente de IA (Claude Code, de Anthropic)
 - **Decisiones:** es opcional por artículo, para no obligar un cambio de hábito. La venta pendiente **aparta** la unidad y la entrega la **descuenta** (si descontara al vender, un cliente que nunca firma vaciaría la bodega). No hay asiento contable de inventario ni compras a proveedores: el margen es un reporte, y así queda dicho en el ADR y en la pantalla.
 - **Pruebas nuevas:** dominio 10, API 7, web 6, integración 6. Totales: dominio 341, contratos 33, API 709, web 414, integración 197 y herramientas 16 (1,710). E2E de 43 pasos sin fallas y sin problemas de consola ni de red.
 - **Migración nueva:** 0039. La aplica la persona en Supabase **antes** de fusionar, porque el código lee las columnas nuevas.
+
+## 2026-12-11 (sexto bloque): cierre de construcción
+
+- **Qué se pidió:** cerrar todo lo que faltara de construir, para quedar solo con el video y el pitch.
+- **La IA hizo:**
+  1. **Revisión de una carrera real en las existencias:** dos ventas simultáneas de la última unidad podían apartarla las dos (la comprobación de «hay existencias» no bloqueaba la fila). Ahora, dentro de una transacción, leer un artículo bloquea su fila (`FOR UPDATE`), igual que ya se hacía con los créditos. Una prueba de integración con PostgreSQL real lo demuestra: **falla sin el bloqueo y pasa con él**. Otras dos pruebas cubren la entrega doble de una misma venta y un ajuste que resta frente a una entrega.
+  2. **E2E de 44 pasos:** nuevo paso de la factura por módulos. La plataforma fija precios y plan, elige «por módulos» desde la pantalla y emite las facturas; la de la casa comercial sale con su detalle por línea, cambiar un precio después no reescribe una factura ya emitida y el negocio ve lo que paga en Configuración.
+  3. **Página de planes:** ahora dice que la factura puede salir por plan o por módulos.
+- **Pruebas nuevas:** 3 de integración. Totales: dominio 341, contratos 33, API 709, web 414, integración 200 y herramientas 16 (1,713). E2E de 44 pasos sin fallas ni problemas de consola o red.
+- **Migraciones nuevas:** ninguna.
+
