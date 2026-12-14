@@ -55,6 +55,16 @@ describe("RecordCapitalMovement", () => {
 });
 
 describe("AccountingQueries", () => {
+  it("un retiro del dueño baja el patrimonio: el balance general sigue cuadrando", async () => {
+    const harness = createHarness();
+    await harness.recordCapitalMovement.execute(contextOf(), { type: "CONTRIBUTION", amount: Money.fromLempiras("1000"), method: "CASH" });
+    await harness.recordCapitalMovement.execute(contextOf(), { type: "WITHDRAWAL", amount: Money.fromLempiras("400"), method: "CASH" });
+
+    const { balanceSheet: sheet } = await harness.accountingQueries.report(contextOf());
+
+    expect(sheet).toMatchObject({ capitalCents: 100_000, withdrawalsCents: 40_000, totalAssetsCents: 60_000, totalEquityCents: 60_000 });
+  });
+
   it("el balance general cuadra: activos = capital - retiros + utilidad", async () => {
     const harness = await businessWithActivity();
 
