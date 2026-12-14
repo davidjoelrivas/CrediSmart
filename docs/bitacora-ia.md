@@ -676,3 +676,11 @@ Registro honesto de cómo se usó un asistente de IA (Claude Code, de Anthropic)
   5. **Plataforma:** planes de los negocios y facturas de septiembre a diciembre (pagadas, una vencida y las de diciembre pendientes; una casa comercial pasa a cobro por módulos en noviembre).
 - **Decisiones:** **solo corre contra una base local** (se niega si `DATABASE_URL` no apunta a 127.0.0.1 o localhost) y pide `--yes`; no repite una carga ya hecha. No inventa funciones que el sistema no tiene. Los accesos se escriben en un archivo local que no se sube a git.
 - **Pruebas nuevas:** 2 de API (el cargador sobre servicios en memoria). Sin migraciones.
+
+## 2026-12-11 (octavo bloque): video promocional y un error en el balance general
+
+- **Qué se pidió:** un video promocional de un minuto para abrir el pitch de INNOVACODE, con voz, música y pantallas reales del sistema.
+- **La IA hizo:**
+  1. **Video** (fuera del repositorio): pantallas reales capturadas del sistema con datos de ejemplo, composición en HyperFrames, locución local con Kokoro, música y efectos propios, 1920×1080 en MP4.
+  2. **Corrección encontrada al revisar las pantallas:** con un retiro del dueño, el balance general decía «no cuadra». La cuenta 3102 (retiros) es de patrimonio con saldo deudor, su saldo sale negativo y el reporte lo sumaba en vez de restarlo. Los asientos siempre estuvieron bien; solo fallaba la suma del reporte. Una prueba nueva **falla sin el arreglo y pasa con él**.
+- **Pruebas nuevas:** 1 de API (712 en total en la API). Sin migraciones.

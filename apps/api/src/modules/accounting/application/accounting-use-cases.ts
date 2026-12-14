@@ -115,7 +115,8 @@ export class AccountingQueries {
     const cash = balanceOf(upToDate, ACCOUNT_CODES.CASH);
     const bank = balanceOf(upToDate, ACCOUNT_CODES.BANK);
     const capital = balanceOf(upToDate, ACCOUNT_CODES.OWNER_CAPITAL);
-    const withdrawals = balanceOf(upToDate, ACCOUNT_CODES.OWNER_WITHDRAWALS);
+    // 3102 es una cuenta de patrimonio con saldo deudor: su saldo sale negativo. Aquí se guarda cuánto se retiró, en positivo.
+    const withdrawals = Money.zero().subtract(balanceOf(upToDate, ACCOUNT_CODES.OWNER_WITHDRAWALS));
     const assets = cash.add(bank).add(cumulative.portfolio);
 
     const journal = [...inPeriod]
