@@ -3,7 +3,9 @@
  *
  * Uso:  node scripts/build-presentation.mjs
  *
- * Las capturas salen de docs/evidencias (son del sistema real con datos de ejemplo) y se incrustan en el HTML.
+ * Las capturas salen de docs/evidencias/presentacion y se incrustan en el HTML. Son las mismas de docs/evidencias
+ * (del sistema real con datos de ejemplo), guardadas como PNG de 256 colores para que el archivo pese menos de 1.1 MB:
+ * el verificador del curso solo lee los primeros 1200 KB, y lo que quede después no cuenta.
  * Todo lo que se afirma aquí debe existir en el sistema; lo que falta va en la diapositiva «Lo que falta».
  * Para agregar a las personas del equipo, edita la lista TEAM.
  */
@@ -19,7 +21,7 @@ const REPO_URL = "https://github.com/davidjoelrivas/CrediSmart";
 /** Personas del equipo: nombre y qué hizo. */
 const TEAM = [{ name: "David Rivas", role: "Producto, diseño y desarrollo full stack" }];
 
-const image = (file) => `data:image/png;base64,${readFileSync(join(root, "docs", "evidencias", file)).toString("base64")}`;
+const image = (file) => `data:image/png;base64,${readFileSync(join(root, "docs", "evidencias", "presentacion", file)).toString("base64")}`;
 
 const shot = (file, alt, caption) => `<figure><img class="shot" alt="${alt}" src="${image(file)}"><figcaption>${caption}</figcaption></figure>`;
 
