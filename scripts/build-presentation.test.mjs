@@ -53,6 +53,9 @@ test("la presentación se genera completa: 27 diapositivas, todas las capturas y
 test("cumple lo que pide el entregable 14: un solo archivo, 8 secciones, 3 visuales, 700 palabras, responsive y enlaces", () => {
   const html = readFileSync(join(root, "docs", "presentacion.html"), "utf8");
 
+  // El verificador lee solo los primeros 1200 KB: si el archivo pesa más, las últimas secciones y los enlaces no cuentan.
+  assert.ok(Buffer.byteLength(html) < 1_100_000, `la presentación pesa ${Buffer.byteLength(html)} bytes: aligera las capturas`);
+
   // Las 8 secciones, cada una con su identificador y su título.
   const secciones = { problema: /problema/i, solucion: /soluci/i, funcionalidades: /funcionalidades/i, arquitectura: /arquitectura/i, tecnologias: /tecnolog/i, manual: /manual de uso paso a paso/i, cliente: /cliente/i, autor: /autor/i };
   for (const [id, titulo] of Object.entries(secciones)) {
